@@ -4,10 +4,16 @@
 # the workflows run. Weekly, on one day, with a small cap on open PRs, so a quiet week is quiet
 # and a busy one does not bury the repository.
 #
-# NuGet and the base images offer patches and minor versions only. A new .NET major moves the
-# target framework, the runtime images and the packages together, and CI does not build the
-# images: one of them on its own passes CI and leaves a service on the pi unable to start. That
-# upgrade is a branch of its own, made on purpose. Actions still offer majors; CI runs them.
+# A new .NET major is not offered: not for the framework packages, dotnet-ef or the dotnet base
+# images. That upgrade moves the target framework, the images and the packages together, and a
+# piece of it on its own can pass CI and still break the pi: CI does not build the images, and
+# Microsoft.Extensions.* 11 restores fine against net10.0. It is a branch of its own, made on
+# purpose. Every other package, image and Action is still offered its majors.
+#
+# The dotnet images are pinned to a two-part tag (10.0), and .NET ships no 10.x tags, so they get
+# no pull requests at all: patches arrive through that floating tag whenever an image is rebuilt.
+# python and alpine in /deploy/pi/web do get them, and CI does not build that image either, so
+# build one locally before merging it.
 version: 2
 updates:
   - package-ecosystem: nuget
@@ -32,7 +38,15 @@ updates:
           - "coverlet.*"
           - "Testcontainers.*"
     ignore:
-      - dependency-name: "*"
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.EntityFrameworkCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Npgsql.EntityFrameworkCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "dotnet-ef"
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
@@ -48,7 +62,7 @@ updates:
       day: monday
     open-pull-requests-limit: 2
     ignore:
-      - dependency-name: "*"
+      - dependency-name: "dotnet/*"
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
