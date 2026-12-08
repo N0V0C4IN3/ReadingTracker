@@ -189,9 +189,12 @@ export function attach(el, startState = 'default', shows = startState) {
     follow();
     // Set, not eased: the stylesheet's first paint cannot know about a keyboard, so this may be
     // a correction to what is on screen, and a correction that glides is a sheet seen sliding
-    // for no reason. The transition is the snaps', from the next frame on.
+    // for no reason. The transition is the snaps', from the next frame on. The read in between
+    // makes the browser take the height while the transition is off; without it the height and
+    // the transition coming back would be styled together, and the height would ease after all.
     el.style.transition = 'none';
     setState(startState);
+    el.getBoundingClientRect();
     requestAnimationFrame(() => { el.style.transition = ''; });
 }
 
