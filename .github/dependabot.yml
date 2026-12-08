@@ -10,8 +10,10 @@
 # Microsoft.Extensions.* 11 restores fine against net10.0. It is a branch of its own, made on
 # purpose. Every other package, image and Action is still offered its majors.
 #
-# The dotnet images are pinned to a two-part tag (10.0), and .NET ships no 10.x tags, so they get
-# no pull requests at all: patches arrive through that floating tag whenever an image is rebuilt.
+# The dotnet images are pinned to a two-part tag (10.0), and Dependabot only offers a tag with as
+# many parts as the current one, so they get no pull requests at all. Their patches come from
+# `docker compose build --pull`, which the pi deploy and tools/dev/up.sh run: a plain
+# `up --build` reuses the copy already on disk and never sees one.
 # python and alpine in /deploy/pi/web do get them, and CI does not build that image either, so
 # build one locally before merging it.
 version: 2
