@@ -12,9 +12,16 @@ To deploy, on the Pi, in the repository's checkout there:
 
 ```sh
 git pull
-docker compose -f docker-compose.pi.yml up --build -d
+docker compose -f docker-compose.pi.yml build --pull
+docker compose -f docker-compose.pi.yml up -d
 curl -s https://readingtracker.tail03af11.ts.net/health   # through the Funnel, as visitors reach it
 ```
+
+`--pull` is how the .NET runtime gets its patches. The images are pinned to `10.0`, which
+Microsoft moves to each 10.0.x release, and Dependabot never offers a patch for a tag like that.
+`up --build` alone builds on the copy already on the Pi, so the runtime stays at whatever patch
+was there first. `build --pull` refreshes only the base images of the services the stack builds.
+Postgres, RabbitMQ and the Tailscale sidecar stay at the image they already have.
 
 Funnel sends every request to the `web` service. That is nginx: it serves the published frontend
 and passes `/api/` and `/health` on to the Gateway, so the app and the API share one origin. Its
@@ -39,7 +46,7 @@ above. The compose file builds it into the frontend as its Gateway address and g
 Gateway as its allowed origin. Outside the repository, Google's OAuth client lists the address
 among its JavaScript origins, and its `/authentication/login-callback` among its redirect URIs.
 
-A merge deploys nothing. Frontend and services go out together, in the one `up --build`.
+A merge deploys nothing. Frontend and services go out together, in the one `build --pull` and `up`.
 
 Locally, the stack is `docker-compose.yml`: `bash tools/dev/up.sh` rebuilds it and waits until http://localhost:5200 answers.
 

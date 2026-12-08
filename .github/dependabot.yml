@@ -3,6 +3,19 @@
 # security advisories: NuGet packages, the .NET base images in the Dockerfiles, and the Actions
 # the workflows run. Weekly, on one day, with a small cap on open PRs, so a quiet week is quiet
 # and a busy one does not bury the repository.
+#
+# A new .NET major is not offered: not for the framework packages, dotnet-ef or the dotnet base
+# images. That upgrade moves the target framework, the images and the packages together, and a
+# piece of it on its own can pass CI and still break the pi: CI does not build the images, and
+# Microsoft.Extensions.* 11 restores fine against net10.0. It is a branch of its own, made on
+# purpose. Every other package, image and Action is still offered its majors.
+#
+# The dotnet images are pinned to a two-part tag (10.0), and Dependabot only offers a tag with as
+# many parts as the current one, so they get no pull requests at all. Their patches come from
+# `docker compose build --pull`, which the pi deploy and tools/dev/up.sh run: a plain
+# `up --build` reuses the copy already on disk and never sees one.
+# python and alpine in /deploy/pi/web do get them, and CI does not build that image either, so
+# build one locally before merging it.
 version: 2
 updates:
   - package-ecosystem: nuget
@@ -26,6 +39,17 @@ updates:
           - "Microsoft.NET.Test.Sdk"
           - "coverlet.*"
           - "Testcontainers.*"
+    ignore:
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.EntityFrameworkCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Npgsql.EntityFrameworkCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "dotnet-ef"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
     directories:
@@ -33,10 +57,15 @@ updates:
       - /src/ReadingTracker.Library
       - /src/ReadingTracker.Gateway
       - /src/ReadingTracker.Web
+      # The Web image the pi actually runs (ADR-0016); the one above is the local dev image.
+      - /deploy/pi/web
     schedule:
       interval: weekly
       day: monday
     open-pull-requests-limit: 2
+    ignore:
+      - dependency-name: "dotnet/*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
