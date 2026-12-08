@@ -19,10 +19,12 @@
 
 /* The shimmer is the loading cards' own: this placeholder is one of .bone's selectors (app.css).
    It shows a beat late, for the reason given at --cover-beat, and fills the jacket's shape square
-   cornered as the jacket does; the shape itself is what is rounded. */
+   cornered as the jacket does; the shape itself is what is rounded. The beat is an animation's
+   delay, not a transition's: a card just drawn has no earlier style for a transition to start
+   from, and its shimmer would show at once. */
 .entry__cover:has(> img[data-cover="loading"]) > .entry__cover-placeholder {
     visibility: visible;
-    transition: visibility 0s var(--cover-beat);
+    animation: fade 240ms var(--ease-out) var(--cover-beat) both, shimmer 1.8s linear infinite;
     color: transparent;
     border-radius: 0;
 }

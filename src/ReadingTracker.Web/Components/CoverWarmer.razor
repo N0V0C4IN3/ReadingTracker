@@ -33,7 +33,21 @@
         _handed = Shelf;
         // One import, however many renders arrive while it is on its way.
         _module ??= JS.InvokeAsync<IJSObjectReference>("import", "./js/coverWarm.js").AsTask();
-        await (await _module).InvokeVoidAsync("warm", ShelfCovers.Of(Shelf));
+        IJSObjectReference module;
+        try
+        {
+            module = await _module;
+        }
+        catch
+        {
+            // Not kept: the next changed shelf tries the import again, and disposing has nothing
+            // to let go of.
+            _module = null;
+            _handed = null;
+            throw;
+        }
+
+        await module.InvokeVoidAsync("warm", ShelfCovers.Of(Shelf));
     }
 
     public async ValueTask DisposeAsync()
