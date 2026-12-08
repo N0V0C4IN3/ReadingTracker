@@ -449,7 +449,7 @@
         {
             _draggable = _editionOpen;
             await (_draggable
-                ? _sheet.InvokeVoidAsync("attach", _panel, "full")
+                ? _sheet.InvokeVoidAsync("attach", _panel, "default")
                 : _sheet.InvokeVoidAsync("detach", _panel));
         }
 

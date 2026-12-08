@@ -14,21 +14,26 @@
     [Parameter]
     public IReadOnlyList<LibraryEntry>? Shelf { get; set; }
 
-    private IJSObjectReference? _module;
+    private Task<IJSObjectReference>? _module;
 
-    /// <summary>The covers last handed over, so a render that changed nothing costs no call.</summary>
-    private IReadOnlyList<string> _handed = [];
+    /// <summary>
+    /// The shelf last handed over. Home renders this on every keystroke in its search box, and the
+    /// shelf is a new list whenever it changes, so the same list is a render with nothing to say.
+    /// Which covers are new is the script's to work out; it remembers what it has had.
+    /// </summary>
+    private IReadOnlyList<LibraryEntry>? _handed;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (Shelf is null || ShelfCovers.Of(Shelf) is not { Count: > 0 } covers || covers.SequenceEqual(_handed))
+        if (Shelf is null || ReferenceEquals(Shelf, _handed))
         {
             return;
         }
 
-        _handed = covers;
-        _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/coverWarm.js");
-        await _module.InvokeVoidAsync("warm", covers);
+        _handed = Shelf;
+        // One import, however many renders arrive while it is on its way.
+        _module ??= JS.InvokeAsync<IJSObjectReference>("import", "./js/coverWarm.js").AsTask();
+        await (await _module).InvokeVoidAsync("warm", ShelfCovers.Of(Shelf));
     }
 
     public async ValueTask DisposeAsync()
@@ -40,7 +45,7 @@
 
         try
         {
-            await _module.DisposeAsync();
+            await (await _module).DisposeAsync();
         }
         catch (JSDisconnectedException)
         {

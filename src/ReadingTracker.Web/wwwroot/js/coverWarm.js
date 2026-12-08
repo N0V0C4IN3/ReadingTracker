@@ -11,6 +11,9 @@
 // once per page: a shelf that changes hands over only what it has not had before.
 
 const AT_ONCE = 3;
+// The jackets the reader can see: a shelf card's (Components/ShelfEntry.razor), or, with the phone
+// on its side, the cover flow's (Components/FlowStage.razor).
+const ON_SCREEN = '.entry__cover > img, .flow__stage .cover__art';
 // The covers on screen are waited for, but not for ever: one stuck behind a slow redirect must not
 // hold up the rest of the shelf.
 const ON_SCREEN_WAIT_MS = 4000;
@@ -18,26 +21,10 @@ const ON_SCREEN_WAIT_MS = 4000;
 const asked = new Set();
 const waiting = [];
 let running = 0;
-let ready = null;
 
 const idle = then => 'requestIdleCallback' in window
     ? requestIdleCallback(then, { timeout: 2000 })
     : setTimeout(then, 200);
-
-/** Resolves once every jacket on screen has arrived or failed, or the wait is up. */
-function onScreenSettled() {
-    const loading = [...document.querySelectorAll('.entry__cover img')]
-        .filter(img => !img.complete && img.getBoundingClientRect().top < window.innerHeight)
-        .map(img => new Promise(settled => {
-            img.addEventListener('load', settled, { once: true });
-            img.addEventListener('error', settled, { once: true });
-        }));
-
-    return Promise.race([
-        Promise.all(loading),
-        new Promise(giveUp => setTimeout(giveUp, ON_SCREEN_WAIT_MS)),
-    ]);
-}
 
 function pump() {
     while (running < AT_ONCE && waiting.length > 0) {
@@ -70,6 +57,7 @@ export function warm(covers) {
         return;
     }
 
-    ready ??= onScreenSettled();
-    ready.then(() => idle(pump));
+    // Asked each time rather than once: a shelf that changed (a book added, the shelf loaded
+    // again) has new cards of its own to let draw first.
+    window.readingTracker.coversSettled(ON_SCREEN, ON_SCREEN_WAIT_MS, true).then(() => idle(pump));
 }

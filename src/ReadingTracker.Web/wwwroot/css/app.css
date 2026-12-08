@@ -2535,7 +2535,9 @@ button.danger:hover:not(:disabled) {
     animation-delay: calc(140ms + var(--at, 0) * 70ms);
 }
 
-.bone {
+/* Also a shelf jacket's place while it is on its way (css/covers.css). */
+.bone,
+.entry__cover:has(> img[data-cover="loading"]) > .entry__cover-placeholder {
     border-radius: 6px;
     background: linear-gradient(100deg, var(--fill) 30%, var(--fill-hover) 50%, var(--fill) 70%);
     background-size: 250% 100%;
@@ -4104,10 +4106,11 @@ body:has(.preview) .search__fab {
 @media (max-width: 560px) {
     /*
         The search dock's kind of sheet (sheet.js): dragged by the strip across its top between a
-        peek, the half and nearly all the screen. The stylesheet paints it at the half, which is
-        where the script opens it, so the two agree from the first frame. The peek is the handle
-        and the foot — enough to add the book without its details in the way. Only the height
-        eases; overflow is hidden so a peeked sheet clips its body rather than spilling it.
+        peek, the half and nearly all the screen. It opens nearly full: a book's details are read
+        down, and the half showed its head and little of the rest. The stylesheet paints it there
+        (SNAP.full), where the script opens it, so the two agree from the first frame. The peek is
+        the handle and the foot — enough to add the book without its details in the way. Only the
+        height eases; overflow is hidden so a peeked sheet clips its body rather than spilling it.
     */
     .preview {
         --sheet-peek: 172px;
@@ -4115,7 +4118,7 @@ body:has(.preview) .search__fab {
         top: auto;
         left: 0;
         width: auto;
-        height: 55dvh;
+        height: 92dvh;
         overflow: hidden;
         border-left: 0;
         border-top: 1px solid var(--line-strong);
@@ -6097,6 +6100,8 @@ main:has(.stats) {
         /* The peek: the grip and the field, and nothing else — exactly tall enough to type in,
            whatever the screen. sheet.js reads this rather than carrying its own copy. */
         --sheet-peek: 132px;
+        /* The header is drawn over the dock: nearly full stops under it (sheet.js). */
+        --sheet-below: header;
 
         position: fixed;
         left: 0;
@@ -6105,11 +6110,12 @@ main:has(.stats) {
         z-index: 10;
         display: flex;
         flex-direction: column;
-        /* The dock opens nearly full, and it is the stylesheet that puts it there: the sheet
-           script sets the same height (SNAP.full of what can be seen) a beat later, so the first
-           paint and the first frame the script owns agree. overflow is hidden so a peeked sheet
-           clips its results rather than spilling them up the screen. */
-        height: 92dvh;
+        /* The dock opens at its peek, and it is the stylesheet that puts it there: the sheet
+           script sets the same height a beat later, so the first paint and the first frame the
+           script owns are the same frame. (It used to open at half and drop to the peek once the
+           script arrived.) overflow is hidden so a peeked sheet clips its results rather than
+           spilling them up the screen. */
+        height: var(--sheet-peek);
         overflow: hidden;
         /* No side padding: every horizontal strip of the dock belongs to something that answers a
            finger. The 1rem gutters used to be the dock's own, and a swipe begun in one of them —
@@ -6568,8 +6574,8 @@ main:has(.stats) {
         Finding an edition is the shelf search's kind of sheet: its grip drags it between a peek
         (the field and no more), a half and nearly full, and taps between the peek and the half
         (js/sheet.js). The field is at its foot, under the thumb, and the results scroll above it.
-        It opens nearly full, as the shelf's search does; sheet.js owns the height from then on,
-        and the transition is what makes its snaps glide.
+        It opens at the half; sheet.js owns the height from then on, and the transition is what
+        makes its snaps glide.
     */
     .panel.sheet.settings--finding {
         /* The grip, the heading, the field and its note: 24 + 40 + 54 + 24 + 16 of padding. */
@@ -6577,7 +6583,7 @@ main:has(.stats) {
 
         display: flex;
         flex-direction: column;
-        height: 92dvh;
+        height: 55dvh;
         max-height: none;
         overflow: hidden;
         padding-top: 0;

@@ -102,7 +102,7 @@
 
     /// <summary>
     /// Focus goes to Close when the sheet opens, so Escape and Tab start from inside it. On a
-    /// phone the sheet is made draggable, opening at the half; elsewhere attach does nothing.
+    /// phone the sheet is made draggable, opening nearly full; elsewhere attach does nothing.
     /// </summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -123,7 +123,7 @@
         }
 
         _sheet = sheet;
-        await _sheet.InvokeVoidAsync("attach", _sheetEl, "default");
+        await _sheet.InvokeVoidAsync("attach", _sheetEl, "full");
     }
 
     public async ValueTask DisposeAsync()

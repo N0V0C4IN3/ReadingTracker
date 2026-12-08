@@ -13,13 +13,18 @@
 //
 // A jacket that lands within a beat of being asked for counts as ready, not arrived: one read from
 // the disk cache is not complete the moment its card is drawn, but is there a frame or two later,
-// and a fade then would be the shelf flickering at the reader on every tab switch. The shimmer
-// waits as long before it shows (covers.css), so nothing flashes in between.
+// and a fade then would be the shelf flickering at the reader on every tab switch. The beat is
+// covers.css's --cover-beat, which the shimmer waits too, so nothing flashes in between.
+//
+// The beat runs from when the card is drawn. A lazy jacket far below the screen is only fetched
+// once it is scrolled near, so one from the disk cache can count as arrived and fade; the browser
+// fetches lazy jackets well before they reach the screen, so that fade plays out of sight.
 //
 // The observer runs before the next paint, so no jacket is ever drawn unmarked and then hidden.
 
 const JACKET = '.entry__cover > img';
-const READY_WITHIN_MS = 120;
+const READY_WITHIN_MS =
+    parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cover-beat')) || 120;
 
 const askedAt = new WeakMap();
 

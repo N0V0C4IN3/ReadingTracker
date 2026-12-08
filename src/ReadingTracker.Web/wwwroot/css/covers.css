@@ -1,3 +1,9 @@
+/* How soon a jacket counts as already to hand rather than arrived. coverArrival.js reads it, and
+   the shimmer waits as long, so a jacket from the cache never has the shimmer flash before it. */
+:root {
+    --cover-beat: 120ms;
+}
+
 /*
     A shelf card's jacket on its way. js/coverArrival.js marks each one with its stage (data-cover:
     loading, arrived, ready, failed); this draws them. The jacket's shape is held from the first
@@ -11,14 +17,14 @@
     visibility: hidden;
 }
 
-/* The shimmer is the loading cards' own (app.css, .bone), and waits a beat before it shows: a
-   jacket from the cache lands inside that beat, and is never preceded by a flash of it. */
+/* The shimmer is the loading cards' own: this placeholder is one of .bone's selectors (app.css).
+   It shows a beat late, for the reason given at --cover-beat, and fills the jacket's shape square
+   cornered as the jacket does; the shape itself is what is rounded. */
 .entry__cover:has(> img[data-cover="loading"]) > .entry__cover-placeholder {
     visibility: visible;
+    transition: visibility 0s var(--cover-beat);
     color: transparent;
-    background: linear-gradient(100deg, var(--fill) 30%, var(--fill-hover) 50%, var(--fill) 70%);
-    background-size: 250% 100%;
-    animation: fade 240ms var(--ease-out) 120ms both, shimmer 1.8s linear infinite;
+    border-radius: 0;
 }
 
 .entry__cover > img[data-cover="loading"] {
