@@ -14,6 +14,7 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | A Quote as text to paste somewhere: the passage in quotes, then author and title, never the note | `QuoteText.ForCopy` |
 | Authors and imprint as a byline, the letter on a cover with no picture | `BookText` |
 | A cover URL inside a `style` attribute | `CoverCss.Url` |
+| Every cover on the shelf, once each, in shelf order (what gets fetched ahead of the reader) | `ShelfCovers.Of` |
 | Sessions grouped by day, one day's pages, a year of reading | `SessionDays`, `DailyPages`, `ReadingYear` |
 | Another site's export coming in (Hardcover, Goodreads, StoryGraph) | `LibraryExport.Parse` |
 | The shelf going out: whole or not at all, then as Goodreads' CSV | `ShelfFile.Of` (file, empty, not loaded, signed out); `GoodreadsCsv.Write`, whose columns and status-to-shelf table the importer's Goodreads entry reads too |
@@ -35,6 +36,7 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | A tracking-method picker | `TrackingSelect` |
 | Progress bar, pace stripe, pages chart | `ProgressBar`, `PaceStripe`, `PagesChart` |
 | The busy placeholder | `Settling` |
+| Fetching the shelf's covers in the background, so a tab opened for the first time has its jackets | `CoverWarmer` (once, on the shelf), driving `js/coverWarm.js` |
 | Asking before removing a book, prompting to finish one | `RemovePrompt`, `FinishPrompt` |
 | Exporting the shelf as a file (the Import page's foot) | `ShelfExport` |
 | A Quote on its timeline: where it falls, its words folded to two lines until open | `QuoteRow` (the Book page's preview and `QuoteSheet` both draw it) |
@@ -51,6 +53,7 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | Swiping between the shelf's status tabs | `js/shelfSwipe.js` |
 | Keeping and restoring the reader's scroll on the shelf and in the search dock | `js/shelfPlace.js`, driven by `ShelfPlaceKeeper` |
 | Colours taken from a book's jacket (the Book page) | `js/coverPalette.js` |
+| A shelf card's jacket on its way: its place held, a shimmer, a fade in, the initial if it never comes | `js/coverArrival.js` marks each jacket's `data-cover`; `css/covers.css` draws it |
 | The stop slider's floor (it can't go behind where the reader was) | `js/stopSlider.js` |
 | The reading calendar scrolled to the latest weeks on a phone | `js/calendar.js` |
 | Saving text the page made as a file in the reader's downloads (the shelf's CSV export) | `js/download.js` (`save(fileName, text, type)`) |
@@ -68,5 +71,5 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 - **Pop-ups, menus and sheets.** See `ui-overlays.md`.
 - **A capped, scrolling list.** An item whose `overflow` is not visible may be squeezed below its content in a flex column with a capped height, rather than the column scrolling: give the list's items `flex-shrink: 0`.
 - **Show more / Show less.** A fold toggle is the pill `.book__more` on a `link-button`: the book's description uses it ("Read more"), and so does the history (`SessionHistory`, which unfolds into `.days--scrolling` and says which way it is with `aria-expanded`). Use the same pill, not a plain link, and give a new one `aria-expanded` too.
-- **Size.** `tools/check-web.sh` holds every file to 1000 lines, and lets a branch grow one already past that (today `app.css` and `Home.razor`) by 50 lines at most. When a stylesheet is full, a feature gets one of its own in `wwwroot/css/`, linked from `index.html` after `app.css` and using the same tokens: today `quotes.css` (the Book page's Quotes and their sheet). When a page is full, move code out into a component.
+- **Size.** `tools/check-web.sh` holds every file to 1000 lines, and lets a branch grow one already past that (today `app.css` and `Home.razor`) by 50 lines at most. When a stylesheet is full, a feature gets one of its own in `wwwroot/css/`, linked from `index.html` after `app.css` and using the same tokens: today `quotes.css` (the Book page's Quotes and their sheet) and `covers.css` (shelf jackets on their way). When a page is full, move code out into a component.
 - **Dropped patterns.** These live in `tools/check-web.sh`, which fails a commit that brings one back. When you replace a pattern for good, add it there.

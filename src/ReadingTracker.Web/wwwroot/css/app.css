@@ -5755,23 +5755,18 @@ main:has(.stats) {
         position: relative;
     }
 
+    /* A jacket's shape before it has arrived, so the card is its final height from the first
+       frame and nothing under it moves when the picture lands. The jacket and the initial under
+       it fill that shape (the strip's rule above), cropped to it as the strip crops on a desk. */
     .entry:not(.entry--pending) .entry__cover {
         grid-area: cover;
         align-self: start;
         width: auto;
         min-height: 0;
+        aspect-ratio: 2 / 3;
         margin-top: 1.4rem;
         border-radius: 8px;
         box-shadow: 0 6px 16px rgb(0 0 0 / 22%);
-    }
-
-    .entry:not(.entry--pending) .entry__cover > * {
-        position: static;
-        height: auto;
-    }
-
-    .entry:not(.entry--pending) .entry__cover > .entry__cover-placeholder {
-        aspect-ratio: 2 / 3;
     }
 
     .entry:not(.entry--pending) .entry__status {
@@ -6110,12 +6105,11 @@ main:has(.stats) {
         z-index: 10;
         display: flex;
         flex-direction: column;
-        /* The dock opens at its peek, and it is the stylesheet that puts it there: the sheet
-           script sets the same height a beat later, so the first paint and the first frame the
-           script owns are the same frame. (It used to open at half and drop to the peek once the
-           script arrived.) overflow is hidden so a peeked sheet clips its results rather than
-           spilling them up the screen. */
-        height: var(--sheet-peek);
+        /* The dock opens nearly full, and it is the stylesheet that puts it there: the sheet
+           script sets the same height (SNAP.full of what can be seen) a beat later, so the first
+           paint and the first frame the script owns agree. overflow is hidden so a peeked sheet
+           clips its results rather than spilling them up the screen. */
+        height: 92dvh;
         overflow: hidden;
         /* No side padding: every horizontal strip of the dock belongs to something that answers a
            finger. The 1rem gutters used to be the dock's own, and a swipe begun in one of them —
@@ -6574,8 +6568,8 @@ main:has(.stats) {
         Finding an edition is the shelf search's kind of sheet: its grip drags it between a peek
         (the field and no more), a half and nearly full, and taps between the peek and the half
         (js/sheet.js). The field is at its foot, under the thumb, and the results scroll above it.
-        It opens at the half; sheet.js owns the height from then on, and the transition is what
-        makes its snaps glide.
+        It opens nearly full, as the shelf's search does; sheet.js owns the height from then on,
+        and the transition is what makes its snaps glide.
     */
     .panel.sheet.settings--finding {
         /* The grip, the heading, the field and its note: 24 + 40 + 54 + 24 + 16 of padding. */
@@ -6583,7 +6577,7 @@ main:has(.stats) {
 
         display: flex;
         flex-direction: column;
-        height: 55dvh;
+        height: 92dvh;
         max-height: none;
         overflow: hidden;
         padding-top: 0;

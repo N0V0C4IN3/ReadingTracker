@@ -1,5 +1,6 @@
 // A phone's search as a bottom sheet you can drag between three heights: a peek (just the
-// field and its handle), a default half, and nearly full. Blazor owns whether the dock is open;
+// field and its handle), a half, and nearly full. Each sheet says which it opens at: the two
+// searches open nearly full, since results are a list to look down; the others at the half. Blazor owns whether the dock is open;
 // this owns only how tall it is while it is, so a drag never round-trips to .NET — the height is
 // written straight to the element on every frame of a drag and snapped on release.
 //
@@ -50,6 +51,10 @@ export function attach(el, startState = 'default') {
     if (!el || controllers.has(el) || !window.PointerEvent) {
         return;
     }
+
+    // Where a tap on the grip brings a peeked sheet back to. A sheet come back to at its peek
+    // has no other height of its own, and goes to the half.
+    const opened = startState === 'peek' ? 'default' : startState;
 
     const grip = el.querySelector('.search__grip');
     if (!grip || getComputedStyle(grip).display === 'none') {
@@ -110,12 +115,13 @@ export function attach(el, startState = 'default') {
             write();
         }
         el.style.transition = '';
-        // A tap on the grip with no drag toggles between peek and default, so the sheet can be got
-        // out of the way and back without a deliberate drag. A tap on a head only stays put.
+        // A tap on the grip with no drag toggles between the peek and the height the sheet opened
+        // at, so it can be got out of the way and back without a deliberate drag. A tap on a head
+        // only stays put.
         const state = moved
             ? nearest(el, el.getBoundingClientRect().height)
             : held !== grip ? el.dataset.sheet
-            : (el.dataset.sheet === 'peek' ? 'default' : 'peek');
+            : (el.dataset.sheet === 'peek' ? opened : 'peek');
         setState(state);
     };
 
@@ -180,13 +186,13 @@ export function snap(el, name) {
 }
 
 /**
- * The search has something to show: a sheet that was only a field to type in comes up to the
- * half so it can be seen. A sheet the reader has already sized — dragged to full, or left at the
- * half — is theirs, and stays where they put it; a page turn is not a reason to take it back.
+ * The search has something to show: a sheet dragged down to only a field to type in comes back
+ * up to full height so it can be seen. A sheet the reader left higher — full, or at the half —
+ * is theirs, and stays where they put it; a page turn is not a reason to take it back.
  */
 export function grow(el) {
     if (el?.dataset.sheet === 'peek') {
-        snap(el, 'default');
+        snap(el, 'full');
     }
 }
 

@@ -1,0 +1,68 @@
+// How a shelf card's jacket arrives (css/covers.css draws each stage).
+//
+// A jacket comes from the book's provider, not from here, and can take a second or more to arrive:
+// two and a half behind Open Library's redirects. Until it does, its card shows a shimmer in the
+// jacket's place; when it lands it fades in; if it never does, the book's initial, drawn under it
+// (ShelfEntry.razor), is what shows. Each jacket carries its stage as data-cover:
+//
+//   loading  on its way: hidden, with the shimmer under it
+//   arrived  came over the network: fades in
+//   ready    was already to hand (the browser's cache): simply there, no shimmer and no fade, so a
+//            tab switched back to does not replay its arrival
+//   failed   never came: hidden, so the initial shows
+//
+// A jacket that lands within a beat of being asked for counts as ready, not arrived: one read from
+// the disk cache is not complete the moment its card is drawn, but is there a frame or two later,
+// and a fade then would be the shelf flickering at the reader on every tab switch. The shimmer
+// waits as long before it shows (covers.css), so nothing flashes in between.
+//
+// The observer runs before the next paint, so no jacket is ever drawn unmarked and then hidden.
+
+const JACKET = '.entry__cover > img';
+const READY_WITHIN_MS = 120;
+
+const askedAt = new WeakMap();
+
+function settle(e) {
+    const img = e.currentTarget;
+    if (img.dataset.cover !== 'loading') {
+        return;
+    }
+    img.dataset.cover = e.type === 'error' ? 'failed'
+        : performance.now() - askedAt.get(img) < READY_WITHIN_MS ? 'ready'
+        : 'arrived';
+}
+
+function mark(img) {
+    if (!askedAt.has(img)) {
+        img.addEventListener('load', settle);
+        img.addEventListener('error', settle);
+    }
+    askedAt.set(img, performance.now());
+    img.dataset.cover = !img.complete ? 'loading'
+        : img.naturalWidth > 0 ? 'ready'
+        : 'failed';
+}
+
+new MutationObserver(records => {
+    for (const record of records) {
+        // A card that changes edition keeps its jacket element and changes its address.
+        if (record.type === 'attributes') {
+            if (record.target.matches(JACKET)) {
+                mark(record.target);
+            }
+            continue;
+        }
+        for (const node of record.addedNodes) {
+            if (node.nodeType !== Node.ELEMENT_NODE) {
+                continue;
+            }
+            if (node.matches(JACKET)) {
+                mark(node);
+            }
+            node.querySelectorAll(JACKET).forEach(mark);
+        }
+    }
+}).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+
+document.querySelectorAll(JACKET).forEach(mark);

@@ -26,6 +26,7 @@
     </Authorizing>
     <Authorized>
         <section class="shelf @(Searching ? "shelf--searching" : null)">
+            <CoverWarmer Shelf="_entries" />
             @* A phone on its side has the cover flow alone (ShelfDeck): the heading and the tabs are for upright. *@
             @if (!Orientation.Sideways)
             {
@@ -896,11 +897,11 @@
         // whenever the dock opens and detach when it closes.
         if (_searchOpen && !_sheetAttached && _sheet is not null)
         {
-            // Opened at its peek: the dock is a field to type in until there is something to
-            // show, and half a screen of empty sheet is not that. It grows when the library
-            // answers. The stylesheet has already painted it at the peek, so this is the script
-            // agreeing with what is on screen rather than changing it.
-            await _sheet.InvokeVoidAsync("attach", _dockEl, _returning?.Size ?? "peek");
+            // Opened at full height: results are a list to look down, and half a screen of them
+            // over a keyboard is a few rows. A dock come back to keeps the height it was left at.
+            // The stylesheet has already painted it full, so this is the script agreeing with
+            // what is on screen rather than changing it.
+            await _sheet.InvokeVoidAsync("attach", _dockEl, _returning?.Size ?? "full");
             _sheetAttached = true;
         }
 
@@ -1040,10 +1041,9 @@
         // is nothing to start from the top of, and the notice sits where the reader already is.
         _showResultsTop = _searchProblem is null;
 
-        // The phone's dock has been a field at the foot of the screen until now; with an answer to
-        // show — results, or a notice saying why there are none — it comes up to half the screen,
-        // which the reader can then drag either way. Only from the peek: a sheet the reader has
-        // already sized is left as they left it, page after page.
+        // A phone's dock the reader dragged down to its field has an answer to show — results, or
+        // a notice saying why there are none — so it comes back up to full height. Only from the
+        // peek: a sheet the reader left higher is left as they left it, page after page.
         if (_sheetAttached && _sheet is not null)
         {
             await _sheet.InvokeVoidAsync("grow", _dockEl);

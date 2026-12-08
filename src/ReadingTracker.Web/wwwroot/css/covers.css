@@ -1,0 +1,57 @@
+/*
+    A shelf card's jacket on its way. js/coverArrival.js marks each one with its stage (data-cover:
+    loading, arrived, ready, failed); this draws them. The jacket's shape is held from the first
+    frame (app.css: the strip on a desk, a 2 : 3 box on a phone), so all that changes as it lands is
+    what fills that shape. Under every jacket lies the book's initial (ShelfEntry.razor): hidden
+    while the jacket covers it, a shimmer while the jacket is coming, the initial itself if the
+    jacket never comes, as a book with no cover shows.
+*/
+
+.entry__cover:has(> img) > .entry__cover-placeholder {
+    visibility: hidden;
+}
+
+/* The shimmer is the loading cards' own (app.css, .bone), and waits a beat before it shows: a
+   jacket from the cache lands inside that beat, and is never preceded by a flash of it. */
+.entry__cover:has(> img[data-cover="loading"]) > .entry__cover-placeholder {
+    visibility: visible;
+    color: transparent;
+    background: linear-gradient(100deg, var(--fill) 30%, var(--fill-hover) 50%, var(--fill) 70%);
+    background-size: 250% 100%;
+    animation: fade 240ms var(--ease-out) 120ms both, shimmer 1.8s linear infinite;
+}
+
+.entry__cover > img[data-cover="loading"] {
+    opacity: 0;
+}
+
+/* Fades in over the shimmer's colour, held still now, rather than over a hole. */
+.entry__cover:has(> img[data-cover="arrived"]) > .entry__cover-placeholder {
+    visibility: visible;
+    color: transparent;
+    background: var(--fill);
+}
+
+.entry__cover > img[data-cover="arrived"] {
+    animation: fade 320ms var(--ease-out) both;
+}
+
+.entry__cover:has(> img[data-cover="failed"]) > .entry__cover-placeholder {
+    visibility: visible;
+}
+
+.entry__cover > img[data-cover="failed"] {
+    visibility: hidden;
+}
+
+/* A phone's card bands its top with the jacket blurred (app.css), from the same picture: it comes
+   in with the jacket rather than snapping on before it or after it. */
+@media (max-width: 40rem) {
+    .entry:not(.entry--pending, .device)::before {
+        transition: opacity 320ms var(--ease-out);
+    }
+
+    .entry:has(> .entry__cover > img[data-cover="loading"])::before {
+        opacity: 0;
+    }
+}
