@@ -22,15 +22,13 @@
     @* The cover and the title are the way to the book's own page; the rest of the card stays
        what it was, controls and all, so the link never gets in the way of a tap on them. *@
     <a class="entry__cover" href="@PageHref" tabindex="-1" aria-hidden="true">
+        @* Not an error: Catalog simply has no cover for some books, and a broken image icon would
+           read as one. Under a jacket the initial is drawn too: it shimmers while the jacket is on
+           its way, and is what shows if it never comes (css/covers.css, js/coverArrival.js). *@
+        <div class="entry__cover-placeholder" aria-hidden="true">@Initial</div>
         @if (Entry.Book?.CoverUrl is { } cover)
         {
             <img src="@cover" alt="" loading="lazy" />
-        }
-        else
-        {
-            @* Not an error: Catalog simply has no cover for some books, and a broken image icon
-               would read as one. *@
-            <div class="entry__cover-placeholder" aria-hidden="true">@Initial</div>
         }
     </a>
 

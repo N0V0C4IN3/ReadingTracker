@@ -22,7 +22,7 @@
 *@
 
 <button type="button" class="preview__scrim @(Over ? "preview__scrim--over" : null)" tabindex="-1" aria-hidden="true" @onclick="OnClose"></button>
-<aside class="preview @(Over ? "preview--over" : null)" role="dialog" aria-modal="true" aria-labelledby="@($"preview-{Book.Id:N}")" @onkeydown="CloseOnEscape" @ref="_sheetEl">
+<aside class="preview @(Over ? "preview--over" : null) @(OpensAtHalf ? "preview--half" : null)" role="dialog" aria-modal="true" aria-labelledby="@($"preview-{Book.Id:N}")" @onkeydown="CloseOnEscape" @ref="_sheetEl">
     <button type="button" class="search__grip" aria-label="Resize the book's details"></button>
     <div class="preview__bar">
         <button type="button" class="preview__close" aria-label="Close" @ref="_close" @onclick="OnClose">
@@ -86,6 +86,13 @@
     [Parameter]
     public bool Over { get; set; }
 
+    /// <summary>
+    /// On a phone, opens at the half rather than nearly full: for a search that itself sits at the
+    /// half (finding an edition), whose result should not open taller than the search it came from.
+    /// </summary>
+    [Parameter]
+    public bool OpensAtHalf { get; set; }
+
     private CatalogBook? _book;
     private BookUnavailable? _bookProblem;
 
@@ -102,7 +109,8 @@
 
     /// <summary>
     /// Focus goes to Close when the sheet opens, so Escape and Tab start from inside it. On a
-    /// phone the sheet is made draggable, opening at the half; elsewhere attach does nothing.
+    /// phone the sheet is made draggable, opening nearly full (at the half with OpensAtHalf); elsewhere
+    /// attach does nothing.
     /// </summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -123,7 +131,7 @@
         }
 
         _sheet = sheet;
-        await _sheet.InvokeVoidAsync("attach", _sheetEl, "default");
+        await _sheet.InvokeVoidAsync("attach", _sheetEl, OpensAtHalf ? "default" : "full");
     }
 
     public async ValueTask DisposeAsync()

@@ -37,8 +37,9 @@ All the values below are tokens that already exist on `:root`. Never hard-code a
 - **Breakpoint.** At `@media (max-width: 560px)` a surface becomes a bottom sheet, pinned `left/right/bottom: 0`, with `env(safe-area-inset-bottom)` in its bottom padding.
 - **Resizable.** A sheet that holds more than a short list is resizable like the search dock:
   - Put a `<button type="button" class="search__grip" aria-label="…">` first inside it.
-  - Call `js/sheet.js`: `attach(el, "default")` after the first render, and `detach(el, true)` on dispose.
-  - Set `--sheet-peek` to what should stay visible when peeked. Add `height: 55dvh` (where `attach` opens it) and `transition: height 260ms var(--ease-out)`.
+  - Call `js/sheet.js`: `attach(el, "default")` after the first render, and `detach(el, true)` on dispose. A sheet whose content is a long read opens nearly full, `attach(el, "full")`, as a book's details do. One that opens as its field and grows when it has something to show gives that height third: the shelf's search is `attach(dock, "peek", "full")`, and `grow(dock)` brings it up when results arrive.
+  - Set `--sheet-peek` to what should stay visible when peeked. Add the height `attach` opens it at, so the first paint agrees with the script (`55dvh` for the half, `92dvh` for nearly full, `var(--sheet-peek)` for the peek), and `transition: height 260ms var(--ease-out)`.
+  - A sheet below the header in the layers (the search dock) sets `--sheet-below: header`, so nearly full stops under the header rather than putting its grip beneath it when the keyboard is up.
   - Hide what a peek would cut off, for example `[data-sheet="peek"] … { visibility: hidden; }`.
 - **Grip.** A short list, like the status menu, stays a fixed sheet with a grip pill drawn by `::before`: `2.25rem × 4px`, `var(--line-strong)`.
 

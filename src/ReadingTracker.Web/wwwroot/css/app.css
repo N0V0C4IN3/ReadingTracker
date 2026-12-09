@@ -2545,7 +2545,9 @@ button.danger:hover:not(:disabled) {
     animation-delay: calc(140ms + var(--at, 0) * 70ms);
 }
 
-.bone {
+/* Also a shelf jacket's place while it is on its way (css/covers.css). */
+.bone,
+.entry__cover:has(> img[data-cover="loading"]) > .entry__cover-placeholder {
     border-radius: 6px;
     background: linear-gradient(100deg, var(--fill) 30%, var(--fill-hover) 50%, var(--fill) 70%);
     background-size: 250% 100%;
@@ -4114,10 +4116,11 @@ body:has(.preview) .search__fab {
 @media (max-width: 560px) {
     /*
         The search dock's kind of sheet (sheet.js): dragged by the strip across its top between a
-        peek, the half and nearly all the screen. The stylesheet paints it at the half, which is
-        where the script opens it, so the two agree from the first frame. The peek is the handle
-        and the foot — enough to add the book without its details in the way. Only the height
-        eases; overflow is hidden so a peeked sheet clips its body rather than spilling it.
+        peek, the half and nearly all the screen. It opens nearly full: a book's details are read
+        down, and the half showed its head and little of the rest. The stylesheet paints it there
+        (SNAP.full), where the script opens it, so the two agree from the first frame. The peek is
+        the handle and the foot — enough to add the book without its details in the way. Only the
+        height eases; overflow is hidden so a peeked sheet clips its body rather than spilling it.
     */
     .preview {
         --sheet-peek: 172px;
@@ -4125,7 +4128,7 @@ body:has(.preview) .search__fab {
         top: auto;
         left: 0;
         width: auto;
-        height: 55dvh;
+        height: 92dvh;
         overflow: hidden;
         border-left: 0;
         border-top: 1px solid var(--line-strong);
@@ -4133,6 +4136,11 @@ body:has(.preview) .search__fab {
         transition: height 260ms var(--ease-out);
         animation-name: dock;
         animation-duration: 260ms;
+    }
+
+    /* A result of finding an edition opens at the half, as that search does (OpensAtHalf). */
+    .preview--half {
+        height: 55dvh;
     }
 
     /* Close sits at the right end of the handle's strip rather than on a row of its own. */
@@ -5765,23 +5773,18 @@ main:has(.stats) {
         position: relative;
     }
 
+    /* A jacket's shape before it has arrived, so the card is its final height from the first
+       frame and nothing under it moves when the picture lands. The jacket and the initial under
+       it fill that shape (the strip's rule above), cropped to it as the strip crops on a desk. */
     .entry:not(.entry--pending) .entry__cover {
         grid-area: cover;
         align-self: start;
         width: auto;
         min-height: 0;
+        aspect-ratio: 2 / 3;
         margin-top: 1.4rem;
         border-radius: 8px;
         box-shadow: 0 6px 16px rgb(0 0 0 / 22%);
-    }
-
-    .entry:not(.entry--pending) .entry__cover > * {
-        position: static;
-        height: auto;
-    }
-
-    .entry:not(.entry--pending) .entry__cover > .entry__cover-placeholder {
-        aspect-ratio: 2 / 3;
     }
 
     .entry:not(.entry--pending) .entry__status {
@@ -6112,6 +6115,8 @@ main:has(.stats) {
         /* The peek: the grip and the field, and nothing else — exactly tall enough to type in,
            whatever the screen. sheet.js reads this rather than carrying its own copy. */
         --sheet-peek: 132px;
+        /* The header is drawn over the dock: nearly full stops under it (sheet.js). */
+        --sheet-below: header;
 
         position: fixed;
         left: 0;

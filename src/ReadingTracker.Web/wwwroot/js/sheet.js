@@ -1,7 +1,12 @@
 // A phone's search as a bottom sheet you can drag between three heights: a peek (just the
-// field and its handle), a default half, and nearly full. Blazor owns whether the dock is open;
-// this owns only how tall it is while it is, so a drag never round-trips to .NET — the height is
+// field and its handle), a half, and nearly full. Blazor owns whether the dock is open; this
+// owns only how tall it is while it is, so a drag never round-trips to .NET — the height is
 // written straight to the element on every frame of a drag and snapped on release.
+//
+// Each sheet has a height it shows its content at: nearly full for the shelf search's results
+// and a book's details, which are what a reader came to look down; the half for the rest. A
+// tap on the grip of a peeked sheet goes back to it, and so do results arriving in a sheet that
+// was only its field (grow).
 //
 // Everything here is a no-op where it cannot apply: called on a wide screen, or where pointer
 // events are missing, it attaches nothing and the dock keeps whatever height the stylesheet gave
@@ -26,6 +31,17 @@ function visible() {
     return window.visualViewport?.height ?? window.innerHeight;
 }
 
+/**
+ * How much of the top of what can be seen a sheet must leave clear: the height of whatever its
+ * --sheet-below names (the shelf's dock names the header, which is drawn over it). Nearly full
+ * is otherwise a fraction of what can be seen, and with the keyboard up that fraction reaches
+ * under the header, grip and all, and the sheet can no longer be dragged down.
+ */
+function clearance(el) {
+    const below = getComputedStyle(el).getPropertyValue('--sheet-below').trim();
+    return below ? (document.querySelector(below)?.getBoundingClientRect().height ?? 0) + 8 : 0;
+}
+
 function heights(el) {
     const h = visible();
     // The peek is the stylesheet's: it is also the height the dock first paints at, before this
@@ -36,7 +52,7 @@ function heights(el) {
     return {
         peek,
         default: Math.max(peek, Math.round(h * SNAP.default)),
-        full: Math.max(peek, Math.round(h * SNAP.full)),
+        full: Math.max(peek, Math.min(Math.round(h * SNAP.full), Math.round(h - clearance(el)))),
     };
 }
 
@@ -46,10 +62,17 @@ function nearest(el, value) {
         Math.abs(px - value) < Math.abs(h[best] - value) ? name : best, 'default');
 }
 
-export function attach(el, startState = 'default') {
+/**
+ * Makes a sheet draggable, at startState now. shows is the height it shows its content at (see
+ * the head of this file): where a tap on the grip of the peeked sheet goes, and where grow takes
+ * it. The sheet opens there unless it is coming back to a height of the reader's.
+ */
+export function attach(el, startState = 'default', shows = startState) {
     if (!el || controllers.has(el) || !window.PointerEvent) {
         return;
     }
+
+    const opened = shows === 'peek' ? 'default' : shows;
 
     const grip = el.querySelector('.search__grip');
     if (!grip || getComputedStyle(grip).display === 'none') {
@@ -110,12 +133,13 @@ export function attach(el, startState = 'default') {
             write();
         }
         el.style.transition = '';
-        // A tap on the grip with no drag toggles between peek and default, so the sheet can be got
-        // out of the way and back without a deliberate drag. A tap on a head only stays put.
+        // A tap on the grip with no drag toggles between the peek and the height the sheet shows
+        // its content at, so it can be got out of the way and back without a deliberate drag. A
+        // tap on a head only stays put.
         const state = moved
             ? nearest(el, el.getBoundingClientRect().height)
             : held !== grip ? el.dataset.sheet
-            : (el.dataset.sheet === 'peek' ? 'default' : 'peek');
+            : (el.dataset.sheet === 'peek' ? opened : 'peek');
         setState(state);
     };
 
@@ -158,12 +182,20 @@ export function attach(el, startState = 'default') {
     vv?.addEventListener('resize', follow);
     vv?.addEventListener('scroll', follow);
 
-    controllers.set(el, { handles, down, move, up, follow, cancel: () => cancelAnimationFrame(settling) });
+    controllers.set(el, { handles, down, move, up, follow, opened, cancel: () => cancelAnimationFrame(settling) });
     // The keyboard may already be up by the time this runs — the + raises it inside the tap,
     // and the sheet is attached after the render that follows — so the lift is taken now rather
     // than waited for.
     follow();
+    // Set, not eased: the stylesheet's first paint cannot know about a keyboard, so this may be
+    // a correction to what is on screen, and a correction that glides is a sheet seen sliding
+    // for no reason. The transition is the snaps', from the next frame on. The read in between
+    // makes the browser take the height while the transition is off; without it the height and
+    // the transition coming back would be styled together, and the height would ease after all.
+    el.style.transition = 'none';
     setState(startState);
+    el.getBoundingClientRect();
+    requestAnimationFrame(() => { el.style.transition = ''; });
 }
 
 /**
@@ -181,12 +213,24 @@ export function snap(el, name) {
 
 /**
  * The search has something to show: a sheet that was only a field to type in comes up to the
- * half so it can be seen. A sheet the reader has already sized — dragged to full, or left at the
- * half — is theirs, and stays where they put it; a page turn is not a reason to take it back.
+ * height it shows its content at. A sheet the reader left higher is theirs, and stays where they
+ * put it; a page turn is not a reason to take it back.
  */
 export function grow(el) {
-    if (el?.dataset.sheet === 'peek') {
-        snap(el, 'default');
+    if (el?.dataset.sheet === 'peek' && controllers.has(el)) {
+        snap(el, controllers.get(el).opened);
+    }
+}
+
+/**
+ * The search has nothing to show again (the reader is typing a new one): the sheet goes back down
+ * to its field, so what was behind it, the reader's own matches, can be read while they type.
+ * Whoever raised it, the reader or grow, an empty sheet over the shelf only hides it, and the next
+ * search's answer brings it back up (grow).
+ */
+export function shrink(el) {
+    if (el && controllers.has(el) && el.dataset.sheet !== 'peek') {
+        snap(el, 'peek');
     }
 }
 

@@ -61,6 +61,7 @@
     </script>
     <link rel="stylesheet" href="css/app.css" />
     <link rel="stylesheet" href="css/quotes.css" />
+    <link rel="stylesheet" href="css/covers.css" />
     <!-- The serif R. The SVG is the icon, sharp at any size; the PNG is there for a browser that
          takes no SVG icon, and is drawn from the same outline of Georgia Bold's R. It is not
          called favicon.png: that name held the template's icon, and a phone keeps an icon cached
@@ -242,9 +243,13 @@
             //
             // Capped, because "all of them" cannot be waited on indefinitely: one cover stuck
             // behind a slow redirect must not keep the other sixteen hidden.
-            coversSettled: (selector, capMs) => {
+            //
+            // onScreen leaves out jackets below the screen: a lazy one there is not even asked for
+            // until it is scrolled near, and waiting on it would be waiting for the cap.
+            coversSettled: (selector, capMs, onScreen = false) => {
                 const arriving = Array.from(document.querySelectorAll(selector))
                     .filter(img => !img.complete)
+                    .filter(img => !onScreen || img.getBoundingClientRect().top < window.innerHeight)
                     .map(img => new Promise(settled => {
                         img.addEventListener("load", settled, { once: true });
                         img.addEventListener("error", settled, { once: true });
@@ -327,6 +332,9 @@
 
     <!-- Menus, sheets and panels come and go smoothly (js/motion.js). -->
     <script type="module" src="js/motion#[.{fingerprint}].js"></script>
+
+    <!-- A shelf card's jacket holds its place, shimmers and fades in as it arrives (js/coverArrival.js). -->
+    <script type="module" src="js/coverArrival#[.{fingerprint}].js"></script>
 
     <!-- Drives the redirect out to Google and the return journey. Without this the sign-in
          round trip has nothing to complete it. -->

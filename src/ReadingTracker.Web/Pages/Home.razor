@@ -26,6 +26,7 @@
     </Authorizing>
     <Authorized>
         <section class="shelf @(Searching ? "shelf--searching" : null)">
+            <CoverWarmer Shelf="_entries" />
             @* A phone on its side has the cover flow alone (ShelfDeck): the heading and the tabs are for upright. *@
             @if (!Orientation.Sideways)
             {
@@ -897,10 +898,11 @@
         if (_searchOpen && !_sheetAttached && _sheet is not null)
         {
             // Opened at its peek: the dock is a field to type in until there is something to
-            // show, and half a screen of empty sheet is not that. It grows when the library
-            // answers. The stylesheet has already painted it at the peek, so this is the script
-            // agreeing with what is on screen rather than changing it.
-            await _sheet.InvokeVoidAsync("attach", _dockEl, _returning?.Size ?? "peek");
+            // show, and the reader's own matches show on the shelf above it as they type. Results
+            // bring it up to nearly full (grow): they are a list to look down, and half a screen
+            // of them over a keyboard is a few rows. The stylesheet has already painted it at the
+            // peek, so this is the script agreeing with what is on screen rather than changing it.
+            await _sheet.InvokeVoidAsync("attach", _dockEl, _returning?.Size ?? "peek", "full");
             _sheetAttached = true;
         }
 
@@ -987,7 +989,7 @@
     /// after a library search leaves the old results labelling the wrong words, so they are dropped
     /// until the next Enter.
     /// </summary>
-    private void OnQueryInput(ChangeEventArgs e)
+    private async Task OnQueryInput(ChangeEventArgs e)
     {
         _query = e.Value?.ToString() ?? "";
 
@@ -996,6 +998,13 @@
             _results = null;
             _searchProblem = null;
             _searched = null;
+
+            // With those results gone the phone's dock is a field again, however tall it was: the
+            // reader's own matches behind it are what is worth seeing while they type.
+            if (_sheetAttached && _sheet is not null)
+            {
+                await _sheet.InvokeVoidAsync("shrink", _dockEl);
+            }
         }
     }
 
@@ -1041,7 +1050,7 @@
         _showResultsTop = _searchProblem is null;
 
         // The phone's dock has been a field at the foot of the screen until now; with an answer to
-        // show — results, or a notice saying why there are none — it comes up to half the screen,
+        // show — results, or a notice saying why there are none — it comes up to nearly full,
         // which the reader can then drag either way. Only from the peek: a sheet the reader has
         // already sized is left as they left it, page after page.
         if (_sheetAttached && _sheet is not null)
