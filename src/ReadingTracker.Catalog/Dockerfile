@@ -13,6 +13,9 @@ COPY src/ReadingTracker.Catalog/ src/ReadingTracker.Catalog/
 COPY src/Shared/ src/Shared/
 # The version (docs/releasing.md). MSBuild reads it from the environment as a property.
 ARG InformationalVersion
+# No version, no image: an image that says 0.0.0-dev or 1.0.0 on the pi would be a wrong answer
+# to "which build is this" (docs/releasing.md).
+RUN test -n "$InformationalVersion" || { echo "No version: set RT_VERSION from tools/version.sh (docs/deployment.md)." >&2; exit 1; }
 RUN dotnet publish src/ReadingTracker.Catalog/ReadingTracker.Catalog.csproj \
     --configuration Release --no-restore --output /app
 

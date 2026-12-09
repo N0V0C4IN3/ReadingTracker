@@ -36,6 +36,12 @@ public static class BuildVersion
         var version = informationalVersion[..plus];
         var metadata = informationalVersion[(plus + 1)..].Split('.');
         var commit = metadata[0][..Math.Min(7, metadata[0].Length)];
-        return metadata.Contains("dirty") ? $"v{version} · {commit} · modified" : $"v{version} · {commit}";
+        return metadata.Contains("dirty")
+            ? $"v{version}{Separator}{commit}{Separator}modified"
+            : $"v{version}{Separator}{commit}";
     }
+
+    // A non-breaking space after the dot: a label too long for the menu's width wraps before a
+    // separator, never after one, so no line ends in a dot with nothing after it.
+    private const string Separator = " · ";
 }

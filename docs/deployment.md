@@ -18,8 +18,8 @@ docker compose -f docker-compose.pi.yml up -d
 curl -s https://readingtracker.tail03af11.ts.net/health   # through the Funnel; says the version
 ```
 
-`RT_VERSION` must be set in the same shell as the build: without it every image says
-`0.0.0-dev`. It is not in `.env`, because it changes with every commit.
+`RT_VERSION` must be set in the same shell as the build: without it the build stops with "No
+version". It is not in `.env`, because it changes with every commit.
 
 `--pull` is how the .NET runtime gets its patches. The images are pinned to `10.0`, which
 Microsoft moves to each 10.0.x release, and Dependabot never offers a patch for a tag like that.

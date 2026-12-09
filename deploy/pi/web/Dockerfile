@@ -30,6 +30,9 @@ RUN case "$PUBLIC_ORIGIN" in \
 
 # The version (docs/releasing.md). MSBuild reads it from the environment as a property.
 ARG InformationalVersion
+# No version, no image: an image that says 0.0.0-dev or 1.0.0 on the pi would be a wrong answer
+# to "which build is this" (docs/releasing.md).
+RUN test -n "$InformationalVersion" || { echo "No version: set RT_VERSION from tools/version.sh (docs/deployment.md)." >&2; exit 1; }
 RUN dotnet publish src/ReadingTracker.Web/ReadingTracker.Web.csproj \
     --configuration Release --no-restore --output /published
 

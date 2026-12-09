@@ -7,7 +7,8 @@
 #   no release tag yet               0.0.0-beta.0.<commits>+<commit>
 #   any of these, with uncommitted changes                 ...+<commit>.dirty
 #
-# The rules are MinVer's (a build after a release is a pre-release of the next patch), worked out
+# The rules are MinVer's (a build after a release is a pre-release of the next patch), except that
+# a build between releases is labelled beta where MinVer says alpha. They are worked out
 # here in git and the shell because the builds that need it cannot run MinVer: the images are
 # built without .git in their context, and the pi has no .NET SDK. The compose files read it as
 # RT_VERSION; tools/dev/up.sh and the pi deploy set it.
@@ -20,8 +21,10 @@ cd "$(git rev-parse --show-toplevel)"
 
 commit=$(git rev-parse --short=7 HEAD)
 # A build of a working tree that is not its commit says so, rather than naming a commit that does
-# not hold what was built.
-[ -n "$(git status --porcelain)" ] && commit="$commit.dirty"
+# not hold what was built. The dev sign-in switch is left out, as tools/dev/shot.mjs leaves it out:
+# it is the developer's own and always changed, so counting it would mark every local build.
+changes=$(git status --porcelain -- . ':(exclude)src/ReadingTracker.Web/wwwroot/appsettings.Development.json')
+[ -n "$changes" ] && commit="$commit.dirty"
 
 if ! tag=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' 2>/dev/null); then
     echo "0.0.0-beta.0.$(git rev-list --count HEAD)+$commit"

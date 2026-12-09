@@ -19,7 +19,9 @@ x-public-origin: &public-origin https://${FUNNEL_HOST:-readingtracker.tail03af11
 
 # The build's version, which every image is built with and labelled with: RT_VERSION, set by
 # tools/dev/up.sh and the pi deploy from tools/version.sh (docs/releasing.md).
-x-version: &version ${RT_VERSION:-0.0.0-dev}
+# No default here: a pi build without RT_VERSION stops at the Dockerfiles' check instead of
+# shipping images that cannot say which build they are. Only building needs it.
+x-version: &version ${RT_VERSION:-}
 
 services:
   # Both services share this instance and keep to their own schema (ADR-0004), so there is one

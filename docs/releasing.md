@@ -7,7 +7,7 @@
 
 ## Versions
 
-Every build carries a [SemVer](https://semver.org) version worked out from git by `tools/version.sh`, following MinVer's rules:
+Every build carries a [SemVer](https://semver.org) version worked out from git by `tools/version.sh`, following MinVer's rules (with `beta` where MinVer says `alpha`):
 
 | The commit built | Its version |
 |---|---|
@@ -18,7 +18,7 @@ Every build carries a [SemVer](https://semver.org) version worked out from git b
 
 The part after `+` is the commit, and `.dirty` after it marks a build of uncommitted changes (the account menu says `modified`). Only tags shaped `v<major>.<minor>.<patch>` count; the KOReader plugin's `plugin-v*` tags are its own.
 
-The version is stamped into every image when it is built. The compose files pass `RT_VERSION` to each build as its `InformationalVersion` argument, which MSBuild reads from the environment, and each Dockerfile labels its image `org.opencontainers.image.version` with it. `tools/dev/up.sh` sets it; on the pi, the deploy does (docs/deployment.md). A build nobody stamped, `dotnet run` or the tests, is `0.0.0-dev`.
+The version is stamped into every image when it is built. The compose files pass `RT_VERSION` to each build as its `InformationalVersion` argument, which MSBuild reads from the environment, and each Dockerfile labels its image `org.opencontainers.image.version` with it. `tools/dev/up.sh` sets it; on the pi, the deploy does (docs/deployment.md). A build nobody stamped, `dotnet run` or the tests, is `0.0.0-dev`. An image is never unstamped: each Dockerfile refuses to build without a version, the local compose file gives `0.0.0-dev` when `RT_VERSION` is not set, and the pi's gives nothing, so a pi build that skipped `tools/version.sh` stops rather than shipping images that say `0.0.0-dev`.
 
 Where to read it:
 
@@ -43,7 +43,7 @@ Where to read it:
    git push origin origin/master:develop
    ```
 
-   If something has, merge `master` into `develop` in a pull request instead.
+   If something has, merge `master` into `develop` in a pull request instead, **with a merge commit**. A squash or a rebase leaves the release's merge commit, and so its tag, out of `develop`'s history, and `develop` would go on counting from the release before, below the version that shipped. Step 1's merge commit is there for the same reason.
 4. Deploy `master` to the pi (docs/deployment.md). The account menu then says `v1.2.0`.
 
 Choose the number by what changed since the last release: the patch for fixes only, the minor for anything a reader would notice as new, the major for a change that breaks something existing (the KOReader plugin's API, an export format).
