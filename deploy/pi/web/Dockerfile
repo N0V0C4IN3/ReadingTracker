@@ -28,8 +28,13 @@ RUN case "$PUBLIC_ORIGIN" in \
  && printf '{ "Gateway": { "BaseAddress": "%s/" } }\n' "${PUBLIC_ORIGIN%/}" \
       > src/ReadingTracker.Web/wwwroot/appsettings.Production.json
 
+# The build's version, from tools/version.sh through the compose file (docs/releasing.md).
+# Version takes no build metadata, so it gets the part before the +; the informational version,
+# which /health and the app show, keeps the commit.
+ARG VERSION=0.0.0-dev
 RUN dotnet publish src/ReadingTracker.Web/ReadingTracker.Web.csproj \
-    --configuration Release --no-restore --output /published
+    --configuration Release --no-restore --output /published \
+    -p:Version="${VERSION%%+*}" -p:InformationalVersion="$VERSION"
 
 # The Content-Security-Policy names every inline script by hash, and Blazor writes the import
 # map into index.html at publish time, so the hashes are only known now.

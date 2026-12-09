@@ -19,4 +19,9 @@
     <PackageReference Include="RabbitMQ.Client" Version="7.2.2" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- /health with the build's version: one file the three services share (src/Shared). -->
+    <Compile Include="../Shared/VersionedHealth.cs" Link="VersionedHealth.cs" />
+  </ItemGroup>
+
 </Project>

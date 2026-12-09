@@ -9,8 +9,15 @@ COPY src/ReadingTracker.Catalog/ReadingTracker.Catalog.csproj src/ReadingTracker
 RUN dotnet restore src/ReadingTracker.Catalog/ReadingTracker.Catalog.csproj
 
 COPY src/ReadingTracker.Catalog/ src/ReadingTracker.Catalog/
+# /health's writer, which the three services share (src/Shared, linked in the csproj).
+COPY src/Shared/ src/Shared/
+# The build's version, from tools/version.sh through the compose file (docs/releasing.md).
+# Version takes no build metadata, so it gets the part before the +; the informational version,
+# which /health and the app show, keeps the commit.
+ARG VERSION=0.0.0-dev
 RUN dotnet publish src/ReadingTracker.Catalog/ReadingTracker.Catalog.csproj \
-    --configuration Release --no-restore --output /app
+    --configuration Release --no-restore --output /app \
+    -p:Version="${VERSION%%+*}" -p:InformationalVersion="$VERSION"
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app

@@ -19,4 +19,9 @@
     <PackageReference Include="Yarp.ReverseProxy" Version="2.3.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- /health with the build's version: one file the three services share (src/Shared). -->
+    <Compile Include="../Shared/VersionedHealth.cs" Link="VersionedHealth.cs" />
+  </ItemGroup>
+
 </Project>

@@ -12,6 +12,10 @@ set -u
 
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
+# The version every image is built with and labelled with (docs/releasing.md).
+RT_VERSION=$(bash tools/version.sh) || exit 1
+export RT_VERSION
+
 # --pull fetches the newest 10.0 base images, so a local run is on the runtime patch the pi
 # deploys with (docs/deployment.md). Only the images the stack builds; postgres and rabbitmq stay.
 out=$({ docker compose --profile services build --pull &&
@@ -46,4 +50,4 @@ wait_for catalog /health &&
     wait_for library /health &&
     wait_for gateway /health &&
     wait_for web / &&
-    echo "up: ready."
+    echo "up: ready ($RT_VERSION)."

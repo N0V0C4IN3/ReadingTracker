@@ -5,7 +5,7 @@ name: KOReader plugin
 # the services.
 on:
   push:
-    branches: [master]
+    branches: [develop, master]
     tags: ["plugin-v*"]
     paths: ["readingtracker.koplugin/**", ".github/workflows/koreader-plugin.yml"]
   pull_request:
