@@ -116,7 +116,7 @@
             History
             @if (Sessions is { Count: > 0 } logged)
             {
-                <span>· @Days(logged) · @(logged.Count == 1 ? "1 session" : $"{logged.Count} sessions")</span>
+                <span>· @(logged.Count == 1 ? "1 session" : $"{logged.Count} sessions")</span>
             }
         </h2>
         <SessionHistory Sessions="Sessions"
@@ -283,13 +283,6 @@
     {
         _correcting = correcting;
         ClearReasons();
-    }
-
-    private static string Days(IReadOnlyList<ReadingSessionView> sessions)
-    {
-        var days = SessionDays.Count(sessions, TimeZoneInfo.Local);
-
-        return days == 1 ? "1 day" : $"{days} days";
     }
 
     protected override void Logged() => Close();

@@ -5,7 +5,8 @@
     done at that speed. The reader's own numbers, worked out from their sessions by ReadingPace;
     this only says them. A figure that cannot be given is a dash with the reason under it, in
     the place the figure would go, so the row keeps its shape and the reader knows what would
-    make the number appear.
+    make the number appear. Nothing logged is the one reason that holds for several figures at
+    once, so those figures are said as one: a single dash filling the rest of the row.
 
     A definition list, read label then figure; shown figure then label, which is how a stripe
     of numbers is scanned.
@@ -15,6 +16,14 @@
 {
     var pace = ReadingPace.Of(Entry, sessions, DateOnly.FromDateTime(DateTime.Now), TimeZoneInfo.Local);
     var finished = Entry.Status == "Finished";
+
+    // Which figures are missing only because nothing is logged. Two or more are gathered into one.
+    var readNothing = !finished && Entry.AmountRead is AmountRead.NotStarted;
+    var rateNothing = pace.PagesADay is null && pace.NoRateBecause == PaceGap.NotStarted;
+    var daysNothing = pace.DaysRead is null && pace.NoDaysReadBecause == PaceGap.NotStarted;
+    var forecastNothing = !finished && pace.FinishOn is null && pace.NoForecastBecause == PaceGap.NotStarted;
+    var nothing = new[] { readNothing, rateNothing, daysNothing, forecastNothing }.Count(missing => missing);
+    var gather = nothing >= 2;
 
     <dl class="stripe">
         @if (finished)
@@ -31,7 +40,7 @@
                 <dd><strong class="stripe__accent">@percent%</strong></dd>
             </div>
         }
-        else
+        else if (!(gather && readNothing))
         {
             <div class="stripe__figure stripe__figure--none">
                 <dt>@(Entry.AmountRead switch { AmountRead.NotStarted => "nothing logged yet", AmountRead.NeedsPageCount => "set a page count", _ => "no page count" })</dt>
@@ -46,7 +55,7 @@
                 <dd><strong>@Rate(rate)</strong></dd>
             </div>
         }
-        else
+        else if (!(gather && rateNothing))
         {
             <div class="stripe__figure stripe__figure--none">
                 <dt>@Because(pace.NoRateBecause)</dt>
@@ -61,7 +70,7 @@
                 <dd><strong>@days</strong></dd>
             </div>
         }
-        else
+        else if (!(gather && daysNothing))
         {
             <div class="stripe__figure stripe__figure--none">
                 <dt>@Because(pace.NoDaysReadBecause)</dt>
@@ -83,10 +92,21 @@
                 <dd><strong>@Day(finishOn)</strong></dd>
             </div>
         }
-        else
+        else if (!(gather && forecastNothing))
         {
             <div class="stripe__figure stripe__figure--none">
                 <dt>@(finished ? "finished" : Because(pace.NoForecastBecause))</dt>
+                <dd><strong aria-hidden="true">—</strong></dd>
+            </div>
+        }
+
+        @if (gather)
+        {
+            @* The rest of the row: of four across, and of two across on a phone. *@
+            var shown = 4 - nothing;
+            <div class="stripe__figure stripe__figure--none stripe__figure--gathered"
+                 style="--wide: @nothing; --narrow: @(shown % 2 == 0 ? 2 : 1)">
+                <dt>@Because(PaceGap.NotStarted)</dt>
                 <dd><strong aria-hidden="true">—</strong></dd>
             </div>
         }
