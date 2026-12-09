@@ -9,6 +9,7 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | The day a session belongs to (the reader's zone, not UTC) | `ReaderDays.Of` |
 | A status's words, the full list, what a book can be added as, "wanted and not begun" | `ReadingStatuses` (`Label`, `All`, `AddableAs`, `NotBegun`) |
 | Shelf order: grouping by status, finished books newest first | `ShelfOrder` (`ByStatus`, `Rank`) |
+| Which build this is, as a label (`v1.2.0 · 2a90984`) | `BuildVersion.Current`, `BuildVersion.Label` (docs/releasing.md) |
 | How much of a book is read (pages, percent, nothing, unknown length) | `AmountRead`. Library works it out; a display only reads it |
 | Numbers as text: "12.5", "1 page", "under a page", "3 weeks ago", durations | `Figures` |
 | A Quote as text to paste somewhere: the passage in quotes, then author and title, never the note | `QuoteText.ForCopy` |

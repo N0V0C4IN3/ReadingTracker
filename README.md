@@ -145,7 +145,7 @@ Web sends the **ID token** Google issued at sign-in, not an access token: Google
 
 The two services can still be called directly on their own ports, which is how you drive them by hand locally. That is exactly what must be impossible once deployed: anything that can reach them directly can claim to be any reader by setting a header. See ADR-0007.
 
-Each service exposes `/health`, and each returns `Healthy` only when it can actually reach its own database. Catalog, Library and the Gateway share one Postgres instance but own separate schemas and never read each other's tables; the Gateway's holds DeviceTokens and nothing else (ADR-0014).
+Each service exposes `/health`, and each answers `{"status":"Healthy","version":"1.2.0+2a90984"}` (its build, docs/releasing.md) only when it can actually reach its own database. Catalog, Library and the Gateway share one Postgres instance but own separate schemas and never read each other's tables; the Gateway's holds DeviceTokens and nothing else (ADR-0014).
 
 > **Ports.** Postgres is on **55432** and RabbitMQ on **55672** (management UI on **55673**), deliberately off the default ports so they don't collide with anything already installed locally.
 
@@ -164,7 +164,7 @@ You need one. Google quotas *keyless* access to the Books API at **zero** reques
 
 | Endpoint | Purpose |
 | --- | --- |
-| `GET /health` | Healthy only when the database is reachable |
+| `GET /health` | Healthy only when the database is reachable, with the build's version |
 | `GET /api/books/search?isbn=` | Find a specific edition |
 | `GET /api/books/search?title=&author=` | Find candidates; author narrows the search |
 | `GET /api/books/{bookId}` | Read a stored book |
