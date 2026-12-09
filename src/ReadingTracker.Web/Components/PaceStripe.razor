@@ -5,9 +5,8 @@
     done at that speed. The reader's own numbers, worked out from their sessions by ReadingPace;
     this only says them. A figure that cannot be given is a dash with the reason under it, in
     the place the figure would go, so the row keeps its shape and the reader knows what would
-    make the number appear. Nothing logged is the one reason that holds for several figures at
-    once (ReadingPace.NothingLogged), so those figures are said as one: a single dash filling
-    the rest of the row.
+    make the number appear. With nothing logged (ReadingPace.NothingLogged) there is no stripe,
+    except for a finished book, which still has all of it read and when.
 
     A definition list, read label then figure; shown figure then label, which is how a stripe
     of numbers is scanned.
@@ -18,33 +17,9 @@
     var pace = ReadingPace.Of(Entry, sessions, DateOnly.FromDateTime(DateTime.Now), TimeZoneInfo.Local);
     var finished = Entry.Status == "Finished";
 
-    <dl class="stripe">
-        @if (pace.NothingLogged)
-        {
-            // What there is to say without a session — how much is read, by a device or a finish,
-            // and the finish itself — then one dash for the rest.
-            var readKnown = finished || Entry.AmountRead is not AmountRead.NotStarted;
-            var shown = (readKnown ? 1 : 0) + (finished ? 1 : 0);
-
-            @if (readKnown)
-            {
-                @ReadFigure(pace, finished)
-            }
-
-            @if (finished)
-            {
-                @FinishFigure(pace, finished)
-            }
-
-            @* The rest of the row: of four across, and of two across on a phone (app.css, .stripe). *@
-            <div class="stripe__figure stripe__figure--none stripe__figure--gathered"
-                 style="--wide: @(4 - shown); --narrow: @(shown % 2 == 0 ? 2 : 1)">
-                <dt>@Because(PaceGap.NotStarted)</dt>
-                <dd><strong aria-hidden="true">—</strong></dd>
-            </div>
-        }
-        else
-        {
+    @if (!pace.NothingLogged)
+    {
+        <dl class="stripe">
             @ReadFigure(pace, finished)
 
             @if (pace.PagesADay is { } rate)
@@ -68,8 +43,17 @@
             </div>
 
             @FinishFigure(pace, finished)
-        }
-    </dl>
+        </dl>
+    }
+    else if (finished)
+    {
+        @* Finished with nothing logged, as an import is: all of it read, and when. The figures that
+           need a session are left out rather than each saying there is none. *@
+        <dl class="stripe">
+            @ReadFigure(pace, finished)
+            @FinishFigure(pace, finished)
+        </dl>
+    }
 }
 
 @code {

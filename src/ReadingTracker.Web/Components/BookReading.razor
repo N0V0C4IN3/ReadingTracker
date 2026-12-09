@@ -83,7 +83,11 @@
                       OnNotYet="Close" />
     }
 
-    <PagesChart Sessions="Sessions" />
+    @* A book with nothing logged has no chart and no history: each would only say so. *@
+    @if (Sessions is { Count: > 0 })
+    {
+        <PagesChart Sessions="Sessions" />
+    }
 
     @*
         The Quotes, a taste of them: the first two the book holds, as the sheet's timeline draws
@@ -111,21 +115,20 @@
         </section>
     }
 
-    <section class="history">
-        <h2 class="group history__eyebrow">
-            History
-            @if (Sessions is { Count: > 0 } logged)
-            {
-                <span>· @(logged.Count == 1 ? "1 session" : $"{logged.Count} sessions")</span>
-            }
-        </h2>
-        <SessionHistory Sessions="Sessions"
-                        Unit="@Entry.TrackingMethod"
-                        Reasons="Reasons"
-                        OnCorrectDay="CorrectDayAsync"
-                        OnDeleteDay="DeleteDayAsync"
-                        OnEditingChanged="EditingChanged" />
-    </section>
+    @if (Sessions is { Count: > 0 } logged)
+    {
+        <section class="history">
+            <h2 class="group history__eyebrow">
+                History <span>· @(logged.Count == 1 ? "1 session" : $"{logged.Count} sessions")</span>
+            </h2>
+            <SessionHistory Sessions="Sessions"
+                            Unit="@Entry.TrackingMethod"
+                            Reasons="Reasons"
+                            OnCorrectDay="CorrectDayAsync"
+                            OnDeleteDay="DeleteDayAsync"
+                            OnEditingChanged="EditingChanged" />
+        </section>
+    }
 
     <div class="reading__foot">
         <button type="button" class="link-button" @onclick="() => Toggle(Panel.Settings)" disabled="@Working">

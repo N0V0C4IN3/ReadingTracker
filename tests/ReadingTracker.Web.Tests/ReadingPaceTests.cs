@@ -44,7 +44,7 @@ public class ReadingPaceTests
         // The day it was added says nothing about reading: no days read, not five.
         Assert.Null(pace.Started);
         Assert.Null(pace.DaysRead);
-        Assert.Equal(PaceGap.NotStarted, pace.NoDaysReadBecause);
+        Assert.True(pace.NothingLogged);
         Assert.Null(pace.PagesADay);
         Assert.Equal(PaceGap.NotStarted, pace.NoRateBecause);
         Assert.Null(pace.FinishOn);
@@ -121,6 +121,7 @@ public class ReadingPaceTests
             Today,
             Utc);
 
+        Assert.False(pace.NothingLogged);
         Assert.Equal(1, pace.DaysRead);
         Assert.Null(pace.PagesADay);
         Assert.Equal(PaceGap.DayUnknown, pace.NoRateBecause);
@@ -277,7 +278,6 @@ public class ReadingPaceTests
         var pace = ReadingPace.Of(Entry(status: status, addedDaysAgo: 400, finishedOn: finishedOn), [], Today, Utc);
 
         Assert.Null(pace.DaysRead);
-        Assert.Equal(PaceGap.NotStarted, pace.NoDaysReadBecause);
         Assert.True(pace.NothingLogged);
     }
 

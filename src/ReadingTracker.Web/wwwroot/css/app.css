@@ -1031,11 +1031,6 @@ header > a:first-child:hover {
     font-weight: 500;
 }
 
-/* Figures missing for the one reason, nothing logged, said once across the rest of the row. */
-.stripe__figure--gathered {
-    grid-column: span var(--wide);
-}
-
 @media (max-width: 560px) {
     .stripe {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1048,10 +1043,6 @@ header > a:first-child:hover {
 
     .stripe__figure:nth-child(n + 3) {
         border-top: 1px solid var(--line);
-    }
-
-    .stripe__figure--gathered {
-        grid-column: span var(--narrow);
     }
 }
 
