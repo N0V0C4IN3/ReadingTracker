@@ -18,10 +18,11 @@ namespace ReadingTracker.Shared;
 /// </remarks>
 public static class VersionedHealth
 {
-    /// <summary>This build's version: the service assembly's, since this file is compiled into it.</summary>
-    public static string Version { get; } =
-        typeof(VersionedHealth).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
-            ?.InformationalVersion ?? "0.0.0-dev";
+    // This build's version: the service assembly's, since this file is compiled into it. The SDK
+    // always writes the attribute.
+    private static readonly string Version =
+        typeof(VersionedHealth).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!
+            .InformationalVersion;
 
     public static IEndpointConventionBuilder MapVersionedHealthChecks(this IEndpointRouteBuilder app) =>
         app.MapHealthChecks("/health", new HealthCheckOptions { ResponseWriter = Write });

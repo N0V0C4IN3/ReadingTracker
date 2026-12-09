@@ -25,6 +25,14 @@ public sealed class BuildVersionTests
     }
 
     [Fact]
+    public void A_build_of_uncommitted_changes_says_so()
+    {
+        Assert.Equal(
+            "v1.2.1-beta.0.7 · 2a90984 · modified",
+            BuildVersion.Label("1.2.1-beta.0.7+2a90984.dirty"));
+    }
+
+    [Fact]
     public void A_build_that_knows_no_commit_shows_only_its_version()
     {
         Assert.Equal("v0.0.0-dev", BuildVersion.Label("0.0.0-dev"));

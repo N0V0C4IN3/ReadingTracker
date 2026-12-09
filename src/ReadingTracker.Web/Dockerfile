@@ -13,11 +13,11 @@ RUN dotnet restore src/ReadingTracker.Web/ReadingTracker.Web.csproj
 
 COPY src/ReadingTracker.Web/ src/ReadingTracker.Web/
 
-# The build's version, from tools/version.sh through the compose file (docs/releasing.md). This
-# image compiles when it starts, so it is handed over as an environment variable, which MSBuild
-# reads as a property: the account menu shows it.
-ARG VERSION=0.0.0-dev
-ENV InformationalVersion=$VERSION
+# The version (docs/releasing.md). This image compiles when it starts, so the build argument is
+# kept as an environment variable, which MSBuild reads as a property.
+ARG InformationalVersion
+ENV InformationalVersion=$InformationalVersion
+LABEL org.opencontainers.image.version=$InformationalVersion
 
 ENV ASPNETCORE_URLS=http://+:8080
 EXPOSE 8080

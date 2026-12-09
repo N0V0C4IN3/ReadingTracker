@@ -28,13 +28,10 @@ RUN case "$PUBLIC_ORIGIN" in \
  && printf '{ "Gateway": { "BaseAddress": "%s/" } }\n' "${PUBLIC_ORIGIN%/}" \
       > src/ReadingTracker.Web/wwwroot/appsettings.Production.json
 
-# The build's version, from tools/version.sh through the compose file (docs/releasing.md).
-# Version takes no build metadata, so it gets the part before the +; the informational version,
-# which /health and the app show, keeps the commit.
-ARG VERSION=0.0.0-dev
+# The version (docs/releasing.md). MSBuild reads it from the environment as a property.
+ARG InformationalVersion
 RUN dotnet publish src/ReadingTracker.Web/ReadingTracker.Web.csproj \
-    --configuration Release --no-restore --output /published \
-    -p:Version="${VERSION%%+*}" -p:InformationalVersion="$VERSION"
+    --configuration Release --no-restore --output /published
 
 # The Content-Security-Policy names every inline script by hash, and Blazor writes the import
 # map into index.html at publish time, so the hashes are only known now.
@@ -49,6 +46,9 @@ FROM alpine:3.22 AS final
 RUN apk add --no-cache nginx nginx-mod-http-brotli \
  && ln -sf /dev/stdout /var/log/nginx/access.log \
  && ln -sf /dev/stderr /var/log/nginx/error.log
+# The image says which build it is (docs/releasing.md).
+ARG InformationalVersion
+LABEL org.opencontainers.image.version=$InformationalVersion
 COPY deploy/pi/web/nginx.conf /etc/nginx/http.d/default.conf
 COPY --from=policy /csp.conf /etc/nginx/csp.conf
 COPY --from=publish /published/wwwroot /usr/share/nginx/html

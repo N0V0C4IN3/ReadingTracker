@@ -5,6 +5,7 @@
 #   7 commits after it               1.2.1-beta.0.7+2a90984
 #   after a pre-release tag v1.3.0-rc.1, 2 commits on      1.3.0-rc.1.2+2a90984
 #   no release tag yet               0.0.0-beta.0.<commits>+<commit>
+#   any of these, with uncommitted changes                 ...+<commit>.dirty
 #
 # The rules are MinVer's (a build after a release is a pre-release of the next patch), worked out
 # here in git and the shell because the builds that need it cannot run MinVer: the images are
@@ -18,6 +19,9 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 commit=$(git rev-parse --short=7 HEAD)
+# A build of a working tree that is not its commit says so, rather than naming a commit that does
+# not hold what was built.
+[ -n "$(git status --porcelain)" ] && commit="$commit.dirty"
 
 if ! tag=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' 2>/dev/null); then
     echo "0.0.0-beta.0.$(git rev-list --count HEAD)+$commit"
@@ -33,5 +37,5 @@ elif [[ $base == *-* ]]; then
     echo "$base.$since+$commit"
 else
     IFS=. read -r major minor patch <<<"$base"
-    echo "$major.$minor.$((patch + 1))-beta.0.$since+$commit"
+    echo "$major.$minor.$((10#$patch + 1))-beta.0.$since+$commit"
 fi

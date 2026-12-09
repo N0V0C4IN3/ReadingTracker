@@ -17,10 +17,8 @@ name: readingtracker
 # need it whole. FUNNEL_HOST is a hostname, without the scheme.
 x-public-origin: &public-origin https://${FUNNEL_HOST:-readingtracker.tail03af11.ts.net}
 
-# The build's version, from tools/version.sh: tools/dev/up.sh and the pi deploy set RT_VERSION
-# (docs/releasing.md). Each image is built with it, which /health and the app's account menu
-# show, and is labelled with it, so `docker inspect` says what is deployed. A build nobody
-# stamped says 0.0.0-dev.
+# The build's version, which every image is built with and labelled with: RT_VERSION, set by
+# tools/dev/up.sh and the pi deploy from tools/version.sh (docs/releasing.md).
 x-version: &version ${RT_VERSION:-0.0.0-dev}
 
 services:
@@ -63,10 +61,8 @@ services:
     build:
       context: .
       dockerfile: src/ReadingTracker.Catalog/Dockerfile
-      labels:
-        org.opencontainers.image.version: *version
       args:
-        VERSION: *version
+        InformationalVersion: *version
     restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: Production
@@ -86,10 +82,8 @@ services:
     build:
       context: .
       dockerfile: src/ReadingTracker.Library/Dockerfile
-      labels:
-        org.opencontainers.image.version: *version
       args:
-        VERSION: *version
+        InformationalVersion: *version
     restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: Production
@@ -110,10 +104,8 @@ services:
     build:
       context: .
       dockerfile: src/ReadingTracker.Gateway/Dockerfile
-      labels:
-        org.opencontainers.image.version: *version
       args:
-        VERSION: *version
+        InformationalVersion: *version
     restart: unless-stopped
     environment:
       # Production, so dev sign-in cannot be turned on by any means (ADR-0008). The Gateway
@@ -151,10 +143,8 @@ services:
     build:
       context: .
       dockerfile: deploy/pi/web/Dockerfile
-      labels:
-        org.opencontainers.image.version: *version
       args:
-        VERSION: *version
+        InformationalVersion: *version
         PUBLIC_ORIGIN: *public-origin
     restart: unless-stopped
     depends_on:

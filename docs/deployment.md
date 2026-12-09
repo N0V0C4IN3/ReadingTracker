@@ -12,7 +12,7 @@ To deploy, on the Pi, in the repository's checkout there (`master`, or a branch 
 
 ```sh
 git pull
-export RT_VERSION=$(bash tools/version.sh)   # the build's version (docs/releasing.md)
+RT_VERSION=$(bash tools/version.sh) && export RT_VERSION && echo "building $RT_VERSION"
 docker compose -f docker-compose.pi.yml build --pull
 docker compose -f docker-compose.pi.yml up -d
 curl -s https://readingtracker.tail03af11.ts.net/health   # through the Funnel; says the version
