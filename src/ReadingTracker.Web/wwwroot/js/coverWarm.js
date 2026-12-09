@@ -54,10 +54,11 @@ function retryLater(cover) {
     }
 
     failures.set(cover, tries + 1);
+    // Spread out, so covers refused in one burst do not all come back in another.
     setTimeout(() => {
         waiting.push(cover);
         idle(pump);
-    }, RETRY_AFTER_MS[tries]);
+    }, RETRY_AFTER_MS[tries] * (1 + Math.random() / 2));
 }
 
 function pump() {

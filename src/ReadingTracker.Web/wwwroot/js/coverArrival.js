@@ -53,7 +53,7 @@ function settle(e) {
             if (img.isConnected && img.src === src && img.dataset.cover === 'failed') {
                 img.src = src;
             }
-        }, RETRY_AFTER_MS);
+        }, RETRY_AFTER_MS * (1 + Math.random() / 2)); // spread out, not one burst again
     }
 }
 
