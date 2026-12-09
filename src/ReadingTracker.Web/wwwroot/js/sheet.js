@@ -141,6 +141,8 @@ export function attach(el, startState = 'default', shows = startState) {
             : held !== grip ? el.dataset.sheet
             : (el.dataset.sheet === 'peek' ? opened : 'peek');
         setState(state);
+        // Sized by the reader now, so shrink leaves it be.
+        delete el.dataset.sheetGrown;
     };
 
     const handles = [grip, ...el.querySelectorAll('[data-sheet-handle]')];
@@ -217,8 +219,21 @@ export function snap(el, name) {
  * put it; a page turn is not a reason to take it back.
  */
 export function grow(el) {
-    if (el?.dataset.sheet === 'peek') {
-        snap(el, controllers.get(el)?.opened ?? 'default');
+    if (el?.dataset.sheet === 'peek' && controllers.has(el)) {
+        snap(el, controllers.get(el).opened);
+        el.dataset.sheetGrown = '';
+    }
+}
+
+/**
+ * The search has nothing to show again (the reader is typing a new one): a sheet grow brought up
+ * goes back down to its field, so what was behind it, the reader's own matches, can be read while
+ * they type. A sheet the reader has sized since is theirs, and is left where they put it.
+ */
+export function shrink(el) {
+    if (el && 'sheetGrown' in el.dataset) {
+        delete el.dataset.sheetGrown;
+        snap(el, 'peek');
     }
 }
 

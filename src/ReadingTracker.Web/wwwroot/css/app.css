@@ -4128,6 +4128,11 @@ body:has(.preview) .search__fab {
         animation-duration: 260ms;
     }
 
+    /* A result of finding an edition opens at the half, as that search does (OpensAtHalf). */
+    .preview--half {
+        height: 55dvh;
+    }
+
     /* Close sits at the right end of the handle's strip rather than on a row of its own. */
     .preview__bar {
         display: contents;

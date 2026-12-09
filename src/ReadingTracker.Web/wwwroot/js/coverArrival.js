@@ -26,7 +26,15 @@ const JACKET = '.entry__cover > img';
 const READY_WITHIN_MS =
     parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cover-beat')) || 120;
 
+// A jacket that fails is asked for once more, this long after. Open Library refuses a burst of
+// requests now and then, and a refused answer is not an image, so the jacket fails outright; a
+// moment later it is usually there, often already in the cache, fetched ahead (js/coverWarm.js).
+// Until then the initial shows, as for a jacket that never comes.
+const RETRY_AFTER_MS = 4000;
+
 const askedAt = new WeakMap();
+// The address each jacket was asked for again, so it is asked for again only once.
+const retried = new WeakMap();
 
 function settle(e) {
     const img = e.currentTarget;
@@ -36,6 +44,17 @@ function settle(e) {
     img.dataset.cover = e.type === 'error' ? 'failed'
         : performance.now() - askedAt.get(img) < READY_WITHIN_MS ? 'ready'
         : 'arrived';
+
+    if (e.type === 'error' && retried.get(img) !== img.src) {
+        const src = img.src;
+        retried.set(img, src);
+        // Setting the same address asks for it again; the observer below marks it loading.
+        setTimeout(() => {
+            if (img.isConnected && img.src === src && img.dataset.cover === 'failed') {
+                img.src = src;
+            }
+        }, RETRY_AFTER_MS);
+    }
 }
 
 function mark(img) {

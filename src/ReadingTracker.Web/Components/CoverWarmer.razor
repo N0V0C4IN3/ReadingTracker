@@ -33,21 +33,19 @@
         _handed = Shelf;
         // One import, however many renders arrive while it is on its way.
         _module ??= JS.InvokeAsync<IJSObjectReference>("import", "./js/coverWarm.js").AsTask();
-        IJSObjectReference module;
         try
         {
-            module = await _module;
+            await (await _module).InvokeVoidAsync("warm", ShelfCovers.Of(Shelf));
         }
-        catch
+        catch (JSException)
         {
-            // Not kept: the next changed shelf tries the import again, and disposing has nothing
-            // to let go of.
+            // Work the reader never sees, so a failure (the script not fetched over a flaky
+            // network, a page left open across a deploy) is not theirs to hear about either: each
+            // card still fetches its own jacket. The next changed shelf tries again, and disposing
+            // has nothing to let go of.
             _module = null;
             _handed = null;
-            throw;
         }
-
-        await module.InvokeVoidAsync("warm", ShelfCovers.Of(Shelf));
     }
 
     public async ValueTask DisposeAsync()

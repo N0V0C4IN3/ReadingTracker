@@ -989,7 +989,7 @@
     /// after a library search leaves the old results labelling the wrong words, so they are dropped
     /// until the next Enter.
     /// </summary>
-    private void OnQueryInput(ChangeEventArgs e)
+    private async Task OnQueryInput(ChangeEventArgs e)
     {
         _query = e.Value?.ToString() ?? "";
 
@@ -998,6 +998,13 @@
             _results = null;
             _searchProblem = null;
             _searched = null;
+
+            // The phone's dock grew for those results; with them gone it is a field again, and the
+            // reader's own matches behind it are what is worth seeing while they type.
+            if (_sheetAttached && _sheet is not null)
+            {
+                await _sheet.InvokeVoidAsync("shrink", _dockEl);
+            }
         }
     }
 

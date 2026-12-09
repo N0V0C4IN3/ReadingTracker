@@ -15,7 +15,7 @@
     the page (or the sheet) past the screen. On a phone that view is the shelf search's own kind
     of sheet: the field at its foot, and a grip that drags it between a peek, a half and nearly
     full (js/sheet.js). A result opens in the main search's own sheet (BookPreview) to look at
-    before switching to it.
+    before switching to it, at the half as this search is.
 *@
 
 <button type="button" class="sheet__scrim" tabindex="-1" aria-hidden="true" @onclick="OnClose"></button>
@@ -196,7 +196,7 @@
    fixed sheet inside either would be placed against it rather than the screen. *@
 @if (_previewing is { } previewing)
 {
-    <BookPreview @key="previewing.Id" Book="previewing" Over OnClose="ClosePreview">
+    <BookPreview @key="previewing.Id" Book="previewing" Over OpensAtHalf OnClose="ClosePreview">
         <Foot>
             <SwitchEditionFoot Current="IsMine(previewing)"
                                Switching="_using"
