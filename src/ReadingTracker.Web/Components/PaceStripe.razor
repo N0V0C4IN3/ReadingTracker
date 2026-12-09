@@ -1,7 +1,7 @@
 @using ReadingTracker.Web.Services
 
 @*
-    Four figures in a ruled row: how much is read, how fast, for how long, and when it will be
+    Four figures in a ruled row: how much is read, how fast, on how many days, and when it will be
     done at that speed. The reader's own numbers, worked out from their sessions by ReadingPace;
     this only says them. A figure that cannot be given is a dash with the reason under it, in
     the place the figure would go, so the row keeps its shape and the reader knows what would
@@ -54,18 +54,17 @@
             </div>
         }
 
-        @if (pace.DaysReading is { } days)
+        @if (pace.DaysRead is { } days)
         {
             <div class="stripe__figure">
-                <dt>@(finished ? (days == 1 ? "day it took" : "days it took") : (days == 1 ? "day reading" : "days reading"))</dt>
+                <dt>@(days == 1 ? "day read" : "days read")</dt>
                 <dd><strong>@days</strong></dd>
             </div>
         }
         else
         {
-            @* Finished on a day nobody knows: the rate beside it already says why. *@
             <div class="stripe__figure stripe__figure--none">
-                <dt>days it took</dt>
+                <dt>@Because(PaceGap.NotStarted)</dt>
                 <dd><strong aria-hidden="true">—</strong></dd>
             </div>
         }

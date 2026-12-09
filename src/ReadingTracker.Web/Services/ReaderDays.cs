@@ -10,4 +10,8 @@ public static class ReaderDays
 {
     public static DateOnly Of(DateTimeOffset instant, TimeZoneInfo zone) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, zone).DateTime);
+
+    /// <summary>The days read: how many of the reader's days have at least one of these sessions.</summary>
+    public static int Read(IEnumerable<ReadingSessionView> sessions, TimeZoneInfo zone) =>
+        sessions.Select(session => Of(session.OccurredAt, zone)).Distinct().Count();
 }

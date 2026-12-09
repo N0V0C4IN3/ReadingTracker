@@ -37,12 +37,13 @@ public class ReadingPaceTests
         new(Today.AddDays(-daysAgo).ToDateTime(new TimeOnly(10, 0)), TimeSpan.Zero);
 
     [Fact]
-    public void A_book_with_no_sessions_started_the_day_it_was_added_and_has_no_rate()
+    public void A_book_with_no_sessions_has_no_days_read_and_no_rate()
     {
         var pace = ReadingPace.Of(Entry(addedDaysAgo: 5), [], Today, Utc);
 
+        // The day it was added says nothing about reading: no days read, not five.
         Assert.Equal(Today.AddDays(-5), pace.Started);
-        Assert.Equal(5, pace.DaysReading);
+        Assert.Null(pace.DaysRead);
         Assert.Null(pace.PagesADay);
         Assert.Equal(PaceGap.NotStarted, pace.NoRateBecause);
         Assert.Null(pace.FinishOn);
@@ -55,7 +56,7 @@ public class ReadingPaceTests
         var pace = ReadingPace.Of(Entry(amountRead: 40), [Session(0, 40)], Today, Utc);
 
         Assert.Equal(Today, pace.Started);
-        Assert.Equal(1, pace.DaysReading);
+        Assert.Equal(1, pace.DaysRead);
         Assert.Equal(PaceGap.StartedToday, pace.NoRateBecause);
         Assert.Equal(PaceGap.StartedToday, pace.NoForecastBecause);
     }
@@ -69,7 +70,7 @@ public class ReadingPaceTests
         var pace = ReadingPace.Of(Entry(pageCount: 300, amountRead: 90), sessions, Today, Utc);
 
         Assert.Equal(Today.AddDays(-10), pace.Started);
-        Assert.Equal(10, pace.DaysReading);
+        Assert.Equal(3, pace.DaysRead);
         Assert.Equal(9m, pace.PagesADay);
         Assert.Null(pace.NoRateBecause);
         Assert.Equal(Today.AddDays(24), pace.FinishOn);
@@ -98,19 +99,20 @@ public class ReadingPaceTests
             Today,
             Utc);
 
-        // Ten days from the first session to Finished on, not thirteen to today.
-        Assert.Equal(10, pace.DaysReading);
+        // Read on two days; the rate is over the ten from the first session to Finished on, not thirteen to today.
+        Assert.Equal(2, pace.DaysRead);
         Assert.Equal(30m, pace.PagesADay);
         Assert.Null(pace.FinishOn);
         Assert.Equal(PaceGap.Finished, pace.NoForecastBecause);
     }
 
     /// <summary>
-    /// Finished on a day nobody knows: how long it took, and so how fast, cannot be said. Not
-    /// measured up to today, which would stretch a book read years ago over all the time since.
+    /// Finished on a day nobody knows: how fast cannot be said. Not measured up to today, which
+    /// would stretch a book read years ago over all the time since. The days it was read on are
+    /// still known.
     /// </summary>
     [Fact]
-    public void A_book_finished_on_an_unknown_day_has_no_days_and_no_rate()
+    public void A_book_finished_on_an_unknown_day_has_its_days_read_but_no_rate()
     {
         var pace = ReadingPace.Of(
             Entry(status: "Finished", finishedOn: null, pageCount: 300, amountRead: 300),
@@ -118,7 +120,7 @@ public class ReadingPaceTests
             Today,
             Utc);
 
-        Assert.Null(pace.DaysReading);
+        Assert.Equal(1, pace.DaysRead);
         Assert.Null(pace.PagesADay);
         Assert.Equal(PaceGap.DayUnknown, pace.NoRateBecause);
         Assert.Equal(PaceGap.Finished, pace.NoForecastBecause);
@@ -130,7 +132,7 @@ public class ReadingPaceTests
     {
         var pace = ReadingPace.Of(Entry(status: "Finished", finishedOn: null, pageCount: 300), [], Today, Utc);
 
-        Assert.Null(pace.DaysReading);
+        Assert.Null(pace.DaysRead);
         Assert.Equal(PaceGap.NotStarted, pace.NoRateBecause);
         Assert.Equal(PaceGap.Finished, pace.NoForecastBecause);
     }
@@ -144,7 +146,7 @@ public class ReadingPaceTests
             Today,
             Utc);
 
-        Assert.Equal(1, pace.DaysReading);
+        Assert.Equal(1, pace.DaysRead);
         Assert.Equal(120m, pace.PagesADay);
     }
 
@@ -170,7 +172,7 @@ public class ReadingPaceTests
 
         Assert.Null(pace.PagesRead);
         Assert.Equal(PaceGap.NotInPages, pace.NoRateBecause);
-        Assert.Equal(10, pace.DaysReading);
+        Assert.Equal(1, pace.DaysRead);
     }
 
     [Fact]
@@ -203,5 +205,102 @@ public class ReadingPaceTests
 
         Assert.Equal(Today, pace.Started);
         Assert.Equal(PaceGap.StartedToday, pace.NoRateBecause);
+    }
+
+    [Fact]
+    public void Two_sessions_on_one_day_count_as_one_day_read()
+    {
+        var sessions = new[] { Session(4, 10), Session(4, 15), Session(2, 10), Session(2, 5), Session(1, 10) };
+
+        var pace = ReadingPace.Of(Entry(amountRead: 50), sessions, Today, Utc);
+
+        Assert.Equal(3, pace.DaysRead);
+    }
+
+    [Fact]
+    public void Days_read_are_the_readers_days_not_utc()
+    {
+        // 20:00 and 21:30 UTC are one day in UTC, but in Kyiv (UTC+3) they are 23:00 and 00:30
+        // the next day: two days read there, not one.
+        var day = Today.AddDays(-3).ToDateTime(TimeOnly.MinValue);
+        var kyiv = TimeZoneInfo.CreateCustomTimeZone("kyiv", TimeSpan.FromHours(3), "Kyiv", "Kyiv");
+        var sessions = new[]
+        {
+            LibrarySays.Session(new DateTimeOffset(day.AddHours(20), TimeSpan.Zero), 10, "Pages"),
+            LibrarySays.Session(new DateTimeOffset(day.AddHours(21.5), TimeSpan.Zero), 10, "Pages"),
+        };
+
+        Assert.Equal(1, ReadingPace.Of(Entry(amountRead: 20), sessions, Today, Utc).DaysRead);
+        Assert.Equal(2, ReadingPace.Of(Entry(amountRead: 20), sessions, Today, kyiv).DaysRead);
+    }
+
+    [Fact]
+    public void A_session_late_in_the_evening_counts_for_that_day_not_the_next_in_utc()
+    {
+        // 23:30 in Kyiv (UTC+3) is 20:30 UTC; the next morning's 08:00 there is 05:00 UTC.
+        var kyiv = TimeZoneInfo.CreateCustomTimeZone("kyiv", TimeSpan.FromHours(3), "Kyiv", "Kyiv");
+        var evening = new DateTimeOffset(Today.AddDays(-2).ToDateTime(new TimeOnly(23, 30)), TimeSpan.FromHours(3));
+        var sessions = new[]
+        {
+            LibrarySays.Session(evening, 10, "Pages"),
+            LibrarySays.Session(evening.AddHours(8.5), 10, "Pages"),
+        };
+
+        Assert.Equal(2, ReadingPace.Of(Entry(amountRead: 20), sessions, Today, kyiv).DaysRead);
+    }
+
+    [Fact]
+    public void The_day_a_book_was_added_has_no_effect_on_days_read()
+    {
+        var sessions = new[] { Session(6, 10), Session(3, 10) };
+
+        var addedLongAgo = ReadingPace.Of(Entry(addedDaysAgo: 500, amountRead: 20), sessions, Today, Utc);
+        var addedJustBefore = ReadingPace.Of(Entry(addedDaysAgo: 6, amountRead: 20), sessions, Today, Utc);
+
+        Assert.Equal(2, addedLongAgo.DaysRead);
+        Assert.Equal(2, addedJustBefore.DaysRead);
+    }
+
+    [Theory]
+    [InlineData("WantToRead")]
+    [InlineData("Reading")]
+    [InlineData("OnHold")]
+    [InlineData("Dropped")]
+    [InlineData("Finished")]
+    public void A_book_with_no_sessions_has_no_days_read_in_any_status(string status)
+    {
+        var finishedOn = status == "Finished" ? Today.AddDays(-2) : (DateOnly?)null;
+
+        var pace = ReadingPace.Of(Entry(status: status, addedDaysAgo: 400, finishedOn: finishedOn), [], Today, Utc);
+
+        Assert.Null(pace.DaysRead);
+    }
+
+    [Theory]
+    [InlineData("OnHold")]
+    [InlineData("Dropped")]
+    public void A_paused_book_keeps_the_days_it_was_read_on_and_does_not_grow(string status)
+    {
+        var sessions = new[] { Session(400, 20), Session(398, 20) };
+        var entry = Entry(status: status, addedDaysAgo: 410, amountRead: 40);
+
+        var now = ReadingPace.Of(entry, sessions, Today, Utc);
+        var aMonthOn = ReadingPace.Of(entry, sessions, Today.AddDays(30), Utc);
+
+        Assert.Equal(2, now.DaysRead);
+        Assert.Equal(2, aMonthOn.DaysRead);
+    }
+
+    [Fact]
+    public void The_rate_still_divides_by_the_calendar_days_not_the_days_read()
+    {
+        // 300 pages on three days spread over thirty: 10 a day, not 100.
+        var sessions = new[] { Session(30, 100), Session(15, 100), Session(1, 100) };
+
+        var pace = ReadingPace.Of(Entry(pageCount: 600, amountRead: 300), sessions, Today, Utc);
+
+        Assert.Equal(3, pace.DaysRead);
+        Assert.Equal(10m, pace.PagesADay);
+        Assert.Equal(Today.AddDays(30), pace.FinishOn);
     }
 }
