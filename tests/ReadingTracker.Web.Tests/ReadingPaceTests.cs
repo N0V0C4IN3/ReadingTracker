@@ -277,6 +277,8 @@ public class ReadingPaceTests
         var pace = ReadingPace.Of(Entry(status: status, addedDaysAgo: 400, finishedOn: finishedOn), [], Today, Utc);
 
         Assert.Null(pace.DaysRead);
+        Assert.Equal(PaceGap.NotStarted, pace.NoDaysReadBecause);
+        Assert.True(pace.NothingLogged);
     }
 
     [Theory]
@@ -291,6 +293,7 @@ public class ReadingPaceTests
         var aMonthOn = ReadingPace.Of(entry, sessions, Today.AddDays(30), Utc);
 
         Assert.Equal(2, now.DaysRead);
+        Assert.False(now.NothingLogged);
         Assert.Equal(2, aMonthOn.DaysRead);
     }
 

@@ -53,6 +53,12 @@ public sealed record ReadingPace(
     PaceGap? NoForecastBecause)
 {
     /// <summary>
+    /// No session at all: days read, the rate and the forecast are all missing for that one
+    /// reason, and none of them comes back until something is logged.
+    /// </summary>
+    public bool NothingLogged => Started is null;
+
+    /// <summary>
     /// Works the pace out as of <paramref name="today"/>, with session days taken in
     /// <paramref name="zone"/> — the reader's, since a session logged at 23:30 is that day's
     /// reading to them, whatever UTC says.

@@ -6,7 +6,8 @@
     this only says them. A figure that cannot be given is a dash with the reason under it, in
     the place the figure would go, so the row keeps its shape and the reader knows what would
     make the number appear. Nothing logged is the one reason that holds for several figures at
-    once, so those figures are said as one: a single dash filling the rest of the row.
+    once (ReadingPace.NothingLogged), so those figures are said as one: a single dash filling
+    the rest of the row.
 
     A definition list, read label then figure; shown figure then label, which is how a stripe
     of numbers is scanned.
@@ -17,98 +18,56 @@
     var pace = ReadingPace.Of(Entry, sessions, DateOnly.FromDateTime(DateTime.Now), TimeZoneInfo.Local);
     var finished = Entry.Status == "Finished";
 
-    // Which figures are missing only because nothing is logged. Two or more are gathered into one.
-    var readNothing = !finished && Entry.AmountRead is AmountRead.NotStarted;
-    var rateNothing = pace.PagesADay is null && pace.NoRateBecause == PaceGap.NotStarted;
-    var daysNothing = pace.DaysRead is null && pace.NoDaysReadBecause == PaceGap.NotStarted;
-    var forecastNothing = !finished && pace.FinishOn is null && pace.NoForecastBecause == PaceGap.NotStarted;
-    var nothing = new[] { readNothing, rateNothing, daysNothing, forecastNothing }.Count(missing => missing);
-    var gather = nothing >= 2;
-
     <dl class="stripe">
-        @if (finished)
+        @if (pace.NothingLogged)
         {
-            <div class="stripe__figure">
-                <dt>@(pace.PageCount is { } all ? $"all {all} pages" : "read")</dt>
-                <dd><strong class="stripe__accent">100%</strong></dd>
-            </div>
-        }
-        else if (Entry.AmountRead.PercentComplete is { } percent)
-        {
-            <div class="stripe__figure">
-                <dt>@(pace.PagesRead is { } read && pace.PageCount is { } of ? $"{Figures.Trim(read)} of {of} pages" : "read")</dt>
-                <dd><strong class="stripe__accent">@percent%</strong></dd>
-            </div>
-        }
-        else if (!(gather && readNothing))
-        {
-            <div class="stripe__figure stripe__figure--none">
-                <dt>@(Entry.AmountRead switch { AmountRead.NotStarted => "nothing logged yet", AmountRead.NeedsPageCount => "set a page count", _ => "no page count" })</dt>
-                <dd><strong aria-hidden="true">—</strong></dd>
-            </div>
-        }
+            // What there is to say without a session — how much is read, by a device or a finish,
+            // and the finish itself — then one dash for the rest.
+            var readKnown = finished || Entry.AmountRead is not AmountRead.NotStarted;
+            var shown = (readKnown ? 1 : 0) + (finished ? 1 : 0);
 
-        @if (pace.PagesADay is { } rate)
-        {
-            <div class="stripe__figure">
-                <dt>pages a day</dt>
-                <dd><strong>@Rate(rate)</strong></dd>
-            </div>
-        }
-        else if (!(gather && rateNothing))
-        {
-            <div class="stripe__figure stripe__figure--none">
-                <dt>@Because(pace.NoRateBecause)</dt>
-                <dd><strong aria-hidden="true">—</strong></dd>
-            </div>
-        }
+            @if (readKnown)
+            {
+                @ReadFigure(pace, finished)
+            }
 
-        @if (pace.DaysRead is { } days)
-        {
-            <div class="stripe__figure">
-                <dt>@(days == 1 ? "day read" : "days read")</dt>
-                <dd><strong>@days</strong></dd>
-            </div>
-        }
-        else if (!(gather && daysNothing))
-        {
-            <div class="stripe__figure stripe__figure--none">
-                <dt>@Because(pace.NoDaysReadBecause)</dt>
-                <dd><strong aria-hidden="true">—</strong></dd>
-            </div>
-        }
+            @if (finished)
+            {
+                @FinishFigure(pace, finished)
+            }
 
-        @if (finished && Entry.FinishedOn is { } finishedOn)
-        {
-            <div class="stripe__figure">
-                <dt>finished</dt>
-                <dd><strong>@Day(finishedOn)</strong></dd>
-            </div>
-        }
-        else if (pace.FinishOn is { } finishOn)
-        {
-            <div class="stripe__figure">
-                <dt>finish at this pace</dt>
-                <dd><strong>@Day(finishOn)</strong></dd>
-            </div>
-        }
-        else if (!(gather && forecastNothing))
-        {
-            <div class="stripe__figure stripe__figure--none">
-                <dt>@(finished ? "finished" : Because(pace.NoForecastBecause))</dt>
-                <dd><strong aria-hidden="true">—</strong></dd>
-            </div>
-        }
-
-        @if (gather)
-        {
-            @* The rest of the row: of four across, and of two across on a phone. *@
-            var shown = 4 - nothing;
+            @* The rest of the row: of four across, and of two across on a phone (app.css, .stripe). *@
             <div class="stripe__figure stripe__figure--none stripe__figure--gathered"
-                 style="--wide: @nothing; --narrow: @(shown % 2 == 0 ? 2 : 1)">
+                 style="--wide: @(4 - shown); --narrow: @(shown % 2 == 0 ? 2 : 1)">
                 <dt>@Because(PaceGap.NotStarted)</dt>
                 <dd><strong aria-hidden="true">—</strong></dd>
             </div>
+        }
+        else
+        {
+            @ReadFigure(pace, finished)
+
+            @if (pace.PagesADay is { } rate)
+            {
+                <div class="stripe__figure">
+                    <dt>pages a day</dt>
+                    <dd><strong>@Rate(rate)</strong></dd>
+                </div>
+            }
+            else
+            {
+                <div class="stripe__figure stripe__figure--none">
+                    <dt>@Because(pace.NoRateBecause)</dt>
+                    <dd><strong aria-hidden="true">—</strong></dd>
+                </div>
+            }
+
+            <div class="stripe__figure">
+                <dt>@(pace.DaysRead == 1 ? "day read" : "days read")</dt>
+                <dd><strong>@pace.DaysRead</strong></dd>
+            </div>
+
+            @FinishFigure(pace, finished)
         }
     </dl>
 }
@@ -120,6 +79,40 @@
     /// <summary>The entry's sessions; null while they are still being fetched, when there is nothing to say yet.</summary>
     [Parameter]
     public IReadOnlyList<ReadingSessionView>? Sessions { get; set; }
+
+    /// <summary>How much is read: all of it once finished, the percent when known, or why not.</summary>
+    private RenderFragment ReadFigure(ReadingPace pace, bool finished) =>
+        finished
+            ? @<div class="stripe__figure">
+                <dt>@(pace.PageCount is { } all ? $"all {all} pages" : "read")</dt>
+                <dd><strong class="stripe__accent">100%</strong></dd>
+            </div>
+            : Entry.AmountRead.PercentComplete is { } percent
+                ? @<div class="stripe__figure">
+                    <dt>@(pace.PagesRead is { } read && pace.PageCount is { } of ? $"{Figures.Trim(read)} of {of} pages" : "read")</dt>
+                    <dd><strong class="stripe__accent">@percent%</strong></dd>
+                </div>
+                : @<div class="stripe__figure stripe__figure--none">
+                    <dt>@(Entry.AmountRead switch { AmountRead.NotStarted => "nothing logged yet", AmountRead.NeedsPageCount => "set a page count", _ => "no page count" })</dt>
+                    <dd><strong aria-hidden="true">—</strong></dd>
+                </div>;
+
+    /// <summary>The day it was finished, or the day this pace would finish it, or why neither.</summary>
+    private RenderFragment FinishFigure(ReadingPace pace, bool finished) =>
+        finished && Entry.FinishedOn is { } finishedOn
+            ? @<div class="stripe__figure">
+                <dt>finished</dt>
+                <dd><strong>@Day(finishedOn)</strong></dd>
+            </div>
+            : pace.FinishOn is { } finishOn
+                ? @<div class="stripe__figure">
+                    <dt>finish at this pace</dt>
+                    <dd><strong>@Day(finishOn)</strong></dd>
+                </div>
+                : @<div class="stripe__figure stripe__figure--none">
+                    <dt>@(finished ? "finished" : Because(pace.NoForecastBecause))</dt>
+                    <dd><strong aria-hidden="true">—</strong></dd>
+                </div>;
 
     /// <summary>Why a figure is missing, in the few words there is room for under a dash.</summary>
     private static string Because(PaceGap? gap) => gap switch
