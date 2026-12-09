@@ -42,8 +42,9 @@ public class ReadingPaceTests
         var pace = ReadingPace.Of(Entry(addedDaysAgo: 5), [], Today, Utc);
 
         // The day it was added says nothing about reading: no days read, not five.
-        Assert.Equal(Today.AddDays(-5), pace.Started);
+        Assert.Null(pace.Started);
         Assert.Null(pace.DaysRead);
+        Assert.Equal(PaceGap.NotStarted, pace.NoDaysReadBecause);
         Assert.Null(pace.PagesADay);
         Assert.Equal(PaceGap.NotStarted, pace.NoRateBecause);
         Assert.Null(pace.FinishOn);
@@ -51,7 +52,7 @@ public class ReadingPaceTests
     }
 
     [Fact]
-    public void One_session_today_is_one_day_reading_and_no_rate_yet()
+    public void One_session_today_is_one_day_read_and_no_rate_yet()
     {
         var pace = ReadingPace.Of(Entry(amountRead: 40), [Session(0, 40)], Today, Utc);
 
@@ -138,7 +139,7 @@ public class ReadingPaceTests
     }
 
     [Fact]
-    public void A_book_finished_the_day_it_was_started_took_one_day()
+    public void A_book_finished_the_day_it_was_started_was_read_on_one_day()
     {
         var pace = ReadingPace.Of(
             Entry(status: "Finished", finishedOn: Today, pageCount: 120, amountRead: 120),
@@ -237,16 +238,18 @@ public class ReadingPaceTests
     [Fact]
     public void A_session_late_in_the_evening_counts_for_that_day_not_the_next_in_utc()
     {
-        // 23:30 in Kyiv (UTC+3) is 20:30 UTC; the next morning's 08:00 there is 05:00 UTC.
-        var kyiv = TimeZoneInfo.CreateCustomTimeZone("kyiv", TimeSpan.FromHours(3), "Kyiv", "Kyiv");
-        var evening = new DateTimeOffset(Today.AddDays(-2).ToDateTime(new TimeOnly(23, 30)), TimeSpan.FromHours(3));
+        // 23:30 in New York (UTC-5) is 04:30 UTC the next day, the same UTC day as the next
+        // morning's 08:00 there: one day in UTC, but an evening and the next morning to the reader.
+        var newYork = TimeZoneInfo.CreateCustomTimeZone("new-york", TimeSpan.FromHours(-5), "New York", "New York");
+        var evening = new DateTimeOffset(Today.AddDays(-2).ToDateTime(new TimeOnly(23, 30)), TimeSpan.FromHours(-5));
         var sessions = new[]
         {
             LibrarySays.Session(evening, 10, "Pages"),
             LibrarySays.Session(evening.AddHours(8.5), 10, "Pages"),
         };
 
-        Assert.Equal(2, ReadingPace.Of(Entry(amountRead: 20), sessions, Today, kyiv).DaysRead);
+        Assert.Equal(1, ReadingPace.Of(Entry(amountRead: 20), sessions, Today, Utc).DaysRead);
+        Assert.Equal(2, ReadingPace.Of(Entry(amountRead: 20), sessions, Today, newYork).DaysRead);
     }
 
     [Fact]

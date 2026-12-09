@@ -287,7 +287,7 @@
 
     private static string Days(IReadOnlyList<ReadingSessionView> sessions)
     {
-        var days = ReaderDays.Read(sessions, TimeZoneInfo.Local);
+        var days = SessionDays.Count(sessions, TimeZoneInfo.Local);
 
         return days == 1 ? "1 day" : $"{days} days";
     }
