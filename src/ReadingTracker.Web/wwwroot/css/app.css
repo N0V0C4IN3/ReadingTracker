@@ -1371,6 +1371,16 @@ a.entry__cover {
     border-top: 1px solid var(--line);
 }
 
+/* The build, at the menu's foot: there to be looked up, not read. */
+.account__version {
+    margin: 0;
+    padding: 0.35rem 0.55rem 0.1rem;
+    font-size: 0.72rem;
+    color: var(--ink-faint);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
 header input {
     max-width: 9rem;
 }

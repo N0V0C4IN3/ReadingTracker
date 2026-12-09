@@ -1,3 +1,7 @@
+# The build's version, which every image is built with and labelled with: RT_VERSION, set by
+# tools/dev/up.sh and the pi deploy from tools/version.sh (docs/releasing.md).
+x-version: &version ${RT_VERSION:-0.0.0-dev}
+
 services:
   postgres:
     image: postgres:17-alpine
@@ -51,6 +55,8 @@ services:
     build:
       context: .
       dockerfile: src/ReadingTracker.Catalog/Dockerfile
+      args:
+        InformationalVersion: *version
     profiles: [services]
     ports:
       - "5103:8080"
@@ -75,6 +81,8 @@ services:
     build:
       context: .
       dockerfile: src/ReadingTracker.Library/Dockerfile
+      args:
+        InformationalVersion: *version
     profiles: [services]
     ports:
       - "5110:8080"
@@ -98,6 +106,8 @@ services:
     build:
       context: .
       dockerfile: src/ReadingTracker.Gateway/Dockerfile
+      args:
+        InformationalVersion: *version
     profiles: [services]
     ports:
       - "5100:8080"
@@ -128,6 +138,8 @@ services:
     build:
       context: .
       dockerfile: src/ReadingTracker.Web/Dockerfile
+      args:
+        InformationalVersion: *version
     profiles: [services]
     ports:
       - "5200:8080"

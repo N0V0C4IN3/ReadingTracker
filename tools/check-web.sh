@@ -4,7 +4,7 @@
 #
 #   - declarations the codebase has dropped, and why (a reviewer found -webkit-box-reflect back
 #     in PR #204 after it had been replaced by markup in FlowStage);
-#   - a 1000-line budget per source file, measured against where the branch left master: a file
+#   - a 1000-line budget per source file, measured against where the branch left develop: a file
 #     may not cross it, and a file already past it may grow by at most 50 lines in a branch.
 #     Splitting such a file is the way to make room. Only files the branch changes are measured,
 #     and a file git sees as moved is measured against where it came from.
@@ -38,9 +38,9 @@ dropped -webkit-box-reflect "-webkit-box-reflect([[:space:]]*:|['\"\`])|webkitBo
     'Firefox never implemented it and mobile browsers drop it; the reflection is a flipped copy in Components/FlowStage.razor'
 
 # The line budget.
-base=$(git merge-base HEAD origin/master 2>/dev/null)
+base=$(git merge-base HEAD origin/develop 2>/dev/null)
 if [ -z "$base" ]; then
-    fail "no merge-base with origin/master to measure file sizes against: run git fetch origin (CI needs fetch-depth: 0)."
+    fail "no merge-base with origin/develop to measure file sizes against: run git fetch origin (CI needs fetch-depth: 0)."
 else
     # Each changed file once, with the lines added and removed since the base. A rename's record
     # has an empty path, and the old and new paths follow it.
@@ -57,7 +57,7 @@ else
         if [ "$before" -le "$budget" ]; then
             fail "$path is $lines lines, past the $budget-line budget: split it rather than grow it."
         elif [ "$growth" -gt "$allowance" ]; then
-            fail "$path grew from $before to $lines lines since ${base:0:7}; a file already past $budget may grow by $allowance at most, so move code out of it. (If that growth came from master, not this branch, origin/master is stale: git fetch origin.)"
+            fail "$path grew from $before to $lines lines since ${base:0:7}; a file already past $budget may grow by $allowance at most, so move code out of it. (If that growth came from develop, not this branch, origin/develop is stale: git fetch origin.)"
         fi
     done < <(git -c core.quotePath=false diff -M --numstat -z "$base" -- "${paths[@]}")
 fi

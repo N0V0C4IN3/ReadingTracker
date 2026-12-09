@@ -67,6 +67,8 @@
                     <div class="account__out">
                         <button type="button" class="account__row" role="menuitem" @onclick="SignOut">Sign out</button>
                     </div>
+                    @* Which build this is, so the one a phone is running can be told at a glance. *@
+                    <p class="account__version">@BuildVersion.Current</p>
                 </div>
             }
         </div>

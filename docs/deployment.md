@@ -8,14 +8,18 @@ Everything runs on a Raspberry Pi, reached through Tailscale Funnel at
 [ADR-0016](adr/0016-the-pi-serves-the-frontend-too.md)). It ships by hand. Secrets are in an
 untracked `.env` beside `docker-compose.pi.yml` on the Pi.
 
-To deploy, on the Pi, in the repository's checkout there:
+To deploy, on the Pi, in the repository's checkout there (`master`, or a branch to try):
 
 ```sh
 git pull
+RT_VERSION=$(bash tools/version.sh) && export RT_VERSION && echo "building $RT_VERSION"
 docker compose -f docker-compose.pi.yml build --pull
 docker compose -f docker-compose.pi.yml up -d
-curl -s https://readingtracker.tail03af11.ts.net/health   # through the Funnel, as visitors reach it
+curl -s https://readingtracker.tail03af11.ts.net/health   # through the Funnel; says the version
 ```
+
+`RT_VERSION` must be set in the same shell as the build: without it the build stops with "No
+version". It is not in `.env`, because it changes with every commit.
 
 `--pull` is how the .NET runtime gets its patches. The images are pinned to `10.0`, which
 Microsoft moves to each 10.0.x release, and Dependabot never offers a patch for a tag like that.

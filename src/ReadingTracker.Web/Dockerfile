@@ -13,6 +13,15 @@ RUN dotnet restore src/ReadingTracker.Web/ReadingTracker.Web.csproj
 
 COPY src/ReadingTracker.Web/ src/ReadingTracker.Web/
 
+# The version (docs/releasing.md). This image compiles when it starts, so the build argument is
+# kept as an environment variable, which MSBuild reads as a property.
+ARG InformationalVersion
+# No version, no image: an image that says 0.0.0-dev or 1.0.0 on the pi would be a wrong answer
+# to "which build is this" (docs/releasing.md).
+RUN test -n "$InformationalVersion" || { echo "No version: set RT_VERSION from tools/version.sh (docs/deployment.md)." >&2; exit 1; }
+ENV InformationalVersion=$InformationalVersion
+LABEL org.opencontainers.image.version=$InformationalVersion
+
 ENV ASPNETCORE_URLS=http://+:8080
 EXPOSE 8080
 

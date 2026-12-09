@@ -17,6 +17,12 @@ name: readingtracker
 # need it whole. FUNNEL_HOST is a hostname, without the scheme.
 x-public-origin: &public-origin https://${FUNNEL_HOST:-readingtracker.tail03af11.ts.net}
 
+# The build's version, which every image is built with and labelled with: RT_VERSION, set by
+# tools/dev/up.sh and the pi deploy from tools/version.sh (docs/releasing.md).
+# No default here: a pi build without RT_VERSION stops at the Dockerfiles' check instead of
+# shipping images that cannot say which build they are. Only building needs it.
+x-version: &version ${RT_VERSION:-}
+
 services:
   # Both services share this instance and keep to their own schema (ADR-0004), so there is one
   # database here, not two. No published port: nothing outside this network has any business
@@ -57,6 +63,8 @@ services:
     build:
       context: .
       dockerfile: src/ReadingTracker.Catalog/Dockerfile
+      args:
+        InformationalVersion: *version
     restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: Production
@@ -76,6 +84,8 @@ services:
     build:
       context: .
       dockerfile: src/ReadingTracker.Library/Dockerfile
+      args:
+        InformationalVersion: *version
     restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: Production
@@ -96,6 +106,8 @@ services:
     build:
       context: .
       dockerfile: src/ReadingTracker.Gateway/Dockerfile
+      args:
+        InformationalVersion: *version
     restart: unless-stopped
     environment:
       # Production, so dev sign-in cannot be turned on by any means (ADR-0008). The Gateway
@@ -134,6 +146,7 @@ services:
       context: .
       dockerfile: deploy/pi/web/Dockerfile
       args:
+        InformationalVersion: *version
         PUBLIC_ORIGIN: *public-origin
     restart: unless-stopped
     depends_on:

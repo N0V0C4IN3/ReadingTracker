@@ -9,6 +9,7 @@ using ReadingTracker.Gateway;
 using ReadingTracker.Gateway.Covers;
 using ReadingTracker.Gateway.Devices;
 using ReadingTracker.Gateway.Persistence;
+using ReadingTracker.Shared;
 using Yarp.ReverseProxy.Forwarder;
 using Yarp.ReverseProxy.Transforms;
 
@@ -207,7 +208,7 @@ await GatewaySchema.MigrateAsync(app.Services);
 
 // Answers without a token: the platform has to be able to tell whether the Gateway is up
 // without holding a Google account.
-app.MapHealthChecks("/health").AllowAnonymous();
+app.MapVersionedHealthChecks().AllowAnonymous();
 
 if (devSignInEnabled)
 {

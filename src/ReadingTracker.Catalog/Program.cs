@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using ReadingTracker.Catalog.Books;
 using ReadingTracker.Catalog.Persistence;
+using ReadingTracker.Shared;
 
 // Load .env into the process before the builder reads environment variables, so local
 // development can keep secrets in a gitignored file. Deployed environments have no .env
@@ -81,7 +82,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.MapHealthChecks("/health");
+app.MapVersionedHealthChecks();
 app.MapBookEndpoints();
 
 app.Run();
