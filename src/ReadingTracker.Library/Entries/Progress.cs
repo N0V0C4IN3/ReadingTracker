@@ -37,10 +37,9 @@ public static class Progress
     }
 
     /// <summary>
-    /// How much of the book a reader has read, as a percentage: the baseline a device's first
-    /// report is measured against, so hand-logged reading is neither counted twice nor thrown
-    /// away. Never past the whole book, which is where the total shown stops too. Null when it
-    /// cannot be said as a percentage: pages logged and no page count known.
+    /// How much of the book a reader has read, as a percentage. Never past the whole book, which
+    /// is where the total shown stops too. Null when it cannot be said as a percentage: pages
+    /// logged and no page count known.
     /// </summary>
     public static decimal? AsPercent(ReadingTotals totals, int? totalPages) =>
         totals.In(TrackingMethod.Percentage, totalPages) is { } read

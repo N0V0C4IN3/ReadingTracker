@@ -365,13 +365,15 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEv
 
     /// <summary>
     /// A device says where the reader is, and this works out what that means (ADR-0015). The
-    /// Bookmark moves to <paramref name="percent"/> whatever happens. Forward of where it was —
-    /// or, the first time, forward of what the reader had already read — the difference is a
-    /// session the device is credited with, or is added to the session it is still reporting
-    /// on when it comes within <see cref="SittingGap"/> of the last; backward, or no further, is
-    /// not reading and records nothing. A book the reader had only meant to read, put down, or
+    /// Bookmark moves to <paramref name="percent"/> whatever happens. Forward of the baseline
+    /// (see <see cref="BaselineAsync"/>) the difference is a session the device is credited
+    /// with, or is added to the session it is still reporting on when it comes within
+    /// <see cref="SittingGap"/> of the last; backward, or no further, is not reading and
+    /// records nothing. A book the reader had only meant to read, put down, or
     /// given up on is plainly being read again, so it moves to Reading; a Finished one stays
-    /// Finished, since a re-read is sessions and not a status.
+    /// Finished, since a re-read is sessions and not a status. For a book tracked in percent,
+    /// the reader logs those sessions by hand: a device's re-read is measured against Amount
+    /// read like any report, so it records nothing until it passes it.
     /// </summary>
     public async Task<(ReadingSession? Session, BookmarkProblem? Problem)> ReportBookmarkAsync(
         string readerId,
@@ -396,7 +398,6 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEv
         var now = clock.GetUtcNow();
         var reportedAt = (occurredAt ?? now).ToUniversalTime();
         var previousBookmark = entry.BookmarkPercent;
-        var baseline = previousBookmark ?? await AmountReadAsPercentAsync(entry, catalogPageCount, cancellationToken);
 
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
 
@@ -416,6 +417,9 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEv
             return (null, BookmarkProblem.ReportedMeanwhile);
         }
 
+        // Worked out once the Bookmark has moved: a report racing this one has by now either
+        // committed its session, which is counted here, or is waiting for this one to finish.
+        var baseline = await BaselineAsync(entry, previousBookmark, catalogPageCount, cancellationToken);
         ReadingSession? session = null;
 
         if (percent > baseline)
@@ -489,20 +493,36 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEv
     }
 
     /// <summary>
-    /// What the reader had read before any device said anything, as the baseline a first report
-    /// is measured against — so hand-logged reading is neither counted twice nor thrown away.
-    /// Zero when it cannot be expressed as a percentage: pages logged and no page count known.
-    /// Worked out, and stopped at the whole book, by <see cref="Progress.AsPercent"/>, so it is
-    /// the same amount read the shelf shows.
+    /// What a report is measured against. A book tracked in percent is measured against Amount
+    /// read, so after a report Amount read is what the device said, and paging back then reading
+    /// on counts nothing twice. A re-read on the device therefore records nothing until it passes
+    /// Amount read; the reader logs it by hand. A book tracked in pages is measured against the
+    /// last Bookmark, or Amount read before there is one, so hand-logged reading is neither
+    /// counted twice nor thrown away. Where Amount read cannot be put as a percent (pages logged,
+    /// no page count known), the Bookmark stands in, or zero.
     /// </summary>
-    private async Task<decimal> AmountReadAsPercentAsync(
+    private async Task<decimal> BaselineAsync(
+        LibraryEntry entry,
+        decimal? previousBookmark,
+        int? catalogPageCount,
+        CancellationToken cancellationToken) =>
+        entry.TrackingMethod is TrackingMethod.Percentage
+            ? await AmountReadAsPercentAsync(entry, catalogPageCount, cancellationToken) ?? previousBookmark ?? 0m
+            : previousBookmark ?? await AmountReadAsPercentAsync(entry, catalogPageCount, cancellationToken) ?? 0m;
+
+    /// <summary>
+    /// Amount read as a percent, worked out and stopped at the whole book by
+    /// <see cref="Progress.AsPercent"/>, so it is the same figure the shelf shows. Null when it
+    /// cannot be put as a percent: pages logged and no page count known.
+    /// </summary>
+    private async Task<decimal?> AmountReadAsPercentAsync(
         LibraryEntry entry,
         int? catalogPageCount,
         CancellationToken cancellationToken)
     {
         var totals = (await TotalsAsync([entry.Id], cancellationToken)).GetValueOrDefault(entry.Id, ReadingTotals.Nothing);
 
-        return Progress.AsPercent(totals, entry.EffectivePageCount(catalogPageCount)) ?? 0m;
+        return Progress.AsPercent(totals, entry.EffectivePageCount(catalogPageCount));
     }
 
     private Task AnnounceIfChangedAsync(

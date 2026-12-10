@@ -59,6 +59,48 @@ The duration undercounts by the minutes before the first report of a sitting, an
 until a second report gives it one. Half an hour is long enough to make a cup of tea and short
 enough that morning and evening stay two sittings; it is a constant in Library, not a setting.
 
+## Revisited: in percent, a report is measured against Amount read
+
+Measuring every report against the last Bookmark counted reading twice. Paging back moved the
+Bookmark and recorded nothing. Reading on from there then credited the stretch between the two
+positions a second time. On the Pi, two books fed only by a Kindle showed 39.07% in the app
+against 36.67% on the device, and 101.36% against 100%. A reader tracking in percent sees both
+figures side by side, so the gap is plain.
+
+For a LibraryEntry tracked in **Percentage**, a report is now measured against Amount read as a
+percentage, not the last Bookmark. After a forward report, Amount read is exactly what the device
+said. A report at or below Amount read still records nothing, the Bookmark still moves, and
+sessions still never subtract. Reports within a sitting still grow one session. Where Amount read
+cannot be put as a percentage (pages logged against a book of unknown length), the Bookmark
+stands in as before.
+
+So a device no longer records a re-read of a percent-tracked book. A re-read's reports are
+measured against Amount read like any other, and record nothing until they pass it: nothing at
+all once Amount read is the whole book, and only the tail of a book finished short of the end,
+from 97% to 99%, say. A re-read is still sessions, not a status (ADR-0010), but for now the reader
+logs it by hand. Telling a re-read from paging back by positions alone
+was tried and set aside: a Kindle's last page is often 97% or 99%, a reader may log the end by
+hand before the device syncs, and a re-read may be given up halfway. Every rule for when a
+re-read starts and ends double-counted or lost reading in one of those cases. Recording a re-read
+from the device needs the reader to say one has begun, and is left for its own decision.
+
+This goes against the decision above in one respect: for a percent-tracked book, the Bookmark
+now decides Amount read after each forward report. It still feeds the total only through the
+sessions it makes, and correcting or deleting sessions still leaves it alone. A correction does
+not survive the device reading on, though. If a reader shrinks or deletes a device's session, the
+next forward report credits Amount read back up to where the device is. A book tracked in
+**Pages** keeps the old rule, measured against the last Bookmark. Its reader thinks in pages and
+never sees the device's percent beside the total. Books already over-counted are left as they
+are.
+
+Amount read is now the baseline, so moving the Bookmark only from where it was read no longer
+proves on its own that a difference is credited once. The baseline is therefore worked out after
+the Bookmark has moved, inside the same transaction. A report that raced this one has by then
+either committed its session, which is counted, or is waiting for this one to finish. That covers
+reports racing reports. A session typed in by hand at the same moment takes no lock on the entry
+and can be missed from the baseline, crediting the two once each, as a hand log and a device
+report always were.
+
 ## Consequences
 
 - Every ReadingSession now says whether the reader typed it or a device reported it (`Source`),
