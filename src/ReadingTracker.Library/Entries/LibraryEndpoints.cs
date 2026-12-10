@@ -492,9 +492,12 @@ public static class LibraryEndpoints
                 return NotAPercentage();
             }
 
-            // The book is needed before the report, not just after it: a first report is measured
-            // against what the reader had already read, which takes the page count to express.
-            CatalogBook? book;
+            // The book is needed before the report, not just after it: a report may be measured
+            // against what the reader had already read, which can take the page count to express.
+            // "Catalog could not say" is not "the book has no length"; Library decides whether
+            // the report can do without it.
+            CatalogBook? book = null;
+            var catalogUnreachable = false;
 
             try
             {
@@ -502,21 +505,7 @@ public static class LibraryEndpoints
             }
             catch (HttpRequestException)
             {
-                // Best-effort once the Bookmark exists, as every other answer is. Before it
-                // exists, "Catalog could not say" must not be read as "the book has no length":
-                // that would measure hand-logged pages from zero and count them twice, and the
-                // Bookmark set by that mistake would never be measured again. The device tries
-                // later; a device is built for that.
-                if (entry.BookmarkPercent is null && entry.PageCountOverride is null)
-                {
-                    return Results.Problem(
-                        title: "The book's length could not be looked up",
-                        detail: "A first Bookmark report is measured against what has already been read, " +
-                                "which needs the book's page count, and Catalog could not be reached. Try again shortly.",
-                        statusCode: StatusCodes.Status503ServiceUnavailable);
-                }
-
-                book = null;
+                catalogUnreachable = true;
             }
 
             var (session, problem) = await library.ReportBookmarkAsync(
@@ -525,6 +514,7 @@ public static class LibraryEndpoints
                 percent,
                 body.OccurredAt,
                 book?.TotalPages,
+                catalogUnreachable,
                 cancellationToken);
 
             return problem switch
@@ -536,6 +526,11 @@ public static class LibraryEndpoints
                     detail: "The Bookmark moved while this report was being applied, so this one was not. " +
                             "Report the current position again.",
                     statusCode: StatusCodes.Status409Conflict),
+                BookmarkProblem.LengthUnavailable => Results.Problem(
+                    title: "The book's length could not be looked up",
+                    detail: "This report is measured against pages already logged, which needs the book's page count, " +
+                            "and Catalog could not be reached. Try again shortly.",
+                    statusCode: StatusCodes.Status503ServiceUnavailable),
                 _ => Results.Ok(new BookmarkReportResponse(
                     session is null
                         ? null

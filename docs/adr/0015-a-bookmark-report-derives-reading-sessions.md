@@ -72,7 +72,15 @@ percentage, not the last Bookmark. After a forward report, Amount read is exactl
 said. A report at or below Amount read still records nothing, the Bookmark still moves, and
 sessions still never subtract. Reports within a sitting still grow one session. Where Amount read
 cannot be put as a percentage (pages logged against a book of unknown length), the Bookmark
-stands in as before.
+stands in as before, and paging back on that book can still be counted twice: with no length
+anywhere, there is nothing better to measure against.
+
+A book of known length whose length Catalog cannot be asked for right now is another matter.
+A first report was refused (503) then. Now a report is refused when its baseline needs pages
+already logged turned into a percent: any report on a percent-tracked book with pages logged, and
+the first report on a pages-tracked one with pages logged. Library decides this, not the
+endpoint, since the rule is Library's. A report measured percent against percent, or against the
+Bookmark, goes through whatever Catalog says.
 
 So a device no longer records a re-read of a percent-tracked book. A re-read's reports are
 measured against Amount read like any other, and record nothing until they pass it: nothing at

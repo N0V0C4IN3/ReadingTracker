@@ -487,6 +487,40 @@ public sealed class BookmarkTests(LibraryApiFixture fixture)
     }
 
     [Fact]
+    public async Task In_percentage_will_not_take_a_report_measured_against_pages_while_the_length_cannot_be_looked_up()
+    {
+        var client = fixture.ClientFor("percent-catalog-down-reader");
+        var entryId = await fixture.AddBookAsync(client, 300);
+        await LogAsync(client, entryId, 150); // pages, before switching to percent
+        await TrackByAsync(client, entryId, "Percentage");
+        var sat = new DateTimeOffset(2026, 9, 21, 9, 0, 0, TimeSpan.FromHours(3));
+        await ReportAsync(client, entryId, 60, occurredAt: sat);
+        fixture.Catalog.Respond = _ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+
+        var refused = await ReportAsync(client, entryId, 70, occurredAt: sat.AddHours(1));
+
+        // Amount read is 150 pages and 10%; without the length that is no percent, and measuring
+        // from the Bookmark instead would count paging back twice.
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, refused.StatusCode);
+        fixture.CatalogHasBook(Guid.NewGuid(), 300);
+        Assert.Equal(60, (await GetEntryAsync(client, entryId)).Bookmark!.Percent);
+    }
+
+    [Fact]
+    public async Task In_percentage_takes_a_report_measured_against_percent_whether_or_not_catalog_answers()
+    {
+        var client = fixture.ClientFor("percent-catalog-flaky-reader");
+        var entryId = await AddPercentageBookAsync(client);
+        await LogAsync(client, entryId, 25);
+        fixture.Catalog.Respond = _ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+
+        var answer = await ReportAndReadAsync(client, entryId, 40);
+
+        Assert.Equal(15, answer.Session!.Amount);
+        fixture.CatalogHasBook(Guid.NewGuid(), 200);
+    }
+
+    [Fact]
     public async Task Does_not_find_another_readers_book()
     {
         var owner = fixture.ClientFor("bookmark-owner");
