@@ -33,6 +33,8 @@ updates:
           - "Microsoft.EntityFrameworkCore.*"
           - "Microsoft.Extensions.*"
           - "Npgsql.EntityFrameworkCore.*"
+          - "Microsoft.Bcl.*"
+          - "dotnet-ef"
       testing:
         patterns:
           - "xunit*"
@@ -49,6 +51,8 @@ updates:
       - dependency-name: "Npgsql.EntityFrameworkCore.*"
         update-types: ["version-update:semver-major"]
       - dependency-name: "dotnet-ef"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Bcl.*"
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
