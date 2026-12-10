@@ -32,7 +32,7 @@ Logging a session is one form on the card: say where you stopped.
 
 Each book has a page of its own: the description, the pace and when it will be done at it, the last three weeks of reading, its Quotes, and the sessions behind its progress, each to correct or delete.
 
-![A book's page: cover, author, publisher and genres, the description, then how far through, pages a day, days reading and the day it will be finished at this pace, a bar chart of pages a day, the first Quotes, and the history of sessions](docs/screenshots/book.png)
+![A book's page: cover, author, publisher and genres, the description, then how far through, pages a day, days read and the day it will be finished at this pace, a bar chart of pages a day, the first Quotes, and the history of sessions](docs/screenshots/book.png)
 
 A Quote is a passage highlighted on the e-reader and sent from KOReader's highlight menu with **Save to ReadingTracker**. A book's Quotes open in a sheet, in book order, under a line marking where each falls and where the reader is now. An opened Quote shows its note, chapter and day, with Copy, Edit note and Delete:
 

@@ -53,6 +53,10 @@ public static class SessionDays
     public static IReadOnlyList<SessionDay> Shown(IReadOnlyList<SessionDay> days, bool all) =>
         all || !Folded(days) ? days : days.Take(ShownAtFirst).ToList();
 
+    /// <summary>The days read: how many of the reader's days have at least one of these sessions.</summary>
+    public static int Count(IEnumerable<ReadingSessionView> sessions, TimeZoneInfo zone) =>
+        sessions.Select(session => ReaderDays.Of(session.OccurredAt, zone)).Distinct().Count();
+
     public static bool Folded(IReadOnlyList<SessionDay> days) => days.Count > ShownAtFirst;
 
     private static SessionDay Summed(DateOnly day, IReadOnlyList<ReadingSessionView> sessions)

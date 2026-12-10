@@ -18,28 +18,32 @@ public enum PaceGap
     /// <summary>The book is finished; there is nothing left to forecast.</summary>
     Finished,
 
-    /// <summary>The book was finished on a day nobody knows, so how long it took cannot be said.</summary>
+    /// <summary>The book was finished on a day nobody knows, so its pace cannot be said.</summary>
     DayUnknown,
 }
 
 /// <summary>
-/// How a reader's reading of one book adds up over time: when it started, how long it has
-/// taken, how fast it goes, and when it will be done at that speed. A pure calculation from
+/// How a reader's reading of one book adds up over time: when it started, on how many days it
+/// was read, how fast it goes, and when it will be done at that speed. A pure calculation from
 /// the LibraryEntry and its ReadingSessions, for the stripe on the Book page.
 ///
 /// Every figure is given only when it means something: pages a day needs the amount read in
 /// pages, a known length, and at least one calendar day gone; the forecast needs all of that
-/// and a book not yet finished. A finished book's days and rate are frozen at Finished on.
+/// and a book not yet finished. A finished book's rate is frozen at Finished on.
+///
+/// Days read and the rate count days differently on purpose. Days read is what was logged, so it
+/// never grows on its own. The rate is the reader's pace through the calendar, so it divides by
+/// every day since the first session: 300 pages on three days of a month is 10 a day, not 100.
 /// </summary>
-/// <param name="Started">The day of the earliest session, or the day the book was added when there is none.</param>
-/// <param name="DaysReading">Calendar days from <paramref name="Started"/> to today, or to Finished on; never fewer than one. Null for a book finished on a day nobody knows.</param>
+/// <param name="Started">The day of the earliest session; null when there is none.</param>
+/// <param name="DaysRead">The distinct days, in the reader's zone, with at least one session; null when nothing is logged.</param>
 /// <param name="PagesRead">The amount read, when it is in pages.</param>
 /// <param name="PageCount">The effective page count, when there is one.</param>
 /// <param name="PagesADay">The rate, or null with <paramref name="NoRateBecause"/> saying why.</param>
 /// <param name="FinishOn">The forecast, or null with <paramref name="NoForecastBecause"/> saying why.</param>
 public sealed record ReadingPace(
-    DateOnly Started,
-    int? DaysReading,
+    DateOnly? Started,
+    int? DaysRead,
     decimal? PagesRead,
     int? PageCount,
     decimal? PagesADay,
@@ -47,6 +51,12 @@ public sealed record ReadingPace(
     DateOnly? FinishOn,
     PaceGap? NoForecastBecause)
 {
+    /// <summary>
+    /// No session at all: no days read and no rate, nor a forecast for a book still open, and none
+    /// of them comes back until something is logged.
+    /// </summary>
+    public bool NothingLogged => Started is null;
+
     /// <summary>
     /// Works the pace out as of <paramref name="today"/>, with session days taken in
     /// <paramref name="zone"/> — the reader's, since a session logged at 23:30 is that day's
@@ -58,38 +68,46 @@ public sealed record ReadingPace(
         DateOnly today,
         TimeZoneInfo zone)
     {
-        var started = sessions.Count == 0
-            ? ReaderDays.Of(entry.AddedAt, zone)
-            : sessions.Min(session => ReaderDays.Of(session.OccurredAt, zone));
-
         var finished = entry.Status == "Finished";
         var pagesRead = entry.AmountRead.PagesRead;
         var pageCount = entry.EffectivePageCount;
 
+        // Nothing logged: nothing to count or measure, whatever the status, and the day the book
+        // was added is not a day it was read.
+        if (sessions.Count == 0)
+        {
+            return new ReadingPace(
+                null, null, pagesRead, pageCount,
+                null, PaceGap.NotStarted, null, finished ? PaceGap.Finished : PaceGap.NotStarted);
+        }
+
+        var started = sessions.Min(session => ReaderDays.Of(session.OccurredAt, zone));
+        var daysRead = SessionDays.Count(sessions, zone);
+
         // A book finished on a day nobody knows is measured to no day: not to today, which would
-        // stretch a book read years ago over all the time since. No days, so no rate.
+        // stretch a book read years ago over all the time since. No span, so no rate.
         if (finished && entry.FinishedOn is null)
         {
-            var why = sessions.Count == 0 || entry.AmountRead is AmountRead.NotStarted ? PaceGap.NotStarted : PaceGap.DayUnknown;
-            return new ReadingPace(started, null, pagesRead, pageCount, null, why, null, PaceGap.Finished);
+            var why = entry.AmountRead is AmountRead.NotStarted ? PaceGap.NotStarted : PaceGap.DayUnknown;
+            return new ReadingPace(started, daysRead, pagesRead, pageCount, null, why, null, PaceGap.Finished);
         }
 
         var measuredTo = finished && entry.FinishedOn is { } finishedOn ? finishedOn : today;
         var daysGone = Math.Max(0, measuredTo.DayNumber - started.DayNumber);
-        var daysReading = Math.Max(1, daysGone);
+        var calendarDays = Math.Max(1, daysGone);
 
-        var noRate = NoRate(entry, sessions.Count, pagesRead, pageCount, daysGone, finished);
-        var pagesADay = noRate is null ? pagesRead!.Value / daysReading : (decimal?)null;
+        var noRate = NoRate(entry, pagesRead, pageCount, daysGone, finished);
+        var pagesADay = noRate is null ? pagesRead!.Value / calendarDays : (decimal?)null;
 
         var noForecast = finished ? PaceGap.Finished : noRate;
         var finishOn = noForecast is null ? Forecast(today, pagesRead!.Value, pageCount!.Value, pagesADay!.Value) : (DateOnly?)null;
 
-        return new ReadingPace(started, daysReading, pagesRead, pageCount, pagesADay, noRate, finishOn, noForecast);
+        return new ReadingPace(started, daysRead, pagesRead, pageCount, pagesADay, noRate, finishOn, noForecast);
     }
 
-    private static PaceGap? NoRate(LibraryEntry entry, int sessions, decimal? pagesRead, int? pageCount, int daysGone, bool finished)
+    private static PaceGap? NoRate(LibraryEntry entry, decimal? pagesRead, int? pageCount, int daysGone, bool finished)
     {
-        if (sessions == 0 || entry.AmountRead is AmountRead.NotStarted)
+        if (entry.AmountRead is AmountRead.NotStarted)
         {
             return PaceGap.NotStarted;
         }
