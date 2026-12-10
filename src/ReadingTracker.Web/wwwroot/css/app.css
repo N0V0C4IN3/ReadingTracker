@@ -985,9 +985,11 @@ header > a:first-child:hover {
     border-block: 1px solid var(--line);
 }
 
+/* Numbers line up along the top, so a figure with no label shown (a percent alone) sits level with the rest. */
 .stripe__figure {
     display: flex;
     flex-direction: column-reverse;
+    justify-content: flex-end;
     min-width: 0;
     margin: 0;
     padding: 0.6rem 0.7rem;

@@ -64,8 +64,12 @@
         <div class="progress__figure">
             <strong>@percent%</strong>
             @* Tracking by percentage makes the bar's percentage and the reader's own total the
-               same quantity, and "14%" over "13.5% read" reads as two facts that disagree. *@
-            <span>@(Amount.PagesRead is { } pagesRead ? Read(pagesRead) : "read")</span>
+               same quantity, so the percent stands alone: "14%" over "13.5% read" reads as two
+               facts that disagree, and a bare "read" beside it adds nothing. *@
+            @if (Amount.PagesRead is { } pagesRead)
+            {
+                <span>@Read(pagesRead)</span>
+            }
         </div>
         <div class="progress__track" role="progressbar"
              aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100"

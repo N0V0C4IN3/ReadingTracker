@@ -68,18 +68,26 @@
     private RenderFragment ReadFigure(ReadingPace pace, bool finished) =>
         finished
             ? @<div class="stripe__figure">
-                <dt>@(pace.PageCount is { } all ? $"all {all} pages" : "read")</dt>
+                <dt class="@(pace.PageCount is null ? "visually-hidden" : null)">@(pace.PageCount is { } all ? $"all {all} pages" : "read")</dt>
                 <dd><strong class="stripe__accent">100%</strong></dd>
             </div>
             : Entry.AmountRead.PercentComplete is { } percent
                 ? @<div class="stripe__figure">
-                    <dt>@(pace.PagesRead is { } read && pace.PageCount is { } of ? $"{Figures.Trim(read)} of {of} pages" : "read")</dt>
+                    <dt class="@(PagesOf(pace) is null ? "visually-hidden" : null)">@(PagesOf(pace) ?? "read")</dt>
                     <dd><strong class="stripe__accent">@percent%</strong></dd>
                 </div>
                 : @<div class="stripe__figure stripe__figure--none">
                     <dt>@(Entry.AmountRead switch { AmountRead.NotStarted => "nothing logged yet", AmountRead.NeedsPageCount => "set a page count", _ => "no page count" })</dt>
                     <dd><strong aria-hidden="true">—</strong></dd>
                 </div>;
+
+    /// <summary>
+    /// "120 of 300 pages", or null in percent with no pages to say. Then the percent stands
+    /// alone, and its label, "read", is kept for a screen reader, which reads the list as label
+    /// and value.
+    /// </summary>
+    private static string? PagesOf(ReadingPace pace) =>
+        pace.PagesRead is { } read && pace.PageCount is { } of ? $"{Figures.Trim(read)} of {of} pages" : null;
 
     /// <summary>The day it was finished, or the day this pace would finish it, or why neither.</summary>
     private RenderFragment FinishFigure(ReadingPace pace, bool finished) =>
