@@ -10,15 +10,127 @@ namespace ReadingTracker.Web.Services;
 public sealed class ShelfMemory
 {
     /// <summary>
-    /// The entries as Library last listed them for the shelf. A head start, not an answer: a
-    /// page that begins from one of these still asks Library, and shows what it says.
+    /// The entries as Library last listed them for the shelf, with what the reader has changed
+    /// on a book's page since. A head start, not an answer: the shelf drawn from it at once
+    /// (#286) still asks Library, and shows what it says when it says it.
     /// </summary>
-    public IReadOnlyList<LibraryEntry> Entries { get; private set; } = [];
+    private IReadOnlyList<LibraryEntry>? _entries;
 
-    public void Keep(IReadOnlyList<LibraryEntry>? entries) => Entries = entries ?? [];
+    /// <summary>Whose shelf <see cref="_entries"/> is.</summary>
+    private string? _reader;
+
+    /// <summary>
+    /// Counts every change made here (an entry changed or dropped, the shelf forgotten) and every
+    /// listing asked for. A listing is asked for at one count (<see cref="Asking"/>) and answers
+    /// some time later, by when the reader may have changed an entry Library's answer predates,
+    /// or a listing asked for later may have answered first.
+    /// </summary>
+    private int _version;
+
+    /// <summary>The count at which the listing the kept shelf was last brought up to date by was asked for.</summary>
+    private int _listedAt;
+
+    /// <summary>The count at which each entry was last changed or dropped here.</summary>
+    private readonly Dictionary<Guid, int> _changedAt = [];
+
+    /// <summary>The count at which the shelf was last forgotten: a listing asked for before then is another reader's.</summary>
+    private int _forgottenAt;
+
+    /// <summary>A listing is being asked for: the count to hand back to <see cref="Freshen"/> with its answer.</summary>
+    public int Asking() => ++_version;
+
+    /// <summary>The kept shelf, if it is this reader's; null when there is none to draw from.</summary>
+    public IReadOnlyList<LibraryEntry>? ShelfOf(string reader) => _reader == reader ? _entries : null;
 
     /// <summary>What the shelf knew of one entry the last time it was listed, if it was.</summary>
-    public LibraryEntry? Recall(Guid entryId) => Entries.FirstOrDefault(entry => entry.Id == entryId);
+    public LibraryEntry? Recall(Guid entryId) => _entries?.FirstOrDefault(entry => entry.Id == entryId);
+
+    /// <summary>
+    /// A book's page changed its entry (a status, a session, a page count): the kept shelf has
+    /// it as it now is, so the shelf comes back with the change on its card. An entry the kept
+    /// shelf does not have is left out: the next listing brings it.
+    /// </summary>
+    public void Update(LibraryEntry entry)
+    {
+        _changedAt[entry.Id] = ++_version;
+        _entries = _entries?.Select(kept => kept.Id == entry.Id ? entry : kept).ToArray();
+    }
+
+    /// <summary>The entry was taken off the shelf, on the shelf or on its page.</summary>
+    public void Drop(Guid entryId)
+    {
+        _changedAt[entryId] = ++_version;
+        _entries = _entries?.Where(kept => kept.Id != entryId).ToArray();
+    }
+
+    /// <summary>
+    /// Puts in the shelf as Library listed it to <paramref name="reader"/>, asked for at
+    /// <paramref name="asked"/> (<see cref="Version"/>), keeps it, and answers what the shelf now is.
+    /// <list type="bullet">
+    /// <item>An entry changed or dropped here since it was asked for stays as it is here: the
+    /// listing may predate the change.</item>
+    /// <item>Every other entry that has not changed is kept as the very object the shelf already
+    /// drew, so that bringing the shelf up to date draws again only the cards that changed
+    /// (ShelfEntry skips an entry it was drawn from). Nothing changed at all, and the kept shelf
+    /// itself is the answer.</item>
+    /// <item>A listing asked for before one already put in is older news: the kept shelf stands.</item>
+    /// <item>A listing asked for before the shelf was forgotten may be another reader's: it is
+    /// not kept, and the answer is null, nothing to draw.</item>
+    /// </list>
+    /// </summary>
+    public IReadOnlyList<LibraryEntry>? Freshen(string reader, IReadOnlyList<LibraryEntry> fresh, int asked)
+    {
+        if (asked < _forgottenAt)
+        {
+            return null;
+        }
+
+        if (_reader != reader || _entries is not { } kept)
+        {
+            (_reader, _entries, _listedAt) = (reader, fresh, asked);
+            return fresh;
+        }
+
+        if (asked < _listedAt)
+        {
+            return kept;
+        }
+
+        _listedAt = asked;
+
+        var byId = kept.ToDictionary(entry => entry.Id);
+        var changedSince = new HashSet<Guid>(_changedAt.Where(change => change.Value > asked).Select(change => change.Key));
+
+        LibraryEntry[] now =
+        [
+            .. fresh
+                .Where(entry => !changedSince.Contains(entry.Id) || byId.ContainsKey(entry.Id))
+                .Select(entry => byId.TryGetValue(entry.Id, out var was) && (changedSince.Contains(entry.Id) || Same(was, entry)) ? was : entry),
+        ];
+
+        if (!now.SequenceEqual(kept, ReferenceEqualityComparer.Instance))
+        {
+            _entries = now;
+        }
+
+        return _entries;
+    }
+
+    /// <summary>One list for both sides of a comparison, so it compares alike by reference.</summary>
+    private static readonly string[] NoAuthors = [];
+
+    /// <summary>
+    /// Every field alike. A record's own equality would do but for the authors, a list, which it
+    /// compares by reference, and Library's every answer is a new list.
+    /// </summary>
+    private static bool Same(LibraryEntry a, LibraryEntry b) =>
+        a with { Book = null } == b with { Book = null }
+        && (a.Book, b.Book) switch
+        {
+            (null, null) => true,
+            ({ } x, { } y) => x with { Authors = NoAuthors } == y with { Authors = NoAuthors } && x.Authors.SequenceEqual(y.Authors),
+            _ => false,
+        };
 
     /// <summary>Whether the reader has left the shelf on a tab at all this visit.</summary>
     public bool Remembers { get; private set; }
@@ -69,8 +181,12 @@ public sealed class ShelfMemory
         Tab = null;
         Remembers = false;
         Front = null;
-        Entries = [];
+        _entries = null;
+        _reader = null;
         _left = null;
+        _changedAt.Clear();
+        _forgottenAt = ++_version;
+        _listedAt = 0;
     }
 }
 

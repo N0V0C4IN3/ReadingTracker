@@ -25,7 +25,8 @@
         <Settling />
     </Authorizing>
     <Authorized>
-        <section class="shelf @(Searching ? "shelf--searching" : null)">
+        @* Marked while the screen is to be put back where it was, for a jacket flying home (js/coverFlight.js). *@
+        <section class="shelf @(Searching ? "shelf--searching" : null)" data-returning="@(_returning is null ? null : "")">
             <CoverWarmer Shelf="_entries" />
             @* A phone on its side has the cover flow alone (ShelfDeck): the heading and the tabs are for upright. *@
             @if (!Orientation.Sideways)
@@ -83,6 +84,12 @@
                 }
             }
 
+            @if (_behind && _entries is not null)
+            {
+                @* Over the deck's top edge on a phone on its side, where the deck has the screen. *@
+                <p class="notice @(Orientation.Sideways ? "notice--over" : null)" role="status">Your shelf could not be brought up to date just now, so it may be behind.</p>
+            }
+
             @if (Orientation.Sideways && (_entries is not null || _problem is null))
             {
                 @*
@@ -101,51 +108,18 @@
             }
             else if (_entries is { } entries)
             {
-                @if (Searching)
-                {
-                    <p class="group">On your shelf <span>· @VisibleEntries.Count</span></p>
-                }
-
-                @if (VisibleEntries.Count == 0)
-                {
-                    <p class="empty">
-                        @if (Searching)
-                        {
-                            <text>Nothing on your shelf matches “@_query.Trim()”.</text>
-                        }
-                        else if (_filter is null)
-                        {
-                            <text>Your shelf is empty. Search below to add your first book.</text>
-                        }
-                        else
-                        {
-                            <text>Nothing here with that status.</text>
-                        }
-                    </p>
-                }
-                else
-                {
-                    <div class="entries">
-                        @*
-                            The index rides along as At so the cards can arrive a beat apart, the
-                            way search results do. Keyed by the entry, so a card that merely changes
-                            keeps its element and does not arrive twice.
-                        *@
-                        @foreach (var (entry, at) in VisibleEntries.Select((entry, at) => (entry, at)))
-                        {
-                            @if (Grouped && (at == 0 || VisibleEntries[at - 1].Status != entry.Status))
-                            {
-                                <p class="group group--shelf" @key="entry.Status">@ReadingStatuses.Label(entry.Status) <span>· @VisibleEntries.Count(other => other.Status == entry.Status)</span></p>
-                            }
-                            <ShelfEntry @key="entry.Id"
-                                        Entry="entry"
-                                        At="at"
-                                        OnChanged="Replace"
-                                        OnRemoved="@(() => RemoveAsync(entry.Id))"
-                                        OnSignedOut="SignedOut" />
-                        }
-                    </div>
-                }
+                @*
+                    One per reader, so the tabs the last reader opened are not the next one's to
+                    build, the way the cover flow is one per reader.
+                *@
+                <ShelfCards @key="_shelfBelongsTo"
+                            Shelf="entries"
+                            Visible="VisibleEntries"
+                            Query="@(Searching ? _query.Trim() : null)"
+                            Tab="@_filter"
+                            OnChanged="Replace"
+                            OnRemoved="RemoveAsync"
+                            OnSignedOut="SignedOut" />
             }
             else if (_problem == LibraryUnavailable.NotSignedIn)
             {
@@ -592,7 +566,6 @@
     /// Whether the shelf shows its status groups under their own headings: on the All tab, at
     /// rest. A tab is one status already, and a search cuts across them all.
     /// </summary>
-    private bool Grouped => _filter is null && !Searching;
 
 
     /// <summary>
@@ -735,6 +708,7 @@
         // One reader's results must never be left on screen for the next one.
         _entries = null;
         _problem = null;
+        _behind = false;
         _results = null;
         _searched = null;
         _searchProblem = null;
@@ -753,7 +727,16 @@
             return;
         }
 
-        await LoadShelfAsync();
+        // Back to a shelf this visit has already listed: drawn at once from the copy kept of it,
+        // and brought up to date behind it, rather than ghost cards while Library is asked again
+        // (#286). A reload keeps nothing, so a shelf opened afresh is always Library's.
+        _entries = Memory.ShelfOf(reader);
+        var drawnFromCopy = _entries is not null;
+
+        if (!drawnFromCopy)
+        {
+            await LoadShelfAsync(reader);
+        }
 
         // Back from a book's page (or any other): the search as it was, and — once it has
         // rendered — the screen where it was (OnAfterRenderAsync). Only onto a shelf that is
@@ -774,13 +757,54 @@
         {
             _filter = null;
         }
+
+        // The copy is on screen by now (Blazor draws at this first wait), and the place put back
+        // once it is; Library's answer comes in behind it.
+        if (drawnFromCopy)
+        {
+            await LoadShelfAsync(reader);
+        }
     }
 
-    private async Task LoadShelfAsync()
+    /// <summary>
+    /// Asks Library for the shelf and puts in what it says (ShelfMemory.Freshen): a shelf already
+    /// on screen has only its changed cards drawn again, and keeps whatever the reader changed while
+    /// Library was answering. A Library that cannot be reached leaves a shelf on screen there, said
+    /// to be behind, and with none, says why there is none; a session that has ended is what it
+    /// always is.
+    /// </summary>
+    private async Task LoadShelfAsync(string reader)
     {
-        (_entries, _problem) = await Gateway.GetEntriesAsync(null, CancellationToken.None);
-        Memory.Keep(_entries);
+        var asked = Memory.Asking();
+        var (fresh, problem) = await Gateway.GetEntriesAsync(null, CancellationToken.None);
+
+        if (_shelfBelongsTo != reader)
+        {
+            return;
+        }
+
+        if (fresh is not null)
+        {
+            // Null for an answer from before the shelf was last forgotten: a newer one is coming.
+            if (Memory.Freshen(reader, fresh, asked) is not { } shelf)
+            {
+                return;
+            }
+
+            (_entries, _problem, _behind) = (shelf, null, false);
+        }
+        else if (_entries is not null && problem != LibraryUnavailable.NotSignedIn)
+        {
+            _behind = true;
+        }
+        else
+        {
+            (_entries, _problem) = (null, problem);
+        }
     }
+
+    /// <summary>The shelf on screen is the kept copy, and Library could not be asked whether it still holds.</summary>
+    private bool _behind;
 
     /// <summary>
     /// Switching tabs no longer fetches: the whole shelf is already here, so the status filter is
@@ -797,11 +821,17 @@
     /// card's change. The status filter is applied where the cards are read, so a card that changed
     /// status simply falls under a different tab on the next render — nothing to reload.
     /// </summary>
-    private void Replace(LibraryEntry updated) =>
-        _entries = _entries?.Select(entry => entry.Id == updated.Id ? updated : entry).ToArray();
+    private void Replace(LibraryEntry updated)
+    {
+        Memory.Update(updated);
+        _entries = Memory.ShelfOf(_shelfBelongsTo!);
+    }
 
-    private void RemoveAsync(Guid entryId) =>
-        _entries = _entries?.Where(entry => entry.Id != entryId).ToArray();
+    private void RemoveAsync(Guid entryId)
+    {
+        Memory.Drop(entryId);
+        _entries = Memory.ShelfOf(_shelfBelongsTo!);
+    }
 
     private void SignedOut()
     {
@@ -1231,6 +1261,9 @@
             Memory.Remember(_filter);
         }
 
-        await LoadShelfAsync();
+        if (_shelfBelongsTo is { } reader)
+        {
+            await LoadShelfAsync(reader);
+        }
     }
 }

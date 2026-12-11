@@ -27,12 +27,14 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | "The shelf changed", for the header's goal badge | `ShelfChanges`. `GatewayLibraryClient` already raises it after a status change or a removal |
 | Where the reader was on the shelf, for coming back from another page | `ShelfMemory`, `ShelfPlaceKeeper` |
 | A phone held on its side | `Orientation` (scoped; watches the phone turning) |
+| A book's jacket flying between the shelf and its page (open, back arrow, browser back, the deck) | `js/coverFlight.js` (view transition `book-cover`); a page that lands it gives its cover `data-entry` |
 
 ## Components
 
 | Job | Use |
 | --- | --- |
 | Jackets at an angle, steerable | `FlowStage`. `CoverFlow` (welcome) and `ShelfDeck` (sideways shelf) both wrap it |
+| The shelf's cards upright: the open tab or a search, cards kept across both | `ShelfCards`, each card a `ShelfEntry` |
 | A status picker | `StatusSelect` |
 | A tracking-method picker | `TrackingSelect` |
 | Progress bar, pace stripe, pages chart | `ProgressBar`, `PaceStripe`, `PagesChart` |
@@ -50,7 +52,7 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | A phone bottom sheet dragged between heights | `js/sheet.js`. A head under the grip that should drag too (a title) is marked `data-sheet-handle`; `focusOpener(id)` puts focus back on what opened a sheet |
 | Bringing one thing in a scrolling box into view, gliding unless the reader asked for stillness | `js/reveal.js` (`reveal(el)`) |
 | A sheet kept above the phone keyboard | `js/liftSheet.js` |
-| Reduced motion, dark theme, view transitions, waiting for an element or for covers | `window.readingTracker` in `index.html` (`prefersStillness`, `isDark`/`setDark`, `transition`, `arrival`, `coversSettled`) |
+| Reduced motion, dark theme, view transitions, waiting for an element or for covers | `window.readingTracker` in `index.html` (`prefersStillness`, `isDark`/`setDark`, `transition`, `coversSettled`) |
 | Swiping between the shelf's status tabs | `js/shelfSwipe.js` |
 | Keeping and restoring the reader's scroll on the shelf and in the search dock | `js/shelfPlace.js`, driven by `ShelfPlaceKeeper` |
 | Colours taken from a book's jacket (the Book page) | `js/coverPalette.js` |

@@ -18,4 +18,6 @@ export function returnTo(dock, place) {
         found.scrollTop = place.results;
     }
     window.scrollTo({ top: place.page, behavior: 'instant' });
+    // For a jacket flying home to its card (js/coverFlight.js), which lands once it is in place.
+    document.dispatchEvent(new Event('shelfplaced'));
 }

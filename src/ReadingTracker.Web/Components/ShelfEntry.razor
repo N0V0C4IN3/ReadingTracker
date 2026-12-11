@@ -18,7 +18,7 @@
     jacket desaturated, the accent turned to grey — so on a shelf of everything the books actually
     in hand are the ones in colour.
 *@
-<article class="entry @(Working ? "entry--working" : null) @(Parked ? "entry--parked" : null) @(Finished ? "entry--finished" : null) @(NotBegun ? "entry--unstarted" : null)" style="--at:@At; @CoverVar">
+<article class="entry @(Working ? "entry--working" : null) @(Parked ? "entry--parked" : null) @(Finished ? "entry--finished" : null) @(NotBegun ? "entry--unstarted" : null)" style="@CoverVar">
     @* The cover and the title are the way to the book's own page; the rest of the card stays
        what it was, controls and all, so the link never gets in the way of a tap on them. *@
     <a class="entry__cover" href="@PageHref" tabindex="-1" aria-hidden="true">
@@ -168,9 +168,35 @@
 @code {
     private enum Panel { None, Log, History, Settings, Remove, Finished }
 
-    /// <summary>Where on the shelf this card sits, so it can arrive a beat after the one above.</summary>
-    [Parameter]
-    public int At { get; set; }
+    /// <summary>
+    /// A card handed the very entry it already has, and otherwise only callbacks, has nothing new
+    /// to show: it takes nothing and draws nothing. Whoever draws the card draws again often (a
+    /// shelf on every tab chosen and every key typed in its search), and fifty cards drawn again
+    /// held the page still for a moment each time (#285). A changed entry is always a new object
+    /// (LibraryEntry is a record), and any other parameter handed over is taken as ever. The card's
+    /// own changes (a panel opened, a status picked) do not come through here at all.
+    /// </summary>
+    public override Task SetParametersAsync(ParameterView parameters) =>
+        Entry is { } current && NothingNew(parameters, current)
+            ? Task.CompletedTask
+            : base.SetParametersAsync(parameters);
+
+    private static bool NothingNew(ParameterView parameters, LibraryEntry current)
+    {
+        foreach (var parameter in parameters)
+        {
+            var same = parameter.Name == nameof(Entry)
+                ? ReferenceEquals(parameter.Value, current)
+                : parameter.Value is EventCallback or EventCallback<LibraryEntry>;
+
+            if (!same)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     private Panel _panel = Panel.None;
 

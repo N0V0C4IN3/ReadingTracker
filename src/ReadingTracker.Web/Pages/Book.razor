@@ -57,7 +57,7 @@
                              OnRemoved="Removed"
                              OnSignedOut="SignedOut">
                     <Head>
-                        <div class="book__cover">
+                        <div class="book__cover" data-entry="@EntryId">
                             @if (entry.Book?.CoverUrl is { } cover)
                             {
                                 <img src="@cover" alt="" />
@@ -137,6 +137,9 @@
     /// </summary>
     private bool _answered;
 
+    /// <summary>How many changes this page has made, so an answer asked for before one is known as older.</summary>
+    private int _changes;
+
     /// <summary>
     /// js/coverPalette.js, imported once and shared by whoever asks first — the page's first
     /// paint and the cover's arrival race, and either may need it first.
@@ -156,13 +159,19 @@
 
         _asked = true;
 
+        // The shelf the reader just tapped knew the book already: the page is drawn from that at
+        // once, its cover there for the shelf's jacket to fly into (js/coverFlight.js), and
+        // Library's answer, which is the newer, takes its place when it comes.
+        var remembered = Memory.Recall(EntryId);
+        _entry = remembered;
+
         // Painted from what was read of the cover last time, before anything is fetched, so a
         // page revisited is in its colours from the first frame.
         await (await PaletteAsync()).InvokeVoidAsync("begin", EntryId);
 
-        // The shelf the reader just tapped knew the cover already: the fetch for its colours
-        // starts now, alongside asking Library, rather than after Library has answered.
-        var painting = Memory.Recall(EntryId) is { } remembered ? PaintFromCoverAsync(remembered) : null;
+        // The fetch for its colours starts now, alongside asking Library, rather than after
+        // Library has answered.
+        var painting = remembered is not null ? PaintFromCoverAsync(remembered) : null;
 
         await LoadAsync(painting);
     }
@@ -174,16 +183,29 @@
     /// </summary>
     private async Task LoadAsync(Task? painting)
     {
+        var asked = _changes;
         var (entries, problem) = await Library.GetEntriesAsync(null, CancellationToken.None);
+
+        _answered = true;
+
+        // Changed on this page while Library was answering, from what the shelf knew: the page has
+        // Library's answer to that change, which is newer than this.
+        if (_changes != asked && _entry is not null)
+        {
+            await Task.WhenAll(LoadDetailsAsync(_entry.BookId), painting ?? PaintFromCoverAsync(_entry));
+            return;
+        }
 
         _problem = problem;
         _entry = entries?.FirstOrDefault(entry => entry.Id == EntryId);
-        _answered = true;
 
         if (_entry is null)
         {
             return;
         }
+
+        // Library's answer is the newer: the shelf goes back to it, not to what it listed before.
+        Memory.Update(_entry);
 
         // The page is on screen from here; the details fill in when Catalog answers, and the
         // colours when the cover does — each on its own, neither waiting for the other.
@@ -212,7 +234,8 @@
 
         var bytes = await Catalog.GetCoverAsync(coverUrl, CancellationToken.None);
 
-        if (bytes is null)
+        // Left before the cover came: the colours are put back already, and the script let go.
+        if (bytes is null || _gone)
         {
             return;
         }
@@ -220,8 +243,13 @@
         await (await PaletteAsync()).InvokeVoidAsync("apply", EntryId, bytes);
     }
 
+    /// <summary>The page has been left.</summary>
+    private bool _gone;
+
     public async ValueTask DisposeAsync()
     {
+        _gone = true;
+
         if (_palette is null)
         {
             return;
@@ -242,10 +270,21 @@
     private void SignIn() => Navigation.NavigateToLogin("authentication/login");
 
     /// <summary>Library answered a change with the entry as it now is; that is what the page shows.</summary>
-    private void Changed(LibraryEntry fresh) => _entry = fresh;
+    private void Changed(LibraryEntry fresh)
+    {
+        _changes++;
+        _entry = fresh;
+
+        // The shelf comes back drawn from what it kept (ShelfMemory), so it has the change too.
+        Memory.Update(fresh);
+    }
 
     /// <summary>The book is off the shelf, so its page is over; back to the shelf, where it is gone.</summary>
-    private void Removed() => Navigation.NavigateTo("");
+    private void Removed()
+    {
+        Memory.Drop(EntryId);
+        Navigation.NavigateTo("");
+    }
 
     private void SignedOut()
     {
