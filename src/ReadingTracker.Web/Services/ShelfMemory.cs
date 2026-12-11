@@ -20,11 +20,15 @@ public sealed class ShelfMemory
     private string? _reader;
 
     /// <summary>
-    /// Counts every change made here: an entry changed or dropped, or the shelf forgotten. A
-    /// listing is asked for at one count (<see cref="Version"/>) and answers some time later, by
-    /// when the reader may have changed an entry Library's answer predates.
+    /// Counts every change made here (an entry changed or dropped, the shelf forgotten) and every
+    /// listing asked for. A listing is asked for at one count (<see cref="Asking"/>) and answers
+    /// some time later, by when the reader may have changed an entry Library's answer predates,
+    /// or a listing asked for later may have answered first.
     /// </summary>
     private int _version;
+
+    /// <summary>The count at which the listing the kept shelf was last brought up to date by was asked for.</summary>
+    private int _listedAt;
 
     /// <summary>The count at which each entry was last changed or dropped here.</summary>
     private readonly Dictionary<Guid, int> _changedAt = [];
@@ -32,8 +36,8 @@ public sealed class ShelfMemory
     /// <summary>The count at which the shelf was last forgotten: a listing asked for before then is another reader's.</summary>
     private int _forgottenAt;
 
-    /// <summary>Where the kept shelf has got to; the count to hand back to <see cref="Freshen"/> with a listing asked for now.</summary>
-    public int Version => _version;
+    /// <summary>A listing is being asked for: the count to hand back to <see cref="Freshen"/> with its answer.</summary>
+    public int Asking() => ++_version;
 
     /// <summary>The kept shelf, if it is this reader's; null when there is none to draw from.</summary>
     public IReadOnlyList<LibraryEntry>? ShelfOf(string reader) => _reader == reader ? _entries : null;
@@ -69,22 +73,30 @@ public sealed class ShelfMemory
     /// drew, so that bringing the shelf up to date draws again only the cards that changed
     /// (ShelfEntry skips an entry it was drawn from). Nothing changed at all, and the kept shelf
     /// itself is the answer.</item>
-    /// <item>A listing asked for before the shelf was forgotten is another reader's: it is
-    /// answered as it is, and not kept.</item>
+    /// <item>A listing asked for before one already put in is older news: the kept shelf stands.</item>
+    /// <item>A listing asked for before the shelf was forgotten may be another reader's: it is
+    /// not kept, and the answer is null, nothing to draw.</item>
     /// </list>
     /// </summary>
-    public IReadOnlyList<LibraryEntry> Freshen(string reader, IReadOnlyList<LibraryEntry> fresh, int asked)
+    public IReadOnlyList<LibraryEntry>? Freshen(string reader, IReadOnlyList<LibraryEntry> fresh, int asked)
     {
         if (asked < _forgottenAt)
         {
-            return fresh;
+            return null;
         }
 
         if (_reader != reader || _entries is not { } kept)
         {
-            (_reader, _entries) = (reader, fresh);
+            (_reader, _entries, _listedAt) = (reader, fresh, asked);
             return fresh;
         }
+
+        if (asked < _listedAt)
+        {
+            return kept;
+        }
+
+        _listedAt = asked;
 
         var byId = kept.ToDictionary(entry => entry.Id);
         var changedSince = new HashSet<Guid>(_changedAt.Where(change => change.Value > asked).Select(change => change.Key));
@@ -174,6 +186,7 @@ public sealed class ShelfMemory
         _left = null;
         _changedAt.Clear();
         _forgottenAt = ++_version;
+        _listedAt = 0;
     }
 }
 

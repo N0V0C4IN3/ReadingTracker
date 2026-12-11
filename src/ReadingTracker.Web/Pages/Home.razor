@@ -774,7 +774,7 @@
     /// </summary>
     private async Task LoadShelfAsync(string reader)
     {
-        var asked = Memory.Version;
+        var asked = Memory.Asking();
         var (fresh, problem) = await Gateway.GetEntriesAsync(null, CancellationToken.None);
 
         if (_shelfBelongsTo != reader)
@@ -784,7 +784,13 @@
 
         if (fresh is not null)
         {
-            (_entries, _problem, _behind) = (Memory.Freshen(reader, fresh, asked), null, false);
+            // Null for an answer from before the shelf was last forgotten: a newer one is coming.
+            if (Memory.Freshen(reader, fresh, asked) is not { } shelf)
+            {
+                return;
+            }
+
+            (_entries, _problem, _behind) = (shelf, null, false);
         }
         else if (_entries is not null && problem != LibraryUnavailable.NotSignedIn)
         {
