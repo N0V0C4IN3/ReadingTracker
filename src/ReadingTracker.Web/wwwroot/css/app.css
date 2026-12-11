@@ -5580,6 +5580,19 @@ main:has(.stats) {
     margin: 1rem 0 0;
 }
 
+/* Over the cover flow's top edge, which has the whole screen of a phone on its side. */
+.notice--over {
+    position: fixed;
+    top: 0.6rem;
+    left: 50%;
+    z-index: 5;
+    translate: -50% 0;
+    width: max-content;
+    max-width: calc(100% - 2rem);
+    margin: 0;
+    font-size: 0.85rem;
+}
+
 /* Something went wrong, as opposed to something worth knowing. The accent reads as reassuring,
    which is the wrong note for the reason a sign-in failed. */
 .notice--bad {

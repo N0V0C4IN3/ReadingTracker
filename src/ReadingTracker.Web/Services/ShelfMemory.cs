@@ -19,12 +19,21 @@ public sealed class ShelfMemory
     /// <summary>Whose shelf <see cref="_entries"/> is.</summary>
     private string? _reader;
 
-    /// <summary>Keeps the shelf as Library listed it; one that could not be listed keeps nothing.</summary>
-    public void Keep(string reader, IReadOnlyList<LibraryEntry>? entries)
-    {
-        _reader = entries is null ? null : reader;
-        _entries = entries;
-    }
+    /// <summary>
+    /// Counts every change made here: an entry changed or dropped, or the shelf forgotten. A
+    /// listing is asked for at one count (<see cref="Version"/>) and answers some time later, by
+    /// when the reader may have changed an entry Library's answer predates.
+    /// </summary>
+    private int _version;
+
+    /// <summary>The count at which each entry was last changed or dropped here.</summary>
+    private readonly Dictionary<Guid, int> _changedAt = [];
+
+    /// <summary>The count at which the shelf was last forgotten: a listing asked for before then is another reader's.</summary>
+    private int _forgottenAt;
+
+    /// <summary>Where the kept shelf has got to; the count to hand back to <see cref="Freshen"/> with a listing asked for now.</summary>
+    public int Version => _version;
 
     /// <summary>The kept shelf, if it is this reader's; null when there is none to draw from.</summary>
     public IReadOnlyList<LibraryEntry>? ShelfOf(string reader) => _reader == reader ? _entries : null;
@@ -37,23 +46,62 @@ public sealed class ShelfMemory
     /// it as it now is, so the shelf comes back with the change on its card. An entry the kept
     /// shelf does not have is left out: the next listing brings it.
     /// </summary>
-    public void Update(LibraryEntry entry) =>
+    public void Update(LibraryEntry entry)
+    {
+        _changedAt[entry.Id] = ++_version;
         _entries = _entries?.Select(kept => kept.Id == entry.Id ? entry : kept).ToArray();
+    }
 
-    /// <summary>A book's page took its entry off the shelf.</summary>
-    public void Drop(Guid entryId) =>
+    /// <summary>The entry was taken off the shelf, on the shelf or on its page.</summary>
+    public void Drop(Guid entryId)
+    {
+        _changedAt[entryId] = ++_version;
         _entries = _entries?.Where(kept => kept.Id != entryId).ToArray();
+    }
 
     /// <summary>
-    /// The shelf as Library now lists it, with every entry that has not changed kept as the very
-    /// object the shelf already drew, so that bringing the shelf up to date draws again only the
-    /// cards that changed (ShelfEntry skips an entry it was drawn from).
+    /// Puts in the shelf as Library listed it to <paramref name="reader"/>, asked for at
+    /// <paramref name="asked"/> (<see cref="Version"/>), keeps it, and answers what the shelf now is.
+    /// <list type="bullet">
+    /// <item>An entry changed or dropped here since it was asked for stays as it is here: the
+    /// listing may predate the change.</item>
+    /// <item>Every other entry that has not changed is kept as the very object the shelf already
+    /// drew, so that bringing the shelf up to date draws again only the cards that changed
+    /// (ShelfEntry skips an entry it was drawn from). Nothing changed at all, and the kept shelf
+    /// itself is the answer.</item>
+    /// <item>A listing asked for before the shelf was forgotten is another reader's: it is
+    /// answered as it is, and not kept.</item>
+    /// </list>
     /// </summary>
-    public static IReadOnlyList<LibraryEntry> Freshen(IReadOnlyList<LibraryEntry> shown, IReadOnlyList<LibraryEntry> fresh)
+    public IReadOnlyList<LibraryEntry> Freshen(string reader, IReadOnlyList<LibraryEntry> fresh, int asked)
     {
-        var byId = shown.ToDictionary(entry => entry.Id);
+        if (asked < _forgottenAt)
+        {
+            return fresh;
+        }
 
-        return [.. fresh.Select(entry => byId.TryGetValue(entry.Id, out var was) && Same(was, entry) ? was : entry)];
+        if (_reader != reader || _entries is not { } kept)
+        {
+            (_reader, _entries) = (reader, fresh);
+            return fresh;
+        }
+
+        var byId = kept.ToDictionary(entry => entry.Id);
+        var changedSince = new HashSet<Guid>(_changedAt.Where(change => change.Value > asked).Select(change => change.Key));
+
+        LibraryEntry[] now =
+        [
+            .. fresh
+                .Where(entry => !changedSince.Contains(entry.Id) || byId.ContainsKey(entry.Id))
+                .Select(entry => byId.TryGetValue(entry.Id, out var was) && (changedSince.Contains(entry.Id) || Same(was, entry)) ? was : entry),
+        ];
+
+        if (!now.SequenceEqual(kept, ReferenceEqualityComparer.Instance))
+        {
+            _entries = now;
+        }
+
+        return _entries;
     }
 
     /// <summary>One list for both sides of a comparison, so it compares alike by reference.</summary>
@@ -124,6 +172,8 @@ public sealed class ShelfMemory
         _entries = null;
         _reader = null;
         _left = null;
+        _changedAt.Clear();
+        _forgottenAt = ++_version;
     }
 }
 

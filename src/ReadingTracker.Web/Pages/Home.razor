@@ -83,6 +83,12 @@
                 }
             }
 
+            @if (_behind && _entries is not null)
+            {
+                @* Over the deck's top edge on a phone on its side, where the deck has the screen. *@
+                <p class="notice @(Orientation.Sideways ? "notice--over" : null)" role="status">Your shelf could not be brought up to date just now, so it may be behind.</p>
+            }
+
             @if (Orientation.Sideways && (_entries is not null || _problem is null))
             {
                 @*
@@ -110,7 +116,6 @@
                             Visible="VisibleEntries"
                             Query="@(Searching ? _query.Trim() : null)"
                             Tab="@_filter"
-                            Behind="_behind"
                             OnChanged="Replace"
                             OnRemoved="RemoveAsync"
                             OnSignedOut="SignedOut" />
@@ -724,14 +729,12 @@
         // Back to a shelf this visit has already listed: drawn at once from the copy kept of it,
         // and brought up to date behind it, rather than ghost cards while Library is asked again
         // (#286). A reload keeps nothing, so a shelf opened afresh is always Library's.
-        if (Memory.ShelfOf(reader) is { } kept)
+        _entries = Memory.ShelfOf(reader);
+        var drawnFromCopy = _entries is not null;
+
+        if (!drawnFromCopy)
         {
-            _entries = kept;
-            _ = RefreshShelfAsync(reader);
-        }
-        else
-        {
-            await LoadShelfAsync();
+            await LoadShelfAsync(reader);
         }
 
         // Back from a book's page (or any other): the search as it was, and — once it has
@@ -753,11 +756,25 @@
         {
             _filter = null;
         }
+
+        // The copy is on screen by now (Blazor draws at this first wait), and the place put back
+        // once it is; Library's answer comes in behind it.
+        if (drawnFromCopy)
+        {
+            await LoadShelfAsync(reader);
+        }
     }
 
-    private async Task LoadShelfAsync()
+    /// <summary>
+    /// Asks Library for the shelf and puts in what it says (ShelfMemory.Freshen): a shelf already
+    /// on screen has only its changed cards drawn again, and keeps whatever the reader changed while
+    /// Library was answering. A Library that cannot be reached leaves a shelf on screen there, said
+    /// to be behind, and with none, says why there is none; a session that has ended is what it
+    /// always is.
+    /// </summary>
+    private async Task LoadShelfAsync(string reader)
     {
-        var reader = _shelfBelongsTo!;
+        var asked = Memory.Version;
         var (fresh, problem) = await Gateway.GetEntriesAsync(null, CancellationToken.None);
 
         if (_shelfBelongsTo != reader)
@@ -765,47 +782,18 @@
             return;
         }
 
-        // A shelf already on screen keeps the cards that have not changed, so only the changed
-        // ones are drawn again.
-        (_entries, _problem) = (fresh is not null && _entries is { } shown ? ShelfMemory.Freshen(shown, fresh) : fresh, problem);
-        _behind = false;
-        Memory.Keep(reader, _entries);
-    }
-
-    /// <summary>
-    /// Asks Library for the shelf drawn from the kept copy, and puts in whatever has changed since
-    /// (a device's report, most often): only the cards that changed are drawn again, and the page
-    /// neither flashes nor moves. A Library that cannot be reached leaves the copy on screen,
-    /// said to be behind; a session that has ended is what it always is.
-    /// </summary>
-    private async Task RefreshShelfAsync(string reader)
-    {
-        var drawn = _entries;
-        var (fresh, problem) = await Gateway.GetEntriesAsync(null, CancellationToken.None);
-
-        // Another reader by now, or a change made on the shelf while Library was answering, which
-        // the answer may not have in it yet: the shelf on screen is the newer.
-        if (_shelfBelongsTo != reader || !ReferenceEquals(_entries, drawn) || drawn is null)
-        {
-            return;
-        }
-
         if (fresh is not null)
         {
-            _entries = ShelfMemory.Freshen(drawn, fresh);
-            _behind = false;
-            Memory.Keep(reader, _entries);
+            (_entries, _problem, _behind) = (Memory.Freshen(reader, fresh, asked), null, false);
         }
-        else if (problem == LibraryUnavailable.NotSignedIn)
-        {
-            SignedOut();
-        }
-        else
+        else if (_entries is not null && problem != LibraryUnavailable.NotSignedIn)
         {
             _behind = true;
         }
-
-        StateHasChanged();
+        else
+        {
+            (_entries, _problem) = (null, problem);
+        }
     }
 
     /// <summary>The shelf on screen is the kept copy, and Library could not be asked whether it still holds.</summary>
@@ -828,14 +816,14 @@
     /// </summary>
     private void Replace(LibraryEntry updated)
     {
-        _entries = _entries?.Select(entry => entry.Id == updated.Id ? updated : entry).ToArray();
         Memory.Update(updated);
+        _entries = Memory.ShelfOf(_shelfBelongsTo!);
     }
 
     private void RemoveAsync(Guid entryId)
     {
-        _entries = _entries?.Where(entry => entry.Id != entryId).ToArray();
         Memory.Drop(entryId);
+        _entries = Memory.ShelfOf(_shelfBelongsTo!);
     }
 
     private void SignedOut()
@@ -1266,6 +1254,9 @@
             Memory.Remember(_filter);
         }
 
-        await LoadShelfAsync();
+        if (_shelfBelongsTo is { } reader)
+        {
+            await LoadShelfAsync(reader);
+        }
     }
 }

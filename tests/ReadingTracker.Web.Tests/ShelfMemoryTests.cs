@@ -22,6 +22,21 @@ public class ShelfMemoryTests
     private static LibraryEntry Again(LibraryEntry entry) =>
         entry with { Book = entry.Book! with { Authors = [.. entry.Book.Authors] } };
 
+    /// <summary>A memory that has been handed this shelf, listed for kirill.</summary>
+    private static ShelfMemory Keeping(params LibraryEntry[] shelf)
+    {
+        var memory = new ShelfMemory();
+        memory.Freshen("kirill", shelf, memory.Version);
+        return memory;
+    }
+
+    /// <summary>The shelf a memory keeping <paramref name="shown"/> makes of a listing of <paramref name="fresh"/>.</summary>
+    private static IReadOnlyList<LibraryEntry> Freshened(LibraryEntry[] shown, LibraryEntry[] fresh)
+    {
+        var memory = Keeping(shown);
+        return memory.Freshen("kirill", fresh, memory.Version);
+    }
+
     [Fact]
     public void Nothing_is_kept_until_a_shelf_is_listed()
     {
@@ -34,7 +49,7 @@ public class ShelfMemoryTests
         var memory = new ShelfMemory();
         var shelf = new[] { Entry() };
 
-        memory.Keep("kirill", shelf);
+        memory.Freshen("kirill", shelf, memory.Version);
 
         Assert.Same(shelf, memory.ShelfOf("kirill"));
     }
@@ -42,8 +57,7 @@ public class ShelfMemoryTests
     [Fact]
     public void Another_reader_never_gets_the_kept_shelf()
     {
-        var memory = new ShelfMemory();
-        memory.Keep("kirill", [Entry()]);
+        var memory = Keeping(Entry());
 
         Assert.Null(memory.ShelfOf("someone-else"));
     }
@@ -51,28 +65,15 @@ public class ShelfMemoryTests
     [Fact]
     public void An_empty_shelf_is_kept_as_empty_not_as_nothing()
     {
-        var memory = new ShelfMemory();
-        memory.Keep("kirill", []);
+        var memory = Keeping();
 
         Assert.Empty(memory.ShelfOf("kirill")!);
     }
 
     [Fact]
-    public void A_shelf_that_could_not_be_listed_keeps_nothing()
-    {
-        var memory = new ShelfMemory();
-        memory.Keep("kirill", [Entry()]);
-
-        memory.Keep("kirill", null);
-
-        Assert.Null(memory.ShelfOf("kirill"));
-    }
-
-    [Fact]
     public void Forgetting_the_shelf_lets_the_kept_one_go()
     {
-        var memory = new ShelfMemory();
-        memory.Keep("kirill", [Entry()]);
+        var memory = Keeping(Entry());
 
         memory.Forget();
 
@@ -82,10 +83,9 @@ public class ShelfMemoryTests
     [Fact]
     public void A_change_made_on_a_books_page_is_on_the_kept_shelf()
     {
-        var memory = new ShelfMemory();
         var dune = Entry();
         var other = Entry("Piranesi");
-        memory.Keep("kirill", [dune, other]);
+        var memory = Keeping(dune, other);
 
         var finished = dune with { Status = "Finished" };
         memory.Update(finished);
@@ -97,10 +97,9 @@ public class ShelfMemoryTests
     [Fact]
     public void A_book_taken_off_on_its_page_is_off_the_kept_shelf()
     {
-        var memory = new ShelfMemory();
         var dune = Entry();
         var other = Entry("Piranesi");
-        memory.Keep("kirill", [dune, other]);
+        var memory = Keeping(dune, other);
 
         memory.Drop(dune.Id);
 
@@ -110,9 +109,8 @@ public class ShelfMemoryTests
     [Fact]
     public void Updating_a_book_the_kept_shelf_does_not_have_adds_nothing()
     {
-        var memory = new ShelfMemory();
         var dune = Entry();
-        memory.Keep("kirill", [dune]);
+        var memory = Keeping(dune);
 
         memory.Update(Entry("Piranesi"));
 
@@ -125,7 +123,7 @@ public class ShelfMemoryTests
         var dune = Entry();
         var other = Entry("Piranesi");
 
-        var merged = ShelfMemory.Freshen([dune, other], [Again(dune), Again(other)]);
+        var merged = Freshened([dune, other], [Again(dune), Again(other)]);
 
         Assert.Same(dune, merged[0]);
         Assert.Same(other, merged[1]);
@@ -137,7 +135,7 @@ public class ShelfMemoryTests
         var dune = Entry();
         var read = dune with { Progress = LibrarySays.Pages(80, 27) };
 
-        var merged = ShelfMemory.Freshen([dune], [read]);
+        var merged = Freshened([dune], [read]);
 
         Assert.Same(read, merged[0]);
     }
@@ -148,7 +146,7 @@ public class ShelfMemoryTests
         var dune = Entry();
         var credited = dune with { Book = dune.Book! with { Authors = ["Frank Herbert", "Brian Herbert"] } };
 
-        Assert.Same(credited, ShelfMemory.Freshen([dune], [credited])[0]);
+        Assert.Same(credited, Freshened([dune], [credited])[0]);
     }
 
     [Fact]
@@ -158,8 +156,73 @@ public class ShelfMemoryTests
         var gone = Entry("Piranesi");
         var added = Entry("Middlemarch");
 
-        var merged = ShelfMemory.Freshen([dune, gone], [Again(dune), added]);
+        var merged = Freshened([dune, gone], [Again(dune), added]);
 
         Assert.Equal([dune, added], merged);
+    }
+
+    [Fact]
+    public void Brought_up_to_date_with_nothing_changed_the_shelf_is_the_one_already_drawn()
+    {
+        var dune = Entry();
+        var memory = Keeping(dune);
+        var drawn = memory.ShelfOf("kirill");
+
+        Assert.Same(drawn, memory.Freshen("kirill", [Again(dune)], memory.Version));
+    }
+
+    [Fact]
+    public void A_change_made_while_library_was_answering_outlives_the_answer()
+    {
+        var dune = Entry();
+        var other = Entry("Piranesi");
+        var memory = Keeping(dune, other);
+        var asked = memory.Version;
+
+        var finished = dune with { Status = "Finished" };
+        memory.Update(finished);
+        var read = other with { Progress = LibrarySays.Pages(80, 27) };
+
+        var shelf = memory.Freshen("kirill", [Again(dune), read], asked);
+
+        Assert.Equal([finished, read], shelf);
+        Assert.Same(finished, shelf[0]);
+    }
+
+    [Fact]
+    public void A_book_taken_off_while_library_was_answering_stays_off()
+    {
+        var dune = Entry();
+        var other = Entry("Piranesi");
+        var memory = Keeping(dune, other);
+        var asked = memory.Version;
+
+        memory.Drop(dune.Id);
+
+        Assert.Equal([other], memory.Freshen("kirill", [Again(dune), Again(other)], asked));
+    }
+
+    [Fact]
+    public void A_listing_asked_for_before_the_shelf_was_forgotten_is_not_kept()
+    {
+        var memory = Keeping(Entry());
+        var asked = memory.Version;
+
+        memory.Forget();
+        memory.Freshen("kirill", [Entry("Piranesi")], asked);
+
+        Assert.Null(memory.ShelfOf("kirill"));
+    }
+
+    [Fact]
+    public void Another_readers_listing_replaces_the_kept_shelf()
+    {
+        var memory = Keeping(Entry());
+        var theirs = new[] { Entry("Piranesi") };
+
+        memory.Freshen("someone-else", theirs, memory.Version);
+
+        Assert.Null(memory.ShelfOf("kirill"));
+        Assert.Same(theirs, memory.ShelfOf("someone-else"));
     }
 }
