@@ -164,16 +164,46 @@ public class ReadingPaceTests
     }
 
     [Fact]
-    public void An_amount_read_in_percent_gives_no_rate()
+    public void An_amount_read_in_percent_of_a_known_length_has_a_rate_in_pages_and_a_forecast()
     {
+        // 30% of 300 pages is 90 pages, over the ten days since: 9 a day, and 210 to go is 24 days.
         var pace = ReadingPace.Of(
             Entry(amountRead: 30, unit: "Percentage", percent: 30),
+            [LibrarySays.Session(At(10), 20, "Percentage", pages: 60), LibrarySays.Session(At(4), 10, "Percentage", pages: 30)],
+            Today,
+            Utc);
+
+        Assert.Equal(9m, pace.PagesADay);
+        Assert.Equal(Today.AddDays(24), pace.FinishOn);
+        // The figure itself stays a percent: pages are only how the pace is measured.
+        Assert.Null(pace.PagesRead);
+    }
+
+    [Fact]
+    public void Pages_worked_out_from_percent_stop_at_the_whole_book()
+    {
+        var pace = ReadingPace.Of(
+            Entry(amountRead: 100, unit: "Percentage", percent: 100),
+            [LibrarySays.Session(At(10), 60, "Percentage", pages: 180), LibrarySays.Session(At(5), 60, "Percentage", pages: 180)],
+            Today,
+            Utc);
+
+        Assert.Equal(30m, pace.PagesADay);
+        Assert.Equal(Today, pace.FinishOn);
+    }
+
+    [Fact]
+    public void An_amount_read_in_percent_of_an_unknown_length_gives_no_rate_for_want_of_a_page_count()
+    {
+        var pace = ReadingPace.Of(
+            Entry(pageCount: null, amountRead: 30, unit: "Percentage", percent: 30),
             [Session(10, 30, "Percentage")],
             Today,
             Utc);
 
-        Assert.Null(pace.PagesRead);
-        Assert.Equal(PaceGap.NotInPages, pace.NoRateBecause);
+        Assert.Null(pace.PagesADay);
+        Assert.Equal(PaceGap.NoPageCount, pace.NoRateBecause);
+        Assert.Equal(PaceGap.NoPageCount, pace.NoForecastBecause);
         Assert.Equal(1, pace.DaysRead);
     }
 
