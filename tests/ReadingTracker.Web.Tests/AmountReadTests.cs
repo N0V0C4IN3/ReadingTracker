@@ -50,6 +50,26 @@ public sealed class AmountReadTests
         Assert.Null(read.PagesRead);
     }
 
+    [Fact]
+    public void A_total_in_percent_is_its_exact_share_of_a_page_count_in_pages()
+    {
+        var read = AmountRead.Of(LibrarySays.Percent(13.5m, 14));
+
+        Assert.Equal(27m, read.PagesOf(200));
+    }
+
+    [Fact]
+    public void A_total_in_percent_has_no_pages_without_a_page_count()
+    {
+        Assert.Null(AmountRead.Of(LibrarySays.Percent(13.5m, 14)).PagesOf(null));
+    }
+
+    [Fact]
+    public void A_total_in_pages_is_its_own_pages_whatever_the_length()
+    {
+        Assert.Equal(120m, AmountRead.Of(LibrarySays.Pages(120m, 40)).PagesOf(300));
+    }
+
     [Theory]
     [InlineData(100, true)]
     [InlineData(99, false)]

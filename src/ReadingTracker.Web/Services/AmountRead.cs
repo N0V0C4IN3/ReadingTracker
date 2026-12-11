@@ -80,7 +80,11 @@ public abstract record AmountRead
         public InPercent(int percentComplete, decimal exact)
             : base(percentComplete) => Exact = exact;
 
-        /// <summary>The percent as Library worked it out, unrounded and stopped at the whole book.</summary>
+        /// <summary>
+        /// The percent as Library worked it out, before rounding to a whole one, and stopped at the
+        /// whole book. Sessions logged in pages count in it to a tenth of a percent, as Library adds
+        /// them in.
+        /// </summary>
         public decimal Exact { get; }
 
         public override decimal? PagesOf(int? pageCount) => pageCount is { } whole ? Exact * whole / 100m : null;
