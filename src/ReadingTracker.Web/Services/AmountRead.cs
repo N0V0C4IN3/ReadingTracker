@@ -36,12 +36,19 @@ public abstract record AmountRead
     public virtual decimal? PagesRead => null;
 
     /// <summary>
+    /// What has been read, in pages of a book <paramref name="pageCount"/> long: the total itself
+    /// when it is said in pages, the share of the book when it is said in percent. Null with no
+    /// length to turn a percent into pages, or nothing read to turn.
+    /// </summary>
+    public virtual decimal? PagesOf(int? pageCount) => PagesRead;
+
+    /// <summary>
     /// Reads Library's answer. Null is nothing logged, which is not the same as none of it read.
     /// </summary>
     public static AmountRead Of(Progress? progress) => progress switch
     {
         null => None,
-        { AmountRead: not null, Unit: "Percentage", PercentComplete: { } whole } => new InPercent(whole),
+        { AmountRead: { } exact, Unit: "Percentage", PercentComplete: { } whole } => new InPercent(whole, exact),
         { AmountRead: { } amount, Unit: "Pages" } => new InPages(amount, progress.PercentComplete),
         _ => Unbridged,
     };
@@ -70,10 +77,17 @@ public abstract record AmountRead
     /// <summary>The total is said in percent, which is how the reader tracks this book; its whole percent is all a display says.</summary>
     public sealed record InPercent : AmountRead
     {
-        public InPercent(int percentComplete)
-            : base(percentComplete)
-        {
-        }
+        public InPercent(int percentComplete, decimal exact)
+            : base(percentComplete) => Exact = exact;
+
+        /// <summary>
+        /// The percent as Library worked it out, before rounding to a whole one, and stopped at the
+        /// whole book. Sessions logged in pages count in it to a tenth of a percent, as Library adds
+        /// them in.
+        /// </summary>
+        public decimal Exact { get; }
+
+        public override decimal? PagesOf(int? pageCount) => pageCount is { } whole ? Exact * whole / 100m : null;
     }
 
     /// <summary>

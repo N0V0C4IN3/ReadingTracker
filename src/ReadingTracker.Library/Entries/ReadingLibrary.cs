@@ -365,13 +365,17 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEv
 
     /// <summary>
     /// A device says where the reader is, and this works out what that means (ADR-0015). The
-    /// Bookmark moves to <paramref name="percent"/> whatever happens. Forward of where it was —
-    /// or, the first time, forward of what the reader had already read — the difference is a
-    /// session the device is credited with, or is added to the session it is still reporting
-    /// on when it comes within <see cref="SittingGap"/> of the last; backward, or no further, is
-    /// not reading and records nothing. A book the reader had only meant to read, put down, or
-    /// given up on is plainly being read again, so it moves to Reading; a Finished one stays
-    /// Finished, since a re-read is sessions and not a status.
+    /// Bookmark moves to <paramref name="percent"/> whatever happens. Forward of the baseline
+    /// (see <see cref="Progress.BookmarkBaseline"/>) the difference is a session the device is
+    /// credited with, or is added to the session it is still reporting on when it comes within
+    /// <see cref="SittingGap"/> of the last; backward, or no further, is not reading and
+    /// records nothing. A book the reader had only meant to read, put down, or given up on is
+    /// plainly being read again, so it moves to Reading; a Finished one stays Finished.
+    ///
+    /// <paramref name="catalogUnreachable"/> says Catalog could not be asked for the book's
+    /// length. The report is refused then only if the baseline needs that length to be worked
+    /// out (<see cref="Progress.BaselineNeedsLength"/>): measuring hand-logged pages from zero, or
+    /// from the Bookmark, would count them twice, for good.
     /// </summary>
     public async Task<(ReadingSession? Session, BookmarkProblem? Problem)> ReportBookmarkAsync(
         string readerId,
@@ -379,6 +383,7 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEv
         decimal percent,
         DateTimeOffset? occurredAt,
         int? catalogPageCount,
+        bool catalogUnreachable,
         CancellationToken cancellationToken)
     {
         if (percent is < 0m or > 100m)
@@ -396,7 +401,13 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEv
         var now = clock.GetUtcNow();
         var reportedAt = (occurredAt ?? now).ToUniversalTime();
         var previousBookmark = entry.BookmarkPercent;
-        var baseline = previousBookmark ?? await AmountReadAsPercentAsync(entry, catalogPageCount, cancellationToken);
+
+        if (catalogUnreachable
+            && entry.PageCountOverride is null
+            && Progress.BaselineNeedsLength(entry.TrackingMethod, previousBookmark, await TotalsOfAsync(entry, cancellationToken)))
+        {
+            return (null, BookmarkProblem.LengthUnavailable);
+        }
 
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
 
@@ -416,6 +427,12 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEv
             return (null, BookmarkProblem.ReportedMeanwhile);
         }
 
+        // Worked out once the Bookmark has moved: a report racing this one has by now either
+        // committed its session, which is counted here, or is waiting for this one to finish.
+        var baseline = Progress.BookmarkBaseline(
+            entry.TrackingMethod,
+            previousBookmark,
+            Progress.AsPercent(await TotalsOfAsync(entry, cancellationToken), entry.EffectivePageCount(catalogPageCount)));
         ReadingSession? session = null;
 
         if (percent > baseline)
@@ -488,22 +505,9 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEv
             && reportedAt - leftOffAt <= SittingGap;
     }
 
-    /// <summary>
-    /// What the reader had read before any device said anything, as the baseline a first report
-    /// is measured against — so hand-logged reading is neither counted twice nor thrown away.
-    /// Zero when it cannot be expressed as a percentage: pages logged and no page count known.
-    /// Worked out, and stopped at the whole book, by <see cref="Progress.AsPercent"/>, so it is
-    /// the same amount read the shelf shows.
-    /// </summary>
-    private async Task<decimal> AmountReadAsPercentAsync(
-        LibraryEntry entry,
-        int? catalogPageCount,
-        CancellationToken cancellationToken)
-    {
-        var totals = (await TotalsAsync([entry.Id], cancellationToken)).GetValueOrDefault(entry.Id, ReadingTotals.Nothing);
-
-        return Progress.AsPercent(totals, entry.EffectivePageCount(catalogPageCount)) ?? 0m;
-    }
+    /// <summary>Everything logged against one entry, by unit.</summary>
+    private async Task<ReadingTotals> TotalsOfAsync(LibraryEntry entry, CancellationToken cancellationToken) =>
+        (await TotalsAsync([entry.Id], cancellationToken)).GetValueOrDefault(entry.Id, ReadingTotals.Nothing);
 
     private Task AnnounceIfChangedAsync(
         LibraryEntry entry,

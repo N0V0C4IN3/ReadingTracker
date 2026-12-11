@@ -56,8 +56,9 @@ From 0.3.0 the plugin updates itself over wifi; this install by hand is the last
   on your shelf card. A report that cannot be sent is kept and sent at the next chance, with the
   time you actually read.
 - **Reaching the last page** asks, once, whether to mark the book finished — the same question
-  the web app asks at 100%. Never asked about a book already finished; a re-read just logs
-  sessions.
+  the web app asks at 100%. Never asked about a book already finished. A re-read of a book
+  tracked in pages logs sessions as you go; one tracked in percent records nothing until you pass
+  what you had already read, so log a percent re-read by hand in the web app.
 - **Save to ReadingTracker**, in the menu KOReader shows when you select text, keeps the passage
   as a Quote on the book's page in ReadingTracker: the words, your note, where it is and the
   chapter. Selected text is made a highlight first; save a highlight again (tap it, then *…*)

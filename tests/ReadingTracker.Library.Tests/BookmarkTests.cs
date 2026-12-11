@@ -96,6 +96,163 @@ public sealed class BookmarkTests(LibraryApiFixture fixture)
         Assert.Equal(57, forwardAgain.Entry.Progress!.PercentComplete);
     }
 
+    [Theory]
+    [InlineData(5)] // one sitting, as a Kindle reports while the reader pages
+    [InlineData(60)] // separate sittings
+    public async Task In_percentage_paging_back_and_reading_on_counts_nothing_twice(int minutesApart)
+    {
+        var client = fixture.ClientFor($"percent-to-and-fro-{minutesApart}");
+        var entryId = await AddPercentageBookAsync(client);
+        var sat = new DateTimeOffset(2026, 9, 21, 20, 0, 0, TimeSpan.FromHours(3));
+
+        await ReportAsync(client, entryId, 10, occurredAt: sat);
+        await ReportAsync(client, entryId, 30, occurredAt: sat.AddMinutes(minutesApart));
+        await ReportAsync(client, entryId, 20, occurredAt: sat.AddMinutes(2 * minutesApart));
+        var last = await ReportAndReadAsync(client, entryId, 40, occurredAt: sat.AddMinutes(3 * minutesApart));
+
+        // 20% → 30% was read once already: the device is at 40%, and so is Amount read.
+        Assert.Equal(40, last.Entry.Progress!.AmountRead);
+        Assert.Equal(40, (await SessionsAsync(client, entryId)).Sum(s => s.Amount));
+    }
+
+    [Fact]
+    public async Task In_pages_paging_back_and_reading_on_is_measured_from_the_bookmark_as_before()
+    {
+        var client = fixture.ClientFor("pages-to-and-fro");
+        var entryId = await fixture.AddBookAsync(client, 300);
+        var sat = new DateTimeOffset(2026, 9, 21, 20, 0, 0, TimeSpan.FromHours(3));
+
+        await ReportAsync(client, entryId, 10, occurredAt: sat);
+        await ReportAsync(client, entryId, 30, occurredAt: sat.AddHours(1));
+        await ReportAsync(client, entryId, 20, occurredAt: sat.AddHours(2));
+        var last = await ReportAndReadAsync(client, entryId, 40, occurredAt: sat.AddHours(3));
+
+        Assert.Equal(20, last.Session!.Amount);
+        Assert.Equal(50, last.Entry.Progress!.PercentComplete);
+    }
+
+    [Fact]
+    public async Task In_percentage_a_report_is_measured_from_amount_read_not_the_bookmark()
+    {
+        var client = fixture.ClientFor("percent-hand-then-device");
+        var entryId = await AddPercentageBookAsync(client);
+        await LogAsync(client, entryId, 25); // 25% by hand
+        await ReportAsync(client, entryId, 20); // the Bookmark at 20%, behind it
+
+        var answer = await ReportAndReadAsync(client, entryId, 30);
+
+        Assert.Equal(5, answer.Session!.Amount);
+        Assert.Equal(30, answer.Entry.Progress!.AmountRead);
+    }
+
+    [Fact]
+    public async Task In_percentage_a_report_behind_amount_read_records_nothing_and_moves_the_bookmark()
+    {
+        var client = fixture.ClientFor("percent-behind");
+        var entryId = await AddPercentageBookAsync(client);
+        var sat = new DateTimeOffset(2026, 9, 21, 9, 0, 0, TimeSpan.FromHours(3));
+        await ReportAsync(client, entryId, 50, occurredAt: sat);
+
+        var answer = await ReportAndReadAsync(client, entryId, 35, occurredAt: sat.AddHours(1));
+
+        Assert.Null(answer.Session);
+        Assert.Equal(35, answer.Entry.Bookmark!.Percent);
+        Assert.Equal(50, answer.Entry.Progress!.AmountRead);
+        Assert.Equal(50, Assert.Single(await SessionsAsync(client, entryId)).Amount);
+    }
+
+    [Fact]
+    public async Task In_percentage_a_first_report_is_measured_from_amount_read()
+    {
+        var client = fixture.ClientFor("percent-first-report");
+        var entryId = await AddPercentageBookAsync(client);
+        await LogAsync(client, entryId, 25);
+
+        var answer = await ReportAndReadAsync(client, entryId, 40);
+
+        Assert.Equal(15, answer.Session!.Amount);
+        Assert.Equal(40, answer.Entry.Progress!.AmountRead);
+    }
+
+    [Fact]
+    public async Task In_percentage_a_re_read_on_the_device_records_nothing()
+    {
+        var client = fixture.ClientFor("percent-re-reader");
+        var entryId = await AddPercentageBookAsync(client);
+        var sat = new DateTimeOffset(2026, 9, 21, 9, 0, 0, TimeSpan.FromHours(3));
+        await ReportAsync(client, entryId, 100, occurredAt: sat);
+
+        await ReportAsync(client, entryId, 5, occurredAt: sat.AddDays(30));
+        var answer = await ReportAndReadAsync(client, entryId, 50, occurredAt: sat.AddDays(31));
+
+        // Amount read is the whole book and nothing passes it: a re-read is logged by hand.
+        Assert.Null(answer.Session);
+        Assert.Equal(50, answer.Entry.Bookmark!.Percent);
+        Assert.Equal(100, (await SessionsAsync(client, entryId)).Sum(s => s.Amount));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // paging back first must not start anything that counts the end again
+    public async Task In_percentage_a_device_catching_up_with_a_finish_logged_by_hand_credits_nothing(bool pagedBackFirst)
+    {
+        var client = fixture.ClientFor($"percent-hand-finish-{pagedBackFirst}");
+        var entryId = await AddPercentageBookAsync(client);
+        var sat = new DateTimeOffset(2026, 9, 21, 9, 0, 0, TimeSpan.FromHours(3));
+        await ReportAsync(client, entryId, 60, occurredAt: sat);
+        await LogAsync(client, entryId, 40); // the rest, by hand
+
+        if (pagedBackFirst)
+        {
+            await ReportAsync(client, entryId, 58, occurredAt: sat.AddDays(1));
+        }
+
+        var synced = await ReportAndReadAsync(client, entryId, 100, occurredAt: sat.AddDays(2));
+
+        Assert.Null(synced.Session);
+        Assert.Equal(100, (await SessionsAsync(client, entryId)).Sum(s => s.Amount));
+    }
+
+    [Fact]
+    public async Task In_percentage_reports_within_half_an_hour_still_grow_one_session()
+    {
+        var client = fixture.ClientFor("percent-paging-reader");
+        var entryId = await AddPercentageBookAsync(client);
+        var sat = new DateTimeOffset(2026, 9, 21, 20, 0, 0, TimeSpan.FromHours(3));
+
+        await ReportAsync(client, entryId, 30, occurredAt: sat);
+        await ReportAsync(client, entryId, 34, occurredAt: sat.AddMinutes(5));
+        var third = await ReportAndReadAsync(client, entryId, 37, occurredAt: sat.AddMinutes(12));
+
+        var session = Assert.Single(await SessionsAsync(client, entryId));
+        Assert.Equal(37, session.Amount);
+        Assert.Equal(12, session.DurationMinutes);
+        Assert.Equal(37, third.Entry.Progress!.AmountRead);
+    }
+
+    [Theory]
+    [InlineData("Pages")]
+    [InlineData("Percentage")]
+    public async Task Two_reports_racing_for_one_book_credit_the_difference_once(string method)
+    {
+        var client = fixture.ClientFor($"racing-reports-{method}");
+        var entryId = await fixture.AddBookAsync(client, 300);
+        await TrackByAsync(client, entryId, method);
+        var sat = new DateTimeOffset(2026, 9, 21, 9, 0, 0, TimeSpan.FromHours(3));
+
+        for (var round = 1; round <= 20; round++)
+        {
+            var percent = round * 4m;
+            // One device retrying a request that had not actually failed: the same report twice.
+            var reports = await Task.WhenAll(
+                ReportAsync(client, entryId, percent, occurredAt: sat.AddHours(round)),
+                ReportAsync(client, entryId, percent, occurredAt: sat.AddHours(round)));
+
+            Assert.All(reports, r => Assert.Contains(r.StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.Conflict }));
+            Assert.Equal(percent, (await SessionsAsync(client, entryId)).Sum(s => s.Amount));
+        }
+    }
+
     [Fact]
     public async Task A_report_within_half_an_hour_of_the_last_extends_that_session()
     {
@@ -330,6 +487,40 @@ public sealed class BookmarkTests(LibraryApiFixture fixture)
     }
 
     [Fact]
+    public async Task In_percentage_will_not_take_a_report_measured_against_pages_while_the_length_cannot_be_looked_up()
+    {
+        var client = fixture.ClientFor("percent-catalog-down-reader");
+        var entryId = await fixture.AddBookAsync(client, 300);
+        await LogAsync(client, entryId, 150); // pages, before switching to percent
+        await TrackByAsync(client, entryId, "Percentage");
+        var sat = new DateTimeOffset(2026, 9, 21, 9, 0, 0, TimeSpan.FromHours(3));
+        await ReportAsync(client, entryId, 60, occurredAt: sat);
+        fixture.Catalog.Respond = _ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+
+        var refused = await ReportAsync(client, entryId, 70, occurredAt: sat.AddHours(1));
+
+        // Amount read is 150 pages and 10%; without the length that is no percent, and measuring
+        // from the Bookmark instead would count paging back twice.
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, refused.StatusCode);
+        fixture.CatalogHasBook(Guid.NewGuid(), 300);
+        Assert.Equal(60, (await GetEntryAsync(client, entryId)).Bookmark!.Percent);
+    }
+
+    [Fact]
+    public async Task In_percentage_takes_a_report_measured_against_percent_whether_or_not_catalog_answers()
+    {
+        var client = fixture.ClientFor("percent-catalog-flaky-reader");
+        var entryId = await AddPercentageBookAsync(client);
+        await LogAsync(client, entryId, 25);
+        fixture.Catalog.Respond = _ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+
+        var answer = await ReportAndReadAsync(client, entryId, 40);
+
+        Assert.Equal(15, answer.Session!.Amount);
+        fixture.CatalogHasBook(Guid.NewGuid(), 200);
+    }
+
+    [Fact]
     public async Task Does_not_find_another_readers_book()
     {
         var owner = fixture.ClientFor("bookmark-owner");
@@ -361,6 +552,18 @@ public sealed class BookmarkTests(LibraryApiFixture fixture)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<Reported>())!;
     }
+
+    private async Task<Guid> AddPercentageBookAsync(HttpClient client)
+    {
+        var entryId = await fixture.AddBookAsync(client, 300);
+        await TrackByAsync(client, entryId, "Percentage");
+        return entryId;
+    }
+
+    private static async Task TrackByAsync(HttpClient client, Guid entryId, string method) =>
+        Assert.Equal(
+            HttpStatusCode.OK,
+            (await client.PutAsJsonAsync($"/api/library/{entryId}/tracking-method", new { trackingMethod = method })).StatusCode);
 
     private static Task<HttpResponseMessage> LogAsync(HttpClient client, Guid entryId, decimal amount) =>
         client.PostAsJsonAsync($"/api/library/{entryId}/sessions", new { amount });
