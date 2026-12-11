@@ -110,6 +110,7 @@
                             Visible="VisibleEntries"
                             Query="@(Searching ? _query.Trim() : null)"
                             Tab="@_filter"
+                            Behind="_behind"
                             OnChanged="Replace"
                             OnRemoved="RemoveAsync"
                             OnSignedOut="SignedOut" />
@@ -701,6 +702,7 @@
         // One reader's results must never be left on screen for the next one.
         _entries = null;
         _problem = null;
+        _behind = false;
         _results = null;
         _searched = null;
         _searchProblem = null;
@@ -719,7 +721,18 @@
             return;
         }
 
-        await LoadShelfAsync();
+        // Back to a shelf this visit has already listed: drawn at once from the copy kept of it,
+        // and brought up to date behind it, rather than ghost cards while Library is asked again
+        // (#286). A reload keeps nothing, so a shelf opened afresh is always Library's.
+        if (Memory.ShelfOf(reader) is { } kept)
+        {
+            _entries = kept;
+            _ = RefreshShelfAsync(reader);
+        }
+        else
+        {
+            await LoadShelfAsync();
+        }
 
         // Back from a book's page (or any other): the search as it was, and — once it has
         // rendered — the screen where it was (OnAfterRenderAsync). Only onto a shelf that is
@@ -744,9 +757,59 @@
 
     private async Task LoadShelfAsync()
     {
-        (_entries, _problem) = await Gateway.GetEntriesAsync(null, CancellationToken.None);
-        Memory.Keep(_entries);
+        var reader = _shelfBelongsTo!;
+        var (fresh, problem) = await Gateway.GetEntriesAsync(null, CancellationToken.None);
+
+        if (_shelfBelongsTo != reader)
+        {
+            return;
+        }
+
+        // A shelf already on screen keeps the cards that have not changed, so only the changed
+        // ones are drawn again.
+        (_entries, _problem) = (fresh is not null && _entries is { } shown ? ShelfMemory.Freshen(shown, fresh) : fresh, problem);
+        _behind = false;
+        Memory.Keep(reader, _entries);
     }
+
+    /// <summary>
+    /// Asks Library for the shelf drawn from the kept copy, and puts in whatever has changed since
+    /// (a device's report, most often): only the cards that changed are drawn again, and the page
+    /// neither flashes nor moves. A Library that cannot be reached leaves the copy on screen,
+    /// said to be behind; a session that has ended is what it always is.
+    /// </summary>
+    private async Task RefreshShelfAsync(string reader)
+    {
+        var drawn = _entries;
+        var (fresh, problem) = await Gateway.GetEntriesAsync(null, CancellationToken.None);
+
+        // Another reader by now, or a change made on the shelf while Library was answering, which
+        // the answer may not have in it yet: the shelf on screen is the newer.
+        if (_shelfBelongsTo != reader || !ReferenceEquals(_entries, drawn) || drawn is null)
+        {
+            return;
+        }
+
+        if (fresh is not null)
+        {
+            _entries = ShelfMemory.Freshen(drawn, fresh);
+            _behind = false;
+            Memory.Keep(reader, _entries);
+        }
+        else if (problem == LibraryUnavailable.NotSignedIn)
+        {
+            SignedOut();
+        }
+        else
+        {
+            _behind = true;
+        }
+
+        StateHasChanged();
+    }
+
+    /// <summary>The shelf on screen is the kept copy, and Library could not be asked whether it still holds.</summary>
+    private bool _behind;
 
     /// <summary>
     /// Switching tabs no longer fetches: the whole shelf is already here, so the status filter is
@@ -763,11 +826,17 @@
     /// card's change. The status filter is applied where the cards are read, so a card that changed
     /// status simply falls under a different tab on the next render — nothing to reload.
     /// </summary>
-    private void Replace(LibraryEntry updated) =>
+    private void Replace(LibraryEntry updated)
+    {
         _entries = _entries?.Select(entry => entry.Id == updated.Id ? updated : entry).ToArray();
+        Memory.Update(updated);
+    }
 
-    private void RemoveAsync(Guid entryId) =>
+    private void RemoveAsync(Guid entryId)
+    {
         _entries = _entries?.Where(entry => entry.Id != entryId).ToArray();
+        Memory.Drop(entryId);
+    }
 
     private void SignedOut()
     {

@@ -185,6 +185,9 @@
             return;
         }
 
+        // Library's answer is the newer: the shelf goes back to it, not to what it listed before.
+        Memory.Update(_entry);
+
         // The page is on screen from here; the details fill in when Catalog answers, and the
         // colours when the cover does — each on its own, neither waiting for the other.
         StateHasChanged();
@@ -242,10 +245,20 @@
     private void SignIn() => Navigation.NavigateToLogin("authentication/login");
 
     /// <summary>Library answered a change with the entry as it now is; that is what the page shows.</summary>
-    private void Changed(LibraryEntry fresh) => _entry = fresh;
+    private void Changed(LibraryEntry fresh)
+    {
+        _entry = fresh;
+
+        // The shelf comes back drawn from what it kept (ShelfMemory), so it has the change too.
+        Memory.Update(fresh);
+    }
 
     /// <summary>The book is off the shelf, so its page is over; back to the shelf, where it is gone.</summary>
-    private void Removed() => Navigation.NavigateTo("");
+    private void Removed()
+    {
+        Memory.Drop(EntryId);
+        Navigation.NavigateTo("");
+    }
 
     private void SignedOut()
     {

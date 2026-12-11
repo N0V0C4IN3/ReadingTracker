@@ -16,6 +16,11 @@
     way search results do.
 *@
 
+@if (Behind)
+{
+    <p class="notice">Your shelf could not be brought up to date just now, so it may be behind. Try again shortly.</p>
+}
+
 @if (Query is not null)
 {
     <p class="group">On your shelf <span>· @Visible.Count</span></p>
@@ -88,6 +93,10 @@
     /// <summary>The status the shelf is narrowed to; null for All.</summary>
     [Parameter]
     public string? Tab { get; set; }
+
+    /// <summary>The shelf is the kept copy (ShelfMemory), and Library could not be asked whether it still holds.</summary>
+    [Parameter]
+    public bool Behind { get; set; }
 
     [Parameter]
     public EventCallback<LibraryEntry> OnChanged { get; set; }

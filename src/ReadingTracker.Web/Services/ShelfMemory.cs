@@ -10,15 +10,67 @@ namespace ReadingTracker.Web.Services;
 public sealed class ShelfMemory
 {
     /// <summary>
-    /// The entries as Library last listed them for the shelf. A head start, not an answer: a
-    /// page that begins from one of these still asks Library, and shows what it says.
+    /// The entries as Library last listed them for the shelf, with what the reader has changed
+    /// on a book's page since. A head start, not an answer: the shelf drawn from it at once
+    /// (#286) still asks Library, and shows what it says when it says it.
     /// </summary>
-    public IReadOnlyList<LibraryEntry> Entries { get; private set; } = [];
+    private IReadOnlyList<LibraryEntry>? _entries;
 
-    public void Keep(IReadOnlyList<LibraryEntry>? entries) => Entries = entries ?? [];
+    /// <summary>Whose shelf <see cref="_entries"/> is.</summary>
+    private string? _reader;
+
+    /// <summary>Keeps the shelf as Library listed it; one that could not be listed keeps nothing.</summary>
+    public void Keep(string reader, IReadOnlyList<LibraryEntry>? entries)
+    {
+        _reader = entries is null ? null : reader;
+        _entries = entries;
+    }
+
+    /// <summary>The kept shelf, if it is this reader's; null when there is none to draw from.</summary>
+    public IReadOnlyList<LibraryEntry>? ShelfOf(string reader) => _reader == reader ? _entries : null;
 
     /// <summary>What the shelf knew of one entry the last time it was listed, if it was.</summary>
-    public LibraryEntry? Recall(Guid entryId) => Entries.FirstOrDefault(entry => entry.Id == entryId);
+    public LibraryEntry? Recall(Guid entryId) => _entries?.FirstOrDefault(entry => entry.Id == entryId);
+
+    /// <summary>
+    /// A book's page changed its entry (a status, a session, a page count): the kept shelf has
+    /// it as it now is, so the shelf comes back with the change on its card. An entry the kept
+    /// shelf does not have is left out: the next listing brings it.
+    /// </summary>
+    public void Update(LibraryEntry entry) =>
+        _entries = _entries?.Select(kept => kept.Id == entry.Id ? entry : kept).ToArray();
+
+    /// <summary>A book's page took its entry off the shelf.</summary>
+    public void Drop(Guid entryId) =>
+        _entries = _entries?.Where(kept => kept.Id != entryId).ToArray();
+
+    /// <summary>
+    /// The shelf as Library now lists it, with every entry that has not changed kept as the very
+    /// object the shelf already drew, so that bringing the shelf up to date draws again only the
+    /// cards that changed (ShelfEntry skips an entry it was drawn from).
+    /// </summary>
+    public static IReadOnlyList<LibraryEntry> Freshen(IReadOnlyList<LibraryEntry> shown, IReadOnlyList<LibraryEntry> fresh)
+    {
+        var byId = shown.ToDictionary(entry => entry.Id);
+
+        return [.. fresh.Select(entry => byId.TryGetValue(entry.Id, out var was) && Same(was, entry) ? was : entry)];
+    }
+
+    /// <summary>One list for both sides of a comparison, so it compares alike by reference.</summary>
+    private static readonly string[] NoAuthors = [];
+
+    /// <summary>
+    /// Every field alike. A record's own equality would do but for the authors, a list, which it
+    /// compares by reference, and Library's every answer is a new list.
+    /// </summary>
+    private static bool Same(LibraryEntry a, LibraryEntry b) =>
+        a with { Book = null } == b with { Book = null }
+        && (a.Book, b.Book) switch
+        {
+            (null, null) => true,
+            ({ } x, { } y) => x with { Authors = NoAuthors } == y with { Authors = NoAuthors } && x.Authors.SequenceEqual(y.Authors),
+            _ => false,
+        };
 
     /// <summary>Whether the reader has left the shelf on a tab at all this visit.</summary>
     public bool Remembers { get; private set; }
@@ -69,7 +121,8 @@ public sealed class ShelfMemory
         Tab = null;
         Remembers = false;
         Front = null;
-        Entries = [];
+        _entries = null;
+        _reader = null;
         _left = null;
     }
 }
