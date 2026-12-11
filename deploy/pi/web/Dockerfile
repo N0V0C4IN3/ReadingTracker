@@ -45,7 +45,7 @@ RUN python /csp.py /index.html > /csp.conf
 
 # Alpine's own nginx rather than the nginx image, for its brotli module: the publish writes a .br
 # beside every file, a good deal smaller than the .gz, and the nginx image cannot send it.
-FROM alpine:3.22 AS final
+FROM alpine:3.25 AS final
 RUN apk add --no-cache nginx nginx-mod-http-brotli \
  && ln -sf /dev/stdout /var/log/nginx/access.log \
  && ln -sf /dev/stderr /var/log/nginx/error.log
