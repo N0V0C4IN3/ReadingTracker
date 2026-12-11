@@ -18,7 +18,7 @@
     jacket desaturated, the accent turned to grey — so on a shelf of everything the books actually
     in hand are the ones in colour.
 *@
-<article class="entry @(Working ? "entry--working" : null) @(Parked ? "entry--parked" : null) @(Finished ? "entry--finished" : null) @(NotBegun ? "entry--unstarted" : null)" style="--at:@At; @CoverVar">
+<article class="entry @(Working ? "entry--working" : null) @(Parked ? "entry--parked" : null) @(Finished ? "entry--finished" : null) @(NotBegun ? "entry--unstarted" : null)" style="@CoverVar">
     @* The cover and the title are the way to the book's own page; the rest of the card stays
        what it was, controls and all, so the link never gets in the way of a tap on them. *@
     <a class="entry__cover" href="@PageHref" tabindex="-1" aria-hidden="true">
@@ -168,9 +168,34 @@
 @code {
     private enum Panel { None, Log, History, Settings, Remove, Finished }
 
-    /// <summary>Where on the shelf this card sits, so it can arrive a beat after the one above.</summary>
-    [Parameter]
-    public int At { get; set; }
+    /// <summary>The entry this card was last drawn from; null before it has been drawn.</summary>
+    private LibraryEntry? _drawn;
+
+    /// <summary>Whether the shelf has just handed the card the entry it was already drawn from.</summary>
+    private bool _unchanged;
+
+    /// <summary>
+    /// The shelf draws again on every tab chosen and every key typed in its search, and each time
+    /// hands every card its entry and callbacks anew, which Blazor takes as a change. A card whose
+    /// entry is the one it was drawn from has nothing new to show, and is not drawn again: fifty
+    /// of them drawn again held the page still for a moment on every tab (#285). Its own changes
+    /// (a panel opened, a status picked) still are: those come through StateHasChanged, not
+    /// through the shelf, and a changed entry is always a new one (Home.Replace).
+    /// </summary>
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        _unchanged = ReferenceEquals(_drawn, Entry);
+    }
+
+    protected override bool ShouldRender()
+    {
+        var skip = _unchanged;
+        _unchanged = false;
+        return !skip;
+    }
+
+    protected override void OnAfterRender(bool firstRender) => _drawn = Entry;
 
     private Panel _panel = Panel.None;
 

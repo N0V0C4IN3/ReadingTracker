@@ -2452,11 +2452,26 @@ button.danger:hover:not(:disabled) {
 }
 
 /*
-    Cards arrive rather than appear, a beat apart, the way search results do; ShelfEntry hands its
-    position down as --at. Filled backwards rather than both: a card that kept its final frame
-    would keep its transform with it, and the hover lift below could never move it again.
+    Each card on the shelf sits in a slot of Home's that adds no box of its own. The slot is what
+    a tab choice changes: hidden when the card is off the open tab, and the card's place in the
+    stagger below as --at. The card itself is left alone, so choosing a tab draws no card again
+    (#285).
 */
-.entries > .entry {
+.entry-slot {
+    display: contents;
+}
+
+.entry-slot[hidden] {
+    display: none;
+}
+
+/*
+    Cards arrive rather than appear, a beat apart, the way search results do; the card's slot
+    hands its position down as --at. A slot shown again plays the arrival again, as a tab chosen
+    should. Filled backwards rather than both: a card that kept its final frame would keep its
+    transform with it, and the hover lift below could never move it again.
+*/
+.entries > .entry-slot > .entry {
     animation: rise 420ms var(--ease-out) backwards;
     animation-delay: calc(min(var(--at, 0), 8) * 45ms);
 }

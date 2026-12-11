@@ -130,19 +130,32 @@
                             The index rides along as At so the cards can arrive a beat apart, the
                             way search results do. Keyed by the entry, so a card that merely changes
                             keeps its element and does not arrive twice.
+
+                            At rest every card on the shelf is drawn, in the shelf's order, and the
+                            ones off the open tab are hidden: a tab is the shelf's own order
+                            narrowed, so choosing one shows and hides cards rather than building a
+                            fifty-card shelf afresh, which held the page still for a moment (#285).
+                            A search is its own list, in its own order.
                         *@
-                        @foreach (var (entry, at) in VisibleEntries.Select((entry, at) => (entry, at)))
+                        @{
+                            var cards = Searching ? VisibleEntries : ShelfOrder.ByStatus(entries);
+                            var grouped = Grouped;
+                            var shown = 0;
+                        }
+                        @for (var i = 0; i < cards.Count; i++)
                         {
-                            @if (Grouped && (at == 0 || VisibleEntries[at - 1].Status != entry.Status))
+                            var entry = cards[i];
+                            var on = Searching || _filter is null || entry.Status == _filter;
+                            @if (grouped && (i == 0 || cards[i - 1].Status != entry.Status))
                             {
-                                <p class="group group--shelf" @key="entry.Status">@ReadingStatuses.Label(entry.Status) <span>· @VisibleEntries.Count(other => other.Status == entry.Status)</span></p>
+                                <p class="group group--shelf" @key="entry.Status">@ReadingStatuses.Label(entry.Status) <span>· @cards.Count(other => other.Status == entry.Status)</span></p>
                             }
-                            <ShelfEntry @key="entry.Id"
-                                        Entry="entry"
-                                        At="at"
-                                        OnChanged="Replace"
-                                        OnRemoved="@(() => RemoveAsync(entry.Id))"
-                                        OnSignedOut="SignedOut" />
+                            <div class="entry-slot" @key="entry.Id" hidden="@(!on)" style="--at:@(on ? shown++ : 0)">
+                                <ShelfEntry Entry="entry"
+                                            OnChanged="Replace"
+                                            OnRemoved="@(() => RemoveAsync(entry.Id))"
+                                            OnSignedOut="SignedOut" />
+                            </div>
                         }
                     </div>
                 }
