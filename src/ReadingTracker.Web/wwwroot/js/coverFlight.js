@@ -25,11 +25,13 @@ const able = () => Boolean(document.startViewTransition) && !lessMotion.matches;
 
 // The flight: names the jacket it leaves from, changes the page (go), and names the jacket it
 // lands on (land, which resolves to it, or to null for a fade).
+let current = null;
+
 function fly(from, go, land) {
     from?.style.setProperty('view-transition-name', NAME);
     document.documentElement.classList.add('is-flying');
     let to = null;
-    const flight = document.startViewTransition(async () => {
+    const flight = current = document.startViewTransition(async () => {
         from?.style.removeProperty('view-transition-name');
         // Watching for the landing before the page changes, so nothing it waits on is missed.
         const landing = land();
@@ -38,7 +40,13 @@ function fly(from, go, land) {
         to?.style.setProperty('view-transition-name', NAME);
     });
     flight.ready.then(onlyMoves, () => {});
-    flight.finished.finally(() => {
+    // A flight cut short by the next one leaves the tidying to it: its landing may be where the
+    // next one leaves from.
+    flight.finished.catch(() => {}).finally(() => {
+        if (current !== flight) {
+            return;
+        }
+        current = null;
         to?.style.removeProperty('view-transition-name');
         document.documentElement.classList.remove('is-flying');
     });
@@ -60,10 +68,11 @@ function onlyMoves() {
         return;
     }
     // No size in the frames at all: the box keeps the size the browser gives it at rest, the
-    // landing's, and a frame that named one, even unchanging, would be the page's to draw.
+    // landing's, and a frame that named one, even unchanging, would be the page's to draw. Only
+    // where it starts, too: where it ends is left to the browser, which keeps it on the landing
+    // jacket as that rises into place, and the ease is the one the stylesheet gave each frame.
     group.effect.setKeyframes([
-        { transform: `${first.transform} scale(${w0 / w1}, ${h0 / h1})` },
-        { transform: last.transform },
+        { transform: `${first.transform} scale(${w0 / w1}, ${h0 / h1})`, easing: first.easing },
     ]);
 }
 
@@ -103,8 +112,9 @@ function soon(check, ms) {
 const bookCover = () => soon(() => document.querySelector('.book__cover'), LANDING_MS);
 
 // The jacket a book comes home to on the shelf: its card's, upright, or the deck's front jacket on
-// its side (the deck remembers the book at its front, so that is this one). Only once the shelf
-// has been put back where it was, and only if it is in sight.
+// its side, if the deck has this book at its front (it remembers the one it had, which need not be
+// this one: a book opened upright and the phone turned on its page). Only once the shelf has been
+// put back where it was, and only if it is in sight.
 async function home(entry) {
     const placed = new Promise(resolve => {
         document.addEventListener('shelfplaced', () => resolve(true), { once: true });
@@ -112,12 +122,13 @@ async function home(entry) {
     });
     const jacket = await soon(() =>
         document.querySelector(`.entry-slot:not([hidden]) > .entry a.entry__cover[href="shelf/${entry}"]`)
-        ?? document.querySelector('.flow--shelf:not(.flow--pending) .flow__slot--front > .cover:not(.cover--mirror)'),
+        ?? document.querySelector(`.flow--shelf .flow__slot--front[data-key="${entry}"] > .cover:not(.cover--mirror)`),
         LANDING_MS);
     if (!jacket) {
         return null;
     }
-    if (jacket.matches('.entry__cover')) {
+    // Only a shelf with a place to be put back to is put back (Home marks it so).
+    if (document.querySelector('.shelf[data-returning]')) {
         await placed;
     }
     return inSight(jacket) ? jacket : null;
@@ -134,7 +145,7 @@ const isShelf = url => new URL(url, document.baseURI).href === new URL('.', docu
 // Opening, upright: a card's jacket or title, on the shelf (not in search's results from the
 // catalogue, which are not on it yet).
 document.addEventListener('click', e => {
-    const link = e.target.closest?.('.shelf .entry-slot > .entry a[href^="shelf/"]');
+    const link = e.target.closest?.('.shelf .entry-slot > .entry :is(a.entry__cover, .entry__title a)');
     if (!link || !plainClick(e) || !able()) {
         return;
     }
@@ -161,7 +172,8 @@ document.addEventListener('click', e => {
 let retelling = false;
 window.readingTracker.onBack = e => {
     const page = onBookPage();
-    if (retelling || !page || !isShelf(location.href) || !able()) {
+    // A phone's swipe back has already shown the shelf sliding in: a flight then would be twice.
+    if (retelling || e.hasUAVisualTransition || !page || !isShelf(location.href) || !able()) {
         return;
     }
     e.stopImmediatePropagation();

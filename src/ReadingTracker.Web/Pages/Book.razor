@@ -137,6 +137,9 @@
     /// </summary>
     private bool _answered;
 
+    /// <summary>How many changes this page has made, so an answer asked for before one is known as older.</summary>
+    private int _changes;
+
     /// <summary>
     /// js/coverPalette.js, imported once and shared by whoever asks first — the page's first
     /// paint and the cover's arrival race, and either may need it first.
@@ -180,11 +183,21 @@
     /// </summary>
     private async Task LoadAsync(Task? painting)
     {
+        var asked = _changes;
         var (entries, problem) = await Library.GetEntriesAsync(null, CancellationToken.None);
+
+        _answered = true;
+
+        // Changed on this page while Library was answering, from what the shelf knew: the page has
+        // Library's answer to that change, which is newer than this.
+        if (_changes != asked && _entry is not null)
+        {
+            await Task.WhenAll(LoadDetailsAsync(_entry.BookId), painting ?? PaintFromCoverAsync(_entry));
+            return;
+        }
 
         _problem = problem;
         _entry = entries?.FirstOrDefault(entry => entry.Id == EntryId);
-        _answered = true;
 
         if (_entry is null)
         {
@@ -259,6 +272,7 @@
     /// <summary>Library answered a change with the entry as it now is; that is what the page shows.</summary>
     private void Changed(LibraryEntry fresh)
     {
+        _changes++;
         _entry = fresh;
 
         // The shelf comes back drawn from what it kept (ShelfMemory), so it has the change too.

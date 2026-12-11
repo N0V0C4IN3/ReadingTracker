@@ -25,7 +25,8 @@
         <Settling />
     </Authorizing>
     <Authorized>
-        <section class="shelf @(Searching ? "shelf--searching" : null)">
+        @* Marked while the screen is to be put back where it was, for a jacket flying home (js/coverFlight.js). *@
+        <section class="shelf @(Searching ? "shelf--searching" : null)" data-returning="@(_returning is null ? null : "")">
             <CoverWarmer Shelf="_entries" />
             @* A phone on its side has the cover flow alone (ShelfDeck): the heading and the tabs are for upright. *@
             @if (!Orientation.Sideways)
