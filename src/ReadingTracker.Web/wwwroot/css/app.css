@@ -2482,7 +2482,8 @@ button.danger:hover:not(:disabled) {
     transform with it, and the hover lift below could never move it again.
 */
 .entries > .entry-slot > .entry,
-.entries > .device {
+.entries > .device,
+.entries > .entry--pending {
     animation: rise 420ms var(--ease-out) backwards;
     animation-delay: calc(min(var(--at, 0), 8) * 45ms);
 }
