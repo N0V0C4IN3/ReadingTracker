@@ -193,6 +193,18 @@ public class ReadingPaceTests
     }
 
     [Fact]
+    public void An_amount_read_in_percent_begun_today_has_its_rate_from_tomorrow()
+    {
+        var pace = ReadingPace.Of(
+            Entry(amountRead: 5, unit: "Percentage", percent: 5),
+            [LibrarySays.Session(At(0), 5, "Percentage", pages: 15)],
+            Today,
+            Utc);
+
+        Assert.Equal(PaceGap.StartedToday, pace.NoRateBecause);
+    }
+
+    [Fact]
     public void An_amount_read_in_percent_of_an_unknown_length_gives_no_rate_for_want_of_a_page_count()
     {
         var pace = ReadingPace.Of(

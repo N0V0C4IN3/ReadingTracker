@@ -27,7 +27,7 @@ public enum PaceGap
 /// Every figure is given only when it means something: pages a day needs a known length and at
 /// least one calendar day gone; the forecast needs that and a book not yet finished. A finished
 /// book's rate is frozen at Finished on. A book tracked in percent is measured in pages too,
-/// from what each session came to in pages, so its pace reads like any other book's.
+/// as its share of the page count, so its pace reads like any other book's.
 ///
 /// Days read and the rate count days differently on purpose. Days read is what was logged, so it
 /// never grows on its own. The rate is the reader's pace through the calendar, so it divides by
@@ -35,7 +35,7 @@ public enum PaceGap
 /// </summary>
 /// <param name="Started">The day of the earliest session; null when there is none.</param>
 /// <param name="DaysRead">The distinct days, in the reader's zone, with at least one session; null when nothing is logged.</param>
-/// <param name="PagesRead">The amount read, when it is said in pages; null for a book tracked in percent, whose figure is its percent.</param>
+/// <param name="PagesRead">The amount read, when it is said in pages; null when it is said in percent, or cannot be said, or nothing is logged.</param>
 /// <param name="PageCount">The effective page count, when there is one.</param>
 /// <param name="PagesADay">The rate, or null with <paramref name="NoRateBecause"/> saying why.</param>
 /// <param name="FinishOn">The forecast, or null with <paramref name="NoForecastBecause"/> saying why.</param>
@@ -94,7 +94,7 @@ public sealed record ReadingPace(
         var daysGone = Math.Max(0, measuredTo.DayNumber - started.DayNumber);
         var calendarDays = Math.Max(1, daysGone);
 
-        var pagesSoFar = pagesRead ?? PagesOf(sessions, pageCount);
+        var pagesSoFar = entry.AmountRead.PagesOf(pageCount);
         var noRate = NoRate(entry, pagesSoFar, pageCount, daysGone, finished);
         var pagesADay = noRate is null ? pagesSoFar!.Value / calendarDays : (decimal?)null;
 
@@ -104,14 +104,14 @@ public sealed record ReadingPace(
         return new ReadingPace(started, daysRead, pagesRead, pageCount, pagesADay, noRate, finishOn, noForecast);
     }
 
-    private static PaceGap? NoRate(LibraryEntry entry, decimal? pagesRead, int? pageCount, int daysGone, bool finished)
+    private static PaceGap? NoRate(LibraryEntry entry, decimal? pagesSoFar, int? pageCount, int daysGone, bool finished)
     {
         if (entry.AmountRead is AmountRead.NotStarted)
         {
             return PaceGap.NotStarted;
         }
 
-        if (pagesRead is null || pageCount is null)
+        if (pagesSoFar is null || pageCount is null)
         {
             return PaceGap.NoPageCount;
         }
@@ -120,16 +120,6 @@ public sealed record ReadingPace(
         // book started today has no rate yet, because "everything so far in no time" is not one.
         return daysGone == 0 && !finished ? PaceGap.StartedToday : null;
     }
-
-    /// <summary>
-    /// What the sessions come to in pages, for a book whose amount read is said in percent:
-    /// Library has already worked each one out from the page count. Stopped at the whole book, as
-    /// the amount read is. Null without a length, when no session has pages to say.
-    /// </summary>
-    private static decimal? PagesOf(IReadOnlyList<ReadingSessionView> sessions, int? pageCount) =>
-        pageCount is { } whole && sessions.All(session => session.Pages is not null)
-            ? Math.Min(sessions.Sum(session => session.Pages!.Value), whole)
-            : null;
 
     /// <summary>
     /// Today plus the days the rest will take at this rate, rounded up: a book that needs two
