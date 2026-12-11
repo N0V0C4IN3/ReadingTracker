@@ -1,0 +1,14 @@
+/* A book's jacket flying between the shelf and its page, either way (js/coverFlight.js): quick,
+   and a little slower than the page fades, so the eye follows it. */
+::view-transition-group(book-cover) {
+    /* Scaled from its corner, where the browser places it (js/coverFlight.js, onlyMoves). */
+    transform-origin: 0 0;
+    animation-duration: 300ms;
+    animation-timing-function: var(--ease-out);
+}
+
+/* The page under a flying jacket fades a touch quicker than the flight, so it is there to land on. */
+.is-flying::view-transition-old(root),
+.is-flying::view-transition-new(root) {
+    animation-duration: 220ms;
+}

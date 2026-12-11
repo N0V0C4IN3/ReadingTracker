@@ -6895,10 +6895,3 @@ main:has(.flow--shelf) {
     margin: 2.5rem 1rem 1rem;
     text-align: center;
 }
-
-/* The book at the front leaving for its own page: its jacket grows into the page's cover
-   (readingTracker.openBook), a little slower than the page fades so the eye follows it. */
-::view-transition-group(book-cover) {
-    animation-duration: 420ms;
-    animation-timing-function: var(--ease-out);
-}

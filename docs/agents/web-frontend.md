@@ -27,6 +27,7 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | "The shelf changed", for the header's goal badge | `ShelfChanges`. `GatewayLibraryClient` already raises it after a status change or a removal |
 | Where the reader was on the shelf, for coming back from another page | `ShelfMemory`, `ShelfPlaceKeeper` |
 | A phone held on its side | `Orientation` (scoped; watches the phone turning) |
+| A book's jacket flying between the shelf and its page (open, back arrow, browser back, the deck) | `js/coverFlight.js` (view transition `book-cover`); a page that lands it gives its cover `data-entry` |
 
 ## Components
 

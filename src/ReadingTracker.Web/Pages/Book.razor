@@ -57,7 +57,7 @@
                              OnRemoved="Removed"
                              OnSignedOut="SignedOut">
                     <Head>
-                        <div class="book__cover">
+                        <div class="book__cover" data-entry="@EntryId">
                             @if (entry.Book?.CoverUrl is { } cover)
                             {
                                 <img src="@cover" alt="" />
@@ -156,13 +156,19 @@
 
         _asked = true;
 
+        // The shelf the reader just tapped knew the book already: the page is drawn from that at
+        // once, its cover there for the shelf's jacket to fly into (js/coverFlight.js), and
+        // Library's answer, which is the newer, takes its place when it comes.
+        var remembered = Memory.Recall(EntryId);
+        _entry = remembered;
+
         // Painted from what was read of the cover last time, before anything is fetched, so a
         // page revisited is in its colours from the first frame.
         await (await PaletteAsync()).InvokeVoidAsync("begin", EntryId);
 
-        // The shelf the reader just tapped knew the cover already: the fetch for its colours
-        // starts now, alongside asking Library, rather than after Library has answered.
-        var painting = Memory.Recall(EntryId) is { } remembered ? PaintFromCoverAsync(remembered) : null;
+        // The fetch for its colours starts now, alongside asking Library, rather than after
+        // Library has answered.
+        var painting = remembered is not null ? PaintFromCoverAsync(remembered) : null;
 
         await LoadAsync(painting);
     }
@@ -215,7 +221,8 @@
 
         var bytes = await Catalog.GetCoverAsync(coverUrl, CancellationToken.None);
 
-        if (bytes is null)
+        // Left before the cover came: the colours are put back already, and the script let go.
+        if (bytes is null || _gone)
         {
             return;
         }
@@ -223,8 +230,13 @@
         await (await PaletteAsync()).InvokeVoidAsync("apply", EntryId, bytes);
     }
 
+    /// <summary>The page has been left.</summary>
+    private bool _gone;
+
     public async ValueTask DisposeAsync()
     {
+        _gone = true;
+
         if (_palette is null)
         {
             return;

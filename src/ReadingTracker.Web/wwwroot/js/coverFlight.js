@@ -1,0 +1,188 @@
+// A book's jacket flies between the shelf and the book's page (#287). Opening a book from a card,
+// the card's jacket grows into the cover at the head of the page; coming back, by the page's own
+// back arrow or the browser's, the cover flies home into its card, or into the deck's front jacket
+// with the phone on its side. Opening from the deck (ShelfDeck) is the same flight the other way.
+//
+// It is one view transition: the jacket on the page being left and the one on the page arriving
+// both carry the name book-cover for a moment, and the browser flies one into the other while the
+// rest of the page fades (css/flight.css). Where the browser has no view transitions, or
+// the reader has asked for less motion, nothing here steps in and the page simply changes.
+//
+// The landing has to be on screen within a beat, or the flight is a fade:
+// - The book's page draws its head at once from what the shelf already knows, so its cover is
+//   there in a frame or two; one opened cold waits on Library, and fades in.
+// - The shelf comes back drawn from this visit's copy (ShelfMemory), scrolled back to where it
+//   was (js/shelfPlace.js says so, "shelfplaced"). A card scrolled out of sight is not flown to:
+//   the cover fades with the page, rather than flying off the edge of the screen.
+//
+// The screen holds still while the page underneath changes, so the wait is short.
+
+const NAME = 'book-cover';
+const LANDING_MS = 450;
+
+const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const able = () => Boolean(document.startViewTransition) && !lessMotion.matches;
+
+// The flight: names the jacket it leaves from, changes the page (go), and names the jacket it
+// lands on (land, which resolves to it, or to null for a fade).
+function fly(from, go, land) {
+    from?.style.setProperty('view-transition-name', NAME);
+    document.documentElement.classList.add('is-flying');
+    let to = null;
+    const flight = document.startViewTransition(async () => {
+        from?.style.removeProperty('view-transition-name');
+        // Watching for the landing before the page changes, so nothing it waits on is missed.
+        const landing = land();
+        go();
+        to = await landing;
+        to?.style.setProperty('view-transition-name', NAME);
+    });
+    flight.ready.then(onlyMoves, () => {});
+    flight.finished.finally(() => {
+        to?.style.removeProperty('view-transition-name');
+        document.documentElement.classList.remove('is-flying');
+    });
+}
+
+// The browser flies the jacket by changing its box's size as well as moving it, and a size is
+// worked out again on every frame by the page's own thread, which is busy just then drawing the
+// page arrived at: the flight would stutter. So the box is given its landing size throughout and
+// only moved and scaled, which the compositor does on its own, however busy the page is.
+function onlyMoves() {
+    const group = document.getAnimations().find(a => a.effect?.pseudoElement === `::view-transition-group(${NAME})`);
+    const frames = group?.effect.getKeyframes();
+    if (!frames || frames.length < 2) {
+        return;
+    }
+    const [first, last] = [frames[0], frames[frames.length - 1]];
+    const [w0, h0, w1, h1] = [first.width, first.height, last.width, last.height].map(parseFloat);
+    if (![w0, h0, w1, h1].every(n => n > 0)) {
+        return;
+    }
+    // No size in the frames at all: the box keeps the size the browser gives it at rest, the
+    // landing's, and a frame that named one, even unchanging, would be the page's to draw.
+    group.effect.setKeyframes([
+        { transform: `${first.transform} scale(${w0 / w1}, ${h0 / h1})` },
+        { transform: last.transform },
+    ]);
+}
+
+const plainClick = e => e.button === 0 && !(e.ctrlKey || e.shiftKey || e.altKey || e.metaKey) && !e.defaultPrevented;
+
+// Whether an element can be seen in the window, at least partly.
+function inSight(element) {
+    const box = element.getBoundingClientRect();
+    return box.width > 0 && box.bottom > 0 && box.top < window.innerHeight && box.right > 0 && box.left < window.innerWidth;
+}
+
+// Resolves when check() answers something, checked as the page changes, or null after ms.
+function soon(check, ms) {
+    return new Promise(resolve => {
+        const now = check();
+        if (now) {
+            resolve(now);
+            return;
+        }
+        const watch = new MutationObserver(() => {
+            const found = check();
+            if (found) {
+                done(found);
+            }
+        });
+        const timer = setTimeout(() => done(null), ms);
+        function done(found) {
+            watch.disconnect();
+            clearTimeout(timer);
+            resolve(found);
+        }
+        watch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    });
+}
+
+// The book page's cover, once it is drawn.
+const bookCover = () => soon(() => document.querySelector('.book__cover'), LANDING_MS);
+
+// The jacket a book comes home to on the shelf: its card's, upright, or the deck's front jacket on
+// its side (the deck remembers the book at its front, so that is this one). Only once the shelf
+// has been put back where it was, and only if it is in sight.
+async function home(entry) {
+    const placed = new Promise(resolve => {
+        document.addEventListener('shelfplaced', () => resolve(true), { once: true });
+        setTimeout(() => resolve(false), LANDING_MS);
+    });
+    const jacket = await soon(() =>
+        document.querySelector(`.entry-slot:not([hidden]) > .entry a.entry__cover[href="shelf/${entry}"]`)
+        ?? document.querySelector('.flow--shelf:not(.flow--pending) .flow__slot--front > .cover:not(.cover--mirror)'),
+        LANDING_MS);
+    if (!jacket) {
+        return null;
+    }
+    if (jacket.matches('.entry__cover')) {
+        await placed;
+    }
+    return inSight(jacket) ? jacket : null;
+}
+
+// The book whose page is showing, and its cover; null anywhere else.
+function onBookPage() {
+    const cover = document.querySelector('.book__cover[data-entry]');
+    return cover ? { cover, entry: cover.dataset.entry } : null;
+}
+
+const isShelf = url => new URL(url, document.baseURI).href === new URL('.', document.baseURI).href;
+
+// Opening, upright: a card's jacket or title, on the shelf (not in search's results from the
+// catalogue, which are not on it yet).
+document.addEventListener('click', e => {
+    const link = e.target.closest?.('.shelf .entry-slot > .entry a[href^="shelf/"]');
+    if (!link || !plainClick(e) || !able()) {
+        return;
+    }
+    e.preventDefault();
+    const jacket = link.closest('.entry').querySelector('.entry__cover');
+    fly(inSight(jacket) ? jacket : null, () => Blazor.navigateTo(link.href), bookCover);
+}, true);
+
+// Back, by the page's own arrow.
+document.addEventListener('click', e => {
+    const link = e.target.closest?.('a.book__back');
+    const page = onBookPage();
+    if (!link || !page || !plainClick(e) || !able()) {
+        return;
+    }
+    e.preventDefault();
+    fly(page.cover, () => Blazor.navigateTo(link.href), () => home(page.entry));
+}, true);
+
+// Back, by the browser's button (or a phone's swipe back). The address has already changed when
+// the browser says so, but the page has not: Blazor hears of it from this same event. So the
+// event is kept from Blazor until the flight has taken its picture of the book's page, and then
+// told to it again. Heard before Blazor's own listener, by one index.html adds ahead of it.
+let retelling = false;
+window.readingTracker.onBack = e => {
+    const page = onBookPage();
+    if (retelling || !page || !isShelf(location.href) || !able()) {
+        return;
+    }
+    e.stopImmediatePropagation();
+    const state = e.state;
+    fly(page.cover, () => {
+        retelling = true;
+        try {
+            window.dispatchEvent(new PopStateEvent('popstate', { state }));
+        } finally {
+            retelling = false;
+        }
+    }, () => home(page.entry));
+};
+
+// Opening from the deck, with the phone on its side (ShelfDeck): its front jacket grows into the
+// page's cover. Where the flight cannot be flown the page simply changes.
+window.readingTracker.openBook = url => {
+    const go = () => Blazor.navigateTo(url);
+    if (!able()) {
+        go();
+        return;
+    }
+    fly(document.querySelector('.flow--shelf .flow__slot--front > .cover:not(.cover--mirror)'), go, bookCover);
+};
