@@ -142,16 +142,26 @@
     under it. All has a shade too (see below); off the shelf there are no tabs, and it drifts
     home.
 
-    The shade is set, and glides, on the two things that paint the mesh and nowhere else: its
+    The shade is set, and glides, on the body, which paints the mesh, and nowhere else: its
     properties are registered as not inherited. Set on :root and inherited, as they once were,
     every frame of the 2.2-second glide restyled the whole page, a long shelf's every card with
     it, and the shelf stuttered for two seconds after each tab was chosen (#285).
+
+    The settling splash paints the mesh too (KEEP IN STEP, on body), and must be in the body's
+    shade frame by frame, mid-glide included, or it shows the mesh in a shade of its own and
+    jumps when it goes. So while a splash is up, the body's shade is handed down to it, and only
+    to it: through the few elements between the two, each told to take its parent's.
 */
-body,
-.splash--settling {
+body {
     transition:
         --mesh-hue 2200ms var(--ease-out),
         --mesh-glow 2200ms var(--ease-out);
+}
+
+:where(body *):has(.splash--settling),
+.splash--settling {
+    --mesh-hue: inherit;
+    --mesh-glow: inherit;
 }
 
 /*
@@ -161,12 +171,12 @@ body,
     little stronger (--mesh-glow scales how opaque they are), so it is of a piece with the rest
     rather than the gap between them. Off the shelf the mesh still drifts home to no shift at all.
 */
-:root:has(.chip--on[data-status="All"]) :is(body, .splash--settling) { --mesh-hue: 14; --mesh-glow: 1.45; }
-:root:has(.chip--on[data-status="Reading"]) :is(body, .splash--settling) { --mesh-hue: 28; }
-:root:has(.chip--on[data-status="WantToRead"]) :is(body, .splash--settling) { --mesh-hue: 60; }
-:root:has(.chip--on[data-status="Finished"]) :is(body, .splash--settling) { --mesh-hue: -38; }
-:root:has(.chip--on[data-status="OnHold"]) :is(body, .splash--settling) { --mesh-hue: -18; }
-:root:has(.chip--on[data-status="Dropped"]) :is(body, .splash--settling) { --mesh-hue: 95; }
+:root:has(.chip--on[data-status="All"]) body { --mesh-hue: 14; --mesh-glow: 1.45; }
+:root:has(.chip--on[data-status="Reading"]) body { --mesh-hue: 28; }
+:root:has(.chip--on[data-status="WantToRead"]) body { --mesh-hue: 60; }
+:root:has(.chip--on[data-status="Finished"]) body { --mesh-hue: -38; }
+:root:has(.chip--on[data-status="OnHold"]) body { --mesh-hue: -18; }
+:root:has(.chip--on[data-status="Dropped"]) body { --mesh-hue: 95; }
 
 /*
     Only while a page is wearing a jacket, and only from the frame after it has put on what it
@@ -2471,7 +2481,8 @@ button.danger:hover:not(:disabled) {
     should. Filled backwards rather than both: a card that kept its final frame would keep its
     transform with it, and the hover lift below could never move it again.
 */
-.entries > .entry-slot > .entry {
+.entries > .entry-slot > .entry,
+.entries > .device {
     animation: rise 420ms var(--ease-out) backwards;
     animation-delay: calc(min(var(--at, 0), 8) * 45ms);
 }

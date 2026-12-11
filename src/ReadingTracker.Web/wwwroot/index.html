@@ -244,12 +244,13 @@
             // Capped, because "all of them" cannot be waited on indefinitely: one cover stuck
             // behind a slow redirect must not keep the other sixteen hidden.
             //
-            // onScreen leaves out jackets below the screen: a lazy one there is not even asked for
-            // until it is scrolled near, and waiting on it would be waiting for the cap.
+            // onScreen leaves out jackets below the screen, and those not drawn at all (a shelf
+            // card off the open tab is kept, hidden): a lazy one there is not even asked for until
+            // it is scrolled near or shown, and waiting on it would be waiting for the cap.
             coversSettled: (selector, capMs, onScreen = false) => {
                 const arriving = Array.from(document.querySelectorAll(selector))
                     .filter(img => !img.complete)
-                    .filter(img => !onScreen || img.getBoundingClientRect().top < window.innerHeight)
+                    .filter(img => !onScreen || (img.getClientRects().length > 0 && img.getBoundingClientRect().top < window.innerHeight))
                     .map(img => new Promise(settled => {
                         img.addEventListener("load", settled, { once: true });
                         img.addEventListener("error", settled, { once: true });

@@ -101,12 +101,14 @@
             }
             else if (_entries is { } entries)
             {
+                var visible = VisibleEntries;
+
                 @if (Searching)
                 {
-                    <p class="group">On your shelf <span>· @VisibleEntries.Count</span></p>
+                    <p class="group">On your shelf <span>· @visible.Count</span></p>
                 }
 
-                @if (VisibleEntries.Count == 0)
+                @if (visible.Count == 0)
                 {
                     <p class="empty">
                         @if (Searching)
@@ -123,34 +125,49 @@
                         }
                     </p>
                 }
-                else
-                {
-                    <div class="entries">
-                        @*
-                            The index rides along as At so the cards can arrive a beat apart, the
-                            way search results do. Keyed by the entry, so a card that merely changes
-                            keeps its element and does not arrive twice.
 
-                            At rest every card on the shelf is drawn, in the shelf's order, and the
-                            ones off the open tab are hidden: a tab is the shelf's own order
-                            narrowed, so choosing one shows and hides cards rather than building a
-                            fifty-card shelf afresh, which held the page still for a moment (#285).
-                            A search is its own list, in its own order.
-                        *@
-                        @{
-                            var cards = Searching ? VisibleEntries : ShelfOrder.ByStatus(entries);
-                            var grouped = Grouped;
-                            var shown = 0;
-                        }
+                @*
+                    At rest the cards are the whole shelf in its own order, and those off the open
+                    tab are hidden: a tab is that order narrowed, so choosing one shows and hides
+                    cards rather than building them afresh, which on a shelf of fifty held the page
+                    still for a moment (#285). Kept even when the open tab has none, so the tab after
+                    it finds them still there. A tab's cards are first built when it is first opened,
+                    so the shelf's first sight costs what that tab holds and no more. A search is its
+                    own list, in its own order.
+
+                    Keyed by the entry, so a card that merely changes keeps its element and does not
+                    arrive twice; its place among those shown rides on its slot as --at, so the cards
+                    arrive a beat apart, the way search results do.
+                *@
+                @if (!Searching || visible.Count > 0)
+                {
+                    var cards = Searching ? visible : ShelfOrder.ByStatus(entries);
+                    var grouped = Grouped;
+                    var shown = 0;
+
+                    if (!Searching)
+                    {
+                        _opened.Add(_filter ?? AllTabs);
+                    }
+
+                    <div class="entries">
                         @for (var i = 0; i < cards.Count; i++)
                         {
                             var entry = cards[i];
                             var on = Searching || _filter is null || entry.Status == _filter;
+
+                            @if (!on && !_opened.Contains(AllTabs) && !_opened.Contains(entry.Status))
+                            {
+                                continue;
+                            }
+
+                            var at = on ? shown++ : 0;
+
                             @if (grouped && (i == 0 || cards[i - 1].Status != entry.Status))
                             {
                                 <p class="group group--shelf" @key="entry.Status">@ReadingStatuses.Label(entry.Status) <span>· @cards.Count(other => other.Status == entry.Status)</span></p>
                             }
-                            <div class="entry-slot" @key="entry.Id" hidden="@(!on)" style="--at:@(on ? shown++ : 0)">
+                            <div class="entry-slot" @key="entry.Id" hidden="@(!on)" style="--at:@at">
                                 <ShelfEntry Entry="entry"
                                             OnChanged="Replace"
                                             OnRemoved="@(() => RemoveAsync(entry.Id))"
@@ -606,6 +623,11 @@
     /// rest. A tab is one status already, and a search cuts across them all.
     /// </summary>
     private bool Grouped => _filter is null && !Searching;
+
+    /// <summary>The tabs opened so far, whose cards are built and kept; <see cref="AllTabs"/> for All.</summary>
+    private readonly HashSet<string> _opened = [];
+
+    private const string AllTabs = "*";
 
 
     /// <summary>
