@@ -131,8 +131,8 @@
 @property --wash-accent { syntax: "<color>"; inherits: true; initial-value: rgb(34 104 77 / 8%); }
 @property --wash-warm { syntax: "<color>"; inherits: true; initial-value: rgb(212 160 84 / 7%); }
 @property --wash-cool { syntax: "<color>"; inherits: true; initial-value: rgb(86 132 176 / 7%); }
-@property --mesh-hue { syntax: "<number>"; inherits: true; initial-value: 0; }
-@property --mesh-glow { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --mesh-hue { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --mesh-glow { syntax: "<number>"; inherits: false; initial-value: 1; }
 
 /*
     The mesh takes a shade of its own on each of the shelf's tabs. Its four fields of colour (on
@@ -141,8 +141,14 @@
     from one shade to the next, so the page changes with the choice rather than only the list
     under it. All has a shade too (see below); off the shelf there are no tabs, and it drifts
     home.
+
+    The shade is set, and glides, on the two things that paint the mesh and nowhere else: its
+    properties are registered as not inherited. Set on :root and inherited, as they once were,
+    every frame of the 2.2-second glide restyled the whole page, a long shelf's every card with
+    it, and the shelf stuttered for two seconds after each tab was chosen (#285).
 */
-:root {
+body,
+.splash--settling {
     transition:
         --mesh-hue 2200ms var(--ease-out),
         --mesh-glow 2200ms var(--ease-out);
@@ -155,12 +161,12 @@
     little stronger (--mesh-glow scales how opaque they are), so it is of a piece with the rest
     rather than the gap between them. Off the shelf the mesh still drifts home to no shift at all.
 */
-:root:has(.chip--on[data-status="All"]) { --mesh-hue: 14; --mesh-glow: 1.45; }
-:root:has(.chip--on[data-status="Reading"]) { --mesh-hue: 28; }
-:root:has(.chip--on[data-status="WantToRead"]) { --mesh-hue: 60; }
-:root:has(.chip--on[data-status="Finished"]) { --mesh-hue: -38; }
-:root:has(.chip--on[data-status="OnHold"]) { --mesh-hue: -18; }
-:root:has(.chip--on[data-status="Dropped"]) { --mesh-hue: 95; }
+:root:has(.chip--on[data-status="All"]) :is(body, .splash--settling) { --mesh-hue: 14; --mesh-glow: 1.45; }
+:root:has(.chip--on[data-status="Reading"]) :is(body, .splash--settling) { --mesh-hue: 28; }
+:root:has(.chip--on[data-status="WantToRead"]) :is(body, .splash--settling) { --mesh-hue: 60; }
+:root:has(.chip--on[data-status="Finished"]) :is(body, .splash--settling) { --mesh-hue: -38; }
+:root:has(.chip--on[data-status="OnHold"]) :is(body, .splash--settling) { --mesh-hue: -18; }
+:root:has(.chip--on[data-status="Dropped"]) :is(body, .splash--settling) { --mesh-hue: 95; }
 
 /*
     Only while a page is wearing a jacket, and only from the frame after it has put on what it
@@ -176,9 +182,7 @@
         --accent-ink 900ms var(--ease-out),
         --wash-accent 1200ms var(--ease-out),
         --wash-warm 1200ms var(--ease-out),
-        --wash-cool 1200ms var(--ease-out),
-        --mesh-hue 2200ms var(--ease-out),
-        --mesh-glow 2200ms var(--ease-out);
+        --wash-cool 1200ms var(--ease-out);
 }
 
 /*
