@@ -101,81 +101,18 @@
             }
             else if (_entries is { } entries)
             {
-                var visible = VisibleEntries;
-
-                @if (Searching)
-                {
-                    <p class="group">On your shelf <span>· @visible.Count</span></p>
-                }
-
-                @if (visible.Count == 0)
-                {
-                    <p class="empty">
-                        @if (Searching)
-                        {
-                            <text>Nothing on your shelf matches “@_query.Trim()”.</text>
-                        }
-                        else if (_filter is null)
-                        {
-                            <text>Your shelf is empty. Search below to add your first book.</text>
-                        }
-                        else
-                        {
-                            <text>Nothing here with that status.</text>
-                        }
-                    </p>
-                }
-
                 @*
-                    At rest the cards are the whole shelf in its own order, and those off the open
-                    tab are hidden: a tab is that order narrowed, so choosing one shows and hides
-                    cards rather than building them afresh, which on a shelf of fifty held the page
-                    still for a moment (#285). Kept even when the open tab has none, so the tab after
-                    it finds them still there. A tab's cards are first built when it is first opened,
-                    so the shelf's first sight costs what that tab holds and no more. A search is its
-                    own list, in its own order.
-
-                    Keyed by the entry, so a card that merely changes keeps its element and does not
-                    arrive twice; its place among those shown rides on its slot as --at, so the cards
-                    arrive a beat apart, the way search results do.
+                    One per reader, so the tabs the last reader opened are not the next one's to
+                    build, the way the cover flow is one per reader.
                 *@
-                @if (!Searching || visible.Count > 0)
-                {
-                    var cards = Searching ? visible : ShelfOrder.ByStatus(entries);
-                    var grouped = Grouped;
-                    var shown = 0;
-
-                    if (!Searching)
-                    {
-                        _opened.Add(_filter ?? AllTabs);
-                    }
-
-                    <div class="entries">
-                        @for (var i = 0; i < cards.Count; i++)
-                        {
-                            var entry = cards[i];
-                            var on = Searching || _filter is null || entry.Status == _filter;
-
-                            @if (!on && !_opened.Contains(AllTabs) && !_opened.Contains(entry.Status))
-                            {
-                                continue;
-                            }
-
-                            var at = on ? shown++ : 0;
-
-                            @if (grouped && (i == 0 || cards[i - 1].Status != entry.Status))
-                            {
-                                <p class="group group--shelf" @key="entry.Status">@ReadingStatuses.Label(entry.Status) <span>· @cards.Count(other => other.Status == entry.Status)</span></p>
-                            }
-                            <div class="entry-slot" @key="entry.Id" hidden="@(!on)" style="--at:@at">
-                                <ShelfEntry Entry="entry"
-                                            OnChanged="Replace"
-                                            OnRemoved="@(() => RemoveAsync(entry.Id))"
-                                            OnSignedOut="SignedOut" />
-                            </div>
-                        }
-                    </div>
-                }
+                <ShelfCards @key="_shelfBelongsTo"
+                            Shelf="entries"
+                            Visible="VisibleEntries"
+                            Query="@(Searching ? _query.Trim() : null)"
+                            Tab="@_filter"
+                            OnChanged="Replace"
+                            OnRemoved="RemoveAsync"
+                            OnSignedOut="SignedOut" />
             }
             else if (_problem == LibraryUnavailable.NotSignedIn)
             {
@@ -622,12 +559,6 @@
     /// Whether the shelf shows its status groups under their own headings: on the All tab, at
     /// rest. A tab is one status already, and a search cuts across them all.
     /// </summary>
-    private bool Grouped => _filter is null && !Searching;
-
-    /// <summary>The tabs opened so far, whose cards are built and kept; <see cref="AllTabs"/> for All.</summary>
-    private readonly HashSet<string> _opened = [];
-
-    private const string AllTabs = "*";
 
 
     /// <summary>
@@ -769,7 +700,6 @@
 
         // One reader's results must never be left on screen for the next one.
         _entries = null;
-        _opened.Clear();
         _problem = null;
         _results = null;
         _searched = null;

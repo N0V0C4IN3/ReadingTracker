@@ -246,7 +246,8 @@
             //
             // onScreen leaves out jackets below the screen, and those not drawn at all (a shelf
             // card off the open tab is kept, hidden): a lazy one there is not even asked for until
-            // it is scrolled near or shown, and waiting on it would be waiting for the cap.
+            // it is scrolled near or shown, and waiting on it would be waiting for the cap. (No
+            // client rects is not drawn: checkVisibility says the same, but not on older iPhones.)
             coversSettled: (selector, capMs, onScreen = false) => {
                 const arriving = Array.from(document.querySelectorAll(selector))
                     .filter(img => !img.complete)

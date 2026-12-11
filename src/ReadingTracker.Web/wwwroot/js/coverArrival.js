@@ -45,6 +45,16 @@ function settle(e) {
         : performance.now() - askedAt.get(img) < READY_WITHIN_MS ? 'ready'
         : 'arrived';
 
+    // Once it has faded in it is simply there: a card hidden and shown again (a shelf tab left
+    // and come back to keeps its cards) would otherwise play the fade again.
+    if (img.dataset.cover === 'arrived') {
+        img.addEventListener('animationend', () => {
+            if (img.dataset.cover === 'arrived') {
+                img.dataset.cover = 'ready';
+            }
+        }, { once: true });
+    }
+
     if (e.type === 'error' && retried.get(img) !== img.src) {
         const src = img.src;
         retried.set(img, src);

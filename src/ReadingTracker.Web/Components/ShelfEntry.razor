@@ -169,21 +169,34 @@
     private enum Panel { None, Log, History, Settings, Remove, Finished }
 
     /// <summary>
-    /// The shelf draws again on every tab chosen and every key typed in its search, and each time
-    /// hands every card its entry and callbacks anew, which Blazor takes as a change. A card handed
-    /// the very entry it already has has nothing new to show, and takes nothing and draws nothing:
-    /// fifty cards drawn again held the page still for a moment on every tab (#285). Its callbacks
-    /// are the shelf's same methods, so keeping the ones it has loses nothing. Its own changes (a
-    /// panel opened, a status picked) are drawn as ever: they come through StateHasChanged, not
-    /// through here, and a changed entry is always a new object (LibraryEntry is a record, and
-    /// the shelf swaps in what Library answered).
+    /// A card handed the very entry it already has, and otherwise only callbacks, has nothing new
+    /// to show: it takes nothing and draws nothing. Whoever draws the card draws again often (a
+    /// shelf on every tab chosen and every key typed in its search), and fifty cards drawn again
+    /// held the page still for a moment each time (#285). A changed entry is always a new object
+    /// (LibraryEntry is a record), and any other parameter handed over is taken as ever. The card's
+    /// own changes (a panel opened, a status picked) do not come through here at all.
     /// </summary>
     public override Task SetParametersAsync(ParameterView parameters) =>
-        Entry is { } current
-        && parameters.TryGetValue<LibraryEntry>(nameof(Entry), out var handed)
-        && ReferenceEquals(handed, current)
+        Entry is { } current && NothingNew(parameters, current)
             ? Task.CompletedTask
             : base.SetParametersAsync(parameters);
+
+    private static bool NothingNew(ParameterView parameters, LibraryEntry current)
+    {
+        foreach (var parameter in parameters)
+        {
+            var same = parameter.Name == nameof(Entry)
+                ? ReferenceEquals(parameter.Value, current)
+                : parameter.Value is EventCallback or EventCallback<LibraryEntry>;
+
+            if (!same)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     private Panel _panel = Panel.None;
 

@@ -33,6 +33,7 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | Job | Use |
 | --- | --- |
 | Jackets at an angle, steerable | `FlowStage`. `CoverFlow` (welcome) and `ShelfDeck` (sideways shelf) both wrap it |
+| The shelf's cards upright: the open tab or a search, cards kept across both | `ShelfCards`, each card a `ShelfEntry` |
 | A status picker | `StatusSelect` |
 | A tracking-method picker | `TrackingSelect` |
 | Progress bar, pace stripe, pages chart | `ProgressBar`, `PaceStripe`, `PagesChart` |
