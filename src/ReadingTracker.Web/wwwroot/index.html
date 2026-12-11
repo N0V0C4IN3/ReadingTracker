@@ -299,6 +299,10 @@
          in what to do (onBack), so a book's cover can fly home before the page changes. -->
     <script>
         window.addEventListener("popstate", e => window.readingTracker.onBack?.(e));
+        // The shelf puts its own place back (ShelfPlaceKeeper). The browser's, done the moment the
+        // address changes, would scroll the book's page still on screen to the shelf's depth, and
+        // the cover would set off for home from wherever that left it.
+        history.scrollRestoration = "manual";
     </script>
 
     <!-- A shelf card's jacket holds its place, shimmers and fades in as it arrives (js/coverArrival.js). -->

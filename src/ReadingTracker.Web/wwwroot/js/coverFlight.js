@@ -26,11 +26,13 @@ const able = () => Boolean(document.startViewTransition) && !lessMotion.matches;
 // The flight: names the jacket it leaves from, changes the page (go), and names the jacket it
 // lands on (land, which resolves to it, or to null for a fade).
 let current = null;
+let currentFrom = null;
 
 function fly(from, go, land) {
     from?.style.setProperty('view-transition-name', NAME);
     document.documentElement.classList.add('is-flying');
     let to = null;
+    currentFrom = from;
     const flight = current = document.startViewTransition(async () => {
         from?.style.removeProperty('view-transition-name');
         // Watching for the landing before the page changes, so nothing it waits on is missed.
@@ -40,10 +42,13 @@ function fly(from, go, land) {
         to?.style.setProperty('view-transition-name', NAME);
     });
     flight.ready.then(onlyMoves, () => {});
-    // A flight cut short by the next one leaves the tidying to it: its landing may be where the
-    // next one leaves from.
+    // A flight cut short by the next one leaves the class to it, and its landing's name too when
+    // that is where the next one leaves from.
     flight.finished.catch(() => {}).finally(() => {
         if (current !== flight) {
+            if (to !== currentFrom) {
+                to?.style.removeProperty('view-transition-name');
+            }
             return;
         }
         current = null;
@@ -72,7 +77,8 @@ function onlyMoves() {
     // where it starts, too: where it ends is left to the browser, which keeps it on the landing
     // jacket as that rises into place, and the ease is the one the stylesheet gave each frame.
     group.effect.setKeyframes([
-        { transform: `${first.transform} scale(${w0 / w1}, ${h0 / h1})`, easing: first.easing },
+        // At 0 said outright: a lone keyframe is otherwise taken as the end, and the flight runs backwards.
+        { offset: 0, transform: `${first.transform} scale(${w0 / w1}, ${h0 / h1})`, easing: first.easing },
     ]);
 }
 
@@ -127,8 +133,9 @@ async function home(entry) {
     if (!jacket) {
         return null;
     }
-    // Only a shelf with a place to be put back to is put back (Home marks it so).
-    if (document.querySelector('.shelf[data-returning]')) {
+    // Only a shelf with a place to be put back to is put back (Home marks it so), and only the
+    // cards are scrolled: the deck is not.
+    if (jacket.matches('.entry__cover') && document.querySelector('.shelf[data-returning]')) {
         await placed;
     }
     return inSight(jacket) ? jacket : null;
