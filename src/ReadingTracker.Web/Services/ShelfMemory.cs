@@ -43,7 +43,8 @@ public sealed class ShelfMemory
     public IReadOnlyList<LibraryEntry>? ShelfOf(string reader) => _reader == reader ? _entries : null;
 
     /// <summary>What the shelf knew of one entry the last time it was listed, if it was.</summary>
-    public LibraryEntry? Recall(Guid entryId) => _entries?.FirstOrDefault(entry => entry.Id == entryId);
+    public LibraryEntry? Recall(string reader, Guid entryId) =>
+        _reader == reader ? _entries?.FirstOrDefault(entry => entry.Id == entryId) : null;
 
     /// <summary>
     /// A book's page changed its entry (a status, a session, a page count): the kept shelf has
@@ -65,7 +66,7 @@ public sealed class ShelfMemory
 
     /// <summary>
     /// Puts in the shelf as Library listed it to <paramref name="reader"/>, asked for at
-    /// <paramref name="asked"/> (<see cref="Version"/>), keeps it, and answers what the shelf now is.
+    /// <paramref name="asked"/> (<see cref="Asking"/>), keeps it, and answers what the shelf now is.
     /// <list type="bullet">
     /// <item>An entry changed or dropped here since it was asked for stays as it is here: the
     /// listing may predate the change.</item>

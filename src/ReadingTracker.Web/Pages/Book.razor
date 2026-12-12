@@ -152,17 +152,18 @@
     /// <summary>Asked for once somebody is signed in; before that the answer would be a 401.</summary>
     protected override async Task OnParametersSetAsync()
     {
-        if (_asked || AuthState is not { } pending || (await pending).User.Identity?.IsAuthenticated is not true)
+        if (_asked || AuthState is not { } pending || (await pending).User is not { Identity.IsAuthenticated: true } user)
         {
             return;
         }
 
         _asked = true;
+        var reader = user.FindFirst("sub")?.Value ?? user.Identity!.Name;
 
         // The shelf the reader just tapped knew the book already: the page is drawn from that at
         // once, its cover there for the shelf's jacket to fly into (js/coverFlight.js), and
         // Library's answer, which is the newer, takes its place when it comes.
-        var remembered = Memory.Recall(EntryId);
+        var remembered = reader is null ? null : Memory.Recall(reader, EntryId);
         _entry = remembered;
 
         // Painted from what was read of the cover last time, before anything is fetched, so a
@@ -191,6 +192,14 @@
         // Changed on this page while Library was answering, from what the shelf knew: the page has
         // Library's answer to that change, which is newer than this.
         if (_changes != asked && _entry is not null)
+        {
+            await Task.WhenAll(LoadDetailsAsync(_entry.BookId), painting ?? PaintFromCoverAsync(_entry));
+            return;
+        }
+
+        // Library out of reach, with the page already drawn from what the shelf knew: it stays, as
+        // the shelf does in the same case. A session that has ended is what it always is.
+        if (entries is null && _entry is not null && problem != LibraryUnavailable.NotSignedIn)
         {
             await Task.WhenAll(LoadDetailsAsync(_entry.BookId), painting ?? PaintFromCoverAsync(_entry));
             return;

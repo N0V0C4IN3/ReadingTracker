@@ -1,4 +1,3 @@
-@page "/"
 @using Microsoft.Extensions.Options
 @using ReadingTracker.Web.Components
 @using ReadingTracker.Web.Services
@@ -12,7 +11,10 @@
 @inject Orientation Orientation
 @implements IAsyncDisposable
 
-<PageTitle>ReadingTracker</PageTitle>
+@if (Showing)
+{
+    <PageTitle>ReadingTracker</PageTitle>
+}
 
 <AuthorizeView>
     @*
@@ -562,66 +564,12 @@
     /// <summary>Whether a search is on — anything in the box narrows the shelf and offers the library.</summary>
     private bool Searching => !string.IsNullOrWhiteSpace(_query);
 
-    /// <summary>
-    /// Whether the shelf shows its status groups under their own headings: on the All tab, at
-    /// rest. A tab is one status already, and a search cuts across them all.
-    /// </summary>
+    /// <summary>The shelf under the current status tab, in shelf order (ShelfView).</summary>
+    private IReadOnlyList<LibraryEntry> StatusFiltered => ShelfView.OnTab(_entries, _filter);
 
-
-    /// <summary>
-    /// The shelf under the current status tab (client-side, so switching tabs is instant). The
-    /// whole shelf is grouped by status, Reading at the top and Dropped at the bottom; a tab is
-    /// one of those groups on its own, in the same order within.
-    /// </summary>
-    private IReadOnlyList<LibraryEntry> StatusFiltered =>
-        _entries is null ? [] :
-        ShelfOrder.ByStatus(_filter is null ? _entries : [.. _entries.Where(entry => entry.Status == _filter)]);
-
-    /// <summary>
-    /// What the shelf shows: the current tab at rest, or — while searching — every book whose
-    /// title, author or ISBN contains the query, across every status. The search is what a reader
-    /// came to do, so it wins over the tab.
-    /// </summary>
-    private IReadOnlyList<LibraryEntry> VisibleEntries
-    {
-        get
-        {
-            if (_entries is null)
-            {
-                return [];
-            }
-
-            if (!Searching)
-            {
-                return StatusFiltered;
-            }
-
-            var q = _query.Trim();
-
-            return _entries.Where(entry => MatchesQuery(entry, q)).ToArray();
-        }
-    }
-
-    private static bool MatchesQuery(LibraryEntry entry, string q)
-    {
-        if (entry.Book is not { } book)
-        {
-            return false;
-        }
-
-        if (book.Title.Contains(q, StringComparison.OrdinalIgnoreCase)
-            || book.Authors.Any(author => author.Contains(q, StringComparison.OrdinalIgnoreCase)))
-        {
-            return true;
-        }
-
-        // An ISBN typed with or without its hyphens should still find the book it belongs to.
-        var bare = q.Replace("-", "").Replace(" ", "");
-
-        return bare.Length > 0
-            && book.Isbn is { } isbn
-            && isbn.Replace("-", "").Contains(bare, StringComparison.OrdinalIgnoreCase);
-    }
+    /// <summary>What the shelf shows: the tab at rest, or what a search finds, which wins over the tab (ShelfView).</summary>
+    private IReadOnlyList<LibraryEntry> VisibleEntries =>
+        Searching ? ShelfView.Matching(_entries, _query.Trim()) : StatusFiltered;
 
     /// <summary>Whether a book the library found is already on the shelf, so it offers no Add.</summary>
     private bool OnShelf(Guid bookId) => _entries?.Any(entry => entry.BookId == bookId) ?? false;
@@ -691,6 +639,23 @@
         var reader = state?.User.Identity?.IsAuthenticated is true
             ? state.User.FindFirst("sub")?.Value ?? state.User.Identity.Name
             : null;
+
+        // Shown again after another page (the layout keeps the shelf): as it was left, with what
+        // changed meanwhile.
+        var cameBack = Showing && !_showing && reader is not null && reader == _shelfBelongsTo;
+
+        if (!Showing && _showing)
+        {
+            _place?.StopListening();
+        }
+
+        _showing = Showing;
+
+        if (cameBack)
+        {
+            await CameBackAsync(reader!);
+            return;
+        }
 
         if (reader == _shelfBelongsTo)
         {
@@ -765,6 +730,37 @@
             await LoadShelfAsync(reader);
         }
     }
+
+    /// <summary>
+    /// The shelf shown again, as it was left: its search and tab are as they were, being the same
+    /// shelf. It takes what a book's page changed meanwhile from the kept copy (only those cards
+    /// are drawn again), has the screen put back where it was once drawn, and asks Library behind
+    /// it (#286).
+    /// </summary>
+    private async Task CameBackAsync(string reader)
+    {
+        Place.Listen();
+        _entries = Memory.ShelfOf(reader) ?? _entries;
+
+        if (_entries is null)
+        {
+            return;
+        }
+
+        if (Place.Take(reader) is { } place)
+        {
+            _returning = place.Scroll;
+        }
+
+        await LoadShelfAsync(reader);
+    }
+
+    /// <summary>Whether the shelf is on screen; the layout keeps it, hidden, while another page shows.</summary>
+    [Parameter]
+    public bool Showing { get; set; } = true;
+
+    /// <summary>What <see cref="Showing"/> was when last handed over.</summary>
+    private bool _showing;
 
     /// <summary>
     /// Asks Library for the shelf and puts in what it says (ShelfMemory.Freshen): a shelf already
@@ -954,7 +950,7 @@
         Navigation,
         Memory,
         JS,
-        () => _shelfBelongsTo is { } reader && _entries is not null
+        () => Showing && _shelfBelongsTo is { } reader && _entries is not null
             ? new ShelfSearch(reader, _query, _searched, _results, _searchOpen)
             : null,
         () => _dockEl);

@@ -1,6 +1,7 @@
 @inherits LayoutComponentBase
 @implements IDisposable
 @using ReadingTracker.Web.Services
+@using ReadingTracker.Web.Pages
 @inject NavigationManager Navigation
 @inject Orientation Orientation
 
@@ -31,7 +32,22 @@
 }
 
 <main>
-    @Body
+    @*
+        The shelf, once opened, stays: hidden while another page shows, and shown again as it was
+        left, rather than built afresh. A shelf of fifty cards took a second to build on a desk and
+        several on a phone, every time a book's page was left for it (#287). Its route ("/",
+        Pages/Shelf.razor) only says where it is.
+    *@
+    @if (_shelfOpened)
+    {
+        <div class="shelf-kept" hidden="@(!_atRoot)">
+            <Home Showing="_atRoot" />
+        </div>
+    }
+    @if (!_atRoot)
+    {
+        @Body
+    }
 </main>
 
 @code {
@@ -40,6 +56,9 @@
 
     private bool _signedIn;
     private bool _atRoot;
+
+    /// <summary>Whether the shelf has been opened this visit, and so is kept (see main, above).</summary>
+    private bool _shelfOpened;
     private bool _signingIn;
 
     /// <summary>
@@ -74,17 +93,18 @@
         var path = Navigation.ToBaseRelativePath(Navigation.Uri).TrimStart('/').Split('?', '#')[0];
 
         _atRoot = path.Length == 0;
+        _shelfOpened |= _atRoot;
         // The route Authentication.razor answers to: login, login-callback, logout and the rest.
         _signingIn = path.StartsWith("authentication", StringComparison.OrdinalIgnoreCase);
     }
 
     private void Moved(object? sender, LocationChangedEventArgs e)
     {
-        var wasBare = Bare;
+        var (wasBare, wasAtRoot) = (Bare, _atRoot);
 
         Locate();
 
-        if (wasBare != Bare)
+        if (wasBare != Bare || wasAtRoot != _atRoot)
         {
             StateHasChanged();
         }

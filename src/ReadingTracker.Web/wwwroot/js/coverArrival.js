@@ -47,12 +47,17 @@ function settle(e) {
 
     // Once it has faded in it is simply there: a card hidden and shown again (a shelf tab left
     // and come back to keeps its cards) would otherwise play the fade again.
+    // Cut short (its card hidden mid-fade) counts as played too.
     if (img.dataset.cover === 'arrived') {
-        img.addEventListener('animationend', () => {
+        const played = () => {
+            img.removeEventListener('animationend', played);
+            img.removeEventListener('animationcancel', played);
             if (img.dataset.cover === 'arrived') {
                 img.dataset.cover = 'ready';
             }
-        }, { once: true });
+        };
+        img.addEventListener('animationend', played);
+        img.addEventListener('animationcancel', played);
     }
 
     if (e.type === 'error' && retried.get(img) !== img.src) {

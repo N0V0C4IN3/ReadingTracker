@@ -91,7 +91,7 @@ public class ShelfMemoryTests
         memory.Update(finished);
 
         Assert.Equal([finished, other], memory.ShelfOf("kirill")!);
-        Assert.Same(finished, memory.Recall(dune.Id));
+        Assert.Same(finished, memory.Recall("kirill", dune.Id));
     }
 
     [Fact]
@@ -240,5 +240,14 @@ public class ShelfMemoryTests
 
         Assert.Equal([dune, added], shelf);
         Assert.Equal([dune, added], memory.ShelfOf("kirill")!);
+    }
+
+    [Fact]
+    public void Another_reader_recalls_nothing_of_the_kept_shelf()
+    {
+        var dune = Entry();
+        var memory = Keeping(dune);
+
+        Assert.Null(memory.Recall("someone-else", dune.Id));
     }
 }

@@ -126,9 +126,11 @@ async function home(entry) {
         document.addEventListener('shelfplaced', () => resolve(true), { once: true });
         setTimeout(() => resolve(false), LANDING_MS);
     });
+    // Drawn, not merely there: the shelf is kept, hidden, while the book's page shows.
+    const drawn = element => element?.getClientRects().length ? element : null;
     const jacket = await soon(() =>
-        document.querySelector(`.entry-slot:not([hidden]) > .entry a.entry__cover[href="shelf/${entry}"]`)
-        ?? document.querySelector(`.flow--shelf .flow__slot--front[data-key="${entry}"] > .cover:not(.cover--mirror)`),
+        drawn(document.querySelector(`.entry-slot:not([hidden]) > .entry a.entry__cover[href="shelf/${entry}"]`))
+        ?? drawn(document.querySelector(`.flow--shelf .flow__slot--front[data-key="${entry}"] > .cover:not(.cover--mirror)`)),
         LANDING_MS);
     if (!jacket) {
         return null;
@@ -176,7 +178,18 @@ document.addEventListener('click', e => {
 // the browser says so, but the page has not: Blazor hears of it from this same event. So the
 // event is kept from Blazor until the flight has taken its picture of the book's page, and then
 // told to it again. Heard before Blazor's own listener, by one index.html adds ahead of it.
+//
+// The browser has also put the shelf's scroll back by then, on the book's page still on screen,
+// which scrolls it as far as it goes. It is put back where the reader had it before the picture is
+// taken, so the cover sets off from where it was; the shelf then puts its own place back.
 let retelling = false;
+let bookScroll = 0;
+window.addEventListener('scroll', () => {
+    if (!retelling && onBookPage()) {
+        bookScroll = window.scrollY;
+    }
+}, { passive: true });
+
 window.readingTracker.onBack = e => {
     const page = onBookPage();
     // A phone's swipe back has already shown the shelf sliding in: a flight then would be twice.
@@ -184,6 +197,7 @@ window.readingTracker.onBack = e => {
         return;
     }
     e.stopImmediatePropagation();
+    window.scrollTo({ top: bookScroll, behavior: 'instant' });
     const state = e.state;
     fly(page.cover, () => {
         retelling = true;

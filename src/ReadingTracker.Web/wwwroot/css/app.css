@@ -2488,6 +2488,11 @@ button.danger:hover:not(:disabled) {
     animation-delay: calc(min(var(--at, 0), 8) * 45ms);
 }
 
+/* Risen once is risen (js/motion.js): the kept shelf shown again does not rise all over again. */
+.entries .entry[data-risen] {
+    animation: none;
+}
+
 /*
     Answers the cursor with a deeper shadow and a firmer edge, and does not move. The card is a
     pane of glass — it blurs what is behind it — and a pane that slides even a pixel is re-drawn

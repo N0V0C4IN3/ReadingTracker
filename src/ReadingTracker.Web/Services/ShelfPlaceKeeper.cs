@@ -21,7 +21,7 @@ public sealed class ShelfPlaceKeeper : IAsyncDisposable
     private readonly IJSRuntime _js;
     private readonly Func<ShelfSearch?> _search;
     private readonly Func<ElementReference> _dock;
-    private readonly IDisposable _leaving;
+    private IDisposable? _leaving;
     private IJSObjectReference? _module;
 
     /// <param name="search">The shelf's search as it stands, and whose shelf it is; null when nobody's shelf is showing.</param>
@@ -38,7 +38,22 @@ public sealed class ShelfPlaceKeeper : IAsyncDisposable
         _js = js;
         _search = search;
         _dock = dock;
-        _leaving = navigation.RegisterLocationChangingHandler(LeavingAsync);
+        Listen();
+    }
+
+    /// <summary>
+    /// Listens for the shelf being left: from when it shows until it is gone from the screen. Only
+    /// then: Blazor walks every move through history back and forth again while anything listens
+    /// (to let it object), which a kept, hidden shelf has no business doing on other pages, and
+    /// which would tell js/coverFlight.js of the browser's back twice.
+    /// </summary>
+    public void Listen() => _leaving ??= _navigation.RegisterLocationChangingHandler(LeavingAsync);
+
+    /// <summary>The shelf is off the screen: nothing to keep a place on until it shows again.</summary>
+    public void StopListening()
+    {
+        _leaving?.Dispose();
+        _leaving = null;
     }
 
     /// <summary>The place <paramref name="reader"/> left the shelf at, taken once; null if there is none of theirs.</summary>
@@ -68,7 +83,7 @@ public sealed class ShelfPlaceKeeper : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        _leaving.Dispose();
+        StopListening();
 
         if (_module is null)
         {
