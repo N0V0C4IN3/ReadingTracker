@@ -178,14 +178,13 @@
     }
 
     /// <summary>
-    /// The shelf listing is the one way to an entry, and it is light: Library answers with what
-    /// the cards need and no more, so asking for the whole shelf to find one book costs what
-    /// opening the shelf costs.
+    /// Library is asked for this one entry, not for the shelf to find it in: reading a whole
+    /// shelf in the browser took a frame of its own on every book opened, warm or not.
     /// </summary>
     private async Task LoadAsync(Task? painting)
     {
         var asked = _changes;
-        var (entries, problem) = await Library.GetEntriesAsync(null, CancellationToken.None);
+        var (fresh, problem) = await Library.GetEntryAsync(EntryId, CancellationToken.None);
 
         _answered = true;
 
@@ -199,14 +198,14 @@
 
         // Library out of reach, with the page already drawn from what the shelf knew: it stays, as
         // the shelf does in the same case. A session that has ended is what it always is.
-        if (entries is null && _entry is not null && problem != LibraryUnavailable.NotSignedIn)
+        if (problem is LibraryUnavailable.GatewayUnreachable && _entry is not null)
         {
             await Task.WhenAll(LoadDetailsAsync(_entry.BookId), painting ?? PaintFromCoverAsync(_entry));
             return;
         }
 
         _problem = problem;
-        _entry = entries?.FirstOrDefault(entry => entry.Id == EntryId);
+        _entry = fresh;
 
         if (_entry is null)
         {

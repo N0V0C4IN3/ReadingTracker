@@ -130,6 +130,28 @@ public static class LibraryEndpoints
         })
         .WithName("RemoveFromLibrary");
 
+        // One entry, said exactly as the listing says each of its entries. The Book page asks
+        // for its own book this way rather than for the whole shelf, which the browser would
+        // otherwise read in full on every page opened, to find one book in it.
+        endpoints.MapGet("/api/library/{entryId:guid}", async (
+            Guid entryId,
+            HttpRequest request,
+            ReadingLibrary library,
+            CatalogClient catalog,
+            CancellationToken cancellationToken) =>
+        {
+            if (Reader.From(request) is not { } readerId)
+            {
+                return LibraryProblems.NotSaidWhoIsAsking();
+            }
+
+            // Not there, or not this reader's: the same answer, as everywhere else.
+            return await library.FindAsync(readerId, entryId, cancellationToken) is { } entry
+                ? Results.Ok(await DescribeAsync(library, catalog, entry, cancellationToken))
+                : Results.NotFound();
+        })
+        .WithName("GetLibraryEntry");
+
         endpoints.MapPut("/api/library/{entryId:guid}/status", async (
             Guid entryId,
             SetStatusRequest body,

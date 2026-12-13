@@ -41,6 +41,7 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | Progress bar, pace stripe, pages chart | `ProgressBar`, `PaceStripe`, `PagesChart` |
 | The busy placeholder | `Settling` |
 | Fetching the shelf's covers in the background, so a tab opened for the first time has its jackets | `CoverWarmer` (once, on the shelf), driving `js/coverWarm.js` |
+| Running the Book page's code once while the shelf is idle, so the first book opened after a load does not freeze | `BookPageWarmUp` (once, in the layout). A new heavy piece on the Book page belongs in it too |
 | Asking before removing a book, prompting to finish one | `RemovePrompt`, `FinishPrompt` |
 | Exporting the shelf as a file (the Import page's foot) | `ShelfExport` |
 | A Quote on its timeline: where it falls, its words folded to two lines until open | `QuoteRow` (the Book page's preview and `QuoteSheet` both draw it) |

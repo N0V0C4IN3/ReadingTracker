@@ -1,0 +1,127 @@
+@using System.Net.Http.Json
+@using System.Text
+@using ReadingTracker.Web.Services
+@inject NavigationManager Navigation
+
+@*
+    The first Book page opened after the app loads froze for a moment that later ones did not:
+    the WebAssembly runtime interprets .NET, and the first run of any code costs it far more than
+    the next (a Book's two-byte list of Quotes took 20 ms to read the first time, 0.2 ms after).
+    The Book page is a lot of code that the shelf never runs: reading a book's sessions, its
+    Quotes and Catalog's details, and drawing the stripe, the chart, the history and the
+    description.
+
+    So this runs that code once while the reader is still on the shelf, out of sight, with a
+    made-up book: it reads one of each answer the page reads, then draws each of the page's
+    heavy pieces, one per pause, so no step holds the screen for more than a frame or two. Then
+    it draws nothing again. It asks nobody for anything.
+
+    Measured on a desk, first book after a load: long frames 291 ms without it, 148 ms with it;
+    the worst frame 128 ms, then 87 ms.
+*@
+
+@if (_step is { } step)
+{
+    <div hidden inert aria-hidden="true">
+        @switch (step)
+        {
+            case 0:
+                <StatusSelect Entry="_entry!" />
+                <PaceStripe Entry="_entry!" Sessions="_sessions" />
+                break;
+            case 1:
+                <PagesChart Sessions="_sessions" />
+                break;
+            case 2:
+                <SessionHistory Sessions="_sessions" Unit="Pages" OnCorrectDay="(_, _) => Task.FromResult(false)" OnDeleteDay="_ => Task.CompletedTask" />
+                break;
+            case 3:
+                <BookAbout Book="_book" Facts="@(["387 pages", "ISBN 9780060512750"])" Foldable />
+                @foreach (var quote in _quotes ?? [])
+                {
+                    <QuoteRow Quote="quote" />
+                }
+                break;
+        }
+    </div>
+}
+
+@code {
+    private const int Pieces = 4;
+
+    /// <summary>Long enough for the shelf to have drawn its cards and settled.</summary>
+    private static readonly TimeSpan Start = TimeSpan.FromSeconds(2);
+
+    /// <summary>Between steps: room for the frames a reader scrolling the shelf is waiting on.</summary>
+    private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(30);
+
+    /// <summary>Which of the page's pieces is being drawn; null before and after.</summary>
+    private int? _step;
+
+    private LibraryEntry? _entry;
+    private IReadOnlyList<ReadingSessionView>? _sessions;
+    private IReadOnlyList<QuoteView>? _quotes;
+    private CatalogBook? _book;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        await Task.Delay(Start);
+
+        // Opened straight onto a Book page, the page's own code is warm by now.
+        if (Navigation.ToBaseRelativePath(Navigation.Uri).StartsWith("shelf/", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        // Read the way the page reads them, through ReadFromJsonAsync: it keeps its own options,
+        // and what it learns of a type is kept with them, so a read any other way warms nothing
+        // the page uses. One per pause: each type's first read is what is slow, not its length.
+        _sessions = await ReadAsync<IReadOnlyList<ReadingSessionView>>(SessionsJson);
+        _quotes = await ReadAsync<IReadOnlyList<QuoteView>>(QuotesJson);
+        _book = await ReadAsync<CatalogBook>(BookJson);
+        _entry = await ReadAsync<LibraryEntry>(EntryJson);
+
+        if (_entry is null)
+        {
+            return;
+        }
+
+        for (var step = 0; step < Pieces; step++)
+        {
+            _step = step;
+            StateHasChanged();
+            await Task.Delay(Pause);
+        }
+
+        _step = null;
+        StateHasChanged();
+    }
+
+    private static async Task<T?> ReadAsync<T>(string json)
+    {
+        using var content = new StringContent(json, Encoding.UTF8, "application/json");
+        var value = await content.ReadFromJsonAsync<T>();
+        await Task.Delay(Pause);
+        return value;
+    }
+
+    private static string Session(int day, decimal pages, string source) =>
+        $$"""{"id":"{{Guid.NewGuid()}}","amount":{{pages}},"unit":"Pages","source":"{{source}}","occurredAt":"{{DateTimeOffset.Now.AddDays(-day):O}}","durationMinutes":{{(day % 2 == 0 ? "25" : "null")}},"displayed":{"amount":{{pages}},"unit":"Pages"},"pages":{{pages}}}""";
+
+    private static readonly string SessionsJson =
+        $"[{string.Join(",", Enumerable.Range(0, 14).Select(day => Session(day * 2, 6 + day % 5, day % 3 == 0 ? "Device" : "Reader")))}]";
+
+    private const string QuotesJson =
+        """[{"id":"0b0b0b0b-0000-0000-0000-000000000001","highlightId":"warm-up","passage":"True journey is return.","note":null,"percent":96,"chapter":"Thirteen","savedAt":"2026-12-01T20:15:00+00:00"}]""";
+
+    private const string BookJson =
+        """{"id":"0b0b0b0b-0000-0000-0000-000000000002","title":"The Dispossessed","authors":["Ursula K. Le Guin"],"isbn":"9780060512750","coverUrl":null,"totalPages":387,"source":"GoogleBooks","description":"Shevek, a brilliant physicist, decides to take action.\n\nHe will seek answers, question the unquestioned, and attempt to tear down the walls of hatred that have isolated his planet of anarchists from the rest of the civilized universe.\n\nTo do this dangerous task will mean giving up his family and possibly his life.","publisher":"Harper Voyager","publishedDate":"2003","categories":["Fiction"],"providerUrl":null,"detailsUnavailable":false}""";
+
+    private const string EntryJson =
+        """{"id":"0b0b0b0b-0000-0000-0000-000000000003","bookId":"0b0b0b0b-0000-0000-0000-000000000002","status":"Reading","trackingMethod":"Pages","addedAt":"2026-10-01T10:00:00+00:00","finishedOn":null,"pageCountOverride":null,"effectivePageCount":387,"book":{"title":"The Dispossessed","authors":["Ursula K. Le Guin"],"isbn":"9780060512750","coverUrl":null,"totalPages":387},"progress":{"amountRead":120,"unit":"Pages","percentComplete":31},"bookmark":{"percent":32,"reportedAt":"2026-12-01T20:15:00+00:00"}}""";
+}

@@ -259,6 +259,40 @@ public sealed class GatewayLibraryClient(HttpClient httpClient, ShelfChanges she
         }
     }
 
+    /// <summary>
+    /// One entry of the reader's shelf, as the listing would say it. Neither an entry nor a
+    /// problem means there is no such entry on this reader's shelf: gone, or never theirs.
+    /// </summary>
+    public async Task<(LibraryEntry? Entry, LibraryUnavailable? Problem)> GetEntryAsync(
+        Guid entryId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var response = await httpClient.GetAsync($"api/library/{entryId}", cancellationToken);
+
+            if (response.StatusCode is HttpStatusCode.Unauthorized)
+            {
+                return (null, LibraryUnavailable.NotSignedIn);
+            }
+
+            if (response.StatusCode is HttpStatusCode.NotFound)
+            {
+                return (null, null);
+            }
+
+            response.EnsureSuccessStatusCode();
+
+            return (await response.Content.ReadFromJsonAsync<LibraryEntry>(cancellationToken), null);
+        }
+        catch (Exception problem) when (
+            problem is HttpRequestException or JsonException
+            || (problem is TaskCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            return (null, LibraryUnavailable.GatewayUnreachable);
+        }
+    }
+
     public async Task<(LibraryEntry? Entry, AddToLibraryProblem? Problem)> AddAsync(
         Guid bookId,
         CancellationToken cancellationToken)

@@ -48,6 +48,11 @@
     {
         @Body
     }
+    @* The Book page's code, run once out of sight while the shelf is idle, so the first book opened is not its first run. *@
+    @if (_signedIn)
+    {
+        <BookPageWarmUp />
+    }
 </main>
 
 @code {
