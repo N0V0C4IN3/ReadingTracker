@@ -24,7 +24,14 @@
 
 @if (_piece is { } piece)
 {
-    <div hidden inert aria-hidden="true">@piece</div>
+    @* The catch below sees what goes wrong reading; this, what goes wrong drawing, which the
+       renderer would otherwise put in front of the reader as the app's error bar. *@
+    <div hidden inert aria-hidden="true">
+        <ErrorBoundary>
+            <ChildContent>@piece</ChildContent>
+            <ErrorContent></ErrorContent>
+        </ErrorBoundary>
+    </div>
 }
 
 @code {
