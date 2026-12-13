@@ -48,6 +48,11 @@
     {
         @Body
     }
+    @* PROTOTYPE, throwaway: warms the Book page's code while idle (Components/PrototypeWarmUp.razor). *@
+    @if (_signedIn)
+    {
+        <PrototypeWarmUp />
+    }
 </main>
 
 @code {

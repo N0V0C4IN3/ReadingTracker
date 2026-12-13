@@ -130,6 +130,26 @@ public static class LibraryEndpoints
         })
         .WithName("RemoveFromLibrary");
 
+        // PROTOTYPE — throwaway: one entry, said as the listing says each, so the Book page need
+        // not fetch and parse the whole shelf to show one book.
+        endpoints.MapGet("/api/library/{entryId:guid}", async (
+            Guid entryId,
+            HttpRequest request,
+            ReadingLibrary library,
+            CatalogClient catalog,
+            CancellationToken cancellationToken) =>
+        {
+            if (Reader.From(request) is not { } readerId)
+            {
+                return LibraryProblems.NotSaidWhoIsAsking();
+            }
+
+            return await library.FindAsync(readerId, entryId, cancellationToken) is { } entry
+                ? Results.Ok(await DescribeAsync(library, catalog, entry, cancellationToken))
+                : Results.NotFound();
+        })
+        .WithName("PrototypeGetLibraryEntry");
+
         endpoints.MapPut("/api/library/{entryId:guid}/status", async (
             Guid entryId,
             SetStatusRequest body,

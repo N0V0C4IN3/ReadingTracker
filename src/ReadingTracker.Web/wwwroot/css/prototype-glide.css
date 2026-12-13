@@ -1,0 +1,117 @@
+/*
+    PROTOTYPE — throwaway. Three ways for a book page's jacket colours to arrive without the
+    desktop stutter, switched by data-glide on <html> (js/prototype-glide.js sets it, and draws
+    the floating bar). Without data-glide the page behaves exactly as it ships.
+
+      A  the colours snap: nothing glides.
+      B  the mesh glides, the accent snaps. The mesh reads its colours through three properties
+         registered as NOT inherited and transitioned on the body alone, so each frame of the
+         glide restyles the body and nothing under it (the #285 pattern). The --wash-* tokens on
+         :root change once, in one frame.
+      C  both glide as today, but shorter: 300ms accent, 400ms mesh.
+
+    Not done for the prototype: the settling splash still paints from --wash-* directly, so in B
+    it would not follow the glide (it is only up while the app boots).
+*/
+
+/* A: nothing glides. */
+:root[data-glide="a"][data-jacket] {
+    transition: none;
+}
+
+/* B: the accent and the --wash-* tokens snap; the body glides its own copies of the washes. */
+@property --mesh-wash-accent { syntax: "<color>"; inherits: false; initial-value: transparent; }
+@property --mesh-wash-warm { syntax: "<color>"; inherits: false; initial-value: transparent; }
+@property --mesh-wash-cool { syntax: "<color>"; inherits: false; initial-value: transparent; }
+
+:root[data-glide="b"][data-jacket] {
+    transition: none;
+}
+
+:root:is([data-glide="b"], [data-glide="d"]) body {
+    --mesh-wash-accent: var(--wash-accent);
+    --mesh-wash-warm: var(--wash-warm);
+    --mesh-wash-cool: var(--wash-cool);
+    background-image:
+        radial-gradient(56rem 40rem at 12% 6rem, oklch(from var(--mesh-wash-accent) l c calc(h + var(--mesh-hue)) / calc(alpha * var(--mesh-glow))), transparent 66%),
+        radial-gradient(52rem 38rem at 88% 2rem, oklch(from var(--mesh-wash-warm) l c calc(h + var(--mesh-hue)) / calc(alpha * var(--mesh-glow))), transparent 66%),
+        radial-gradient(56rem 40rem at 76% 96%, oklch(from var(--mesh-wash-cool) l c calc(h + var(--mesh-hue)) / calc(alpha * var(--mesh-glow))), transparent 66%),
+        radial-gradient(48rem 34rem at 14% 100%, oklch(from var(--mesh-wash-accent) l c calc(h + var(--mesh-hue)) / calc(alpha * var(--mesh-glow))), transparent 66%);
+}
+
+/* Only while a jacket is worn, as today, and keeping the tab shade's own glide. */
+:root:is([data-glide="b"], [data-glide="d"])[data-jacket] body {
+    transition:
+        --mesh-hue 2200ms var(--ease-out),
+        --mesh-glow 2200ms var(--ease-out),
+        --mesh-wash-accent 1200ms var(--ease-out),
+        --mesh-wash-warm 1200ms var(--ease-out),
+        --mesh-wash-cool 1200ms var(--ease-out);
+}
+
+/* C: the same glide, shorter. */
+:root[data-glide="c"][data-jacket] {
+    transition:
+        --accent 300ms var(--ease-out),
+        --accent-hover 300ms var(--ease-out),
+        --accent-soft 300ms var(--ease-out),
+        --accent-ink 300ms var(--ease-out),
+        --wash-accent 400ms var(--ease-out),
+        --wash-warm 400ms var(--ease-out),
+        --wash-cool 400ms var(--ease-out);
+}
+
+/* Replay: everything snaps back to the theme's colours for a frame, so the arrival can be replayed. */
+:root[data-glide-hold],
+:root[data-glide-hold] body {
+    transition: none !important;
+}
+
+/* The bar: plainly not part of the app. */
+.proto-glide {
+    position: fixed;
+    bottom: 1rem;
+    left: 50%;
+    translate: -50% 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 999px;
+    background: #ffe14d;
+    color: #111;
+    font: 600 13px/1.2 system-ui, sans-serif;
+    white-space: nowrap;
+    box-shadow: 0 6px 24px rgb(0 0 0 / 45%);
+}
+
+.proto-glide button {
+    border: 0;
+    border-radius: 999px;
+    padding: 0.35rem 0.7rem;
+    background: #111;
+    color: #ffe14d;
+    font: inherit;
+    cursor: pointer;
+}
+
+.proto-glide__label {
+    min-width: 17rem;
+    text-align: center;
+}
+
+.proto-glide__meter {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+/* D: everything glides. The washes snap on the root and glide on the body (above, with B); the
+   accent glides on the root as shipped. */
+:root[data-glide="d"][data-jacket] {
+    transition:
+        --accent 900ms var(--ease-out),
+        --accent-hover 900ms var(--ease-out),
+        --accent-soft 900ms var(--ease-out),
+        --accent-ink 900ms var(--ease-out);
+}

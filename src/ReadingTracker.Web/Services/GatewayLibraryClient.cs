@@ -245,7 +245,7 @@ public sealed class GatewayLibraryClient(HttpClient httpClient, ShelfChanges she
 
             response.EnsureSuccessStatusCode();
 
-            var entries = await response.Content.ReadFromJsonAsync<IReadOnlyList<LibraryEntry>>(cancellationToken);
+            var entries = await PerfProbe.Json<IReadOnlyList<LibraryEntry>>(response.Content, cancellationToken);
             return (entries ?? [], null);
         }
         catch (Exception problem) when (
@@ -255,6 +255,40 @@ public sealed class GatewayLibraryClient(HttpClient httpClient, ShelfChanges she
             // Distinguishable from an empty shelf: no shelf came back at all, as opposed to
             // somebody answering "you have no books" or "you are not signed in". A cancellation
             // the caller asked for is theirs, and goes back to them.
+            return (null, LibraryUnavailable.GatewayUnreachable);
+        }
+    }
+
+    /// <summary>
+    /// PROTOTYPE — throwaway: one entry, answered as a listing of it or of nothing, so the Book
+    /// page's handling of the listing applies as it is.
+    /// </summary>
+    public async Task<(IReadOnlyList<LibraryEntry>? Entries, LibraryUnavailable? Problem)> GetEntryAsListAsync(
+        Guid entryId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var response = await httpClient.GetAsync($"api/library/{entryId}", cancellationToken);
+
+            if (response.StatusCode is HttpStatusCode.Unauthorized)
+            {
+                return (null, LibraryUnavailable.NotSignedIn);
+            }
+
+            if (response.StatusCode is HttpStatusCode.NotFound)
+            {
+                return ([], null);
+            }
+
+            response.EnsureSuccessStatusCode();
+
+            return (await PerfProbe.Json<LibraryEntry>(response.Content, cancellationToken) is { } entry ? [entry] : [], null);
+        }
+        catch (Exception problem) when (
+            problem is HttpRequestException or JsonException
+            || (problem is TaskCanceledException && !cancellationToken.IsCancellationRequested))
+        {
             return (null, LibraryUnavailable.GatewayUnreachable);
         }
     }
@@ -286,7 +320,7 @@ public sealed class GatewayLibraryClient(HttpClient httpClient, ShelfChanges she
 
         response.EnsureSuccessStatusCode();
 
-        var entry = await response.Content.ReadFromJsonAsync<LibraryEntry>(cancellationToken);
+        var entry = await PerfProbe.Json<LibraryEntry>(response.Content, cancellationToken);
         return (entry, null);
     }
 
@@ -538,7 +572,7 @@ public sealed class GatewayLibraryClient(HttpClient httpClient, ShelfChanges she
 
         response.EnsureSuccessStatusCode();
 
-        var value = await response.Content.ReadFromJsonAsync<T>(cancellationToken);
+        var value = await PerfProbe.Json<T>(response.Content, cancellationToken);
 
         return value is null
             ? LibraryChange<T>.Failed(LibraryChangeProblem.NoLongerThere)

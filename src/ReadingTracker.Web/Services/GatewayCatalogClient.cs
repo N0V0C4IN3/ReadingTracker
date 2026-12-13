@@ -286,7 +286,7 @@ public sealed class GatewayCatalogClient(HttpClient httpClient)
             return (null, BookUnavailable.GatewayUnreachable);
         }
 
-        var book = await response.Content.ReadFromJsonAsync<CatalogBook>(cancellationToken);
+        var book = await PerfProbe.Json<CatalogBook>(response.Content, cancellationToken);
 
         return book is null ? (null, BookUnavailable.NotFound) : (book, null);
     }

@@ -158,6 +158,7 @@
         }
 
         _asked = true;
+        PerfProbe.Mark("book: parameters set");
         var reader = user.FindFirst("sub")?.Value ?? user.Identity!.Name;
 
         // The shelf the reader just tapped knew the book already: the page is drawn from that at
@@ -185,7 +186,7 @@
     private async Task LoadAsync(Task? painting)
     {
         var asked = _changes;
-        var (entries, problem) = await Library.GetEntriesAsync(null, CancellationToken.None);
+        var (entries, problem) = await Library.GetEntryAsListAsync(EntryId, CancellationToken.None);   // PROTOTYPE: one entry, not the shelf
 
         _answered = true;
 
@@ -222,6 +223,8 @@
 
         await Task.WhenAll(LoadDetailsAsync(_entry.BookId), painting ?? PaintFromCoverAsync(_entry));
     }
+
+    protected override void OnAfterRender(bool firstRender) => PerfProbe.Mark($"book: rendered (first={firstRender}, entry={_entry is not null}, details={_book is not null})");
 
     private async Task LoadDetailsAsync(Guid bookId)
     {

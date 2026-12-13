@@ -233,7 +233,26 @@ export async function apply(bookId, bytes) {
     }
 
     remember(bookId, current);
+
+    // PROTOTYPE (glide "late"): the glide starts once the page has gone quiet, not on top of the
+    // frames that draw it; at most 1.2 s later.
+    if (root.getAttribute("data-glide") === "late") {
+        await quiet(1200);
+        if (!current) { return; }   // left meanwhile
+    }
+
     paint();
+}
+
+// PROTOTYPE: resolves at the first idle period with a whole frame's time to spare, or at the limit.
+function quiet(limit) {
+    const until = performance.now() + limit;
+    return new Promise(resolve => {
+        const wait = () => requestIdleCallback(deadline => {
+            if (deadline.timeRemaining() >= 40 || performance.now() >= until) { resolve(); } else { wait(); }
+        }, { timeout: Math.max(1, until - performance.now()) });
+        wait();
+    });
 }
 
 /** The page is over: the theme's own colours come back for whatever is next. */

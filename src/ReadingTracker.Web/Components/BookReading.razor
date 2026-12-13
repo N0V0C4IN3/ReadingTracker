@@ -225,7 +225,9 @@
     /// <summary>The classes that colour a book set aside or read to the end — see the card.</summary>
     private string? Standing => Parked ? "entry--parked" : Finished ? "entry--finished" : null;
 
-    protected override Task OnInitializedAsync() => Task.WhenAll(LoadSessionsAsync(), LoadQuotesAsync());
+    protected override Task OnInitializedAsync() { PerfProbe.Mark("reading: initialized"); return Task.WhenAll(LoadSessionsAsync(), LoadQuotesAsync()); }
+
+    protected override void OnAfterRender(bool firstRender) => PerfProbe.Mark($"reading: rendered (first={firstRender}, sessions={Sessions?.Count.ToString() ?? "-"})");
 
     private async Task LoadQuotesAsync()
     {

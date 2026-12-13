@@ -1,0 +1,119 @@
+@using System.Text.Json
+@using ReadingTracker.Web.Services
+@inject NavigationManager Navigation
+
+@*
+    PROTOTYPE — throwaway. Runs the Book page's code once while the app is idle, so the first book
+    opened after a load is not the first time the WebAssembly interpreter meets that code. In
+    steps, one per pause, so no single step holds the page for long; then it removes itself.
+    No requests are made: the data is made up here. ?warmup=off on the first load turns it off.
+*@
+
+@if (_stage is > 0 and <= LastRender)
+{
+    <div hidden aria-hidden="true" inert>
+        @switch (_stage)
+        {
+            case 1:
+                <StatusSelect Entry="SampleEntry" />
+                <PaceStripe Entry="SampleEntry" Sessions="SampleSessions" />
+                break;
+            case 2:
+                <PagesChart Sessions="SampleSessions" />
+                break;
+            case 3:
+                <SessionHistory Sessions="SampleSessions" Unit="Pages" OnCorrectDay="(_, _) => Task.FromResult(false)" OnDeleteDay="_ => Task.CompletedTask" />
+                break;
+            case 4:
+                <BookAbout Book="SampleBook" Facts="@(["300 pages", "ISBN 9780000000000"])" Foldable />
+                <QuoteRow Quote="SampleQuote" />
+                break;
+        }
+    </div>
+}
+
+@code {
+    private const int LastRender = 4;
+
+    /// <summary>0 before it starts; 1–4 rendering a piece; past 4, done.</summary>
+    private int _stage;
+
+    private static bool? _off;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _off ??= new Uri(Navigation.Uri).Query.Contains("warmup=off");
+        if (_off == true)
+        {
+            PerfProbe.Mark("warm-up: off");
+            return;
+        }
+
+        // Past the shelf's own first render and its loading.
+        await Task.Delay(2000);
+
+        // Parsed from text, as the real reads are: nothing here is ever serialized by the app.
+        foreach (var step in JsonSteps)
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            step();
+            PerfProbe.Mark($"warm-up: json step {watch.Elapsed.TotalMilliseconds:F0}ms");
+            await Task.Delay(30);
+        }
+
+        for (_stage = 1; _stage <= LastRender; _stage++)
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            StateHasChanged();
+            await Task.Yield();
+            PerfProbe.Mark($"warm-up: render step {_stage} {watch.Elapsed.TotalMilliseconds:F0}ms");
+            await Task.Delay(30);
+        }
+
+        StateHasChanged();
+        PerfProbe.Mark("warm-up: done");
+    }
+
+    private static void Parse<T>(string json) => JsonSerializer.Deserialize<T>(json, PrototypeJsonContext.ProbeOptions);
+
+    private const string SessionJson =
+        """{"id":"0a0a0a0a-0000-0000-0000-000000000001","amount":12.5,"unit":"Pages","source":"Device","occurredAt":"2026-12-01T20:15:00+00:00","durationMinutes":25,"displayed":{"amount":12.5,"unit":"Pages"},"pages":12.5}""";
+
+    private const string EntryJson =
+        """{"id":"0a0a0a0a-0000-0000-0000-000000000002","bookId":"0a0a0a0a-0000-0000-0000-000000000003","status":"Reading","trackingMethod":"Pages","addedAt":"2026-10-01T10:00:00+00:00","finishedOn":null,"pageCountOverride":null,"effectivePageCount":300,"book":{"title":"Sample","authors":["Someone"],"isbn":"9780000000000","coverUrl":null,"totalPages":300},"progress":{"amountRead":120,"unit":"Pages","percentComplete":40},"bookmark":{"percent":41,"reportedAt":"2026-12-01T20:15:00+00:00"}}""";
+
+    /// <summary>One small parse per pause: each type's first parse is what is slow, not its size.</summary>
+    private static readonly Action[] JsonSteps =
+    [
+        () => Parse<IReadOnlyList<ReadingSessionView>>($"[{SessionJson}]"),
+        () => Parse<IReadOnlyList<QuoteView>>("""[{"id":"0a0a0a0a-0000-0000-0000-000000000004","highlightId":"h1","passage":"A passage.","note":null,"percent":42,"chapter":"One","savedAt":"2026-12-01T20:15:00+00:00"}]"""),
+        () => Parse<CatalogBook>("""{"id":"0a0a0a0a-0000-0000-0000-000000000003","title":"Sample","authors":["Someone"],"isbn":null,"coverUrl":null,"totalPages":300,"source":"GoogleBooks","description":"A paragraph.\n\nAnother.","publisher":"Publisher","publishedDate":"2014","categories":["Fiction"],"providerUrl":null,"detailsUnavailable":false}"""),
+        () => Parse<LibraryEntry>(EntryJson),
+    ];
+
+    private static readonly DateTimeOffset Now = DateTimeOffset.Now;
+
+    private static readonly LibraryEntry SampleEntry = new(
+        Guid.NewGuid(), Guid.NewGuid(), "Reading", "Pages", Now.AddDays(-40), null, null, 300,
+        new BookDetails("Sample", ["Someone"], "9780000000000", null, 300),
+        new Progress(120m, "Pages", 40),
+        new Bookmark(41m, Now.AddDays(-1)));
+
+    private static readonly IReadOnlyList<ReadingSessionView> SampleSessions =
+        Enumerable.Range(0, 20).Select(day => new ReadingSessionView(
+            Guid.NewGuid(), 6m + day % 5, "Pages", day % 3 == 0 ? "Device" : "Reader", Now.AddDays(-day * 2),
+            day % 2 == 0 ? 25 : null, new DisplayedAmount(6m + day % 5, "Pages"), 6m + day % 5)).ToList();
+
+    private static readonly QuoteView SampleQuote = new(
+        Guid.NewGuid(), "h1", "A passage kept on purpose.", "A note.", 42m, "One", Now.AddDays(-3));
+
+    private static readonly CatalogBook SampleBook = new(
+        Guid.NewGuid(), "Sample", ["Someone"], "9780000000000", null, 300, "GoogleBooks",
+        string.Join("\n\n", Enumerable.Repeat("A paragraph of a description, long enough to fold behind Read more on the Book page.", 6)),
+        "Publisher", "2014-01-01", ["Fiction"], "https://example.invalid/", false);
+}
