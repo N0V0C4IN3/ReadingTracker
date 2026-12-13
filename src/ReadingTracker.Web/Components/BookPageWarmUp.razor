@@ -1,7 +1,8 @@
 @using System.Net.Http.Json
 @using System.Text
+@using ReadingTracker.Web.Pages
 @using ReadingTracker.Web.Services
-@inject NavigationManager Navigation
+@implements IDisposable
 
 @*
     The first Book page opened after the app loads froze for a moment that later ones did not:
@@ -11,117 +12,126 @@
     Quotes and Catalog's details, and drawing the stripe, the chart, the history and the
     description.
 
-    So this runs that code once while the reader is still on the shelf, out of sight, with a
-    made-up book: it reads one of each answer the page reads, then draws each of the page's
-    heavy pieces, one per pause, so no step holds the screen for more than a frame or two. Then
-    it draws nothing again. It asks nobody for anything.
+    So this runs that code once while the reader is on the shelf (the layout shows it only
+    there), out of sight, with a made-up book: it reads one of each answer the page reads, then
+    draws each of the page's heavy pieces, one per pause, so no step holds the screen for more
+    than a frame or two. Then it draws nothing again. It asks nobody for anything, and it is
+    only ever worth time: anything that goes wrong in it is let go.
 
-    Measured on a desk, first book after a load: long frames 291 ms without it, 148 ms with it;
-    the worst frame 128 ms, then 87 ms.
+    Measured on a desk, first book after a load: long frames 291 ms without it, 175 ms with it;
+    the worst frame 128 ms, then 100 ms.
 *@
 
-@if (_step is { } step)
+@if (_piece is { } piece)
 {
-    <div hidden inert aria-hidden="true">
-        @switch (step)
-        {
-            case 0:
-                <StatusSelect Entry="_entry!" />
-                <PaceStripe Entry="_entry!" Sessions="_sessions" />
-                break;
-            case 1:
-                <PagesChart Sessions="_sessions" />
-                break;
-            case 2:
-                <SessionHistory Sessions="_sessions" Unit="Pages" OnCorrectDay="(_, _) => Task.FromResult(false)" OnDeleteDay="_ => Task.CompletedTask" />
-                break;
-            case 3:
-                <BookAbout Book="_book" Facts="@(["387 pages", "ISBN 9780060512750"])" Foldable />
-                @foreach (var quote in _quotes ?? [])
-                {
-                    <QuoteRow Quote="quote" />
-                }
-                break;
-        }
-    </div>
+    <div hidden inert aria-hidden="true">@piece</div>
 }
 
 @code {
-    private const int Pieces = 4;
-
     /// <summary>Long enough for the shelf to have drawn its cards and settled.</summary>
     private static readonly TimeSpan Start = TimeSpan.FromSeconds(2);
 
     /// <summary>Between steps: room for the frames a reader scrolling the shelf is waiting on.</summary>
     private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(30);
 
-    /// <summary>Which of the page's pieces is being drawn; null before and after.</summary>
-    private int? _step;
+    /// <summary>Done once per load: the code is warm for the rest of it.</summary>
+    private static bool _done;
 
-    private LibraryEntry? _entry;
-    private IReadOnlyList<ReadingSessionView>? _sessions;
-    private IReadOnlyList<QuoteView>? _quotes;
-    private CatalogBook? _book;
+    private readonly CancellationTokenSource _leaving = new();
+
+    /// <summary>The piece of the page being drawn; null before and after.</summary>
+    private RenderFragment? _piece;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender)
+        if (!firstRender || _done)
         {
             return;
         }
 
-        await Task.Delay(Start);
-
-        // Opened straight onto a Book page, the page's own code is warm by now.
-        if (Navigation.ToBaseRelativePath(Navigation.Uri).StartsWith("shelf/", StringComparison.OrdinalIgnoreCase))
+        try
         {
-            return;
+            await WarmAsync(_leaving.Token);
+            _done = true;
         }
+        catch (Exception)
+        {
+            // Left before it finished (it starts again next time on the shelf), or something in a
+            // made-up book did not fit: either way the page is only as slow as it was before.
+        }
+
+        if (!_leaving.IsCancellationRequested)
+        {
+            _piece = null;
+            StateHasChanged();
+        }
+    }
+
+    private async Task WarmAsync(CancellationToken leaving)
+    {
+        await Task.Delay(Start, leaving);
 
         // Read the way the page reads them, through ReadFromJsonAsync: it keeps its own options,
         // and what it learns of a type is kept with them, so a read any other way warms nothing
         // the page uses. One per pause: each type's first read is what is slow, not its length.
-        _sessions = await ReadAsync<IReadOnlyList<ReadingSessionView>>(SessionsJson);
-        _quotes = await ReadAsync<IReadOnlyList<QuoteView>>(QuotesJson);
-        _book = await ReadAsync<CatalogBook>(BookJson);
-        _entry = await ReadAsync<LibraryEntry>(EntryJson);
+        var sessions = await ReadAsync<IReadOnlyList<ReadingSessionView>>(Samples.Sessions, leaving);
+        var quotes = await ReadAsync<IReadOnlyList<QuoteView>>(Samples.Quotes, leaving);
+        var book = await ReadAsync<CatalogBook>(Samples.Book, leaving);
+        var entry = await ReadAsync<LibraryEntry>(Samples.Entry, leaving)
+            ?? throw new InvalidOperationException("The made-up entry read as nothing.");
 
-        if (_entry is null)
-        {
-            return;
-        }
+        // The Book page's heavy pieces, one per step. A new one on the page belongs here too.
+        RenderFragment[] pieces =
+        [
+            @<text><StatusSelect Entry="entry" /><PaceStripe Entry="entry" Sessions="sessions" /></text>,
+            @<PagesChart Sessions="sessions" />,
+            @<SessionHistory Sessions="sessions" Unit="Pages" OnCorrectDay="(_, _) => Task.FromResult(false)" OnDeleteDay="_ => Task.CompletedTask" />,
+            @<BookAbout Book="book" Facts="Book.EditionFacts(entry).ToList()" Foldable />,
+            @<ol>@foreach (var quote in quotes ?? []) { <QuoteRow Quote="quote" /> }</ol>,
+        ];
 
-        for (var step = 0; step < Pieces; step++)
+        foreach (var piece in pieces)
         {
-            _step = step;
+            _piece = piece;
             StateHasChanged();
-            await Task.Delay(Pause);
+            await Task.Delay(Pause, leaving);
         }
-
-        _step = null;
-        StateHasChanged();
     }
 
-    private static async Task<T?> ReadAsync<T>(string json)
+    private static async Task<T?> ReadAsync<T>(string json, CancellationToken leaving)
     {
         using var content = new StringContent(json, Encoding.UTF8, "application/json");
-        var value = await content.ReadFromJsonAsync<T>();
-        await Task.Delay(Pause);
+        var value = await content.ReadFromJsonAsync<T>(leaving);
+        await Task.Delay(Pause, leaving);
         return value;
     }
 
-    private static string Session(int day, decimal pages, string source) =>
-        $$"""{"id":"{{Guid.NewGuid()}}","amount":{{pages}},"unit":"Pages","source":"{{source}}","occurredAt":"{{DateTimeOffset.Now.AddDays(-day):O}}","durationMinutes":{{(day % 2 == 0 ? "25" : "null")}},"displayed":{"amount":{{pages}},"unit":"Pages"},"pages":{{pages}}}""";
+    public void Dispose()
+    {
+        _leaving.Cancel();
+        _leaving.Dispose();
+    }
 
-    private static readonly string SessionsJson =
-        $"[{string.Join(",", Enumerable.Range(0, 14).Select(day => Session(day * 2, 6 + day % 5, day % 3 == 0 ? "Device" : "Reader")))}]";
+    /// <summary>
+    /// The made-up book, as Library and Catalog would answer for it. Every property is given, so
+    /// a test can hold each to its record (BookPageWarmUpTests): one that stops fitting would
+    /// otherwise only make this warm less.
+    /// </summary>
+    public static class Samples
+    {
+        private static string Session(int day, int pages, string source) =>
+            $$"""{"id":"0b0b0b0b-0000-0000-0001-{{day:D12}}","amount":{{pages}},"unit":"Pages","source":"{{source}}","occurredAt":"{{DateTimeOffset.Now.AddDays(-day):O}}","durationMinutes":{{(day % 2 == 0 ? "25" : "null")}},"displayed":{"amount":{{pages}},"unit":"Pages"},"pages":{{pages}}}""";
 
-    private const string QuotesJson =
-        """[{"id":"0b0b0b0b-0000-0000-0000-000000000001","highlightId":"warm-up","passage":"True journey is return.","note":null,"percent":96,"chapter":"Thirteen","savedAt":"2026-12-01T20:15:00+00:00"}]""";
+        public static readonly string Sessions =
+            $"[{string.Join(",", Enumerable.Range(0, 14).Select(i => Session(i * 2, 6 + i % 5, i % 3 == 0 ? "Device" : "Reader")))}]";
 
-    private const string BookJson =
-        """{"id":"0b0b0b0b-0000-0000-0000-000000000002","title":"The Dispossessed","authors":["Ursula K. Le Guin"],"isbn":"9780060512750","coverUrl":null,"totalPages":387,"source":"GoogleBooks","description":"Shevek, a brilliant physicist, decides to take action.\n\nHe will seek answers, question the unquestioned, and attempt to tear down the walls of hatred that have isolated his planet of anarchists from the rest of the civilized universe.\n\nTo do this dangerous task will mean giving up his family and possibly his life.","publisher":"Harper Voyager","publishedDate":"2003","categories":["Fiction"],"providerUrl":null,"detailsUnavailable":false}""";
+        public const string Quotes =
+            """[{"id":"0b0b0b0b-0000-0000-0000-000000000001","highlightId":"warm-up","passage":"True journey is return.","note":null,"percent":96,"chapter":"Thirteen","savedAt":"2026-12-01T20:15:00+00:00"}]""";
 
-    private const string EntryJson =
-        """{"id":"0b0b0b0b-0000-0000-0000-000000000003","bookId":"0b0b0b0b-0000-0000-0000-000000000002","status":"Reading","trackingMethod":"Pages","addedAt":"2026-10-01T10:00:00+00:00","finishedOn":null,"pageCountOverride":null,"effectivePageCount":387,"book":{"title":"The Dispossessed","authors":["Ursula K. Le Guin"],"isbn":"9780060512750","coverUrl":null,"totalPages":387},"progress":{"amountRead":120,"unit":"Pages","percentComplete":31},"bookmark":{"percent":32,"reportedAt":"2026-12-01T20:15:00+00:00"}}""";
+        public const string Book =
+            """{"id":"0b0b0b0b-0000-0000-0000-000000000002","title":"The Dispossessed","authors":["Ursula K. Le Guin"],"isbn":"9780060512750","coverUrl":null,"totalPages":387,"source":"GoogleBooks","description":"Shevek, a brilliant physicist, decides to take action.\n\nHe will seek answers, question the unquestioned, and attempt to tear down the walls of hatred that have isolated his planet of anarchists from the rest of the civilized universe.\n\nTo do this dangerous task will mean giving up his family and possibly his life.","publisher":"Harper Voyager","publishedDate":"2003","categories":["Fiction"],"providerUrl":null,"detailsUnavailable":false}""";
+
+        public const string Entry =
+            """{"id":"0b0b0b0b-0000-0000-0000-000000000003","bookId":"0b0b0b0b-0000-0000-0000-000000000002","status":"Reading","trackingMethod":"Pages","addedAt":"2026-10-01T10:00:00+00:00","finishedOn":null,"pageCountOverride":null,"effectivePageCount":387,"book":{"title":"The Dispossessed","authors":["Ursula K. Le Guin"],"isbn":"9780060512750","coverUrl":null,"totalPages":387},"progress":{"amountRead":120,"unit":"Pages","percentComplete":31},"bookmark":{"percent":32,"reportedAt":"2026-12-01T20:15:00+00:00"}}""";
+    }
 }

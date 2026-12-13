@@ -244,12 +244,12 @@ public abstract class EntryHost : ComponentBase
     protected Task Show(LibraryEntry entry) => OnChanged.InvokeAsync(entry);
 
     /// <summary>
-    /// Re-reads this entry from the shelf. Only deleting a session needs this: it is the one
-    /// change Library answers with nothing, there being no session left to describe.
+    /// Re-reads this entry. Only deleting a session needs this: it is the one change Library
+    /// answers with nothing, there being no session left to describe.
     /// </summary>
     protected async Task<LibraryEntry?> RefreshAsync()
     {
-        var (entries, problem) = await Library.GetEntriesAsync(null, CancellationToken.None);
+        var (fresh, problem) = await Library.GetEntryAsync(Entry.Id, CancellationToken.None);
 
         if (problem is LibraryUnavailable.NotSignedIn)
         {
@@ -257,7 +257,7 @@ public abstract class EntryHost : ComponentBase
             return null;
         }
 
-        if (entries?.FirstOrDefault(entry => entry.Id == Entry.Id) is not { } fresh)
+        if (fresh is null)
         {
             return null;
         }

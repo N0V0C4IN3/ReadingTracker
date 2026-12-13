@@ -48,8 +48,8 @@
     {
         @Body
     }
-    @* The Book page's code, run once out of sight while the shelf is idle, so the first book opened is not its first run. *@
-    @if (_signedIn)
+    @* The Book page's code, run once out of sight while the shelf shows, so the first book opened is not its first run. Leaving the shelf stops it; it starts again on coming back, until it has finished once. *@
+    @if (_signedIn && _atRoot)
     {
         <BookPageWarmUp />
     }

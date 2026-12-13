@@ -301,7 +301,7 @@
     }
 
     /// <summary>The edition line: what is known of the copy, in the order a jacket flap says it.</summary>
-    private static IEnumerable<string> EditionFacts(LibraryEntry entry)
+    internal static IEnumerable<string> EditionFacts(LibraryEntry entry)
     {
         if (entry.EffectivePageCount is { } pages)
         {
