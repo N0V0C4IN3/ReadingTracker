@@ -98,6 +98,60 @@ public sealed class LibraryBookDetailsTests(LibraryApiFixture fixture)
         Assert.All(entries, entry => Assert.Equal(titles[entry.BookId], entry.Book?.Title));
     }
 
+    [Fact]
+    public async Task Gives_one_book_on_my_shelf_as_the_shelf_lists_it()
+    {
+        var mine = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        var client = fixture.ClientFor("one-entry-reader");
+        CatalogHas([(mine, "The Dispossessed"), (other, "Always Coming Home")]);
+        await client.PostAsJsonAsync("/api/library", new { bookId = mine });
+        await client.PostAsJsonAsync("/api/library", new { bookId = other });
+        var listed = (await client.GetFromJsonAsync<IReadOnlyList<Entry>>("/api/library"))!.Single(entry => entry.BookId == mine);
+
+        var entry = await client.GetFromJsonAsync<Entry>($"/api/library/{listed.Id}");
+
+        Assert.Equal(listed.Id, entry!.Id);
+        Assert.Equal(mine, entry.BookId);
+        Assert.Equal(listed.Status, entry.Status);
+        Assert.Equal("The Dispossessed", entry.Book!.Title);
+        Assert.Equal(listed.Book!.Authors, entry.Book.Authors);
+        Assert.Equal(listed.Book.CoverUrl, entry.Book.CoverUrl);
+        Assert.Equal(listed.Book.TotalPages, entry.Book.TotalPages);
+    }
+
+    [Fact]
+    public async Task Does_not_give_one_book_from_someone_elses_shelf()
+    {
+        var bookId = Guid.NewGuid();
+        CatalogHas([(bookId, "The Word for World Is Forest")]);
+        var owner = fixture.ClientFor("one-entry-owner");
+        await owner.PostAsJsonAsync("/api/library", new { bookId });
+        var entryId = (await owner.GetFromJsonAsync<IReadOnlyList<Entry>>("/api/library"))!.Single().Id;
+
+        var response = await fixture.ClientFor("one-entry-stranger").GetAsync($"/api/library/{entryId}");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Still_gives_one_book_when_the_catalog_is_down()
+    {
+        var bookId = Guid.NewGuid();
+        var client = fixture.ClientFor("one-entry-outage-reader");
+        CatalogHas([(bookId, "Four Ways to Forgiveness")]);
+        await client.PostAsJsonAsync("/api/library", new { bookId });
+        var entryId = (await client.GetFromJsonAsync<IReadOnlyList<Entry>>("/api/library"))!.Single().Id;
+
+        fixture.Catalog.Respond = _ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+        var response = await client.GetAsync($"/api/library/{entryId}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var entry = await response.Content.ReadFromJsonAsync<Entry>();
+        Assert.Equal(bookId, entry!.BookId);
+        Assert.Null(entry.Book);
+    }
+
     /// <summary>
     /// Answers both the single-book lookup used when adding and the batch lookup used when listing.
     /// </summary>

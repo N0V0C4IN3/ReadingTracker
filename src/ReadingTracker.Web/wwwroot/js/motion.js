@@ -143,3 +143,13 @@ export function playOut(el) {
         timer = setTimeout(done, FALLBACK_MS);
     });
 }
+
+// A shelf card rises in once. The shelf is kept, hidden, while another page shows (MainLayout),
+// and an element shown again starts its animations over: every card on screen would rise again,
+// each after its beat, the screen empty until they had. Marked when it has risen, it does not.
+// An attribute Blazor does not draw, so a card drawn again keeps it.
+document.addEventListener('animationend', e => {
+    if (e.animationName === 'rise' && e.target instanceof Element && e.target.matches('.entries .entry')) {
+        e.target.setAttribute('data-risen', '');
+    }
+});

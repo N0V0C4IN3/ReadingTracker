@@ -65,9 +65,9 @@
             <strong>@percent%</strong>
             @* Tracking by percentage makes the bar's percentage and the reader's own total the
                same quantity, so the percent stands alone: "14%" over "13.5% read" reads as two
-               facts that disagree, and a bare "read" beside it adds nothing. Dropped outright,
-               not hidden as the stripe's is: the bar below already says what the figure is to a
-               screen reader. *@
+               facts that disagree, and a bare "read" beside it adds nothing. The stripe on the
+               Book page says it, among figures that each have a label; here the bar below
+               already says what the figure is, to a screen reader too. *@
             @if (Amount.PagesRead is { } pagesRead)
             {
                 <span>@Read(pagesRead)</span>

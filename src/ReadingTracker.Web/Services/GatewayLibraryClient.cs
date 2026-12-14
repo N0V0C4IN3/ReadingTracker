@@ -233,29 +233,56 @@ public sealed class GatewayLibraryClient(HttpClient httpClient, ShelfChanges she
         CancellationToken cancellationToken)
     {
         var url = string.IsNullOrWhiteSpace(status) ? "api/library" : $"api/library?status={Uri.EscapeDataString(status)}";
+        var (read, problem) = await ReadAsync<IReadOnlyList<LibraryEntry>>(url, missingIsNothing: false, cancellationToken);
 
+        // Distinguishable from an empty shelf: no shelf came back at all, as opposed to somebody
+        // answering "you have no books" or "you are not signed in".
+        return problem is null ? (read ?? [], null) : (null, problem);
+    }
+
+    /// <summary>
+    /// One entry of the reader's shelf, as the listing would say it. Neither an entry nor a
+    /// problem means there is no such entry on this reader's shelf: gone, or never theirs.
+    /// </summary>
+    public Task<(LibraryEntry? Entry, LibraryUnavailable? Problem)> GetEntryAsync(
+        Guid entryId,
+        CancellationToken cancellationToken) =>
+        ReadAsync<LibraryEntry>($"api/library/{entryId}", missingIsNothing: true, cancellationToken);
+
+    /// <summary>
+    /// A read of the reader's shelf, said the same way whatever is read: an ended session, or no
+    /// answer at all. <paramref name="missingIsNothing"/> is for a read of one thing, where a 404
+    /// is an answer (it is not there) rather than a fault. A cancellation the caller asked for is
+    /// theirs, and goes back to them.
+    /// </summary>
+    private async Task<(T? Value, LibraryUnavailable? Problem)> ReadAsync<T>(
+        string url,
+        bool missingIsNothing,
+        CancellationToken cancellationToken)
+    {
         try
         {
             var response = await httpClient.GetAsync(url, cancellationToken);
 
             if (response.StatusCode is HttpStatusCode.Unauthorized)
             {
-                return (null, LibraryUnavailable.NotSignedIn);
+                return (default, LibraryUnavailable.NotSignedIn);
+            }
+
+            if (missingIsNothing && response.StatusCode is HttpStatusCode.NotFound)
+            {
+                return (default, null);
             }
 
             response.EnsureSuccessStatusCode();
 
-            var entries = await response.Content.ReadFromJsonAsync<IReadOnlyList<LibraryEntry>>(cancellationToken);
-            return (entries ?? [], null);
+            return (await response.Content.ReadFromJsonAsync<T>(cancellationToken), null);
         }
         catch (Exception problem) when (
             problem is HttpRequestException or JsonException
             || (problem is TaskCanceledException && !cancellationToken.IsCancellationRequested))
         {
-            // Distinguishable from an empty shelf: no shelf came back at all, as opposed to
-            // somebody answering "you have no books" or "you are not signed in". A cancellation
-            // the caller asked for is theirs, and goes back to them.
-            return (null, LibraryUnavailable.GatewayUnreachable);
+            return (default, LibraryUnavailable.GatewayUnreachable);
         }
     }
 

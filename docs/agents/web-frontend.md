@@ -9,6 +9,7 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | The day a session belongs to (the reader's zone, not UTC) | `ReaderDays.Of` |
 | A status's words, the full list, what a book can be added as, "wanted and not begun" | `ReadingStatuses` (`Label`, `All`, `AddableAs`, `NotBegun`) |
 | Shelf order: grouping by status, finished books newest first | `ShelfOrder` (`ByStatus`, `Rank`) |
+| What the shelf shows: a status tab's books, or what a search on the shelf finds | `ShelfView` (`OnTab`, `Matching`) |
 | Which build this is, as a label (`v1.2.0 · 2a90984`) | `BuildVersion.Current`, `BuildVersion.Label` (docs/releasing.md) |
 | How much of a book is read (pages, percent, nothing, unknown length) | `AmountRead`. Library works it out; a display only reads it |
 | Numbers as text: "12.5", "1 page", "under a page", "3 weeks ago", durations | `Figures` |
@@ -27,17 +28,20 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | "The shelf changed", for the header's goal badge | `ShelfChanges`. `GatewayLibraryClient` already raises it after a status change or a removal |
 | Where the reader was on the shelf, for coming back from another page | `ShelfMemory`, `ShelfPlaceKeeper` |
 | A phone held on its side | `Orientation` (scoped; watches the phone turning) |
+| A book's jacket flying between the shelf and its page (open, back arrow, browser back, the deck) | `js/coverFlight.js` (view transition `book-cover`); a page that lands it gives its cover `data-entry` |
 
 ## Components
 
 | Job | Use |
 | --- | --- |
 | Jackets at an angle, steerable | `FlowStage`. `CoverFlow` (welcome) and `ShelfDeck` (sideways shelf) both wrap it |
+| The shelf's cards upright: the open tab or a search, cards kept across both | `ShelfCards`, each card a `ShelfEntry` |
 | A status picker | `StatusSelect` |
 | A tracking-method picker | `TrackingSelect` |
 | Progress bar, pace stripe, pages chart | `ProgressBar`, `PaceStripe`, `PagesChart` |
 | The busy placeholder | `Settling` |
 | Fetching the shelf's covers in the background, so a tab opened for the first time has its jackets | `CoverWarmer` (once, on the shelf), driving `js/coverWarm.js` |
+| Running the Book page's code once while the shelf is idle, so the first book opened after a load does not freeze | `BookPageWarmUp` (in the layout, on the shelf, once per load). A new heavy piece on the Book page belongs in its `pieces` too |
 | Asking before removing a book, prompting to finish one | `RemovePrompt`, `FinishPrompt` |
 | Exporting the shelf as a file (the Import page's foot) | `ShelfExport` |
 | A Quote on its timeline: where it falls, its words folded to two lines until open | `QuoteRow` (the Book page's preview and `QuoteSheet` both draw it) |
@@ -50,7 +54,7 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | A phone bottom sheet dragged between heights | `js/sheet.js`. A head under the grip that should drag too (a title) is marked `data-sheet-handle`; `focusOpener(id)` puts focus back on what opened a sheet |
 | Bringing one thing in a scrolling box into view, gliding unless the reader asked for stillness | `js/reveal.js` (`reveal(el)`) |
 | A sheet kept above the phone keyboard | `js/liftSheet.js` |
-| Reduced motion, dark theme, view transitions, waiting for an element or for covers | `window.readingTracker` in `index.html` (`prefersStillness`, `isDark`/`setDark`, `transition`, `arrival`, `coversSettled`) |
+| Reduced motion, dark theme, view transitions, waiting for an element or for covers | `window.readingTracker` in `index.html` (`prefersStillness`, `isDark`/`setDark`, `transition`, `coversSettled`) |
 | Swiping between the shelf's status tabs | `js/shelfSwipe.js` |
 | Keeping and restoring the reader's scroll on the shelf and in the search dock | `js/shelfPlace.js`, driven by `ShelfPlaceKeeper` |
 | Colours taken from a book's jacket (the Book page) | `js/coverPalette.js` |

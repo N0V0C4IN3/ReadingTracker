@@ -33,6 +33,7 @@
             stop nor something a screen reader offers.
         *@
         <button @key="jacket.Key"
+                data-key="@jacket.Key"
                 type="button"
                 class="flow__slot @(place.Lit ? "flow__slot--lit" : null) @(position == At ? "flow__slot--front" : null)"
                 style="@place.Style"

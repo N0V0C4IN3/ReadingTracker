@@ -75,17 +75,14 @@
             </div>;
         }
 
-        var label = PagesOf(pace, finished) ?? (TrackedInPercent ? null : "read");
-
-        // A book tracked in percent shows the percent alone; "read" stays for a screen reader,
-        // which reads the list as label and value.
+        // "read" under a percent with no pages to say, in percent as in pages: the stripe is a
+        // row of labelled figures, and one without its label stands out. The card drops it
+        // (ProgressBar), where the percent sits alone beside its bar.
         return @<div class="stripe__figure">
-            <dt class="@(label is null ? "visually-hidden" : null)">@(label ?? "read")</dt>
+            <dt>@(PagesOf(pace, finished) ?? "read")</dt>
             <dd><strong class="stripe__accent">@percent%</strong></dd>
         </div>;
     }
-
-    private bool TrackedInPercent => Entry.TrackingMethod == "Percentage";
 
     /// <summary>What the percent comes to in pages: "all 300 pages", "120 of 300 pages", or null with no pages to say.</summary>
     private static string? PagesOf(ReadingPace pace, bool finished) =>
