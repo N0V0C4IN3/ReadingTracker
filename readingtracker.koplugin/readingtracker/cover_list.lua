@@ -3,10 +3,10 @@
 --
 -- One page of rows at a time, drawn at once: a row whose cover is not in yet shows a plain
 -- placeholder the same size, and can be picked all the same. The page's covers are fetched in
--- the background — subprocesses, a few at a time, as KOReader's cover browser fetches its
--- thumbnails — so tapping, paging and closing never wait on the network. Covers that arrive
--- together are drawn together, each in its own spot; readingtracker/cover_queue.lua decides what
--- is fetched when, and keeps what came back for paging back.
+-- the background, a few subprocesses at a time, read back through pipes the way KOReader's
+-- Trapper reads its own, so tapping, paging and closing never wait on the network. Covers that
+-- arrive together are drawn together, each in its own spot; readingtracker/cover_queue.lua
+-- decides what is fetched when, and keeps what came back for paging back.
 --
 -- KOReader only: drawn by main.lua's env:pick, never loaded by the specs.
 
@@ -30,7 +30,6 @@ local TextBoxWidget = require("ui/widget/textboxwidget")
 local TitleBar = require("ui/widget/titlebar")
 local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
-local VerticalSpan = require("ui/widget/verticalspan")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local ffiutil = require("ffi/util")
 local logger = require("logger")
@@ -59,9 +58,8 @@ function CoverList.thumbnail(bytes, w, h)
   }
 end
 
--- Where a cover would be, when there is none to show: a grey box the cover's size. (A
--- FrameContainer is as big as what it holds, whatever width it is given, so it holds a space of
--- the size wanted.)
+-- Where a cover would be, when there is none to show: a grey box the cover's size. A
+-- FrameContainer is sized by what it holds, so it holds an empty box of the size wanted.
 function CoverList.placeholder(w, h)
   local border = Size.border.thin
   return FrameContainer:new {
@@ -70,26 +68,16 @@ function CoverList.placeholder(w, h)
     bordersize = border,
     color = Blitbuffer.COLOR_GRAY,
     background = Blitbuffer.COLOR_LIGHT_GRAY,
-    CenterContainer:new {
-      dimen = Geom:new { w = w - 2 * border, h = h - 2 * border },
-      VerticalSpan:new { width = 0 },
-    },
+    WidgetContainer:new { dimen = Geom:new { w = w - 2 * border, h = h - 2 * border } },
   }
 end
 
 -- Where a row's cover goes: a fixed size, its content swapped when the cover comes in, and the
 -- place it was last drawn kept, so only that spot is refreshed.
-local Slot = WidgetContainer:extend {
-  w = nil,
-  h = nil,
-}
-
-function Slot:getSize()
-  return Geom:new { w = self.w, h = self.h }
-end
+local Slot = WidgetContainer:extend {}
 
 function Slot:paintTo(bb, x, y)
-  self.region = Geom:new { x = x, y = y, w = self.w, h = self.h }
+  self.region = Geom:new { x = x, y = y, w = self.dimen.w, h = self.dimen.h }
   self[1]:paintTo(bb, x, y)
 end
 
@@ -101,8 +89,11 @@ function Slot:show(widget)
 end
 
 -- Fetches one item's cover in a subprocess, the bytes coming back through a pipe; nil when the
--- subprocess could not be started.
+-- book has no cover, or the subprocess could not be started.
 local function start_fetch(items, index)
+  if not items[index].cover then
+    return nil
+  end
   local ok, pid, fd = pcall(ffiutil.runInSubProcess, function(_, write_fd)
     local fetched, bytes = pcall(items[index].cover)
     ffiutil.writeToFD(write_fd, (fetched and type(bytes) == "string") and bytes or "", true)
@@ -117,7 +108,8 @@ end
 -- Done, and the bytes, once the subprocess has written them all; not done while it is fetching.
 local function poll_fetch(handle)
   local done = ffiutil.isSubProcessDone(handle.pid)
-  if not done and (ffiutil.getNonBlockingReadSize(handle.fd) or 0) == 0 then
+  -- A size that cannot be told (nil) may be read, as Trapper reads it.
+  if not done and ffiutil.getNonBlockingReadSize(handle.fd) == 0 then
     return false
   end
   -- Something is written, or the subprocess is gone: what is left comes at once, to the end.
@@ -128,10 +120,17 @@ local function poll_fetch(handle)
   return true, bytes
 end
 
+-- Stops a fetch without waiting for it, as Trapper stops its own: the subprocess is killed, and
+-- collected (its pipe drained and closed) a little later, however long it takes to go.
 local function cancel_fetch(handle)
   ffiutil.terminateSubProcess(handle.pid)
-  ffiutil.isSubProcessDone(handle.pid, true)
-  ffiutil.readAllFromFD(handle.fd)
+  local collect
+  collect = function()
+    if not poll_fetch(handle) then
+      UIManager:scheduleIn(1, collect)
+    end
+  end
+  collect()
 end
 
 -- One candidate: its cover, title and detail; tapped (or pressed, when focused) to pick it.
@@ -218,8 +217,9 @@ function Widget:init()
     poll = poll_fetch,
     cancel = cancel_fetch,
   }
-  self.slots = {}    -- index -> the Slot showing it, for the page on screen
-  self.poll = function() self:collectCovers() end
+  self.on_timer = function() self:collectCovers() end
+  -- Covers are pictures: on a device that dithers, they are refreshed dithered.
+  self.dithered = true
   self.page = 1
   self.picked = false
 
@@ -284,18 +284,23 @@ function Widget:pageRange()
 end
 
 -- Asks for the page's covers and looks again shortly, for as long as any are on their way.
-function Widget:fetchCovers()
+function Widget:askForCovers()
   self.queue:want(self:pageRange())
   self:collectCovers()
 end
 
+-- The cover of the book at index, drawn to size, or nil while there is none to draw.
+function Widget:coverWidget(index)
+  return CoverList.thumbnail(self.queue:cover(index), self.cover_w, self.cover_h)
+end
+
 -- Draws whatever covers have come in, each in its own spot, in one refresh.
 function Widget:collectCovers()
-  UIManager:unschedule(self.poll)
+  UIManager:unschedule(self.on_timer)
   local region
   for _, index in ipairs(self.queue:tick()) do
     local slot = self.slots[index]
-    local cover = slot and CoverList.thumbnail(self.queue:cover(index), self.cover_w, self.cover_h)
+    local cover = slot and self:coverWidget(index)
     if cover then
       slot:show(cover)
       if slot.region then
@@ -304,10 +309,10 @@ function Widget:collectCovers()
     end
   end
   if region then
-    UIManager:setDirty(self, function() return "ui", region end)
+    UIManager:setDirty(self, function() return "ui", region, true end)
   end
   if self.queue:busy() then
-    UIManager:scheduleIn(POLL_SECONDS, self.poll)
+    UIManager:scheduleIn(POLL_SECONDS, self.on_timer)
   end
 end
 
@@ -322,9 +327,8 @@ function Widget:buildPage()
   self.slots = {}
   for index = first, last do
     local item = self.items[index]
-    local slot = Slot:new { w = self.cover_w, h = self.cover_h }
-    slot:show(CoverList.thumbnail(self.queue:cover(index) or nil, self.cover_w, self.cover_h)
-      or CoverList.placeholder(self.cover_w, self.cover_h))
+    local slot = Slot:new { dimen = Geom:new { w = self.cover_w, h = self.cover_h } }
+    slot:show(self:coverWidget(index) or CoverList.placeholder(self.cover_w, self.cover_h))
     self.slots[index] = slot
     local row = Row:new {
       item = item,
@@ -376,8 +380,8 @@ function Widget:turnTo(page)
   self.page = page
   self:buildPage()
   -- Covers are pictures: a full e-ink refresh, so the last page's do not ghost through.
-  UIManager:setDirty(self, "flashpartial")
-  self:fetchCovers()
+  UIManager:setDirty(self, "flashpartial", nil, true)
+  self:askForCovers()
 end
 
 function Widget:onNextPage()
@@ -411,7 +415,7 @@ function Widget:onClose()
 end
 
 function Widget:onCloseWidget()
-  UIManager:unschedule(self.poll)
+  UIManager:unschedule(self.on_timer)
   self.queue:stop()
   if self[1] then
     self[1]:free()
@@ -422,8 +426,8 @@ function Widget:onCloseWidget()
 end
 
 function Widget:onShow()
-  UIManager:setDirty(self, "flashpartial")
-  self:fetchCovers()
+  UIManager:setDirty(self, "flashpartial", nil, true)
+  self:askForCovers()
   return true
 end
 

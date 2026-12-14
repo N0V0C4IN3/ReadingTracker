@@ -2,10 +2,14 @@ local CoverQueue = require("readingtracker.cover_queue")
 
 -- A stand-in for the subprocesses that fetch covers on the device: each started fetch waits until
 -- the spec finishes it, so a spec can say which cover came back when.
-local function fake_runner()
+local function fake_runner(without_cover)
   local runner = { started = {}, cancelled = {}, running = {} }
 
+  -- Nothing to fetch for a book without a cover: no handle, as when a fetch cannot start.
   function runner.start(index)
+    if index == without_cover then
+      return nil
+    end
     table.insert(runner.started, index)
     local handle = { index = index }
     runner.running[index] = handle
@@ -33,22 +37,14 @@ local function fake_runner()
   return runner
 end
 
-local function items(count, without_cover)
-  local list = {}
-  for index = 1, count do
-    list[index] = { id = "book-" .. index, cover = (index ~= without_cover) and function() end or nil }
-  end
-  return list
-end
-
-local function queue_for(list, runner, limit)
-  return CoverQueue.new({ items = list, start = runner.start, poll = runner.poll, cancel = runner.cancel, limit = limit or 3 })
+local function queue_for(runner, limit)
+  return CoverQueue.new({ start = runner.start, poll = runner.poll, cancel = runner.cancel, limit = limit or 3 })
 end
 
 describe("fetching a page's covers", function()
   it("starts no more fetches at once than its limit, and the next as each one comes back", function()
     local runner = fake_runner()
-    local queue = queue_for(items(5), runner, 3)
+    local queue = queue_for(runner, 3)
 
     queue:want(1, 5)
     queue:tick()
@@ -61,7 +57,7 @@ describe("fetching a page's covers", function()
 
   it("hands back each cover as it arrives, once", function()
     local runner = fake_runner()
-    local queue = queue_for(items(3), runner)
+    local queue = queue_for(runner)
     queue:want(1, 3)
     queue:tick()
 
@@ -79,7 +75,7 @@ describe("fetching a page's covers", function()
 
   it("takes a fetch that came back with nothing as no cover, and does not try it again", function()
     local runner = fake_runner()
-    local queue = queue_for(items(1), runner)
+    local queue = queue_for(runner)
     queue:want(1, 1)
     queue:tick()
 
@@ -93,8 +89,8 @@ describe("fetching a page's covers", function()
   end)
 
   it("fetches nothing for a book with no cover", function()
-    local runner = fake_runner()
-    local queue = queue_for(items(2, 1), runner)
+    local runner = fake_runner(1)
+    local queue = queue_for(runner)
 
     queue:want(1, 2)
     queue:tick()
@@ -110,7 +106,7 @@ describe("fetching a page's covers", function()
       if index == 1 then return nil end
       return start(index)
     end
-    local queue = queue_for(items(2), runner)
+    local queue = queue_for(runner)
 
     queue:want(1, 2)
     queue:tick()
@@ -121,7 +117,7 @@ describe("fetching a page's covers", function()
 
   it("on a turn of the page, stops what the last page still waited for, and fetches the new page's", function()
     local runner = fake_runner()
-    local queue = queue_for(items(6), runner)
+    local queue = queue_for(runner)
     queue:want(1, 3)
     queue:tick()
     runner.finish(1, "one")
@@ -140,7 +136,7 @@ describe("fetching a page's covers", function()
 
   it("keeps a fetch the new page still wants", function()
     local runner = fake_runner()
-    local queue = queue_for(items(4), runner, 2)
+    local queue = queue_for(runner, 2)
     queue:want(1, 2)
     queue:tick()
 
@@ -153,7 +149,7 @@ describe("fetching a page's covers", function()
 
   it("says whether it is still waiting, and stops everything when the list closes", function()
     local runner = fake_runner()
-    local queue = queue_for(items(2), runner)
+    local queue = queue_for(runner)
     queue:want(1, 2)
     queue:tick()
     assert.is_true(queue:busy())
@@ -167,7 +163,7 @@ describe("fetching a page's covers", function()
 
   it("is not busy once every wanted cover is in", function()
     local runner = fake_runner()
-    local queue = queue_for(items(1), runner)
+    local queue = queue_for(runner)
     queue:want(1, 1)
     queue:tick()
 
