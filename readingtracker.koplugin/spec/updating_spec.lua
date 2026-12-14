@@ -73,18 +73,27 @@ describe("reading a version", function()
     assert.is_nil(Updater.parse_version("0.4.0beta"))
   end)
 
-  it("orders a beta below its release and above the release before, and betas as SemVer does", function()
+  it("orders a beta below its release and above the release before", function()
     local function newer(a, b)
       return Updater.newer(Updater.parse_version(a), Updater.parse_version(b))
     end
     assert.is_true(newer("0.4.0", "0.4.0-beta.294"))
     assert.is_true(newer("0.4.0-beta", "0.3.2"))
-    assert.is_true(newer("0.4.0-beta.294", "0.4.0-beta"))
-    assert.is_true(newer("0.4.0-beta.294.1", "0.4.0-beta.294"))
-    assert.is_true(newer("0.4.0-beta.295", "0.4.0-beta.294.1"))
-    assert.is_true(newer("0.4.0-beta.300", "0.4.0-beta.99"))
+    assert.is_true(newer("0.5.0-beta.1", "0.4.0-beta.294"))
     assert.is_false(newer("0.4.0-beta.294", "0.4.0"))
+  end)
+
+  it("does not order betas of one release by number: the number is the ticket, not the build", function()
+    local function newer(a, b)
+      return Updater.newer(Updater.parse_version(a), Updater.parse_version(b))
+    end
+    assert.is_false(newer("0.4.0-beta.300", "0.4.0-beta.294.1"))
+    assert.is_false(newer("0.4.0-beta.294.1", "0.4.0-beta.300"))
     assert.is_false(newer("0.4.0-beta.294", "0.4.0-beta.294"))
+  end)
+
+  it("takes a beta's identifiers as numbers only when they are plain digits", function()
+    assert.are.same({ 0, 4, 0, pre = { "beta", "0x1A" } }, Updater.parse_version("0.4.0-beta.0x1A"))
   end)
 end)
 
@@ -151,6 +160,13 @@ describe("choosing the release", function()
     }
 
     assert.are.equal("0.4.0", Updater.latest(releases, repo, true).version)
+  end)
+
+  it("takes a beta for a beta by its version, even when it was not published as a prerelease", function()
+    local releases = { release("plugin-v0.3.2"), release("plugin-v0.4.0-beta.294") }
+
+    assert.are.equal("0.3.2", Updater.latest(releases, repo).version)
+    assert.are.equal("0.4.0-beta.294", Updater.latest(releases, repo, true).version)
   end)
 
   it("never takes a draft, betas wanted or not", function()
@@ -410,6 +426,24 @@ describe("betas", function()
     updater:check()
 
     assert.are.equal("ReadingTracker 0.4.0-beta.294.1 is available — you have 0.4.0-beta.300. Update now?", env.prompts[1].text)
+  end)
+
+  it("a device that installed a beta published later, but numbered lower, asks for the restart", function()
+    local env, updater = on_github({
+      release("plugin-v0.4.0-beta.300", { prerelease = true, published_at = "2026-12-14T10:00:00Z" }),
+      release("plugin-v0.4.0-beta.294.1", { prerelease = true, published_at = "2026-12-15T09:00:00Z" }),
+    }, { version = "0.4.0-beta.300" })
+    updater:set_betas(true)
+    env:answer("update")
+    updater:check()
+
+    updater:check()
+
+    assert.are.equal(1, #env.prompts)
+    assert.are.same({
+      "ReadingTracker 0.4.0-beta.294.1 is installed. Restart KOReader to use it.",
+      "ReadingTracker 0.4.0-beta.294.1 is installed. Restart KOReader to use it.",
+    }, env.restarts)
   end)
 
   it("a device on the latest beta is told it is current", function()
