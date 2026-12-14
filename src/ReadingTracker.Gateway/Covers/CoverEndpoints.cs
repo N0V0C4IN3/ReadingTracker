@@ -1,9 +1,8 @@
-using ReadingTracker.Gateway.Devices;
-
 namespace ReadingTracker.Gateway.Covers;
 
 /// <summary>
-/// Fetches a book's cover on the browser's behalf, so the book page can read its colours.
+/// Fetches a book's cover on the browser's behalf, so the book page can read its colours, and
+/// on a linked device's behalf, so the KOReader plugin can show which book is which.
 ///
 /// The page tints itself from the jacket — the mesh behind it, the accent on it — and to do that
 /// the browser has to draw the cover on a canvas and look at the pixels. Google Books serves
@@ -11,9 +10,14 @@ namespace ReadingTracker.Gateway.Covers;
 /// is tainted: it will show the picture and refuse to say what colours are in it. Fetched from
 /// here, on this origin, the same bytes can be read.
 ///
-/// Only the hosts covers come from, only images, only so large, and only for a reader signed in
-/// in person: this is not a general proxy and must not become one. Cached by the browser for a
-/// day so a page revisited does not fetch the jacket again.
+/// The device fetches here rather than from the cover hosts themselves: this is the one origin
+/// the plugin already talks to, and what a cover host answers is held to the same checks before
+/// a Kindle tries to draw it.
+///
+/// Only the hosts covers come from, only images, only so large, and only for a signed-in reader
+/// (in person or through a DeviceToken, ADR-0014), counted against their pace like any other
+/// request (ADR-0013): this is not a general proxy and must not become one. Cached by the
+/// browser for a day so a page revisited does not fetch the jacket again.
 /// </summary>
 public static class CoverEndpoints
 {
@@ -103,6 +107,5 @@ public static class CoverEndpoints
                 return Results.Bytes(buffer.AsMemory(0, read), mediaType);
             }
         })
-        .WithName("GetCover")
-        .RequireAuthorization(DeviceEndpoints.InPersonPolicy);
+        .WithName("GetCover");
 }

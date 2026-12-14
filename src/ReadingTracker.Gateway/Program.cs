@@ -234,7 +234,8 @@ app.UseAuthorization();
 // Served here, not proxied: the table these read and write is the Gateway's own.
 app.MapDeviceEndpoints();
 
-// Served here too: a cover fetched on the browser's behalf, for the book page's colours.
+// Served here too: a cover fetched on the browser's behalf, for the book page's colours, or on
+// a linked device's, for the plugin's list of books to link to.
 app.MapCoverEndpoints();
 
 app.MapReverseProxy(proxy =>
