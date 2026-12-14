@@ -59,17 +59,21 @@ function CoverList.thumbnail(bytes, w, h)
   }
 end
 
--- Where a cover would be, when there is none to show.
+-- Where a cover would be, when there is none to show: a grey box the cover's size. (A
+-- FrameContainer is as big as what it holds, whatever width it is given, so it holds a space of
+-- the size wanted.)
 function CoverList.placeholder(w, h)
+  local border = Size.border.thin
   return FrameContainer:new {
-    width = w,
-    height = h,
     padding = 0,
     margin = 0,
-    bordersize = Size.border.thin,
+    bordersize = border,
     color = Blitbuffer.COLOR_GRAY,
     background = Blitbuffer.COLOR_LIGHT_GRAY,
-    VerticalSpan:new { width = h - 2 * Size.border.thin },
+    CenterContainer:new {
+      dimen = Geom:new { w = w - 2 * border, h = h - 2 * border },
+      VerticalSpan:new { width = 0 },
+    },
   }
 end
 
