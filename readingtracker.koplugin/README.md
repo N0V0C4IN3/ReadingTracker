@@ -94,6 +94,38 @@ spec/run.sh
 
 CI runs the same suite and builds the release zip.
 
-To release, set `version` in `_meta.lua` and push a matching `plugin-v<version>` tag: CI builds
-the zip and attaches it to a GitHub release, which is what the updater looks for. A tag that
-does not match `_meta.lua` is refused, so the version a device reports is always the release's.
+### Versions
+
+`_meta.lua`'s `version` says which build a device runs:
+
+| Build | Version | Where it comes from |
+|---|---|---|
+| `develop` | `0.4.0-beta` | `_meta.lua`: the next release's number with `-beta` |
+| A test build of a ticket's branch | `0.4.0-beta.294` | a `plugin-v0.4.0-beta.294` tag; CI stamps it into the zip |
+| A second test build of the same ticket | `0.4.0-beta.294.1` | the same, one up |
+| A release | `0.4.0` | `_meta.lua`, set for the release |
+
+A beta sorts below its release and above the release before, as SemVer orders them, so a device
+on `0.4.0-beta.294` is offered `0.4.0` when it comes out. Between betas, the updater goes by
+which was published last, not by number: the number is the ticket, not the build.
+
+**A test build to try on a device.** From a branch named for its ticket (`feat/294-…`), with
+the work committed:
+
+```sh
+tools/plugin-beta.sh
+```
+
+It tags the branch `plugin-v<_meta.lua's version>.<ticket>` (`.294.1`, `.294.2` for later builds
+of the same ticket) and pushes the tag. CI builds the zip and publishes it as a GitHub
+pre-release. On the device, turn on *Offer beta versions* in the ReadingTracker menu and *Check
+for updates*; only devices with that on are offered betas (from 0.3.3; a device on an older
+plugin updates to a release first). A CI run's zip, from a pull request or `develop`, says
+`_meta.lua`'s own `0.4.0-beta`: it is for installing by hand, below every tagged beta.
+
+**A release.** Set `version` in `_meta.lua` to the release's number (`0.4.0`) and push a
+matching `plugin-v0.4.0` tag: CI builds the zip and attaches it to a GitHub release, which is
+what the updater looks for. A tag that does not match `_meta.lua` is refused, so the version a
+device reports is always the release's. Afterwards, set `develop`'s `_meta.lua` to the next
+release's number with `-beta` (`0.4.1-beta`, or `0.5.0-beta` for something a reader will
+notice as new) in the first change that touches the plugin.
