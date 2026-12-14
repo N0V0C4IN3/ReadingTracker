@@ -19,6 +19,7 @@ local function release(tag, options)
     tag_name = tag,
     draft = options.draft or false,
     prerelease = options.prerelease or false,
+    published_at = options.published_at,
     html_url = "https://github.com/N0V0C4IN3/ReadingTracker/releases/tag/" .. tag,
     assets = assets,
   }
@@ -33,7 +34,7 @@ local function on_github(releases, options)
   env:install_plugin("0.2.1")
   for _, each in ipairs(releases) do
     if each.tag_name then
-      env.downloads[asset_url(each.tag_name)] = { zip = FakeEnv.plugin_zip(each.tag_name:match("[%d.]+$")) }
+      env.downloads[asset_url(each.tag_name)] = { zip = FakeEnv.plugin_zip(each.tag_name:gsub("^plugin%-v", "")) }
     end
   end
   return env, Updater.new(env)
@@ -58,6 +59,41 @@ describe("reading a version", function()
     assert.is_true(Updater.newer({ 1 }, { 0, 99 }))
     assert.is_false(Updater.newer({ 0, 3 }, { 0, 3, 0 }))
     assert.is_false(Updater.newer({ 0, 2, 1 }, { 0, 3, 0 }))
+  end)
+
+  it("takes a beta: the next release's number, then beta and what tells betas apart", function()
+    assert.are.same({ 0, 4, 0, pre = { "beta" } }, Updater.parse_version("0.4.0-beta"))
+    assert.are.same({ 0, 4, 0, pre = { "beta", 294 } }, Updater.parse_version("plugin-v0.4.0-beta.294"))
+    assert.are.same({ 0, 4, 0, pre = { "beta", 294, 1 } }, Updater.parse_version("0.4.0-beta.294.1"))
+    assert.is_nil(Updater.parse_version("0.4.0-"))
+    assert.is_nil(Updater.parse_version("0.4.0-beta."))
+    assert.is_nil(Updater.parse_version("0.4.0-beta..1"))
+    assert.is_nil(Updater.parse_version(".4.0"))
+    assert.is_nil(Updater.parse_version("plugin-v.4.0"))
+    assert.is_nil(Updater.parse_version("0.4.0beta"))
+  end)
+
+  it("orders a beta below its release and above the release before", function()
+    local function newer(a, b)
+      return Updater.newer(Updater.parse_version(a), Updater.parse_version(b))
+    end
+    assert.is_true(newer("0.4.0", "0.4.0-beta.294"))
+    assert.is_true(newer("0.4.0-beta", "0.3.2"))
+    assert.is_true(newer("0.5.0-beta.1", "0.4.0-beta.294"))
+    assert.is_false(newer("0.4.0-beta.294", "0.4.0"))
+  end)
+
+  it("does not order betas of one release by number: the number is the ticket, not the build", function()
+    local function newer(a, b)
+      return Updater.newer(Updater.parse_version(a), Updater.parse_version(b))
+    end
+    assert.is_false(newer("0.4.0-beta.300", "0.4.0-beta.294.1"))
+    assert.is_false(newer("0.4.0-beta.294.1", "0.4.0-beta.300"))
+    assert.is_false(newer("0.4.0-beta.294", "0.4.0-beta.294"))
+  end)
+
+  it("takes a beta's identifiers as numbers only when they are plain digits", function()
+    assert.are.same({ 0, 4, 0, pre = { "beta", "0x1A" } }, Updater.parse_version("0.4.0-beta.0x1A"))
   end)
 end)
 
@@ -92,6 +128,51 @@ describe("choosing the release", function()
     }, repo)
 
     assert.are.equal("0.3.0", latest.version)
+  end)
+
+  it("takes a beta only when betas are wanted", function()
+    local releases = {
+      release("plugin-v0.3.2"),
+      release("plugin-v0.4.0-beta.294", { prerelease = true, published_at = "2026-12-14T10:00:00Z" }),
+      release("plugin-v0.4.0-beta.294.1", { prerelease = true, published_at = "2026-12-14T12:00:00Z" }),
+    }
+
+    assert.are.equal("0.3.2", Updater.latest(releases, repo).version)
+    local beta = Updater.latest(releases, repo, true)
+    assert.are.equal("0.4.0-beta.294.1", beta.version)
+    assert.are.equal(asset_url("plugin-v0.4.0-beta.294.1"), beta.url)
+  end)
+
+  it("takes the beta published last, not the one with the highest ticket", function()
+    local releases = {
+      release("plugin-v0.4.0-beta.300", { prerelease = true, published_at = "2026-12-14T10:00:00Z" }),
+      release("plugin-v0.4.0-beta.294.1", { prerelease = true, published_at = "2026-12-15T09:00:00Z" }),
+      release("plugin-v0.4.0-beta.294", { prerelease = true, published_at = "2026-12-13T09:00:00Z" }),
+    }
+
+    assert.are.equal("0.4.0-beta.294.1", Updater.latest(releases, repo, true).version)
+  end)
+
+  it("takes the release over its betas, betas wanted or not", function()
+    local releases = {
+      release("plugin-v0.4.0-beta.294", { prerelease = true }),
+      release("plugin-v0.4.0"),
+    }
+
+    assert.are.equal("0.4.0", Updater.latest(releases, repo, true).version)
+  end)
+
+  it("takes a beta for a beta by its version, even when it was not published as a prerelease", function()
+    local releases = { release("plugin-v0.3.2"), release("plugin-v0.4.0-beta.294") }
+
+    assert.are.equal("0.3.2", Updater.latest(releases, repo).version)
+    assert.are.equal("0.4.0-beta.294", Updater.latest(releases, repo, true).version)
+  end)
+
+  it("never takes a draft, betas wanted or not", function()
+    local releases = { release("plugin-v0.4.0-beta.294", { prerelease = true, draft = true }), release("plugin-v0.3.2") }
+
+    assert.are.equal("0.3.2", Updater.latest(releases, repo, true).version)
   end)
 
   it("is nothing when there is no plugin release at all", function()
@@ -299,6 +380,129 @@ describe("checking from the menu", function()
     Updater.new(env):check()
 
     assert.are.equal(1, #env:requests_to("GET", "api.github.com/repos/someone/fork/releases"))
+  end)
+end)
+
+describe("betas", function()
+  it("are not offered unless the reader asked for them", function()
+    local env, updater = on_github({ release("plugin-v0.2.1"), release("plugin-v0.4.0-beta.294", { prerelease = true }) })
+
+    updater:check()
+
+    assert.are.equal(0, #env.prompts)
+    assert.is_false(updater:betas())
+  end)
+
+  it("are offered once the reader asks for them, and install like any release", function()
+    local env, updater = on_github({ release("plugin-v0.2.1"), release("plugin-v0.4.0-beta.294", { prerelease = true }) })
+    updater:set_betas(true)
+    env:answer("update")
+
+    updater:check()
+
+    assert.are.equal("ReadingTracker 0.4.0-beta.294 is available — you have 0.2.1. Update now?", env.prompts[1].text)
+    assert.are.equal("version 0.4.0-beta.294", env.files["plugins/readingtracker.koplugin/_meta.lua"])
+    assert.are.equal("0.4.0-beta.294", env.preferences[Updater.INSTALLED])
+  end)
+
+  it("a device on a beta knows its version, and is offered the release when it comes", function()
+    local env, updater = on_github({ release("plugin-v0.4.0-beta.294", { prerelease = true }), release("plugin-v0.4.0") },
+      { version = "0.4.0-beta.294" })
+    env:answer("later")
+
+    updater:check()
+
+    assert.are.equal("ReadingTracker 0.4.0 is available — you have 0.4.0-beta.294. Update now?", env.prompts[1].text)
+  end)
+
+  it("a device on a beta is offered a beta published after it, whichever ticket it is for", function()
+    local env, updater = on_github({
+      release("plugin-v0.4.0-beta.300", { prerelease = true, published_at = "2026-12-14T10:00:00Z" }),
+      release("plugin-v0.4.0-beta.294.1", { prerelease = true, published_at = "2026-12-15T09:00:00Z" }),
+    }, { version = "0.4.0-beta.300" })
+    updater:set_betas(true)
+    env:answer("later")
+
+    updater:check()
+
+    assert.are.equal("ReadingTracker 0.4.0-beta.294.1 is available — you have 0.4.0-beta.300. Update now?", env.prompts[1].text)
+  end)
+
+  it("a device that installed a beta published later, but numbered lower, asks for the restart", function()
+    local env, updater = on_github({
+      release("plugin-v0.4.0-beta.300", { prerelease = true, published_at = "2026-12-14T10:00:00Z" }),
+      release("plugin-v0.4.0-beta.294.1", { prerelease = true, published_at = "2026-12-15T09:00:00Z" }),
+    }, { version = "0.4.0-beta.300" })
+    updater:set_betas(true)
+    env:answer("update")
+    updater:check()
+
+    updater:check()
+
+    assert.are.equal(1, #env.prompts)
+    assert.are.same({
+      "ReadingTracker 0.4.0-beta.294.1 is installed. Restart KOReader to use it.",
+      "ReadingTracker 0.4.0-beta.294.1 is installed. Restart KOReader to use it.",
+    }, env.restarts)
+  end)
+
+  it("a device whose beta was installed by hand after an update is not held waiting for a restart", function()
+    local env, updater = on_github({
+      release("plugin-v0.4.0-beta.294", { prerelease = true, published_at = "2026-12-15T09:00:00Z" }),
+      release("plugin-v0.4.0"),
+    }, { version = "0.4.0-beta.300" })
+    -- 0.4.0-beta.294 came through the updater on 0.3.3; 0.4.0-beta.300 was then copied over by hand.
+    env.preferences[Updater.INSTALLED] = "0.4.0-beta.294"
+    env.preferences[Updater.INSTALLED_FROM] = "0.3.3"
+    env:answer("later")
+
+    updater:check()
+
+    assert.are.same({}, env.restarts)
+    assert.are.equal("ReadingTracker 0.4.0 is available — you have 0.4.0-beta.300. Update now?", env.prompts[1].text)
+  end)
+
+  it("a device updated by an older plugin, which did not say what it ran, still asks for the restart", function()
+    local env, updater = on_github({ release("plugin-v0.3.3") }, { version = "0.3.2" })
+    env.preferences[Updater.INSTALLED] = "0.3.3"
+
+    updater:check()
+
+    assert.are.same({ "ReadingTracker 0.3.3 is installed. Restart KOReader to use it." }, env.restarts)
+  end)
+
+  it("a device on the latest beta is told it is current", function()
+    local env, updater = on_github({
+      release("plugin-v0.3.2"),
+      release("plugin-v0.4.0-beta.294", { prerelease = true, published_at = "2026-12-14T10:00:00Z" }),
+    }, { version = "0.4.0-beta.294" })
+    updater:set_betas(true)
+
+    updater:check()
+
+    assert.are.equal(0, #env.prompts)
+    assert.are.same({ "ReadingTracker 0.4.0-beta.294 is the latest version" }, env.notices)
+  end)
+
+  it("a device on a release is not offered a beta of that release, which is older", function()
+    local env, updater = on_github({
+      release("plugin-v0.4.0"),
+      release("plugin-v0.4.0-beta.310", { prerelease = true, published_at = "2026-12-20T10:00:00Z" }),
+    }, { version = "0.4.0" })
+    updater:set_betas(true)
+
+    updater:check()
+
+    assert.are.equal(0, #env.prompts)
+  end)
+
+  it("a device on a beta is told it is current when there is nothing newer", function()
+    local env, updater = on_github({ release("plugin-v0.3.2") }, { version = "0.4.0-beta.294" })
+
+    updater:check()
+
+    assert.are.equal(0, #env.prompts)
+    assert.are.same({ "ReadingTracker 0.4.0-beta.294 is the latest version" }, env.notices)
   end)
 end)
 

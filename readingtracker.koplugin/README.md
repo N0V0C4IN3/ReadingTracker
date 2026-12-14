@@ -39,6 +39,12 @@ From 0.3.0 the plugin updates itself over wifi; this install by hand is the last
 - A zip holding a link, or a path that would land outside the plugin, is refused whole.
 - Unpacking uses KOReader's own archiver. On a KOReader too old to have one, the plugin says so,
   and installing by hand still works.
+- **Offer beta versions** (from 0.3.3, off unless you turn it on) offers betas as well: test
+  builds of a change before it is released, named for the next release, `-beta`, and the
+  ticket they test (`0.4.0-beta.294`; `.294.1` for its next build). With it on, the beta
+  published last is offered when it is not the one you have and not older than the release you
+  run; the release a beta leads to is offered over it, on or off. Turn it off to go back to
+  releases only: the next release newer than your beta is offered as usual.
 - To follow a fork's releases, set `update_repo = "owner/name"` in `readingtracker_config.lua`;
   it works whether or not the rest of the config is filled in.
 
