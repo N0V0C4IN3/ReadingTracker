@@ -34,6 +34,7 @@ Updater.LAST_CHECKED = "update_last_checked"  -- os.time() of the last answer fr
 Updater.LAST_FAILED = "update_last_failed"    -- os.time() of the last check that got none
 Updater.SKIPPED = "update_skipped_version"    -- a version the reader said not to offer again
 Updater.INSTALLED = "update_installed"        -- a version installed and waiting for a restart
+Updater.BETAS = "update_offer_betas"           -- true offers betas too; off by default
 
 Updater.CHECK_EVERY = 24 * 60 * 60
 -- After a check that got no answer — a captive portal, wifi up before DNS — wait this long
@@ -46,19 +47,55 @@ function Updater.new(env)
 end
 
 -- "plugin-v0.3.0" or "0.3.0" as { 0, 3, 0 }; nil for anything that is not a version.
+-- A beta — the next release's number, "-beta", then what tells one beta from another, as
+-- "0.4.0-beta.294" (docs/releasing.md) — carries those after the dash as pre:
+-- { 0, 4, 0, pre = { "beta", 294 } }.
 function Updater.parse_version(text)
-  local digits = type(text) == "string" and (text:match("^plugin%-v(%d[%d%.]*)$") or text:match("^(%d[%d%.]*)$"))
-  if not digits or digits:sub(-1) == "." or digits:find("..", 1, true) then
+  if type(text) ~= "string" then
+    return nil
+  end
+  local bare = text:gsub("^plugin%-v", "")
+  local core, dash, pre = bare:match("^(%d[%d%.]*)(%-?)(.*)$")
+  if not core or core:sub(-1) == "." or core:find("..", 1, true) or (dash == "") ~= (pre == "") then
     return nil
   end
   local parts = {}
-  for part in digits:gmatch("%d+") do
+  for part in core:gmatch("%d+") do
     table.insert(parts, tonumber(part))
+  end
+
+  if dash ~= "" then
+    if pre:sub(1, 1) == "." or pre:sub(-1) == "." or pre:find("..", 1, true) or not pre:match("^[%w%.]+$") then
+      return nil
+    end
+    parts.pre = {}
+    for identifier in pre:gmatch("[^%.]+") do
+      table.insert(parts.pre, tonumber(identifier) or identifier)
+    end
   end
   return parts
 end
 
--- Whether version a is later than b, both as parse_version gives them; missing parts are 0.
+-- Whether a beta's identifiers come after b's, as SemVer orders them: one by one, numbers by
+-- value and below words, and a beta that runs on past the other's end after it.
+local function later_beta(a, b)
+  for index = 1, math.max(#a, #b) do
+    local x, y = a[index], b[index]
+    if x == nil or y == nil then
+      return y == nil
+    end
+    if x ~= y then
+      if type(x) ~= type(y) then
+        return type(x) == "string"
+      end
+      return x > y
+    end
+  end
+  return false
+end
+
+-- Whether version a is later than b, both as parse_version gives them; missing parts are 0. A
+-- release is later than any beta of it.
 function Updater.newer(a, b)
   for index = 1, math.max(#a, #b) do
     local x, y = a[index] or 0, b[index] or 0
@@ -66,13 +103,20 @@ function Updater.newer(a, b)
       return x > y
     end
   end
-  return false
+  if a.pre and b.pre then
+    return later_beta(a.pre, b.pre)
+  end
+  return b.pre ~= nil and a.pre == nil
 end
 
--- The newest plugin release in GitHub's list that a reader can install: a plugin-v tag, not a
--- draft or a prerelease, with the plugin's zip attached from this repository's releases.
-function Updater.latest(releases, repo)
-  local best
+-- The release in GitHub's list to offer: a plugin-v tag, not a draft, with the plugin's zip
+-- attached from this repository's releases. The newest release by number; and for a reader who
+-- asked for betas, the beta published last, when it is for a later version than that release.
+--
+-- Betas go by when they were published, not by number: a beta's number carries the ticket it
+-- tests (0.4.0-beta.294), so the highest number is the highest ticket, not the latest build.
+function Updater.latest(releases, repo, betas)
+  local newest, last_beta
   for _, release in ipairs(releases) do
     local version = type(release.tag_name) == "string"
       and release.tag_name:match("^plugin%-v") and Updater.parse_version(release.tag_name)
@@ -82,12 +126,44 @@ function Updater.latest(releases, repo)
         asset = attached.browser_download_url
       end
     end
-    if version and asset and not release.draft and not release.prerelease
-      and (not best or Updater.newer(version, best.parts)) then
-      best = { parts = version, version = table.concat(version, "."), url = asset, page = release.html_url }
+    if version and asset and not release.draft then
+      local found = {
+        parts = version,
+        version = release.tag_name:gsub("^plugin%-v", ""),
+        url = asset,
+        page = release.html_url,
+        published = tostring(release.published_at or ""),
+      }
+      if not release.prerelease then
+        if not newest or Updater.newer(version, newest.parts) then
+          newest = found
+        end
+      elseif betas and (not last_beta or found.published > last_beta.published) then
+        last_beta = found
+      end
     end
   end
-  return best
+
+  if last_beta and (not newest or Updater.newer(last_beta.parts, newest.parts)) then
+    return last_beta
+  end
+  return newest
+end
+
+-- Whether the release latest gives should be offered to a device running installed. A release,
+-- when it is newer. A beta, when it is not the one running and not older than it: a beta of the
+-- release the device runs is older than that release; one for the same release as the beta it
+-- runs, published later, is the next build to try.
+function Updater.worth_offering(latest, installed)
+  if not latest.parts.pre then
+    return Updater.newer(latest.parts, installed)
+  end
+  if not installed.pre then
+    return Updater.newer(latest.parts, installed)
+  end
+  local same = not Updater.newer(latest.parts, installed) and not Updater.newer(installed, latest.parts)
+  local release_of = function(parts) return { parts[1], parts[2], parts[3] } end
+  return not same and not Updater.newer(release_of(installed), release_of(latest.parts))
 end
 
 -- The version installed and waiting for KOReader to restart, or nil once it is the one running.
@@ -107,6 +183,16 @@ end
 
 function Updater:set_automatic(on)
   self.env:save_preference(Updater.AUTO, on and true or false)
+end
+
+-- Whether betas are offered as well as releases: off unless the reader turns it on, for trying a
+-- change on the device before it is released.
+function Updater:betas()
+  return self.env:read_preference(Updater.BETAS) == true
+end
+
+function Updater:set_betas(on)
+  self.env:save_preference(Updater.BETAS, on and true or false)
 end
 
 -- What asking GitHub found, one of:
@@ -132,8 +218,8 @@ function Updater:look()
   end
   env:save_preference(Updater.LAST_CHECKED, env:clock())
 
-  local latest = Updater.latest(releases, self.repo)
-  if latest and Updater.newer(latest.parts, installed) then
+  local latest = Updater.latest(releases, self.repo, self:betas())
+  if latest and Updater.worth_offering(latest, installed) then
     return { kind = "available", latest = latest }
   end
   return { kind = "current" }

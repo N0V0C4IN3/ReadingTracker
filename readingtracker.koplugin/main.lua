@@ -606,6 +606,12 @@ function ReadingTracker:menuItems()
       checked_func = function() return self.updater:automatic() end,
       callback = function() self.updater:set_automatic(not self.updater:automatic()) end,
     },
+    {
+      text = _("Offer beta versions"),
+      help_text = _("Betas are test builds of changes not yet released. Turn this off to go back to releases only: the next release newer than the beta you have is offered as usual."),
+      checked_func = function() return self.updater:betas() end,
+      callback = function() self.updater:set_betas(not self.updater:betas()) end,
+    },
   }
 end
 
