@@ -34,6 +34,7 @@ Updater.LAST_CHECKED = "update_last_checked"  -- os.time() of the last answer fr
 Updater.LAST_FAILED = "update_last_failed"    -- os.time() of the last check that got none
 Updater.SKIPPED = "update_skipped_version"    -- a version the reader said not to offer again
 Updater.INSTALLED = "update_installed"        -- a version installed and waiting for a restart
+Updater.INSTALLED_FROM = "update_installed_from" -- the version that was running when it was
 Updater.BETAS = "update_offer_betas"           -- true offers betas too; off by default
 
 Updater.CHECK_EVERY = 24 * 60 * 60
@@ -48,7 +49,7 @@ end
 
 -- "plugin-v0.3.0" or "0.3.0" as { 0, 3, 0 }; nil for anything that is not a version.
 -- A beta — the next release's number, "-beta", then what tells one beta from another, as
--- "0.4.0-beta.294" (docs/releasing.md) — carries those after the dash as pre:
+-- "0.4.0-beta.294" (README.md, Updating) — carries those after the dash as pre:
 -- { 0, 4, 0, pre = { "beta", 294 } }.
 function Updater.parse_version(text)
   if type(text) ~= "string" then
@@ -152,14 +153,24 @@ function Updater.worth_offering(latest, running, installed)
   return latest.version ~= running and not Updater.newer(release_of(installed), release_of(latest.parts))
 end
 
--- The version installed and waiting for KOReader to restart, or nil once it is the one running.
--- A preference, not a field: the file manager and the reader each have their own plugin.
+-- The version installed and waiting for KOReader to restart, or nil once it is not: waiting
+-- exactly while the version that installed it is still the one running. Any restart, or a
+-- plugin copied over by hand, ends the wait. A preference, not a field: the file manager and the
+-- reader each have their own plugin.
 function Updater:pending()
-  local installed = self.env:read_preference(Updater.INSTALLED)
-  local parts, running = Updater.parse_version(installed), Updater.parse_version(self.env.version)
-  -- Another version than the one running, and not an older one: a beta published later than
-  -- the beta running may be numbered lower, so "newer" alone would miss it.
-  if parts and running and installed ~= self.env.version and not Updater.newer(running, parts) then
+  local env = self.env
+  local installed = env:read_preference(Updater.INSTALLED)
+  if not installed or installed == env.version then
+    return nil
+  end
+  local from = env:read_preference(Updater.INSTALLED_FROM)
+  if from then
+    return from == env.version and installed or nil
+  end
+  -- Installed by a plugin before 0.3.3, which did not say what it ran: newer than the one
+  -- running is still waiting.
+  local parts, running = Updater.parse_version(installed), Updater.parse_version(env.version)
+  if parts and running and Updater.newer(parts, running) then
     return installed
   end
   return nil
@@ -287,6 +298,7 @@ function Updater:install(latest)
 
   if ok then
     env:save_preference(Updater.INSTALLED, latest.version)
+    env:save_preference(Updater.INSTALLED_FROM, env.version)
     env:ask_restart("ReadingTracker " .. latest.version .. " is installed. Restart KOReader to use it.")
   elseif stranded then
     env:tell("The update could not be installed (" .. tostring(reason) .. "), and the plugin could not"

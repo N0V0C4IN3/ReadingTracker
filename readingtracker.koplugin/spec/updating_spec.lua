@@ -446,6 +446,31 @@ describe("betas", function()
     }, env.restarts)
   end)
 
+  it("a device whose beta was installed by hand after an update is not held waiting for a restart", function()
+    local env, updater = on_github({
+      release("plugin-v0.4.0-beta.294", { prerelease = true, published_at = "2026-12-15T09:00:00Z" }),
+      release("plugin-v0.4.0"),
+    }, { version = "0.4.0-beta.300" })
+    -- 0.4.0-beta.294 came through the updater on 0.3.3; 0.4.0-beta.300 was then copied over by hand.
+    env.preferences[Updater.INSTALLED] = "0.4.0-beta.294"
+    env.preferences[Updater.INSTALLED_FROM] = "0.3.3"
+    env:answer("later")
+
+    updater:check()
+
+    assert.are.same({}, env.restarts)
+    assert.are.equal("ReadingTracker 0.4.0 is available — you have 0.4.0-beta.300. Update now?", env.prompts[1].text)
+  end)
+
+  it("a device updated by an older plugin, which did not say what it ran, still asks for the restart", function()
+    local env, updater = on_github({ release("plugin-v0.3.3") }, { version = "0.3.2" })
+    env.preferences[Updater.INSTALLED] = "0.3.3"
+
+    updater:check()
+
+    assert.are.same({ "ReadingTracker 0.3.3 is installed. Restart KOReader to use it." }, env.restarts)
+  end)
+
   it("a device on the latest beta is told it is current", function()
     local env, updater = on_github({
       release("plugin-v0.3.2"),
