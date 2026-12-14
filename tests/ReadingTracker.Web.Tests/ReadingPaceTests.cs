@@ -46,9 +46,7 @@ public class ReadingPaceTests
         Assert.Null(pace.DaysRead);
         Assert.True(pace.NothingLogged);
         Assert.Null(pace.PagesADay);
-        Assert.Equal(PaceGap.NotStarted, pace.NoRateBecause);
         Assert.Null(pace.FinishOn);
-        Assert.Equal(PaceGap.NotStarted, pace.NoForecastBecause);
     }
 
     [Fact]
@@ -58,8 +56,8 @@ public class ReadingPaceTests
 
         Assert.Equal(Today, pace.Started);
         Assert.Equal(1, pace.DaysRead);
-        Assert.Equal(PaceGap.StartedToday, pace.NoRateBecause);
-        Assert.Equal(PaceGap.StartedToday, pace.NoForecastBecause);
+        Assert.Null(pace.PagesADay);
+        Assert.Null(pace.FinishOn);
     }
 
     [Fact]
@@ -73,9 +71,7 @@ public class ReadingPaceTests
         Assert.Equal(Today.AddDays(-10), pace.Started);
         Assert.Equal(3, pace.DaysRead);
         Assert.Equal(9m, pace.PagesADay);
-        Assert.Null(pace.NoRateBecause);
         Assert.Equal(Today.AddDays(24), pace.FinishOn);
-        Assert.Null(pace.NoForecastBecause);
     }
 
     [Fact]
@@ -104,7 +100,6 @@ public class ReadingPaceTests
         Assert.Equal(2, pace.DaysRead);
         Assert.Equal(30m, pace.PagesADay);
         Assert.Null(pace.FinishOn);
-        Assert.Equal(PaceGap.Finished, pace.NoForecastBecause);
     }
 
     /// <summary>
@@ -124,19 +119,18 @@ public class ReadingPaceTests
         Assert.False(pace.NothingLogged);
         Assert.Equal(1, pace.DaysRead);
         Assert.Null(pace.PagesADay);
-        Assert.Equal(PaceGap.DayUnknown, pace.NoRateBecause);
-        Assert.Equal(PaceGap.Finished, pace.NoForecastBecause);
+        Assert.Null(pace.FinishOn);
     }
 
     /// <summary>The usual undated finish: an import, with no reading logged here at all.</summary>
     [Fact]
-    public void An_imported_book_finished_on_an_unknown_day_with_nothing_logged_says_so()
+    public void An_imported_book_finished_on_an_unknown_day_with_nothing_logged_has_no_rate()
     {
         var pace = ReadingPace.Of(Entry(status: "Finished", finishedOn: null, pageCount: 300), [], Today, Utc);
 
         Assert.Null(pace.DaysRead);
-        Assert.Equal(PaceGap.NotStarted, pace.NoRateBecause);
-        Assert.Equal(PaceGap.Finished, pace.NoForecastBecause);
+        Assert.Null(pace.PagesADay);
+        Assert.Null(pace.FinishOn);
     }
 
     [Fact]
@@ -159,8 +153,8 @@ public class ReadingPaceTests
 
         Assert.Equal(90m, pace.PagesRead);
         Assert.Null(pace.PageCount);
-        Assert.Equal(PaceGap.NoPageCount, pace.NoRateBecause);
-        Assert.Equal(PaceGap.NoPageCount, pace.NoForecastBecause);
+        Assert.Null(pace.PagesADay);
+        Assert.Null(pace.FinishOn);
     }
 
     [Fact]
@@ -228,7 +222,7 @@ public class ReadingPaceTests
             Today,
             Utc);
 
-        Assert.Equal(PaceGap.StartedToday, pace.NoRateBecause);
+        Assert.Null(pace.PagesADay);
     }
 
     [Fact]
@@ -241,8 +235,7 @@ public class ReadingPaceTests
             Utc);
 
         Assert.Null(pace.PagesADay);
-        Assert.Equal(PaceGap.NoPageCount, pace.NoRateBecause);
-        Assert.Equal(PaceGap.NoPageCount, pace.NoForecastBecause);
+        Assert.Null(pace.FinishOn);
         Assert.Equal(1, pace.DaysRead);
     }
 
@@ -275,7 +268,7 @@ public class ReadingPaceTests
         var pace = ReadingPace.Of(Entry(amountRead: 10), [session], Today, kyiv);
 
         Assert.Equal(Today, pace.Started);
-        Assert.Equal(PaceGap.StartedToday, pace.NoRateBecause);
+        Assert.Null(pace.PagesADay);
     }
 
     [Fact]
