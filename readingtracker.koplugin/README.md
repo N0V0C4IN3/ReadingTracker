@@ -46,10 +46,13 @@ From 0.3.0 the plugin updates itself over wifi; this install by hand is the last
 
 - **Opening a book with an ISBN** in its metadata looks the book up. If it is already on your
   shelf it is linked silently; if not, you are asked once whether to add it — *Yes*, *Not now*
-  (asked again next time), or *Never for this document*.
+  (asked again next time), or *Never for this document* — with the book's cover, where it has
+  one, so you can see it is the book in your hands.
 - **A book with no ISBN**, or one the library does not know, asks once whether to search: the
-  title and author are filled in from the file, you pick the right result, and it is added to
-  your shelf and linked. Nothing found? Add it by hand from the same place.
+  title and author are filled in from the file, you pick the right result — each shown with its
+  cover, fetched a page at a time — and it is added to your shelf and linked. Nothing found? Add
+  it by hand from the same place. Covers come through ReadingTracker, never from the cover
+  sites directly; one that cannot be fetched is a plain box, and the book can still be picked.
 - **While you read**, where you are is reported as a percentage of the document — when you
   close the book, when the device sleeps, and every five minutes while paging (the interval is
   in the menu). ReadingTracker turns each report into a reading session and shows the position

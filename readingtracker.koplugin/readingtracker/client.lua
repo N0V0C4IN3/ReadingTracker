@@ -88,25 +88,30 @@ function Client:set_status(entry_id, status)
   return self:request("PUT", "api/library/" .. entry_id .. "/status", { status = status })
 end
 
+-- A Book's cover as image bytes, fetched by the Gateway from the cover host its url names: the
+-- device talks to nobody else. Returns the bytes, or nil and a problem like any request.
+function Client:cover(url)
+  local status, text = self:exchange("GET", "api/covers?url=" .. Client.escape(url), nil, "image/*")
+
+  if status == nil then
+    return nil, { kind = Client.OFFLINE }
+  end
+
+  if status >= 200 and status < 300 then
+    if text == nil or text == "" then
+      return nil, { kind = Client.FAILED, status = status }
+    end
+    return text, nil
+  end
+
+  return nil, { kind = Client.kind_of(status), status = status, reasons = {} }
+end
+
 -- Sends one request. Returns the decoded body (or an empty table for no body), nil and the
 -- status — which success it was, when that says something, as 201 against 200 does — or nil
 -- and a problem { kind = ..., status = ..., reasons = { ... } }.
 function Client:request(method, path, body)
-  local request = {
-    method = method,
-    url = self.base_url .. path,
-    headers = {
-      ["Authorization"] = "Bearer " .. tostring(self.token),
-      ["Accept"] = "application/json",
-    },
-  }
-
-  if body ~= nil then
-    request.headers["Content-Type"] = "application/json"
-    request.body = json.encode(body)
-  end
-
-  local status, text = self.env:send(request)
+  local status, text = self:exchange(method, path, body, "application/json")
 
   if status == nil then
     return nil, { kind = Client.OFFLINE }
@@ -137,6 +142,26 @@ function Client:request(method, path, body)
   end
 
   return nil, problem
+end
+
+-- One request to the Gateway, with the DeviceToken and a JSON body if there is one: the status
+-- and the body as sent, or nil when nothing got through.
+function Client:exchange(method, path, body, accept)
+  local request = {
+    method = method,
+    url = self.base_url .. path,
+    headers = {
+      ["Authorization"] = "Bearer " .. tostring(self.token),
+      ["Accept"] = accept,
+    },
+  }
+
+  if body ~= nil then
+    request.headers["Content-Type"] = "application/json"
+    request.body = json.encode(body)
+  end
+
+  return self.env:send(request)
 end
 
 function Client.kind_of(status)
