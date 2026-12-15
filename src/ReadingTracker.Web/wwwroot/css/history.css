@@ -1,0 +1,100 @@
+/*
+    A History day's ⋯ menu (SessionHistory.razor), on a phone. A day's row there has no room for
+    Correct and Delete beside a long name ("Yesterday") and a three-figure total, and the one row
+    that ran out of room dropped its buttons to a line of its own. So on a phone the row is the
+    day, its total and one ⋯ button, and Correct and Delete are in a menu: the status list's own
+    (.status__menu, .status__scrim, .status__row in app.css), with its glass, scrim, layers,
+    grip and arrive/leave motion. On the Book page that is a sheet from the foot of the screen.
+    In the shelf card's History sheet it hangs under the button instead, solid, as Track by's list
+    does inside Settings: a sheet inside a sheet lays out against the one it is in.
+
+    Wider than a phone the row has room, and keeps Correct and Delete on it.
+
+    Here rather than in app.css, which is too long to take another feature.
+*/
+
+.day__more {
+    display: none;
+}
+
+@media (max-width: 560px) {
+    .day__ops {
+        display: none;
+    }
+
+    .day__more {
+        display: block;
+        position: relative;
+        align-self: center;
+        margin: -0.5rem -0.6rem -0.5rem 0;
+    }
+
+    /* 44px to touch, without making the row any taller than its words. */
+    .day__more-trigger,
+    .day__more-trigger:hover:not(:disabled) {
+        display: grid;
+        place-items: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        padding: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--ink-soft);
+    }
+
+    .day__more-trigger:hover:not(:disabled),
+    .day__more-trigger[aria-expanded="true"] {
+        background: var(--fill);
+    }
+
+    .day__more-trigger svg {
+        width: 1.25rem;
+        height: 1.25rem;
+        fill: currentColor;
+    }
+
+    .day__delete,
+    .day__delete:hover:not(:disabled),
+    .day__delete:focus-visible {
+        color: var(--danger);
+    }
+
+    /* The menu hangs out of its day, which otherwise clips what overflows it. */
+    .day:has(.day__menu) {
+        overflow: visible;
+    }
+
+    .day:has(.day__menu) > .day__head {
+        border-radius: calc(var(--radius-sm) - 1px);
+    }
+
+    .history-sheet .status__scrim,
+    .history-sheet .status__scrim:hover:not(:disabled) {
+        background: transparent;
+    }
+
+    .history-sheet .day__menu {
+        position: absolute;
+        top: calc(100% + 0.35rem);
+        right: 0;
+        bottom: auto;
+        left: auto;
+        min-width: 11.5rem;
+        padding: 0.35rem;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-sm);
+        /* Solid: glass inside the sheet's glass has nothing left to blur. */
+        background: var(--card);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        animation: unfold 240ms var(--ease-out) backwards;
+    }
+
+    .history-sheet .day__menu::before {
+        display: none;
+    }
+
+    .history-sheet .day__menu.is-leaving {
+        animation: lift 160ms var(--ease) forwards;
+    }
+}

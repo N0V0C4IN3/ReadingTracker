@@ -14,6 +14,9 @@
     less" folds them away again; the days past the fold (day--more) grow open and fold shut as
     they come and go, through js/motion.js. A day being corrected is never folded out of sight:
     a new day arriving above it unfolds the list, and "Show less" closes the form first.
+
+    On a phone a day's row has no room for Correct and Delete beside a long name and a large total,
+    so there they sit behind one ⋯ button, in the status list's menu (css/history.css).
 *@
 
 @if (Sessions is null)
@@ -61,6 +64,26 @@ else
                         <span class="day__ops">
                             <button type="button" class="link-button" @onclick="() => StartEditingAsync(day.Day)">Correct</button>
                             <button type="button" class="link-button link-button--danger" @onclick="() => OnDeleteDay(Ids(day))">Delete</button>
+                        </span>
+                        <span class="day__more" @onkeydown="CloseMenuOnEscape">
+                            <button type="button"
+                                    class="day__more-trigger"
+                                    aria-label="@($"Correct or delete {day.Name(today)}")"
+                                    aria-haspopup="menu"
+                                    aria-expanded="@(_menu == day.Day ? "true" : "false")"
+                                    @onclick="() => ToggleMenu(day.Day)">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
+                            </button>
+                            @if (_menu == day.Day)
+                            {
+                                <button type="button" class="status__scrim" tabindex="-1" aria-hidden="true" @onclick="CloseMenu"></button>
+                                <div class="status__menu day__menu" role="menu" aria-label="@($"{day.Name(today)}, {day.Date(today)}")">
+                                    <button type="button" role="menuitem" class="status__row" @ref="_menuFirst"
+                                            @onclick="() => FromMenuAsync(() => StartEditingAsync(day.Day))">Correct</button>
+                                    <button type="button" role="menuitem" class="status__row day__delete"
+                                            @onclick="() => FromMenuAsync(() => OnDeleteDay(Ids(day)))">Delete</button>
+                                </div>
+                            }
                         </span>
                     </div>
                 }
@@ -145,6 +168,44 @@ else
     }
 
     private DateOnly? _editing;
+
+    /// <summary>The day whose ⋯ menu is open, on a phone.</summary>
+    private DateOnly? _menu;
+    private bool _menuJustOpened;
+    private ElementReference _menuFirst;
+
+    private void ToggleMenu(DateOnly day)
+    {
+        _menu = _menu == day ? null : day;
+        _menuJustOpened = _menu is not null;
+    }
+
+    private void CloseMenu() => _menu = null;
+
+    private void CloseMenuOnEscape(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            CloseMenu();
+        }
+    }
+
+    /// <summary>The menu goes before what was picked in it happens, as the status list's does.</summary>
+    private async Task FromMenuAsync(Func<Task> picked)
+    {
+        CloseMenu();
+        await picked();
+    }
+
+    /// <summary>Focus lands on the menu's first row as it opens, so the keyboard is already in it.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_menuJustOpened)
+        {
+            _menuJustOpened = false;
+            await _menuFirst.FocusAsync();
+        }
+    }
 
     private static IReadOnlyList<Guid> Ids(SessionDay day) => day.Sessions.Select(session => session.Id).ToList();
 
