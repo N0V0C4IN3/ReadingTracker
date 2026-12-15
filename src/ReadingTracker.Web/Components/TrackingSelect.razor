@@ -2,7 +2,7 @@
     The TrackingMethod, drawn the way the status is (StatusSelect): a flat trigger with a chevron,
     and a list of its own beneath it rather than the platform's <select>. It lives inside
     Settings, which on a phone is already a sheet, so here the list always drops down under the
-    trigger instead of becoming a second sheet (app.css, .settings .status__menu).
+    trigger instead of becoming a second sheet (app.css, .sheet .status__menu).
 *@
 
 <div class="status tracking" @onkeydown="CloseOnEscape" @onkeydown:stopPropagation="_open">

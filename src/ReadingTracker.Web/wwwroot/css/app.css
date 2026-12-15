@@ -6589,12 +6589,15 @@ main:has(.stats) {
         margin-bottom: 0.3rem;
     }
 
-    .settings .status__scrim,
-    .settings .status__scrim:hover:not(:disabled) {
+    /* A menu inside a sheet (Track by in Settings, a History day's ⋯) hangs under its button
+       rather than being a sheet of its own: a sheet inside a sheet lays out against the one it
+       is in. */
+    .sheet .status__scrim,
+    .sheet .status__scrim:hover:not(:disabled) {
         background: transparent;
     }
 
-    .settings .status__menu {
+    .sheet .status__menu {
         position: absolute;
         top: calc(100% + 0.35rem);
         right: 0;
@@ -6604,15 +6607,15 @@ main:has(.stats) {
         padding: 0.35rem;
         border: 1px solid var(--line);
         border-radius: var(--radius-sm);
-        /* Solid: glass inside the sheet's glass has nothing left to blur, and the settings
-           beneath read straight through it. */
+        /* Solid: glass inside the sheet's glass has nothing left to blur, and what is
+           beneath reads straight through it. */
         background: var(--card);
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
         animation: unfold 240ms var(--ease-out) backwards;
     }
 
-    .settings .status__menu::before {
+    .sheet .status__menu::before {
         display: none;
     }
 
@@ -6736,8 +6739,8 @@ main:has(.stats) {
     }
 
     /* Sheets, and the status list that is one here, drop back off the foot of the screen, and
-       their scrim clears as they go. Track by's list inside Settings is a dropdown still, and
-       lifts away like one. */
+       their scrim clears as they go. A menu inside a sheet is a dropdown still, and lifts away
+       like one. */
     /* A sheet comes up from the foot rather than growing in place. */
     .sheet.is-entering {
         overflow-y: auto;
@@ -6750,7 +6753,7 @@ main:has(.stats) {
         animation: undock 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
     }
 
-    .settings .status__menu.is-leaving {
+    .sheet .status__menu.is-leaving {
         animation: lift 160ms var(--ease) forwards;
     }
 

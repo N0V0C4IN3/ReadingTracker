@@ -1,0 +1,107 @@
+@using ReadingTracker.Web.Services
+@implements IDisposable
+@inject Orientation Orientation
+@inject IJSRuntime JS
+
+@*
+    A History day's Correct and Delete on a phone, behind one ⋯ button: the row there has no room
+    for them beside a long name and a large total (css/history.css). The menu is the status
+    list's (.status__menu): a sheet from the foot of the screen, or, inside a sheet, a dropdown
+    under the button, brought into view as it opens, since the sheet it hangs in scrolls. It
+    closes when the phone is turned, which takes the button away; picking closes it before what
+    was picked happens.
+*@
+
+<span class="day__more" @onkeydown="CloseOnEscape">
+    <button type="button"
+            class="day__more-trigger"
+            aria-label="@($"Correct or delete {Name}")"
+            aria-haspopup="menu"
+            aria-expanded="@(_open ? "true" : "false")"
+            @onclick="ToggleAsync">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
+    </button>
+    @if (_open)
+    {
+        <button type="button" class="status__scrim" tabindex="-1" aria-hidden="true" @onclick="Close"></button>
+        <div class="status__menu day__menu" role="menu" aria-label="@($"{Name}, {Date}")" @ref="_menu">
+            <button type="button" role="menuitem" class="status__row" @ref="_first" @onclick="() => PickAsync(OnCorrect)">Correct</button>
+            <button type="button" role="menuitem" class="status__row day__delete" @onclick="() => PickAsync(OnDelete)">Delete</button>
+        </div>
+    }
+</span>
+
+@code {
+    /// <summary>The day by name ("Yesterday"), for the button's label.</summary>
+    [Parameter, EditorRequired]
+    public required string Name { get; set; }
+
+    /// <summary>The day's date ("14 Dec"), naming the menu with its name.</summary>
+    [Parameter, EditorRequired]
+    public required string Date { get; set; }
+
+    [Parameter]
+    public EventCallback OnCorrect { get; set; }
+
+    [Parameter]
+    public EventCallback OnDelete { get; set; }
+
+    private bool _open;
+    private bool _justOpened;
+    private ElementReference _menu;
+    private ElementReference _first;
+
+    protected override void OnInitialized() => Orientation.Changed += Turned;
+
+    private async Task ToggleAsync()
+    {
+        _open = !_open;
+        _justOpened = _open;
+
+        if (_open)
+        {
+            await Orientation.WatchAsync();
+        }
+    }
+
+    private void Close() => _open = false;
+
+    private void CloseOnEscape(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            Close();
+        }
+    }
+
+    private void Turned()
+    {
+        if (_open)
+        {
+            Close();
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task PickAsync(EventCallback picked)
+    {
+        Close();
+        await picked.InvokeAsync();
+    }
+
+    /// <summary>Focus lands on Correct as the menu opens, and the whole menu is brought into view.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_justOpened)
+        {
+            return;
+        }
+
+        _justOpened = false;
+        await _first.FocusAsync(preventScroll: true);
+        var reveal = await JS.InvokeAsync<IJSObjectReference>("import", "./js/reveal.js");
+        await reveal.InvokeVoidAsync("reveal", _menu);
+    }
+
+    public void Dispose() => Orientation.Changed -= Turned;
+}
