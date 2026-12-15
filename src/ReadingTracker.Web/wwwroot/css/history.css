@@ -73,12 +73,13 @@
     }
 
     /* As wide as the status list's. The last day sits at the foot of the sheet, with no room
-       under it, so its menu opens upward, over the days above. */
+       under it, so its menu opens upward, over the days above; a day alone has only the title
+       above it, so its menu opens downward and is brought into view (DayMenu). */
     .sheet .day__menu {
         min-width: 11.5rem;
     }
 
-    .sheet .day:last-child .day__menu {
+    .sheet .day:last-child:not(:first-child) .day__menu {
         top: auto;
         bottom: calc(100% + 0.35rem);
     }

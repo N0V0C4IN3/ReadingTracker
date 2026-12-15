@@ -18,7 +18,7 @@
             aria-label="@($"Correct or delete {Name}")"
             aria-haspopup="menu"
             aria-expanded="@(_open ? "true" : "false")"
-            @onclick="ToggleAsync">
+            @onclick="Toggle">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
     </button>
     @if (_open)
@@ -53,15 +53,10 @@
 
     protected override void OnInitialized() => Orientation.Changed += Turned;
 
-    private async Task ToggleAsync()
+    private void Toggle()
     {
         _open = !_open;
         _justOpened = _open;
-
-        if (_open)
-        {
-            await Orientation.WatchAsync();
-        }
     }
 
     private void Close() => _open = false;
@@ -92,6 +87,14 @@
     /// <summary>Focus lands on Correct as the menu opens, and the whole menu is brought into view.</summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // Watched from the start, not from the first tap: starting to watch can find the phone
+        // turned since the page loaded, and the turn it then reports would close the menu that
+        // tap had just opened.
+        if (firstRender)
+        {
+            await Orientation.WatchAsync();
+        }
+
         if (!_justOpened)
         {
             return;
