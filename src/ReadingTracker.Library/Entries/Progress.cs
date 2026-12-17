@@ -59,12 +59,7 @@ public static class Progress
 
         var exact = totals.Percent + (totalPages is > 0 ? totals.Pages * 100m / totalPages.Value : 0m);
 
-        return exact switch
-        {
-            <= 0m => 0m,
-            >= 100m => 100m,
-            _ => Math.Clamp(Math.Round(exact, 1, MidpointRounding.AwayFromZero), 0.1m, 99.9m),
-        };
+        return HeldOffTheEnds(exact, step: 0.1m);
     }
 
     /// <summary>
@@ -140,10 +135,12 @@ public static class Progress
     /// So 100 means the whole book and nothing less, which is what lets a client ask "have you
     /// finished?" on the strength of it without ever asking someone who has a chapter to go.
     /// </summary>
-    private static int WholePercent(decimal exact) => exact switch
+    private static int WholePercent(decimal exact) => (int)HeldOffTheEnds(exact, step: 1m);
+
+    private static decimal HeldOffTheEnds(decimal exact, decimal step) => exact switch
     {
-        <= 0m => 0,
-        >= 100m => 100,
-        _ => Math.Clamp((int)Math.Round(exact, MidpointRounding.AwayFromZero), 1, 99),
+        <= 0m => 0m,
+        >= 100m => 100m,
+        _ => Math.Clamp(Math.Round(exact / step, MidpointRounding.AwayFromZero) * step, step, 100m - step),
     };
 }

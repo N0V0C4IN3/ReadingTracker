@@ -13,7 +13,7 @@ public sealed record CatalogBook(
     string? Isbn,
     string? CoverUrl,
     int? TotalPages,
-    string? ProviderUrl = null);
+    string? ProviderUrl);
 
 /// <summary>
 /// Library's window onto Catalog. Per ADR-0004 this goes over HTTP; Library never reads
@@ -49,28 +49,25 @@ public sealed class CatalogClient(HttpClient httpClient, ILogger<CatalogClient> 
     /// gets their shelf with the book details missing. Losing covers is a degraded shelf; losing
     /// the shelf is a broken application.
     /// </summary>
-    public async Task<IReadOnlyDictionary<Guid, CatalogBook>> TryFindBooksAsync(
+    public Task<IReadOnlyDictionary<Guid, CatalogBook>> TryFindBooksAsync(
         IReadOnlyCollection<Guid> bookIds,
-        CancellationToken cancellationToken)
-    {
-        var lookups = await Task.WhenAll(bookIds
-            .Chunk(BooksPerLookup)
-            .Select(chunk => TryFindChunkAsync(chunk, cancellationToken)));
-
-        return lookups.SelectMany(books => books).ToDictionary(book => book.Id);
-    }
+        CancellationToken cancellationToken) =>
+        InChunksAsync(bookIds, chunk => TryFindChunkAsync(chunk, cancellationToken));
 
     /// <summary>
     /// The same lookup for a caller that must not mistake "unreachable" for "nothing known":
     /// throws when Catalog cannot be reached. A Book Catalog does not have is still simply absent.
     /// </summary>
-    public async Task<IReadOnlyDictionary<Guid, CatalogBook>> FindBooksAsync(
+    public Task<IReadOnlyDictionary<Guid, CatalogBook>> FindBooksAsync(
         IReadOnlyCollection<Guid> bookIds,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken) =>
+        InChunksAsync(bookIds, chunk => FindChunkAsync(chunk, cancellationToken));
+
+    private static async Task<IReadOnlyDictionary<Guid, CatalogBook>> InChunksAsync(
+        IReadOnlyCollection<Guid> bookIds,
+        Func<Guid[], Task<IReadOnlyList<CatalogBook>>> find)
     {
-        var lookups = await Task.WhenAll(bookIds
-            .Chunk(BooksPerLookup)
-            .Select(chunk => FindChunkAsync(chunk, cancellationToken)));
+        var lookups = await Task.WhenAll(bookIds.Chunk(BooksPerLookup).Select(find));
 
         return lookups.SelectMany(books => books).ToDictionary(book => book.Id);
     }

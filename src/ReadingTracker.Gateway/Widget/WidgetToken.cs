@@ -21,16 +21,8 @@ public sealed class WidgetToken
 
     public DateTimeOffset CreatedAt { get; private set; }
 
+    /// <summary>Only ever read back: one is written by the statement that mints it (<see cref="WidgetEndpoints"/>).</summary>
     private WidgetToken()
     {
     }
-
-    public static WidgetToken Mint(string readerId, string secretHash, string timeZone, DateTimeOffset now) =>
-        new()
-        {
-            ReaderId = readerId,
-            SecretHash = secretHash,
-            TimeZone = timeZone,
-            CreatedAt = now,
-        };
 }

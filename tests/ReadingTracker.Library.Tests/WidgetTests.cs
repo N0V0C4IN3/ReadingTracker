@@ -264,6 +264,38 @@ public sealed class WidgetTests(LibraryApiFixture fixture, WidgetTests.AtNoon at
     }
 
     [Fact]
+    public async Task Adds_up_device_sessions_corrected_onto_one_day_though_both_are_stamped_midnight()
+    {
+        var client = ClientFor("widget-corrected");
+        var entry = await ShelveAsync(client, "Book");
+        await ReportAsync(client, entry, 10, "2026-03-20T06:00:00Z");
+        await ReportAsync(client, entry, 20, "2026-03-21T06:00:00Z");
+        var sessions = await client.GetFromJsonAsync<JsonElement>($"/api/library/{entry}/sessions");
+
+        foreach (var (session, minutes) in sessions.EnumerateArray().Zip([30, 45]))
+        {
+            (await client.PutAsJsonAsync(
+                $"/api/library/{entry}/sessions/{session.GetProperty("id").GetGuid()}",
+                new { amount = 10, occurredAt = "2026-03-31T21:00:00Z", durationMinutes = minutes })).EnsureSuccessStatusCode();
+        }
+
+        Assert.Equal(new Day(Today, 75, 20), Days(await WidgetAsync(client))[^1]);
+    }
+
+    [Theory]
+    [InlineData("0001-01-02T00:00:00Z", 5)]
+    [InlineData("2026-03-31T22:00:00Z", 3_000_000_000)]
+    [InlineData("9999-12-31T12:00:00Z", 5)]
+    public async Task Survives_a_session_nobody_could_have_read(string occurredAt, long pages)
+    {
+        var client = ClientFor($"widget-absurd {occurredAt}");
+        await LogAsync(client, await ShelveAsync(client, "Book", pages: null), pages, occurredAt, int.MaxValue);
+
+        // It answers; what it says of that session matters less. No more than a day of it counts.
+        Assert.All(Days(await WidgetAsync(client)), day => Assert.InRange(day.Minutes, 0, 24 * 60));
+    }
+
+    [Fact]
     public async Task Shows_the_years_goal_and_the_five_books_finished_last()
     {
         var client = ClientFor("widget-finished");

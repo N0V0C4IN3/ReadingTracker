@@ -20,10 +20,12 @@ public sealed class GatewayRefusesToStartTests
         Assert.Contains("ConnectionStrings__GatewayDb", refusal.Message);
     }
 
-    [Fact]
-    public void Without_knowing_where_it_is_reached()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("readingtracker.example:443")]
+    public void Without_knowing_where_it_is_reached(string? publicOrigin)
     {
-        using var factory = new WithoutConnectionStringFixture(publicOrigin: null);
+        using var factory = new WithoutConnectionStringFixture(publicOrigin);
 
         var refusal = Assert.Throws<InvalidOperationException>(() => factory.CreateClient());
 

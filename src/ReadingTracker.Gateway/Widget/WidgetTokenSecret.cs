@@ -1,10 +1,8 @@
-using System.Security.Cryptography;
-using Microsoft.AspNetCore.WebUtilities;
 using ReadingTracker.Gateway.Devices;
 
 namespace ReadingTracker.Gateway.Widget;
 
-/// <summary>The secret half of a WidgetToken: made, recognised and hashed as a DeviceToken's is.</summary>
+/// <summary>The secret half of a WidgetToken: a DeviceToken's in all but its prefix.</summary>
 public static class WidgetTokenSecret
 {
     /// <summary>
@@ -13,17 +11,11 @@ public static class WidgetTokenSecret
     /// </summary>
     public const string Prefix = "rw_";
 
-    /// <summary>256 bits: guessing one is hopeless, which is all that guards the address.</summary>
-    private const int RandomBytes = 32;
+    public static string Generate() => DeviceTokenSecret.Generate(Prefix);
 
-    /// <summary>The prefix and 32 bytes in unpadded base64url.</summary>
-    private static readonly int Length = Prefix.Length + WebEncoders.Base64UrlEncode(new byte[RandomBytes]).Length;
-
-    public static string Generate() =>
-        Prefix + WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(RandomBytes));
-
+    /// <summary>Whether it is worth looking up, so that junk in the address never reaches the database.</summary>
     public static bool IsShapedLike(string? token) =>
-        token is not null && token.Length == Length && token.StartsWith(Prefix, StringComparison.Ordinal);
+        token is { Length: < 100 } && token.StartsWith(Prefix, StringComparison.Ordinal);
 
     /// <inheritdoc cref="DeviceTokenSecret.Hash"/>
     public static string Hash(string secret) => DeviceTokenSecret.Hash(secret);

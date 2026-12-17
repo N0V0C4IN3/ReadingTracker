@@ -4,7 +4,8 @@ namespace ReadingTracker.Library.Entries;
 /// <param name="Pages">Zero for percent of a Book whose length nobody knows.</param>
 /// <param name="FromDevice">
 /// Whether a device timed it. A session typed in is stamped at the reader's midnight, because they
-/// are asked only for the day, so its time of day says nothing about what it overlapped.
+/// are asked only for the day, so its time of day says nothing about what it overlapped. Nor does
+/// a device's once it has been corrected onto another day, which stamps it the same way.
 /// </param>
 public sealed record Stretch(DateTimeOffset From, int Minutes, decimal Pages, bool FromDevice);
 
@@ -15,6 +16,15 @@ public sealed record Stretch(DateTimeOffset From, int Minutes, decimal Pages, bo
 /// </summary>
 public sealed class ReadingByDay
 {
+    /// <summary>
+    /// The most of one session that is shared out. Nothing checks a duration when it is logged, and
+    /// walking one that claims to have lasted centuries, a day at a time, would hold up everyone.
+    /// </summary>
+    private const int LongestMinutes = 24 * 60;
+
+    /// <summary>Before this a date is a mistake, and near the first one there is, sums on it fail.</summary>
+    private static readonly DateTimeOffset Earliest = new(1900, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
     private readonly Dictionary<DateOnly, (int Minutes, decimal Pages)> _days = [];
     private readonly TimeZoneInfo _zone;
 
@@ -25,9 +35,12 @@ public sealed class ReadingByDay
 
         var coveredUntil = DateTimeOffset.MinValue;
 
-        foreach (var stretch in stretches.OrderBy(stretch => stretch.From))
+        foreach (var stretch in stretches
+            .Where(stretch => stretch.From >= Earliest && stretch.From < now.AddDays(1))
+            .OrderBy(stretch => stretch.From))
         {
-            var end = stretch.From.AddMinutes(Math.Max(0, stretch.Minutes));
+            var end = stretch.From.AddMinutes(Math.Clamp(stretch.Minutes, 0, LongestMinutes));
+            var timed = stretch.FromDevice && stretch.From != StartOf(DayOf(stretch.From));
 
             foreach (var (day, pages) in Share(stretch.From, end, stretch.Pages))
             {
@@ -37,7 +50,7 @@ public sealed class ReadingByDay
 
             // In order of starting, so whatever an earlier device session already covered is the
             // front of this one.
-            var from = stretch.FromDevice && coveredUntil > stretch.From ? coveredUntil : stretch.From;
+            var from = timed && coveredUntil > stretch.From ? coveredUntil : stretch.From;
 
             if (end > from)
             {
@@ -47,7 +60,7 @@ public sealed class ReadingByDay
                 }
             }
 
-            if (stretch.FromDevice && end > coveredUntil)
+            if (timed && end > coveredUntil)
             {
                 coveredUntil = end;
             }
@@ -59,7 +72,7 @@ public sealed class ReadingByDay
     public int MinutesOn(DateOnly day) => _days.GetValueOrDefault(day).Minutes;
 
     public int PagesOn(DateOnly day) =>
-        (int)Math.Round(_days.GetValueOrDefault(day).Pages, MidpointRounding.AwayFromZero);
+        UnitConversion.WholePages(_days.GetValueOrDefault(day).Pages);
 
     /// <summary>The Streak going now: from today, or from yesterday while today is unread.</summary>
     public int CurrentStreak

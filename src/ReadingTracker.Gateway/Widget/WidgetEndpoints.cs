@@ -122,28 +122,25 @@ public static class WidgetEndpoints
             }
 
             var secret = WidgetTokenSecret.Generate();
-            var widget = WidgetToken.Mint(ReaderOf(http), WidgetTokenSecret.Hash(secret), timeZone, clock.GetUtcNow());
+            var createdAt = clock.GetUtcNow();
 
-            if (!await ReplaceAsync(db, widget, cancellationToken))
-            {
-                db.WidgetTokens.Add(widget);
-
-                try
-                {
-                    await db.SaveChangesAsync(cancellationToken);
-                }
-                catch (DbUpdateException)
-                {
-                    // Two first tokens at once, and the other got there: this one is the newer.
-                    await ReplaceAsync(db, widget, cancellationToken);
-                }
-            }
+            // One to a reader: a new one takes the old one's place, which stops working.
+            await db.Database.ExecuteSqlAsync(
+                $"""
+                INSERT INTO gateway."WidgetTokens" ("ReaderId", "SecretHash", "TimeZone", "CreatedAt")
+                VALUES ({ReaderOf(http)}, {WidgetTokenSecret.Hash(secret)}, {timeZone}, {createdAt})
+                ON CONFLICT ("ReaderId") DO UPDATE SET
+                    "SecretHash" = EXCLUDED."SecretHash",
+                    "TimeZone" = EXCLUDED."TimeZone",
+                    "CreatedAt" = EXCLUDED."CreatedAt"
+                """,
+                cancellationToken);
 
             // The one and only time the secret leaves the Gateway, as with a DeviceToken.
             return Results.Ok(new MintedResponse(
                 new Uri(publicOrigin, $"api/widget/{secret}").AbsoluteUri,
-                widget.CreatedAt,
-                widget.TimeZone));
+                createdAt,
+                timeZone));
         })
         .WithName("MintWidgetToken")
         .RequireRateLimiting(ReaderPace.MintPolicy);
@@ -157,17 +154,6 @@ public static class WidgetEndpoints
         })
         .WithName("RevokeWidgetToken");
     }
-
-    /// <summary>Puts a new token where the Reader's old one was, which stops working. False when they had none.</summary>
-    private static async Task<bool> ReplaceAsync(GatewayDbContext db, WidgetToken widget, CancellationToken cancellationToken) =>
-        await db.WidgetTokens
-            .Where(t => t.ReaderId == widget.ReaderId)
-            .ExecuteUpdateAsync(
-                set => set
-                    .SetProperty(t => t.SecretHash, widget.SecretHash)
-                    .SetProperty(t => t.TimeZone, widget.TimeZone)
-                    .SetProperty(t => t.CreatedAt, widget.CreatedAt),
-                cancellationToken) > 0;
 
     private static string ReaderOf(HttpContext http) => http.User.FindFirst(GoogleIdentity.SubjectClaim)!.Value;
 

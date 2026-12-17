@@ -65,7 +65,9 @@ if (allowedOrigins is not { Length: > 0 })
 
 // A widget's address is handed to a Reader whole (ADR-0018), so the Gateway has to know where the
 // world finds it. Not taken from the request, whose Host header is whatever the caller wrote.
-if (!Uri.TryCreate(builder.Configuration["PublicOrigin"], UriKind.Absolute, out var publicOrigin))
+if (!Uri.TryCreate(builder.Configuration["PublicOrigin"], UriKind.Absolute, out var publicOrigin)
+    // "example.com:443" parses too, with the host for a scheme.
+    || publicOrigin.Scheme is not ("https" or "http"))
 {
     throw new InvalidOperationException(
         "No PublicOrigin is configured, so no widget could be told where to ask. Set PublicOrigin " +
