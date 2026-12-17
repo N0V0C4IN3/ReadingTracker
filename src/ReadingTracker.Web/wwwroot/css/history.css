@@ -1,0 +1,86 @@
+/*
+    A History day's ⋯ menu (DayMenu.razor), on a phone. A day's row there has no room for Correct
+    and Delete beside a long name ("Yesterday") and a three-figure total, and the one row that ran
+    out of room dropped its buttons to a line of its own. So on a phone the row is the day, its
+    total and one ⋯ button, and Correct and Delete are in the status list's menu (.status__menu,
+    .status__scrim, .status__row in app.css), with its glass, scrim, layers, grip and motion: a
+    sheet from the foot on the Book page, and a dropdown in the shelf card's History sheet, as
+    any menu inside a sheet is.
+
+    Wider than a phone the row has room, and keeps Correct and Delete on it.
+
+    Here rather than in app.css, which is too long to take another feature.
+*/
+
+.day__more {
+    display: none;
+}
+
+@media (max-width: 560px) {
+    .day__ops {
+        display: none;
+    }
+
+    .day__more {
+        display: block;
+        position: relative;
+        align-self: center;
+        margin: -0.5rem -0.6rem -0.5rem 0;
+    }
+
+    /* 44px to touch, without making the row any taller than its words. */
+    .day__more-trigger {
+        display: grid;
+        place-items: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        padding: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--ink-soft);
+    }
+
+    .day__more-trigger:hover:not(:disabled),
+    .day__more-trigger[aria-expanded="true"] {
+        background: var(--fill);
+    }
+
+    .day__more-trigger svg {
+        width: 1.25rem;
+        height: 1.25rem;
+        fill: currentColor;
+    }
+
+    /* Delete in the danger colour, and washed in it under a finger, as it is on the row wider up. */
+    .day__delete {
+        color: var(--danger);
+    }
+
+    .day__delete:hover:not(:disabled),
+    .day__delete:focus-visible {
+        background: var(--danger-fill);
+        color: var(--danger);
+    }
+
+    /* Inside the History sheet the menu hangs out of its day, which otherwise clips what
+       overflows it. */
+    .sheet .day:has(.day__menu) {
+        overflow: visible;
+    }
+
+    .sheet .day:has(.day__menu) > .day__head {
+        border-radius: calc(var(--radius-sm) - 1px);
+    }
+
+    /* As wide as the status list's. The last day sits at the foot of the sheet, with no room
+       under it, so its menu opens upward, over the days above; a day alone has only the title
+       above it, so its menu opens downward and is brought into view (DayMenu). */
+    .sheet .day__menu {
+        min-width: 11.5rem;
+    }
+
+    .sheet .day:last-child:not(:first-child) .day__menu {
+        top: auto;
+        bottom: calc(100% + 0.35rem);
+    }
+}

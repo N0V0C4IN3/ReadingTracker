@@ -26,6 +26,7 @@ local ltn12 = require("ltn12")
 local socketutil = require("socketutil")
 
 local App = require("readingtracker.app")
+local CoverList = require("readingtracker.cover_list")
 local UpdateWiring = require("readingtracker.update_wiring")
 local Updater = require("readingtracker.updater")
 
@@ -212,6 +213,15 @@ function ReadingTracker:buildEnv()
       dismissable = true,
       tap_close_callback = function() on_answer(nil) end,
     }
+    -- The book's cover under the question, when it came: a cover that will not draw is left
+    -- out, and so is any cover on a KOReader too old to put a picture in a dialog.
+    if prompt.cover and dialog.addWidget and dialog.getAddedWidgetAvailableWidth then
+      local cover = CoverList.thumbnail(prompt.cover, dialog:getAddedWidgetAvailableWidth(), Screen:scaleBySize(160))
+      if cover then
+        cover.not_focusable = true
+        dialog:addWidget(cover)
+      end
+    end
     UIManager:show(dialog)
   end
 
@@ -254,8 +264,16 @@ function ReadingTracker:buildEnv()
     dialog:onShowKeyboard()
   end
 
-  -- A full-screen list to pick one item from; closing it without picking answers nil.
+  -- A full-screen list to pick one item from; closing it without picking answers nil. A list
+  -- of books shows each one's cover, which the plain Menu cannot.
   function env:pick(list, on_pick)
+    if list.covers then
+      CoverList.show(list,
+        function(id) Trapper:wrap(function() on_pick(id) end) end,
+        function() on_pick(nil) end)
+      return
+    end
+
     local menu
     local picked = false
     local items = {}

@@ -16,7 +16,7 @@ Every build carries a [SemVer](https://semver.org) version worked out from git b
 | 2 commits after a pre-release tag, `v1.3.0-rc.1` | `1.3.0-rc.1.2+2a90984` |
 | Before the first release tag | `0.0.0-beta.0.<commits>+<commit>` |
 
-The part after `+` is the commit, and `.dirty` after it marks a build of uncommitted changes (the account menu says `modified`). Only tags shaped `v<major>.<minor>.<patch>` count; the KOReader plugin's `plugin-v*` tags are its own.
+The part after `+` is the commit, and `.dirty` after it marks a build of uncommitted changes (the account menu says `modified`). Only tags shaped `v<major>.<minor>.<patch>` count; the KOReader plugin's `plugin-v*` tags are its own, with their own versions and test builds (`readingtracker.koplugin/README.md`, Versions).
 
 The version is stamped into every image when it is built. The compose files pass `RT_VERSION` to each build as its `InformationalVersion` argument, which MSBuild reads from the environment, and each Dockerfile labels its image `org.opencontainers.image.version` with it. `tools/dev/up.sh` sets it; on the pi, the deploy does (docs/deployment.md). A build nobody stamped, `dotnet run` or the tests, is `0.0.0-dev`. An image is never unstamped: each Dockerfile refuses to build without a version, the local compose file gives `0.0.0-dev` when `RT_VERSION` is not set, and the pi's gives nothing, so a pi build that skipped `tools/version.sh` stops rather than shipping images that say `0.0.0-dev`.
 

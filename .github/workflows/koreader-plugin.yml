@@ -28,17 +28,40 @@ jobs:
         working-directory: readingtracker.koplugin
         run: sh spec/run.sh
 
-      # The updater on a device compares _meta.lua's version with the newest release's tag, so a
-      # release whose tag says one version and whose plugin says another would be offered forever.
-      - name: Check the version
-        if: startsWith(github.ref, 'refs/tags/plugin-v')
+      # The version the zip carries (README.md, Versions). _meta.lua holds the release's number,
+      # or on develop the next release's with -beta. A tag must be that version, or — for a test
+      # build, when _meta.lua says -beta — that version with the ticket after it
+      # (plugin-v0.4.0-beta.294). Any other build is _meta.lua's version as it stands, below every
+      # tagged beta of it, so a zip from a CI run never passes for a published beta.
+      # The updater on a device compares the zip's version with the release's tag, so a release
+      # whose tag says one version and whose plugin says another would be offered forever.
+      - name: Work out the version
+        id: version
         run: |
-          tagged="${GITHUB_REF_NAME#plugin-v}"
           meta=$(sed -n 's/^ *version = "\(.*\)",.*$/\1/p' readingtracker.koplugin/_meta.lua)
-          if [ "$tagged" != "$meta" ]; then
-            echo "::error::The tag says $tagged but _meta.lua says $meta."
-            exit 1
+          version="$meta"
+          if [ "${GITHUB_REF#refs/tags/}" != "$GITHUB_REF" ]; then
+            tagged="${GITHUB_REF_NAME#plugin-v}"
+            case "$meta" in
+              *-beta) case "$tagged" in "$meta"|"$meta".*) ok=yes ;; *) ok=no ;; esac ;;
+              *) [ "$tagged" = "$meta" ] && ok=yes || ok=no ;;
+            esac
+            printf '%s' "$tagged" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-beta(\.[0-9]+)*)?$' || ok=no
+            if [ "$ok" != yes ]; then
+              echo "::error::The tag says $tagged but _meta.lua says $meta."
+              exit 1
+            fi
+            version="$tagged"
           fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Building $version"
+
+      - name: Stamp the version
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          sed -i "s/^\( *version = \)\".*\",/\1\"$VERSION\",/" readingtracker.koplugin/_meta.lua
+          grep -q "version = \"$VERSION\"," readingtracker.koplugin/_meta.lua
 
       # Everything a Kindle needs and nothing it does not: no specs, no Docker runner, no
       # reader's own config (gitignored, but excluded again here so a stray copy never ships).
@@ -52,7 +75,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: readingtracker.koplugin
+          name: readingtracker.koplugin-${{ steps.version.outputs.version }}
           path: readingtracker.koplugin.zip
 
       - name: Release
@@ -60,3 +83,5 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           files: readingtracker.koplugin.zip
+          # A beta is a pre-release: devices are offered it only with "Offer beta versions" on.
+          prerelease: ${{ contains(steps.version.outputs.version, '-') }}
