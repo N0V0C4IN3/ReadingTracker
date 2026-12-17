@@ -36,7 +36,8 @@ public static class WidgetEndpoints
             var now = clock.GetUtcNow();
             var shelf = WidgetShelf.Of(
                 await library.ListAsync(readerId, withStatus: null, cancellationToken),
-                await library.ReadingBetweenAsync(readerId, DateTimeOffset.MinValue, DateTimeOffset.MaxValue, cancellationToken));
+                await library.ReadingBetweenAsync(readerId, DateTimeOffset.MinValue, DateTimeOffset.MaxValue, cancellationToken),
+                now);
 
             IReadOnlyDictionary<Guid, CatalogBook> books;
 

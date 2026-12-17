@@ -15,16 +15,23 @@ public sealed record WidgetShelf(
     private const int FinishedShown = 5;
 
     /// <param name="entries">Newest first, which settles what is current on a shelf where nothing has been read yet.</param>
-    public static WidgetShelf Of(IReadOnlyList<LibraryEntry> entries, IReadOnlyList<SessionOnEntry> sessions)
+    /// <param name="now">
+    /// Nothing dated later says what was read last: a mistyped year, or a device with its clock
+    /// wrong, would otherwise keep its Book current until that day came.
+    /// </param>
+    public static WidgetShelf Of(IReadOnlyList<LibraryEntry> entries, IReadOnlyList<SessionOnEntry> sessions, DateTimeOffset now)
     {
         var lastSession = sessions
+            .Where(read => read.Session.OccurredAt <= now)
             .GroupBy(read => read.EntryId)
             .ToDictionary(read => read.Key, read => (DateTimeOffset?)read.Max(session => session.Session.OccurredAt));
 
         // A Bookmark report says the reader was there even when it made no session.
         var (current, lastReadAt) = entries
             .Where(entry => entry.Status == ReadingStatus.Reading)
-            .Select(entry => (Entry: entry, LastReadAt: Later(lastSession.GetValueOrDefault(entry.Id), entry.BookmarkReportedAt)))
+            .Select(entry => (Entry: entry, LastReadAt: Later(
+                lastSession.GetValueOrDefault(entry.Id),
+                entry.BookmarkReportedAt <= now ? entry.BookmarkReportedAt : null)))
             .OrderByDescending(reading => reading.LastReadAt ?? DateTimeOffset.MinValue)
             .FirstOrDefault();
 

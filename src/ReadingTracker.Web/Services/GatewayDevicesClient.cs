@@ -38,7 +38,10 @@ public enum DeviceProblem
     /// </summary>
     NotInPerson,
 
-    /// <summary>The Gateway itself could not be reached — a network failure, not a refusal.</summary>
+    /// <summary>
+    /// The Gateway could not be reached, or could not answer: a network failure, or a 5xx such as
+    /// the one nginx gives while the Gateway restarts. Not a refusal.
+    /// </summary>
     GatewayUnreachable,
 
     /// <summary>The Gateway said 429: this reader has minted enough for the moment.</summary>
@@ -183,6 +186,7 @@ public sealed class GatewayDevicesClient(HttpClient httpClient)
         HttpStatusCode.NotFound => DeviceProblem.NoLongerThere,
         HttpStatusCode.TooManyRequests => DeviceProblem.TooManyRequests,
         HttpStatusCode.BadRequest => DeviceProblem.Refused,
+        >= HttpStatusCode.InternalServerError => DeviceProblem.GatewayUnreachable,
         _ => null,
     };
 

@@ -85,6 +85,25 @@ public sealed class WidgetTests(LibraryApiFixture fixture, WidgetTests.AtNoon at
     }
 
     [Fact]
+    public async Task Is_not_fooled_about_the_current_book_by_a_date_still_to_come()
+    {
+        var client = ClientFor("widget-future");
+        var mistyped = await ShelveAsync(client, "Mistyped");
+        await LogAsync(client, mistyped, 10, "2027-03-31T18:00:00Z", 30);
+        var wrongClock = await ShelveAsync(client, "Wrong clock");
+        await ReportAsync(client, wrongClock, 10, "2026-05-01T18:00:00Z");
+        var current = await ShelveAsync(client, "Current");
+        await LogAsync(client, current, 10, "2026-03-31T18:00:00Z", 30);
+        // Shelved last, so being the newest is not what makes the right one current.
+        await ShelveAsync(client, "Not begun");
+
+        var book = (await WidgetAsync(client)).GetProperty("currentBook");
+
+        Assert.Equal("Current", book.GetProperty("title").GetString());
+        Assert.Equal("2026-03-31T18:00:00Z", book.GetProperty("lastReadAt").GetString());
+    }
+
+    [Fact]
     public async Task Says_null_for_what_a_book_of_unknown_length_cannot_say()
     {
         var client = ClientFor("widget-no-length");

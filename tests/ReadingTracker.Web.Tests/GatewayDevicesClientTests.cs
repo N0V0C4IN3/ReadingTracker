@@ -176,6 +176,20 @@ public sealed class GatewayDevicesClientTests
         Assert.Equal(DeviceProblem.GatewayUnreachable, (await client.RevokeAsync(Guid.NewGuid(), CancellationToken.None)).Problem);
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    [InlineData(HttpStatusCode.BadGateway)]
+    public async Task Reports_a_gateway_that_cannot_answer_rather_than_throwing(HttpStatusCode status)
+    {
+        var (client, gateway) = CreateClient();
+        gateway.Respond = _ => new HttpResponseMessage(status);
+
+        Assert.Equal(DeviceProblem.GatewayUnreachable, (await client.ListAsync(CancellationToken.None)).Problem);
+        Assert.Equal(DeviceProblem.GatewayUnreachable, (await client.WidgetAsync(CancellationToken.None)).Problem);
+        Assert.Equal(DeviceProblem.GatewayUnreachable, (await client.MintWidgetAsync("Europe/Kyiv", CancellationToken.None)).Problem);
+        Assert.Equal(DeviceProblem.GatewayUnreachable, (await client.RevokeWidgetAsync(CancellationToken.None)).Problem);
+    }
+
     private static HttpResponseMessage Json(string body, HttpStatusCode status) =>
         new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 
