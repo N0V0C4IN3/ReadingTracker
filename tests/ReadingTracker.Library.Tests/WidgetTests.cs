@@ -282,16 +282,28 @@ public sealed class WidgetTests(LibraryApiFixture fixture, WidgetTests.AtNoon at
         Assert.Equal(new Day(Today, 75, 20), Days(await WidgetAsync(client))[^1]);
     }
 
+    [Fact]
+    public async Task Keeps_every_hour_of_an_audiobook_logged_at_once()
+    {
+        var client = ClientFor("widget-audiobook");
+        await LogAsync(client, await ShelveAsync(client, "Book"), 300, "2026-03-29T21:00:00Z", 30 * 60);
+
+        Assert.Equal(
+            [new Day(new(2026, 3, 30), 24 * 60, 240), new Day(new(2026, 3, 31), 6 * 60, 60)],
+            Days(await WidgetAsync(client))[^3..^1]);
+    }
+
     [Theory]
     [InlineData("0001-01-02T00:00:00Z", 5)]
-    [InlineData("2026-03-31T22:00:00Z", 3_000_000_000)]
+    [InlineData("2026-03-31T22:00:00Z", 3e9)]
+    [InlineData("2026-03-31T20:30:00Z", 1e27)]
     [InlineData("9999-12-31T12:00:00Z", 5)]
-    public async Task Survives_a_session_nobody_could_have_read(string occurredAt, long pages)
+    public async Task Survives_a_session_nobody_could_have_read(string occurredAt, double pages)
     {
         var client = ClientFor($"widget-absurd {occurredAt}");
-        await LogAsync(client, await ShelveAsync(client, "Book", pages: null), pages, occurredAt, int.MaxValue);
+        await LogAsync(client, await ShelveAsync(client, "Book"), (decimal)pages, occurredAt, int.MaxValue);
 
-        // It answers; what it says of that session matters less. No more than a day of it counts.
+        // It answers; what it says of that session matters less.
         Assert.All(Days(await WidgetAsync(client)), day => Assert.InRange(day.Minutes, 0, 24 * 60));
     }
 

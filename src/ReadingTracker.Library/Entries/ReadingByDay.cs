@@ -17,10 +17,11 @@ public sealed record Stretch(DateTimeOffset From, int Minutes, decimal Pages, bo
 public sealed class ReadingByDay
 {
     /// <summary>
-    /// The most of one session that is shared out. Nothing checks a duration when it is logged, and
+    /// The most of one session that is shared out: a week, so a whole audiobook logged at once keeps
+    /// its hours. Nothing checks a duration when it is logged, and
     /// walking one that claims to have lasted centuries, a day at a time, would hold up everyone.
     /// </summary>
-    private const int LongestMinutes = 24 * 60;
+    private const int LongestMinutes = 7 * 24 * 60;
 
     /// <summary>Before this a date is a mistake, and near the first one there is, sums on it fail.</summary>
     private static readonly DateTimeOffset Earliest = new(1900, 1, 1, 0, 0, 0, TimeSpan.Zero);
@@ -42,7 +43,8 @@ public sealed class ReadingByDay
             var end = stretch.From.AddMinutes(Math.Clamp(stretch.Minutes, 0, LongestMinutes));
             var timed = stretch.FromDevice && stretch.From != StartOf(DayOf(stretch.From));
 
-            foreach (var (day, pages) in Share(stretch.From, end, stretch.Pages))
+            // Held to what can be shown before it is shared out: sums on an amount without limit fail.
+            foreach (var (day, pages) in Share(stretch.From, end, Math.Min(stretch.Pages, int.MaxValue)))
             {
                 // Added even when it comes to nothing: the day was read on, which a Streak counts.
                 Add(day, 0, pages);

@@ -57,7 +57,7 @@ public static class Progress
             return null;
         }
 
-        var exact = totals.Percent + (totalPages is > 0 ? totals.Pages * 100m / totalPages.Value : 0m);
+        var exact = totals.Percent + (totalPages is > 0 ? Math.Min(totals.Pages, totalPages.Value) * 100m / totalPages.Value : 0m);
 
         return HeldOffTheEnds(exact, step: 0.1m);
     }
