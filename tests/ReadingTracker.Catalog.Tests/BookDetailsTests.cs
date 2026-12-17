@@ -281,7 +281,7 @@ public sealed class BookDetailsTests(CatalogApiFixture fixture)
     [Fact]
     public async Task Leaves_the_details_out_of_the_list_lookup()
     {
-        const string isbn = "9780345539793";
+        const string isbn = "9780345539809";
         fixture.GoogleBooks.Respond = _ => StubHttpMessageHandler.Json(GoogleVolumes(isbn, "redrising-2"));
         var client = fixture.CreateClient();
 
@@ -293,6 +293,8 @@ public sealed class BookDetailsTests(CatalogApiFixture fixture)
         Assert.Equal("Red Rising", book.GetProperty("title").GetString());
         Assert.False(book.TryGetProperty("description", out _));
         Assert.False(book.TryGetProperty("categories", out _));
+        // Its page at the provider needs no looking up, so it is there.
+        Assert.Equal("https://books.google.com/books?id=redrising-2", book.GetProperty("providerUrl").GetString());
     }
 
     private sealed record SearchResponse(IReadOnlyList<BookDetail> Results);

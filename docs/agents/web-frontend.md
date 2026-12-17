@@ -24,6 +24,7 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | An ISBN's shape, and its ten- and thirteen-digit forms | `Isbn` (`Normalise`, `TenOf`, `ThirteenOf`) |
 | The day a book was finished, while it still is | `ShelfOrder.FinishedOn` |
 | Finishing a book, and which day: the Reader's today, a stated day, or unknown | `GatewayLibraryClient.FinishAsync` / `AddAsFinishedAsync` with a `FinishedDay` (`Today`, `On`, `Unknown`; `FromExport` for an import's blank-or-dated day). `SetStatusAsync` / `AddAsAsync` take every other status and refuse Finished |
+| What went wrong on the Devices page, in words | `DeviceProblems.Said` |
 | Goal pace, reading pace | `GoalPace`, `ReadingPace` |
 | "The shelf changed", for the header's goal badge | `ShelfChanges`. `GatewayLibraryClient` already raises it after a status change or a removal |
 | Where the reader was on the shelf, for coming back from another page | `ShelfMemory`, `ShelfPlaceKeeper` |
@@ -44,6 +45,8 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | Running the Book page's code once while the shelf is idle, so the first book opened after a load does not freeze | `BookPageWarmUp` (in the layout, on the shelf, once per load). A new heavy piece on the Book page belongs in its `pieces` too |
 | Asking before removing a book, prompting to finish one | `RemovePrompt`, `FinishPrompt` |
 | Exporting the shelf as a file (the Import page's foot) | `ShelfExport` |
+| A secret shown once, with a copy button (a device token, the widget URL) | `SecretReveal` |
+| Getting, replacing and revoking the widget URL (the Devices page's foot) | `WidgetAddress` |
 | A Quote on its timeline: where it falls, its words folded to two lines until open | `QuoteRow` (the Book page's preview and `QuoteSheet` both draw it) |
 
 ## Browser side (`wwwroot/`)
@@ -76,5 +79,5 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 - **Pop-ups, menus and sheets.** See `ui-overlays.md`.
 - **A capped, scrolling list.** An item whose `overflow` is not visible may be squeezed below its content in a flex column with a capped height, rather than the column scrolling: give the list's items `flex-shrink: 0`.
 - **Show more / Show less.** A fold toggle is the pill `.book__more` on a `link-button`: the book's description uses it ("Read more"), and so does the history (`SessionHistory`, which unfolds into `.days--scrolling` and says which way it is with `aria-expanded`). Use the same pill, not a plain link, and give a new one `aria-expanded` too.
-- **Size.** `tools/check-web.sh` holds every file to 1000 lines, and lets a branch grow one already past that (today `app.css` and `Home.razor`) by 50 lines at most. When a stylesheet is full, a feature gets one of its own in `wwwroot/css/`, linked from `index.html` after `app.css` and using the same tokens: today `quotes.css` (the Book page's Quotes and their sheet), `covers.css` (shelf jackets on their way) and `history.css` (a History day's ⋯ menu on a phone). When a page is full, move code out into a component.
+- **Size.** `tools/check-web.sh` holds every file to 1000 lines, and lets a branch grow one already past that (today `app.css` and `Home.razor`) by 50 lines at most. When a stylesheet is full, a feature gets one of its own in `wwwroot/css/`, linked from `index.html` after `app.css` and using the same tokens: today `quotes.css` (the Book page's Quotes and their sheet), `covers.css` (shelf jackets on their way), `history.css` (a History day's ⋯ menu on a phone) and `widget.css` (the widget URL on the Devices page). When a page is full, move code out into a component.
 - **Dropped patterns.** These live in `tools/check-web.sh`, which fails a commit that brings one back. When you replace a pattern for good, add it there.

@@ -22,8 +22,11 @@ public static class DeviceTokenSecret
     /// </summary>
     private const int RandomBytes = 32;
 
-    public static string Generate() =>
-        Prefix + WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(RandomBytes));
+    public static string Generate() => Generate(Prefix);
+
+    /// <summary>The same strength of secret under another prefix, for the Gateway's other kind of token.</summary>
+    public static string Generate(string prefix) =>
+        prefix + WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(RandomBytes));
 
     public static bool IsShapedLike(string? token) =>
         token is not null && token.StartsWith(Prefix, StringComparison.Ordinal);
