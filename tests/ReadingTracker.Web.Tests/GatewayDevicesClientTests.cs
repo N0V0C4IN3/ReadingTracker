@@ -112,6 +112,38 @@ public sealed class GatewayDevicesClientTests
     }
 
     [Fact]
+    public async Task Gets_replaces_and_revokes_the_widgets_address()
+    {
+        var (client, gateway) = CreateClient();
+        string? body = null;
+        gateway.RespondAsync = async (request, cancellationToken) =>
+        {
+            if (request.Method == HttpMethod.Delete)
+            {
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
+            }
+
+            if (request.Method == HttpMethod.Get)
+            {
+                return Json("""{"createdAt":null,"timeZone":null}""", HttpStatusCode.OK);
+            }
+
+            body = await request.Content!.ReadAsStringAsync(cancellationToken);
+            return Json(
+                """{"url":"https://rt.test/api/widget/rw_a","createdAt":"2026-12-17T10:00:00+00:00","timeZone":"Europe/Kyiv"}""",
+                HttpStatusCode.OK);
+        };
+
+        Assert.Null((await client.WidgetAsync(CancellationToken.None)).Value!.CreatedAt);
+        var minted = await client.MintWidgetAsync("Europe/Kyiv", CancellationToken.None);
+        Assert.True((await client.RevokeWidgetAsync(CancellationToken.None)).Ok);
+
+        Assert.Equal("https://rt.test/api/widget/rw_a", minted.Value!.Url);
+        Assert.Contains("\"timeZone\":\"Europe/Kyiv\"", body);
+        Assert.All(gateway.Requests, request => Assert.Equal("/api/widget-token", request.RequestUri!.AbsolutePath));
+    }
+
+    [Fact]
     public async Task Reports_a_device_that_is_already_gone()
     {
         var (client, gateway) = CreateClient();

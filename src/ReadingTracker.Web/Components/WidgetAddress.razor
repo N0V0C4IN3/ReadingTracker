@@ -1,0 +1,134 @@
+@using ReadingTracker.Web.Services
+@inject GatewayDevicesClient Gateway
+
+@*
+    Where a Reader gets the address their phone's home screen widget asks (ADR-0018). Like a
+    DeviceToken it is shown once and kept only as a hash; unlike one there is a single address, so
+    a new one takes the old one's place, and that is asked about first because the widget holding
+    the old one goes blank.
+
+    Shown only to a signed-in Reader: the Devices page does not draw it otherwise.
+*@
+
+<section class="widget-address">
+    <h2>Home screen widget</h2>
+    <p class="muted">
+        An address your phone's widget can read your progress from: the book you are on, your
+        streak and your last 30 days. Anyone who has it can see those, and nothing else.
+    </p>
+
+    @if (_minted is { } minted)
+    {
+        <SecretReveal Secret="@minted.Url" CopyLabel="Copy URL" OnDone="() => _minted = null">
+            Your <strong>widget URL</strong> is ready. Copy it now — it will not be shown again.
+        </SecretReveal>
+    }
+
+    @if (_complaint is { } complaint)
+    {
+        <p class="entry__reasons" role="alert">@complaint</p>
+    }
+
+    @if (_widget is { CreatedAt: { } createdAt } widget)
+    {
+        @* A row like a device's above, with a phone for its glyph. *@
+        <div class="entry device">
+            <span class="device__glyph" aria-hidden="true">
+                <svg viewBox="0 0 22 30" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="1" width="16" height="28" rx="3" /><rect x="6" y="5" width="10" height="7" rx="1.5" /><path d="M9 25.5h4" stroke-linecap="round" /></svg>
+            </span>
+            <p class="device__name">Widget URL</p>
+            <p class="device__when">Made @createdAt.LocalDateTime.ToString("d MMM yyyy") · days in @widget.TimeZone</p>
+            <div class="device__state">
+                <button type="button" class="link-button" @onclick="() => _asking = Question.Replace" disabled="@(_working || _asking == Question.Replace)">New URL</button>
+                <button type="button" class="link-button link-button--danger" @onclick="() => _asking = Question.Revoke" disabled="@(_working || _asking == Question.Revoke)">Revoke</button>
+            </div>
+
+            @if (_asking is { } question)
+            {
+                <div class="panel panel--danger device__question">
+                    @if (question == Question.Replace)
+                    {
+                        <p>Make a new URL? The one your widget has now stops working at once. Days will follow this browser's timezone, @TimeZoneInfo.Local.Id.</p>
+                        <button type="button" class="danger" @onclick="MintAsync" disabled="@_working">Make a new one</button>
+                    }
+                    else
+                    {
+                        <p>Revoke the widget's URL? It stops working at once.</p>
+                        <button type="button" class="danger" @onclick="RevokeAsync" disabled="@_working">Revoke it</button>
+                    }
+                    <button type="button" class="link-button" @onclick="() => _asking = null" disabled="@_working">Keep it</button>
+                </div>
+            }
+        </div>
+    }
+    else if (_widget is not null)
+    {
+        <button type="button" class="button--primary" @onclick="MintAsync" disabled="@_working">Get widget URL</button>
+    }
+</section>
+
+@code {
+    private enum Question
+    {
+        Replace,
+        Revoke,
+    }
+
+    /// <summary>Null until the Gateway has said whether there is one.</summary>
+    private WidgetToken? _widget;
+
+    private MintedWidget? _minted;
+    private Question? _asking;
+    private string? _complaint;
+    private bool _working;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var widget = await Gateway.WidgetAsync(CancellationToken.None);
+
+        _widget = widget.Value;
+        _complaint = widget.Problem?.Said();
+    }
+
+    private async Task MintAsync()
+    {
+        _working = true;
+        _complaint = null;
+
+        var minted = await Gateway.MintWidgetAsync(TimeZoneInfo.Local.Id, CancellationToken.None);
+
+        if (minted.Value is { } widget)
+        {
+            _minted = widget;
+            _widget = new WidgetToken(widget.CreatedAt, widget.TimeZone);
+            _asking = null;
+        }
+        else
+        {
+            _complaint = minted.Reasons.Count > 0 ? string.Join(" ", minted.Reasons) : minted.Problem?.Said();
+        }
+
+        _working = false;
+    }
+
+    private async Task RevokeAsync()
+    {
+        _working = true;
+        _complaint = null;
+
+        var revoked = await Gateway.RevokeWidgetAsync(CancellationToken.None);
+
+        if (revoked.Ok)
+        {
+            _widget = new WidgetToken(CreatedAt: null, TimeZone: null);
+            _minted = null;
+            _asking = null;
+        }
+        else
+        {
+            _complaint = revoked.Problem?.Said();
+        }
+
+        _working = false;
+    }
+}

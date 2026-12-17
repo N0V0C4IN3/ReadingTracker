@@ -18,7 +18,7 @@ Built as a portfolio project, with the weight on the back end: several small ser
 
 On the shelf, each book carries its reading status, a progress bar derived from what the reader has actually logged, and — behind one click each — reading history, the reader's own page count and tracking method, and removal. Each book also has a page of its own, with its Quotes. Progress is never stored: Library adds up the book's ReadingSessions every time it is asked (ADR-0010), so the number and the history behind it cannot disagree.
 
-> **Everything through the Gateway now needs a verified token.** It verifies a Google token against Google's published keys, or a DeviceToken against the ones it minted (ADR-0014), discards whatever `X-Reader-Id` the caller sent, and sets that header itself from the token's subject. `/health` is the only route that answers without one. Locally you sign in without a Google account at all — see [Signing in locally](#signing-in-locally-without-a-google-account).
+> **Everything through the Gateway now needs a verified token.** It verifies a Google token against Google's published keys, or a DeviceToken against the ones it minted (ADR-0014), discards whatever `X-Reader-Id` the caller sent, and sets that header itself from the token's subject. Only `/health` and a widget's own address (ADR-0018) answer without one. Locally you sign in without a Google account at all — see [Signing in locally](#signing-in-locally-without-a-google-account).
 
 ## What it looks like
 
@@ -145,7 +145,7 @@ Web sends the **ID token** Google issued at sign-in, not an access token: Google
 
 The two services can still be called directly on their own ports, which is how you drive them by hand locally. That is exactly what must be impossible once deployed: anything that can reach them directly can claim to be any reader by setting a header. See ADR-0007.
 
-Each service exposes `/health`, and each answers `{"status":"Healthy","version":"1.2.0+2a90984"}` (its build, docs/releasing.md) only when it can actually reach its own database. Catalog, Library and the Gateway share one Postgres instance but own separate schemas and never read each other's tables; the Gateway's holds DeviceTokens and nothing else (ADR-0014).
+Each service exposes `/health`, and each answers `{"status":"Healthy","version":"1.2.0+2a90984"}` (its build, docs/releasing.md) only when it can actually reach its own database. Catalog, Library and the Gateway share one Postgres instance but own separate schemas and never read each other's tables; the Gateway's holds DeviceTokens and WidgetTokens and nothing else (ADR-0014, ADR-0018).
 
 > **Ports.** Postgres is on **55432** and RabbitMQ on **55672** (management UI on **55673**), deliberately off the default ports so they don't collide with anything already installed locally.
 
@@ -159,6 +159,17 @@ You need one. Google quotas *keyless* access to the Books API at **zero** reques
 4. Put it in `.env` as `GOOGLE_BOOKS_API_KEY`.
 
 `.env` is gitignored. Deployed environments supply configuration directly rather than through a file. Open Library needs no key and is used as a fallback.
+
+### A home screen widget's address
+
+`GET /api/widget/{token}` answers without a sign-in, for a phone widget to ask every half hour: the book being read, today, the streak, the last 30 days, the year's goal and the books finished last (ADR-0018). Get the address from **Devices → Home screen widget → Get widget URL**. It is shown once; **New URL** replaces it and **Revoke** ends it. Its days are in the timezone of the browser it was made in.
+
+Locally, by hand, with the `TOKEN` from above:
+
+```bash
+curl -s -X POST http://localhost:5100/api/widget-token -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -d '{"timeZone":"Europe/Kyiv"}' | jq -r .url
+```
 
 ## The Catalog API
 

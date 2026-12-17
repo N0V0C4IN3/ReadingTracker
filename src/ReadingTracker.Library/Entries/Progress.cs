@@ -47,6 +47,27 @@ public static class Progress
             : null;
 
     /// <summary>
+    /// The same to one decimal, for a display with room for it. Rounding is held off the two ends
+    /// as the whole percent's is (<see cref="WholePercent"/>): 100 means the whole book.
+    /// </summary>
+    public static decimal? ToOneDecimal(ReadingTotals totals, int? totalPages)
+    {
+        if (totals.Pages > 0m && totalPages is not > 0)
+        {
+            return null;
+        }
+
+        var exact = totals.Percent + (totalPages is > 0 ? totals.Pages * 100m / totalPages.Value : 0m);
+
+        return exact switch
+        {
+            <= 0m => 0m,
+            >= 100m => 100m,
+            _ => Math.Clamp(Math.Round(exact, 1, MidpointRounding.AwayFromZero), 0.1m, 99.9m),
+        };
+    }
+
+    /// <summary>
     /// What a device's report is measured against: the furthest point already counted, as a
     /// percent (ADR-0015). A book tracked in percent is measured against Amount read, so after a
     /// report Amount read is what the device said and paging back then reading on counts nothing

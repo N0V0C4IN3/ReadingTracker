@@ -13,14 +13,24 @@ public sealed class GatewayRefusesToStartTests
     [Fact]
     public void Without_a_connection_string_for_its_own_schema()
     {
-        using var factory = new WithoutConnectionStringFixture();
+        using var factory = new WithoutConnectionStringFixture("http://gateway.test");
 
         var refusal = Assert.Throws<InvalidOperationException>(() => factory.CreateClient());
 
         Assert.Contains("ConnectionStrings__GatewayDb", refusal.Message);
     }
 
-    private sealed class WithoutConnectionStringFixture : WebApplicationFactory<Program>
+    [Fact]
+    public void Without_knowing_where_it_is_reached()
+    {
+        using var factory = new WithoutConnectionStringFixture(publicOrigin: null);
+
+        var refusal = Assert.Throws<InvalidOperationException>(() => factory.CreateClient());
+
+        Assert.Contains("PublicOrigin", refusal.Message);
+    }
+
+    private sealed class WithoutConnectionStringFixture(string? publicOrigin) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -31,6 +41,11 @@ public sealed class GatewayRefusesToStartTests
             builder.UseSetting("ReverseProxy:Clusters:library:Destinations:primary:Address", "http://library.test/");
             builder.UseSetting("Google:ClientId", FakeGoogle.ClientId);
             builder.UseSetting("AllowedOrigins:0", "http://frontend.test");
+
+            if (publicOrigin is not null)
+            {
+                builder.UseSetting("PublicOrigin", publicOrigin);
+            }
         }
     }
 }
