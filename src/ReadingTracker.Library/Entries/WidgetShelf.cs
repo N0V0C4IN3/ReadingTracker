@@ -2,22 +2,21 @@ using ReadingTracker.Library.Catalog;
 
 namespace ReadingTracker.Library.Entries;
 
-/// <summary>What of a Reader's shelf a widget shows: the Book being read, those finished last, and all the reading.</summary>
-/// <param name="Current">The Book being read most recently; null when none is.</param>
-/// <param name="LastReadAt">When <paramref name="Current"/> was last read, if it has been.</param>
+/// <summary>What of a Reader's shelf a widget shows: the Books being read, those finished last, and all the reading.</summary>
+/// <param name="Reading">Most recently read first, so the first is the current one.</param>
 /// <param name="Finished">Newest first. One finished on a day nobody knows has no place in the order.</param>
 public sealed record WidgetShelf(
-    LibraryEntry? Current,
-    DateTimeOffset? LastReadAt,
+    IReadOnlyList<WidgetShelf.BeingRead> Reading,
     IReadOnlyList<LibraryEntry> Finished,
     IReadOnlyList<SessionOnEntry> Sessions)
 {
+    private const int ReadingShown = 3;
     private const int FinishedShown = 5;
 
-    /// <param name="entries">Newest first, which settles what is current on a shelf where nothing has been read yet.</param>
+    /// <param name="entries">Newest first, which settles the order of Books not read yet.</param>
     /// <param name="now">
     /// Nothing dated later says what was read last: a mistyped year, or a device with its clock
-    /// wrong, would otherwise keep its Book current until that day came.
+    /// wrong, would otherwise keep its Book first until that day came.
     /// </param>
     public static WidgetShelf Of(IReadOnlyList<LibraryEntry> entries, IReadOnlyList<SessionOnEntry> sessions, DateTimeOffset now)
     {
@@ -27,17 +26,16 @@ public sealed record WidgetShelf(
             .ToDictionary(read => read.Key, read => (DateTimeOffset?)read.Max(session => session.Session.OccurredAt));
 
         // A Bookmark report says the reader was there even when it made no session.
-        var (current, lastReadAt) = entries
+        var reading = entries
             .Where(entry => entry.Status == ReadingStatus.Reading)
-            .Select(entry => (Entry: entry, LastReadAt: Later(
+            .Select(entry => new BeingRead(entry, Later(
                 lastSession.GetValueOrDefault(entry.Id),
                 entry.BookmarkReportedAt <= now ? entry.BookmarkReportedAt : null)))
-            .OrderByDescending(reading => reading.LastReadAt ?? DateTimeOffset.MinValue)
-            .FirstOrDefault();
+            .OrderByDescending(read => read.LastReadAt ?? DateTimeOffset.MinValue)
+            .Take(ReadingShown);
 
         return new WidgetShelf(
-            current,
-            lastReadAt,
+            [.. reading],
             [.. entries
                 .Where(entry => entry is { Status: ReadingStatus.Finished, FinishedOn: not null })
                 .OrderByDescending(entry => entry.FinishedOn)
@@ -55,7 +53,7 @@ public sealed record WidgetShelf(
             .Where(read => read.Session.OccurredAt > now.AddDays(-WidgetFigures.DaysShown - 2))
             .Select(read => read.BookId)
             .Concat(Finished.Select(entry => entry.BookId))
-            .Concat(Current is null ? [] : [Current.BookId])
+            .Concat(Reading.Select(read => read.Entry.BookId))
             .Distinct()];
 
     public ReadingByDay Days(IReadOnlyDictionary<Guid, CatalogBook> books, DateTimeOffset now, TimeZoneInfo zone) =>
@@ -68,12 +66,15 @@ public sealed record WidgetShelf(
             now,
             zone);
 
-    /// <summary>Everything read of the current Book.</summary>
-    public ReadingTotals CurrentTotals =>
+    /// <summary>Everything read of one Book on the shelf.</summary>
+    public ReadingTotals TotalsOf(Guid entryId) =>
         Sessions
-            .Where(read => read.EntryId == Current?.Id)
+            .Where(read => read.EntryId == entryId)
             .Aggregate(ReadingTotals.Nothing, (totals, read) => totals.Plus(read.Session.Amount, read.Session.Unit));
 
     private static DateTimeOffset? Later(DateTimeOffset? one, DateTimeOffset? other) =>
         one is null || other > one ? other : one;
+
+    /// <param name="LastReadAt">Null when it has not been read yet.</param>
+    public sealed record BeingRead(LibraryEntry Entry, DateTimeOffset? LastReadAt);
 }

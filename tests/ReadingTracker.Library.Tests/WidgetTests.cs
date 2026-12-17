@@ -27,11 +27,12 @@ public sealed class WidgetTests(LibraryApiFixture fixture, WidgetTests.AtNoon at
         var widget = await WidgetAsync(ClientFor("widget-empty"));
 
         Assert.Equal(
-            ["generatedAt", "timezone", "currentBook", "today", "goal", "streak", "last30Days", "year", "recentFinished"],
+            ["generatedAt", "timezone", "currentBook", "reading", "today", "goal", "streak", "last30Days", "year", "recentFinished"],
             Keys(widget));
         Assert.Equal("2026-04-01T09:00:00Z", widget.GetProperty("generatedAt").GetString());
         Assert.Equal(Kyiv, widget.GetProperty("timezone").GetString());
         Assert.Equal(JsonValueKind.Null, widget.GetProperty("currentBook").ValueKind);
+        Assert.Equal("[]", widget.GetProperty("reading").GetRawText());
         Assert.Equal("""{"date":"2026-04-01","minutes":0,"pages":0}""", widget.GetProperty("today").GetRawText());
         Assert.Equal("""{"dailyMinutes":null,"dailyPages":null,"yearlyBooks":null}""", widget.GetProperty("goal").GetRawText());
         Assert.Equal("""{"current":0,"best":0}""", widget.GetProperty("streak").GetRawText());
@@ -53,6 +54,7 @@ public sealed class WidgetTests(LibraryApiFixture fixture, WidgetTests.AtNoon at
         Assert.Equal(
             ["title", "author", "percent", "pagesRead", "totalPages", "lastReadAt", "coverUrl", "url"],
             Keys(widget.GetProperty("currentBook")));
+        Assert.Equal(Keys(widget.GetProperty("currentBook")), Keys(widget.GetProperty("reading")[0]));
         Assert.Equal(["date", "minutes", "pages"], Keys(widget.GetProperty("last30Days")[0]));
         Assert.Equal(["title", "author", "finishedAt"], Keys(widget.GetProperty("recentFinished")[0]));
         var raw = widget.GetRawText();
@@ -82,6 +84,78 @@ public sealed class WidgetTests(LibraryApiFixture fixture, WidgetTests.AtNoon at
         Assert.Equal(137, book.GetProperty("pagesRead").GetInt32());
         Assert.Equal(320, book.GetProperty("totalPages").GetInt32());
         Assert.Equal("2026-03-31T18:00:00Z", book.GetProperty("lastReadAt").GetString());
+    }
+
+    [Fact]
+    public async Task Lists_the_books_being_read_most_recently_read_first()
+    {
+        var client = ClientFor("widget-reading");
+        var recent = await ShelveAsync(client, "Recent", pages: 200, authors: ["One"]);
+        var older = await ShelveAsync(client, "Older", pages: 400);
+        await LogAsync(client, older, 100, "2026-03-30T18:00:00Z", 30);
+        await LogAsync(client, recent, 50, "2026-03-31T18:00:00Z", 30);
+        await LogAsync(client, recent, 1, "2026-03-29T18:00:00Z", 30);
+        var finished = await ShelveAsync(client, "Finished");
+        await LogAsync(client, finished, 10, "2026-04-01T06:00:00Z", 30);
+        await FinishAsync(client, finished, "2026-04-01");
+
+        var widget = await WidgetAsync(client);
+
+        // Each counts its own sessions and is measured by its own length.
+        Assert.Equal(
+            [
+                """{"title":"Recent","author":"One","percent":25.5,"pagesRead":51,"totalPages":200,"lastReadAt":"2026-03-31T18:00:00Z","coverUrl":null,"url":null}""",
+                """{"title":"Older","author":"A. Writer","percent":25.0,"pagesRead":100,"totalPages":400,"lastReadAt":"2026-03-30T18:00:00Z","coverUrl":null,"url":null}""",
+            ],
+            widget.GetProperty("reading").EnumerateArray().Select(book => book.GetRawText()));
+        Assert.Equal(widget.GetProperty("currentBook").GetRawText(), widget.GetProperty("reading")[0].GetRawText());
+    }
+
+    [Fact]
+    public async Task Lists_three_books_being_read_at_most_one_not_begun_after_those_read()
+    {
+        var client = ClientFor("widget-reading-most");
+        await LogAsync(client, await ShelveAsync(client, "Third"), 10, "2026-03-28T18:00:00Z", 30);
+        await LogAsync(client, await ShelveAsync(client, "First"), 10, "2026-03-31T18:00:00Z", 30);
+        await ShelveAsync(client, "Not begun");
+        Assert.Equal(["First", "Third", "Not begun"], Titles(await WidgetAsync(client)));
+
+        await LogAsync(client, await ShelveAsync(client, "Second"), 10, "2026-03-29T18:00:00Z", 30);
+
+        Assert.Equal(["First", "Second", "Third"], Titles(await WidgetAsync(client)));
+
+        static IEnumerable<string?> Titles(JsonElement widget) =>
+            widget.GetProperty("reading").EnumerateArray().Select(book => book.GetProperty("title").GetString());
+    }
+
+    [Fact]
+    public async Task Places_a_book_by_its_bookmark_report_though_it_made_no_session()
+    {
+        var client = ClientFor("widget-reading-bookmark");
+        var opened = await ShelveAsync(client, "Opened");
+        await ReportAsync(client, opened, 0, "2026-04-01T06:00:00Z");
+        await LogAsync(client, await ShelveAsync(client, "Read before"), 10, "2026-03-31T18:00:00Z", 30);
+        Assert.Equal(0, (await client.GetFromJsonAsync<JsonElement>($"/api/library/{opened}/sessions")).GetArrayLength());
+
+        var book = (await WidgetAsync(client)).GetProperty("reading")[0];
+
+        Assert.Equal("Opened", book.GetProperty("title").GetString());
+        Assert.Equal("2026-04-01T06:00:00Z", book.GetProperty("lastReadAt").GetString());
+        Assert.Equal(0m, book.GetProperty("percent").GetDecimal());
+        Assert.Equal(0, book.GetProperty("pagesRead").GetInt32());
+    }
+
+    [Fact]
+    public async Task Gives_percent_without_pages_for_a_book_of_unknown_length_read_on_a_device()
+    {
+        var client = ClientFor("widget-reading-no-length");
+        await ReportAsync(client, await ShelveAsync(client, "Endless", pages: null), 12.5m, "2026-04-01T06:00:00Z");
+
+        var book = (await WidgetAsync(client)).GetProperty("reading")[0];
+
+        Assert.Equal(12.5m, book.GetProperty("percent").GetDecimal());
+        Assert.Equal(JsonValueKind.Null, book.GetProperty("pagesRead").ValueKind);
+        Assert.Equal(JsonValueKind.Null, book.GetProperty("totalPages").ValueKind);
     }
 
     [Fact]

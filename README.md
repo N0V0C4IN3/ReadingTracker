@@ -162,7 +162,7 @@ You need one. Google quotas *keyless* access to the Books API at **zero** reques
 
 ### A home screen widget's address
 
-`GET /api/widget/{token}` answers without a sign-in, for a phone widget to ask every half hour: the book being read, today, the streak, the last 30 days, the year's goal and the books finished last (ADR-0018). Get the address from **Devices → Home screen widget → Get widget URL**. It is shown once; **New URL** replaces it and **Revoke** ends it. Its days are in the timezone of the browser it was made in.
+`GET /api/widget/{token}` answers without a sign-in, for a phone widget to ask every half hour: the books being read, today, the streak, the last 30 days, the year's goal and the books finished last (ADR-0018). Get the address from **Devices → Home screen widget → Get widget URL**. It is shown once; **New URL** replaces it and **Revoke** ends it. Its days are in the timezone of the browser it was made in.
 
 Locally, by hand, with the `TOKEN` from above:
 

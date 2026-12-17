@@ -21,7 +21,7 @@ A long-lived secret a Reader mints for one device that cannot sign in with Googl
 _Avoid_: API key, API token (they say how, not what), Access token (that is the Google-issued credential the browser holds), Device (the token is the thing the system knows; the device is whatever holds it)
 
 **WidgetToken**:
-The secret in the address a Reader gives their phone's home screen widget. Whoever holds the address can read that Reader's widget figures (the Book being read, the Streak, the last thirty days, the year's ReadingGoal and how many Books were finished in it, and the Books finished last) and nothing else: it signs nobody in and changes nothing. A Reader has at most one; a new one replaces it, and it can be revoked. It remembers the Reader's timezone, which the figures' days are in.
+The secret in the address a Reader gives their phone's home screen widget. Whoever holds the address can read that Reader's widget figures (the Books being read, the Streak, the last thirty days, the year's ReadingGoal and how many Books were finished in it, and the Books finished last) and nothing else: it signs nobody in and changes nothing. A Reader has at most one; a new one replaces it, and it can be revoked. It remembers the Reader's timezone, which the figures' days are in.
 _Avoid_: DeviceToken (that acts as the Reader), API key, Share link
 
 **LibraryEntry**:

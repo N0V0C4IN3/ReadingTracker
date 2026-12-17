@@ -6,10 +6,12 @@ namespace ReadingTracker.Library.Entries;
 /// What a widget is told, as it is sent: to a caller nobody signed in as, so nothing goes in here
 /// that the widget does not show, ids least of all.
 /// </summary>
+/// <param name="CurrentBook">The first of <paramref name="Reading"/>; null when nothing is being read.</param>
 public sealed record WidgetFigures(
     DateTime GeneratedAt,
     string Timezone,
-    WidgetFigures.CurrentBookResponse? CurrentBook,
+    WidgetFigures.BeingReadResponse? CurrentBook,
+    IReadOnlyList<WidgetFigures.BeingReadResponse> Reading,
     WidgetFigures.DayResponse Today,
     WidgetFigures.GoalResponse Goal,
     WidgetFigures.StreakResponse Streak,
@@ -26,19 +28,29 @@ public sealed record WidgetFigures(
         int? yearlyGoal,
         int finishedThisYear,
         DateTimeOffset now,
-        string timeZone) =>
-        new(
+        string timeZone)
+    {
+        BeingReadResponse[] reading =
+        [
+            .. shelf.Reading.Select(read => BeingReadResponse.Of(
+                read.Entry,
+                books.GetValueOrDefault(read.Entry.BookId),
+                shelf.TotalsOf(read.Entry.Id),
+                read.LastReadAt)),
+        ];
+
+        return new(
             WholeSeconds(now),
             timeZone,
-            shelf.Current is { } current
-                ? CurrentBookResponse.Of(current, books.GetValueOrDefault(current.BookId), shelf.CurrentTotals, shelf.LastReadAt)
-                : null,
+            reading.FirstOrDefault(),
+            reading,
             DayResponse.Of(days, days.Today),
             new GoalResponse(DailyMinutes: null, DailyPages: null, yearlyGoal),
             new StreakResponse(days.CurrentStreak, days.BestStreak),
             [.. Enumerable.Range(1 - DaysShown, DaysShown).Select(offset => DayResponse.Of(days, days.Today.AddDays(offset)))],
             new YearResponse(finishedThisYear),
             [.. shelf.Finished.Select(entry => FinishedResponse.Of(entry, books.GetValueOrDefault(entry.BookId)))]);
+    }
 
     /// <summary>A UTC DateTime rather than an offset, which is written with the Z the widget expects.</summary>
     private static DateTime WholeSeconds(DateTimeOffset instant) =>
@@ -66,7 +78,7 @@ public sealed record WidgetFigures(
         return uri.Scheme == Uri.UriSchemeHttps ? uri.AbsoluteUri : null;
     }
 
-    public sealed record CurrentBookResponse(
+    public sealed record BeingReadResponse(
         string? Title,
         string? Author,
         decimal? Percent,
@@ -76,7 +88,7 @@ public sealed record WidgetFigures(
         string? CoverUrl,
         string? Url)
     {
-        public static CurrentBookResponse Of(LibraryEntry entry, CatalogBook? book, ReadingTotals totals, DateTimeOffset? lastReadAt)
+        public static BeingReadResponse Of(LibraryEntry entry, CatalogBook? book, ReadingTotals totals, DateTimeOffset? lastReadAt)
         {
             var length = entry.EffectivePageCount(book?.TotalPages);
 
@@ -85,7 +97,7 @@ public sealed record WidgetFigures(
                 ? UnitConversion.WholePages(Math.Min(read, length ?? read))
                 : (int?)null;
 
-            return new CurrentBookResponse(
+            return new BeingReadResponse(
                 book?.Title,
                 AuthorOf(book),
                 Progress.ToOneDecimal(totals, length),
