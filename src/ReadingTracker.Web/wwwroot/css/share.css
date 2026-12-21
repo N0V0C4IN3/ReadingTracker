@@ -269,9 +269,8 @@
         background: var(--line-strong);
     }
 
-    /* Copy link and Share side by side, one height whichever is the primary. */
-    .share__go,
-    .share__again button:not(.link-button) {
+    /* Share link, Copy link and Share: a thumb's height, whichever is the primary. */
+    .share__action {
         min-height: 2.75rem;
     }
 

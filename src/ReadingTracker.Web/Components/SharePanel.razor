@@ -48,7 +48,7 @@
             <p class="notice notice--bad" role="alert">@problem</p>
         }
 
-        <button type="button" class="button--primary share__go" disabled="@_making" @onclick="ShareAsync">
+        <button type="button" class="button--primary share__go share__action" disabled="@_making" @onclick="ShareAsync">
             @(_making ? "Making the link…" : "Share link")
         </button>
     }
@@ -57,12 +57,12 @@
         <p class="share__done" role="status">@(_sent is { } sent ? ShareLinks.Said(sent) : "The link is ready.")</p>
         <input class="share__link" type="text" readonly value="@made.Address" aria-label="The link" @onfocus="SelectLinkAsync" @ref="_linkField" />
         <div class="share__again">
-            <button type="button" class="@(_canShare ? null : "button--primary")" @onclick="CopyAsync" @ref="_copy">
+            <button type="button" class="share__action @(_canShare ? null : "button--primary")" @onclick="CopyAsync" @ref="_copy">
                 @(_sent?.Copied == ShareOutcome.Copied ? "Copied" : "Copy link")
             </button>
             @if (_canShare)
             {
-                <button type="button" class="button--primary" @onclick="ShareAgainAsync">Share</button>
+                <button type="button" class="button--primary share__action" @onclick="ShareAgainAsync">Share</button>
             }
             <button type="button" class="link-button" @onclick="OnClose">Done</button>
         </div>
