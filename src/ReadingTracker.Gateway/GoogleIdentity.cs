@@ -1,3 +1,5 @@
+using System.Security.Claims;
+
 namespace ReadingTracker.Gateway;
 
 /// <summary>
@@ -24,4 +26,7 @@ public static class GoogleIdentity
     /// independently deployed services, not shared code.
     /// </summary>
     public const string ReaderHeader = "X-Reader-Id";
+
+    /// <summary>The reader a caller signed in as, or null when they did not, or named nobody.</summary>
+    public static string? ReaderOf(ClaimsPrincipal user) => user.FindFirst(SubjectClaim)?.Value;
 }

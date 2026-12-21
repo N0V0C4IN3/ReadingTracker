@@ -208,7 +208,7 @@ builder.Services.AddReverseProxy()
         // The token was for us to check, not for the services behind us to hold.
         transform.ProxyRequest.Headers.Authorization = null;
 
-        if (transform.HttpContext.User.FindFirst(GoogleIdentity.SubjectClaim)?.Value is { } reader)
+        if (GoogleIdentity.ReaderOf(transform.HttpContext.User) is { } reader)
         {
             transform.ProxyRequest.Headers.Add(GoogleIdentity.ReaderHeader, reader);
         }

@@ -1202,7 +1202,7 @@
     private void ClosePreview() => _previewing = null;
 
     /// <summary>
-    /// Puts a book on the shelf as <paramref name="status"/> (GatewayLibraryClient.AddAsAsync).
+    /// Puts a book on the shelf as <paramref name="status"/> (GatewayLibraryClient.AddAsPickedAsync).
     /// Its sheet, if it is the one open, closes on success; a problem is kept against the book
     /// it was for, so it is never said in the sheet of another.
     /// </summary>
@@ -1215,9 +1215,7 @@
 
         try
         {
-            var shelved = status == "Finished"
-                ? await Gateway.AddAsFinishedAsync(bookId, new FinishedDay.Today(), CancellationToken.None)
-                : await Gateway.AddAsAsync(bookId, status, CancellationToken.None);
+            var shelved = await Gateway.AddAsPickedAsync(bookId, status, CancellationToken.None);
 
             if (shelved.Problem is { } trouble)
             {
@@ -1225,10 +1223,7 @@
                 return;
             }
 
-            if (shelved.StatusRefused)
-            {
-                _addedNote = $"Added as Want to read: it could not be put on {ReadingStatuses.Label(status)} just now.";
-            }
+            _addedNote = shelved.NoteFor(status);
 
             if (_previewing?.Id == bookId)
             {

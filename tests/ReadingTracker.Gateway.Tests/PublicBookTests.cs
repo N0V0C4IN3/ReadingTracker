@@ -54,6 +54,7 @@ public sealed class PublicBookTests(GatewayFixture fixture)
     [InlineData("GET", "/api/books/search?q=dune")]
     [InlineData("GET", "/api/books?ids=00000000-0000-0000-0000-000000000001")]
     [InlineData("GET", "/api/books/not-a-book")]
+    [InlineData("HEAD", "/api/books/00000000-0000-0000-0000-000000000001")]
     [InlineData("POST", "/api/books")]
     [InlineData("PUT", "/api/books/00000000-0000-0000-0000-000000000001")]
     [InlineData("DELETE", "/api/books/00000000-0000-0000-0000-000000000001")]

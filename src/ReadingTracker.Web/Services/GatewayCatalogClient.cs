@@ -230,15 +230,15 @@ public sealed class GatewayCatalogClient(HttpClient httpClient)
     /// The cover's bytes, fetched through the Gateway so the browser may read them (see the
     /// Gateway's CoverEndpoints). Null when they cannot be had, whatever the reason: a page's
     /// colours are a nicety, and there is nothing a reader could do about a jacket that would not
-    /// come.
+    /// come. Asked with no token, since anybody may ask (ADR-0019): a stale one would be refused.
     /// </summary>
     public async Task<byte[]?> GetCoverAsync(string coverUrl, CancellationToken cancellationToken)
     {
         try
         {
-            using var response = await httpClient.GetAsync(
-                $"api/covers?url={Uri.EscapeDataString(coverUrl)}",
-                cancellationToken);
+            using var request = new HttpRequestMessage(HttpMethod.Get, CoverAddress(coverUrl));
+            request.Options.Set(GatewayAuthorizationHandler.Anonymously, true);
+            using var response = await httpClient.SendAsync(request, cancellationToken);
 
             return response.IsSuccessStatusCode
                 ? await response.Content.ReadAsByteArrayAsync(cancellationToken)
@@ -251,18 +251,31 @@ public sealed class GatewayCatalogClient(HttpClient httpClient)
     }
 
     /// <summary>
+    /// Where the Gateway hands back a cover from one of the hosts covers come from, and nothing
+    /// from anywhere else. A page anybody may see loads its jacket from here rather than from the
+    /// address stored with the Book, which for a Book entered by hand could be anybody's server.
+    /// The browser keeps it for a day, so fetching the same bytes for the colours costs nothing.
+    /// </summary>
+    public string CoverAddress(string coverUrl) =>
+        new Uri(httpClient.BaseAddress!, $"api/covers?url={Uri.EscapeDataString(coverUrl)}").ToString();
+
+    /// <summary>
     /// One Book in full, for its page. The first time anybody asks for a Book, Catalog may go
     /// to the provider for its longer details, so this can take a moment longer than a search.
+    /// <paramref name="anonymously"/> sends no token, for a page anybody may see (ADR-0019).
     /// </summary>
     public async Task<(CatalogBook? Book, BookUnavailable? Problem)> GetBookAsync(
         Guid bookId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool anonymously = false)
     {
         HttpResponseMessage response;
 
         try
         {
-            response = await httpClient.GetAsync($"api/books/{bookId}", cancellationToken);
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"api/books/{bookId}");
+            request.Options.Set(GatewayAuthorizationHandler.Anonymously, anonymously);
+            response = await httpClient.SendAsync(request, cancellationToken);
         }
         catch (HttpRequestException)
         {

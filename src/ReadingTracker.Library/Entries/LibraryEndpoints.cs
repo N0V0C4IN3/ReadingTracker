@@ -8,6 +8,7 @@ public static class LibraryEndpoints
     {
         endpoints.MapGet("/api/library", async (
             string? status,
+            Guid? bookId,
             HttpRequest request,
             ReadingLibrary library,
             CatalogClient catalog,
@@ -31,6 +32,13 @@ public static class LibraryEndpoints
             }
 
             var entries = await library.ListAsync(readerId, filter, cancellationToken);
+
+            // Whether one Book is on the shelf, for a page offering it to the reader: the
+            // listing narrowed before Catalog is asked about anything.
+            if (bookId is { } wanted)
+            {
+                entries = [.. entries.Where(entry => entry.BookId == wanted)];
+            }
 
             // One trip to Catalog for the whole shelf, not one per book. Best-effort: if
             // Catalog is unreachable the entries still come back, just without book details.

@@ -128,7 +128,13 @@ public sealed record NewSession(
 /// the entry as it now stands, or why it could not be added; and whether the book went on but its
 /// status could not be set, which leaves it on Want to read.
 /// </summary>
-public sealed record Shelved(LibraryEntry? Entry, AddToLibraryProblem? Problem, bool StatusRefused);
+public sealed record Shelved(LibraryEntry? Entry, AddToLibraryProblem? Problem, bool StatusRefused)
+{
+    /// <summary>What the reader is told when the book went on, but not as <paramref name="status"/>.</summary>
+    public string? NoteFor(string status) => StatusRefused
+        ? $"Added as Want to read: it could not be put on {ReadingStatuses.Label(status)} just now."
+        : null;
+}
 
 /// <summary>
 /// Why a reader's shelf could not be shown. The causes are told apart because they call
@@ -241,6 +247,19 @@ public sealed class GatewayLibraryClient(HttpClient httpClient, ShelfChanges she
     }
 
     /// <summary>
+    /// The reader's entry for one Book, if the Book is on their shelf: whether a book offered to
+    /// them is one they have, without reading the whole shelf to find out.
+    /// </summary>
+    public async Task<(LibraryEntry? Entry, LibraryUnavailable? Problem)> GetEntryForBookAsync(
+        Guid bookId,
+        CancellationToken cancellationToken)
+    {
+        var (read, problem) = await ReadAsync<IReadOnlyList<LibraryEntry>>($"api/library?bookId={bookId}", missingIsNothing: false, cancellationToken);
+
+        return (read?.FirstOrDefault(entry => entry.BookId == bookId), problem);
+    }
+
+    /// <summary>
     /// One entry of the reader's shelf, as the listing would say it. Neither an entry nor a
     /// problem means there is no such entry on this reader's shelf: gone, or never theirs.
     /// </summary>
@@ -326,6 +345,15 @@ public sealed class GatewayLibraryClient(HttpClient httpClient, ShelfChanges she
     /// </summary>
     public Task<Shelved> AddAsAsync(Guid bookId, string status, CancellationToken cancellationToken) =>
         ShelveAsync(bookId, NotFinishing(status), cancellationToken);
+
+    /// <summary>
+    /// Puts a book on the shelf as the status a reader picked where books are offered to them (the
+    /// shelf's search, a Book's public page): Finished means finished today.
+    /// </summary>
+    public Task<Shelved> AddAsPickedAsync(Guid bookId, string status, CancellationToken cancellationToken) =>
+        status == "Finished"
+            ? AddAsFinishedAsync(bookId, new FinishedDay.Today(), cancellationToken)
+            : AddAsAsync(bookId, status, cancellationToken);
 
     /// <summary>Puts a book on the shelf as Finished, on the day <paramref name="finishedOn"/> says.</summary>
     public Task<Shelved> AddAsFinishedAsync(Guid bookId, FinishedDay finishedOn, CancellationToken cancellationToken) =>

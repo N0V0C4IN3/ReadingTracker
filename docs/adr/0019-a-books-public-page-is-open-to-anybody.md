@@ -13,15 +13,23 @@ description, categories, edition line, in the jacket's colours. It is addressed 
 nothing of any shelf can reach it.
 
 - **Two reads are open to a caller with no token:** one Book's details (`GET /api/books/{id}`)
-  and the cover endpoint, whose bytes the page takes its colours from. Searching, listing Books,
-  adding one, and all of Library still need a sign-in.
+  and the cover endpoint. Searching, listing Books, adding one, and all of Library still need a
+  sign-in.
+- **The jacket comes through the cover endpoint**, which fetches only from the two hosts covers
+  come from. A Book entered by hand stores whatever cover address its Reader typed, and loaded
+  from there it would tell that server of everybody the link is sent to. The page's colours are
+  read from the same bytes, which the browser has kept.
+- **The page asks with no token**, even when somebody is signed in: a stale one would be refused,
+  and a page anybody may see should not tell a reader their session has ended.
 - **A wrong token is still refused.** A caller who sends none may read these; one whose token does
   not check out gets the 401 it gets everywhere, so a revoked device keeps being told so, and a
   bad token never passes for having sent none.
-- **A caller with no reader is paced by address** (ADR-0013), behind the Pi's nginx by the address
-  it forwards, as for every other such caller. A reader is paced as themselves.
+- **A caller with no reader is paced by address** (ADR-0013, which this amends), behind the Pi's
+  nginx by the address it forwards: 60 a minute, which the Book's details and the covers share. A
+  reader is paced as themselves.
 - **The foot is the only part that knows who is looking.** Nobody signed in is asked to sign in;
-  a reader can add the Book to their shelf, or open their own Book page when they already have it.
+  a reader can add the Book to their shelf as any status the shelf's search offers (Want to read,
+  Reading, Finished), or open their own Book page when they already have it.
 
 ## Considered Options
 
@@ -37,8 +45,11 @@ cap), and pacing by address bounds what anybody can do with it.
 
 ## Consequences
 
-- Anybody who has, or guesses, a Book's id can read what Catalog knows of it. Ids are random, and
-  what they open is what the provider published anyway.
+- Anybody who has a Book's id can read what Catalog knows of it. Ids cannot be guessed (they are
+  UUIDv7: 74 random bits, after the time the Book was first stored, which they do give away).
+- What they open is what the provider published, except for a Book entered by hand: its title,
+  authors and description are what its Reader typed, shown on this app's address to whoever they
+  send it to. Its cover, if it is not from a cover host, is not shown.
 - The first visit to a Book whose longer details were never asked for makes Catalog ask the
   provider for them, on a visitor's request. Each Book is asked for once, then kept.
-- The cover endpoint fetches for anybody, a few a minute per address.
+- The cover endpoint fetches for anybody, up to 60 covers of at most 2 MB a minute per address.

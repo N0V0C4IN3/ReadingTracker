@@ -38,6 +38,25 @@ public sealed class ReadingStatusTests(LibraryApiFixture fixture)
     }
 
     [Fact]
+    public async Task Says_whether_one_book_is_on_my_shelf()
+    {
+        var client = fixture.ClientFor("one-book-reader");
+        await fixture.AddBookAsync(client);
+        var mine = await fixture.AddBookAsync(client);
+        var shelf = await client.GetFromJsonAsync<IReadOnlyList<Entry>>("/api/library");
+        var bookId = shelf!.Single(entry => entry.Id == mine).BookId;
+
+        // Somebody else having the same Book is nothing to do with my shelf.
+        await fixture.ClientFor("one-book-other").PostAsJsonAsync("/api/library", new { bookId });
+
+        var found = await client.GetFromJsonAsync<IReadOnlyList<Entry>>($"/api/library?bookId={bookId}");
+        var nothing = await client.GetFromJsonAsync<IReadOnlyList<Entry>>($"/api/library?bookId={Guid.NewGuid()}");
+
+        Assert.Equal(mine, Assert.Single(found!).Id);
+        Assert.Empty(nothing!);
+    }
+
+    [Fact]
     public async Task Says_where_the_book_stands_when_i_move_it()
     {
         var client = fixture.ClientFor("answers-reader");

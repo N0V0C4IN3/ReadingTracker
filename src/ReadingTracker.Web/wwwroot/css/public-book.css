@@ -1,5 +1,18 @@
 /* A Book's public page (Pages/PublicBook.razor). Its book half is the Book page's (.book in app.css);
-   this is only the foot, where somebody keeps it or signs in to. */
+   this is its jacket's held place and the foot, where somebody keeps it or signs in to. */
+
+/* Held: the initial at a jacket's shape from the first frame, the picture laid over it when it
+   lands (BookHead), so a page opened cold does not jump by a jacket's height. */
+.book__cover--held {
+    position: relative;
+}
+
+.book__cover--held > img {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    object-fit: cover;
+}
 
 .public-book__shelf {
     display: flex;
@@ -14,10 +27,6 @@
 }
 
 .public-book__shelf > p {
-    margin: 0;
-}
-
-.public-book__shelf .preview__statuses {
     margin: 0;
 }
 
