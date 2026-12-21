@@ -104,6 +104,12 @@
     private IJSObjectReference? _share;
     private IJSObjectReference? _lift;
 
+    /// <summary>
+    /// Closed: the panel may close while Library is still making the link, or before the sheet
+    /// has been lifted, and what was waiting on either then has nothing to go on with.
+    /// </summary>
+    private bool _gone;
+
     private async Task<IJSObjectReference> ShareModuleAsync() =>
         _share ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/share.js");
 
@@ -117,11 +123,24 @@
 
             // On a phone the panel is a sheet at the foot, and the name field brings the keyboard
             // up under it: it is kept above it, as the log form is.
-            _lift = await JS.InvokeAsync<IJSObjectReference>("import", "./js/liftSheet.js");
+            var lift = await JS.InvokeAsync<IJSObjectReference>("import", "./js/liftSheet.js");
+
+            if (_gone)
+            {
+                await lift.DisposeAsync();
+                return;
+            }
+
+            _lift = lift;
             await _lift.InvokeVoidAsync("attach", _panel);
 
-            _canShare = await (await ShareModuleAsync()).InvokeAsync<bool>("canShare");
-            StateHasChanged();
+            var canShare = await (await ShareModuleAsync()).InvokeAsync<bool>("canShare");
+
+            if (!_gone)
+            {
+                _canShare = canShare;
+                StateHasChanged();
+            }
         }
 
         if (_focusCopy)
@@ -148,6 +167,12 @@
         try
         {
             var made = await Library.RecommendAsync(BookId, Trimmed(Name), CancellationToken.None);
+
+            // Closed meanwhile: the link is made, and on the Shared links page; nothing to send it with.
+            if (_gone)
+            {
+                return;
+            }
 
             if (!made.Ok)
             {
@@ -192,6 +217,8 @@
 
     public async ValueTask DisposeAsync()
     {
+        _gone = true;
+
         try
         {
             if (_lift is not null)

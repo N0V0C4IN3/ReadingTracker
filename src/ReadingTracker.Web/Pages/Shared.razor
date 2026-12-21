@@ -55,7 +55,16 @@
                     {
                         <li class="shared-link" @key="link.Code">
                             <a class="shared-link__title" href="shelf/@link.EntryId">@(link.Title ?? "A book on your shelf")</a>
-                            <p class="shared-link__as">@As(link)</p>
+                            <p class="shared-link__as">
+                                @if (link.Name is { } name)
+                                {
+                                    <text>As <bdi>@name</bdi> · @Figures.Ago(link.CreatedAt, DateTimeOffset.Now)</text>
+                                }
+                                else
+                                {
+                                    <text>Without a name · @Figures.Ago(link.CreatedAt, DateTimeOffset.Now)</text>
+                                }
+                            </p>
                             <div class="shared-link__do">
                                 <button type="button" class="link-button" @onclick="() => CopyAsync(link)">@(_copied == link.Code ? "Copied" : "Copy link")</button>
                                 <button type="button" class="link-button link-button--danger" @onclick="() => (_stopping, _stopProblem) = (link.Code, null)" disabled="@(_working || _stopping == link.Code)">Stop</button>
@@ -128,12 +137,6 @@
             // Library answering with an error of its own, rather than a refusal.
             _problem = Said(null);
         }
-    }
-
-    private string As(SharedLink link)
-    {
-        var when = Figures.Ago(link.CreatedAt, DateTimeOffset.Now);
-        return link.Name is { } name ? $"As {name} · {when}" : $"Without a name · {when}";
     }
 
     private string Address(SharedLink link) => ShareLinks.For(Navigation.BaseUri, link.BookId, link.Code);

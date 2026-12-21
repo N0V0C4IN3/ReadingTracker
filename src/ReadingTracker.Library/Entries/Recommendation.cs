@@ -1,5 +1,5 @@
 using System.Buffers.Text;
-using System.Globalization;
+using System.Text;
 using System.Security.Cryptography;
 
 namespace ReadingTracker.Library.Entries;
@@ -37,6 +37,10 @@ public sealed class Recommendation
 
     public DateTimeOffset CreatedAt { get; init; }
 
+    /// <summary>The marks that set which way the text after them runs, and the byte order mark.</summary>
+    private static bool TurnsTextAround(Rune r) =>
+        r.Value is 0x061C or 0x200E or 0x200F or (>= 0x202A and <= 0x202E) or (>= 0x2066 and <= 0x2069) or 0xFEFF;
+
     public static string NewCode() => Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(16));
 
     /// <summary>Whether <paramref name="code"/> could be one: anything else is not looked up.</summary>
@@ -45,14 +49,16 @@ public sealed class Recommendation
 
     /// <summary>
     /// The name as it will be shown: trimmed, null when blank, with no control characters and no
-    /// invisible formatting ones, such as a right-to-left override that would turn the words after
-    /// it around; or false when it is longer than <see cref="LongestName"/>.
+    /// direction marks, such as a right-to-left override that would turn the words after it
+    /// around; or false when it is longer than <see cref="LongestName"/>. Other invisible
+    /// characters stay: a zero-width non-joiner is how Persian is spelled, and a zero-width joiner
+    /// is what holds an emoji family together.
     /// </summary>
     public static bool TryTidyName(string? name, out string? tidy)
     {
         tidy = name is null
             ? null
-            : new string([.. name.Where(c => !char.IsControl(c) && char.GetUnicodeCategory(c) != UnicodeCategory.Format)]).Trim();
+            : string.Concat(name.EnumerateRunes().Where(r => !Rune.IsControl(r) && !TurnsTextAround(r))).Trim();
 
         if (string.IsNullOrEmpty(tidy))
         {

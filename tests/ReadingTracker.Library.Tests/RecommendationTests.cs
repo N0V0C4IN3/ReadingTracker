@@ -131,6 +131,15 @@ public sealed class RecommendationTests(LibraryApiFixture fixture)
         Assert.Equal("Ana", said.GetProperty("name").GetString());
     }
 
+    [Theory]
+    [InlineData("\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645")]
+    [InlineData("Ana \U0001F468\u200D\U0001F469\u200D\U0001F467")]
+    public void Keeps_the_invisible_characters_a_name_is_spelled_with(string name)
+    {
+        Assert.True(ReadingTracker.Library.Entries.Recommendation.TryTidyName(name, out var tidy));
+        Assert.Equal(name, tidy);
+    }
+
     [Fact]
     public async Task Goes_when_the_book_leaves_my_shelf()
     {

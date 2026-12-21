@@ -19,8 +19,9 @@ nothing.
   the code names this Book.
 - **The name is the Reader's to choose.** Share starts from the first name their Google sign-in
   gives, which they can change or clear before sharing, since the link is public. Cleared, the link
-  shows the Book alone. At most 40 characters, with control and invisible formatting characters
-  (a right-to-left override, say) taken out.
+  shows the Book alone. At most 40 characters, with control characters and direction marks (a
+  right-to-left override, say) taken out, and shown isolated from the words around it. Other
+  invisible characters stay: Persian is spelled with them, and emoji are joined with them.
 - **What anybody may read of one is the Book and the name**, at `GET /api/recommendations/{code}`
   (the third read open to a caller with no token, paced by address as the others are). Never the
   Reader, their entry, status, progress or Quotes.
