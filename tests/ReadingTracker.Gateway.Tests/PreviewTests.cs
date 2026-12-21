@@ -155,6 +155,78 @@ public sealed class PreviewTests(GatewayFixture fixture)
         Assert.Empty(fixture.CoverHosts.Requests);
     }
 
+    [Fact]
+    public async Task Hands_a_kept_picture_back_without_asking_catalog_or_library_again()
+    {
+        var book = Guid.NewGuid();
+        var seen = Answer(book, "Frankenstein");
+        var nobody = fixture.CreateClient();
+        var page = await nobody.GetStringAsync($"/api/previews/books/{book}?from={Code}");
+        var card = new Uri(Tag(page, "og:image").Replace("&amp;", "&")).PathAndQuery;
+
+        var first = await nobody.GetByteArrayAsync(card);
+        var askedBefore = seen.Count;
+        var again = await nobody.GetByteArrayAsync(card);
+
+        Assert.Equal(first, again);
+        Assert.Equal(askedBefore, seen.Count);
+    }
+
+    [Fact]
+    public async Task Says_a_preview_made_while_catalog_was_out_of_reach_is_not_to_be_kept()
+    {
+        fixture.ResetWithOkResponses();
+        fixture.Downstream.Respond = _ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+        var book = Guid.NewGuid();
+        var nobody = fixture.CreateClient();
+
+        var page = await nobody.GetAsync($"/api/previews/books/{book}");
+        var card = await nobody.GetAsync($"/api/previews/books/{book}/card");
+
+        Assert.Equal("ReadingTracker", Tag(await page.Content.ReadAsStringAsync(), "og:title"));
+        Assert.True(page.Headers.CacheControl?.NoStore);
+        Assert.Equal(HttpStatusCode.OK, card.StatusCode);
+        Assert.True(card.Headers.CacheControl?.NoStore);
+    }
+
+    [Fact]
+    public async Task Draws_a_card_for_a_title_and_a_name_in_scripts_its_type_does_not_have()
+    {
+        var book = Guid.NewGuid();
+        Answer(book, "ノルウェイの森", name: "美咲 \U0001F469\u200D\U0001F467");
+
+        var response = await fixture.CreateClient().GetAsync($"/api/previews/books/{book}/card?from={Code}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var card = SKBitmap.Decode(await response.Content.ReadAsByteArrayAsync());
+        Assert.Equal((1200, 630), (card.Width, card.Height));
+    }
+
+    [Fact]
+    public async Task Draws_the_card_without_a_cover_that_broke_off_on_its_way()
+    {
+        var book = Guid.NewGuid();
+        Answer(book, "Frankenstein", coverUrl: GoogleCover);
+        fixture.CoverHosts.Respond = _ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StreamContent(new BreaksOff()) { Headers = { ContentType = new MediaTypeHeaderValue("image/png") } },
+        };
+
+        var response = await fixture.CreateClient().GetAsync($"/api/previews/books/{book}/card");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(TimeSpan.FromMinutes(5), response.Headers.CacheControl?.MaxAge);
+    }
+
+    /// <summary>A body that starts, then fails, as a connection reset halfway does.</summary>
+    private sealed class BreaksOff : MemoryStream
+    {
+        public BreaksOff() : base([0x89, 0x50, 0x4E, 0x47]) { }
+
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            Position == 0 ? base.ReadAsync(buffer, cancellationToken) : throw new IOException("Connection reset.");
+    }
+
     private static byte[] Png(int width, int height, SKColor colour)
     {
         using var bitmap = new SKBitmap(width, height);

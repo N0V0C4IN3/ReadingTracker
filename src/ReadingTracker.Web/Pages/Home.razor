@@ -636,9 +636,7 @@
     {
         var state = AuthenticationState is null ? null : await AuthenticationState;
 
-        var reader = state?.User.Identity?.IsAuthenticated is true
-            ? state.User.FindFirst("sub")?.Value ?? state.User.Identity.Name
-            : null;
+        var reader = Readers.IdOf(state?.User);
 
         // Shown again after another page (the layout keeps the shelf): as it was left, with what
         // changed meanwhile.

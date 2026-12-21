@@ -136,7 +136,6 @@
     protected override async Task OnParametersSetAsync()
     {
         var bookId = Guid.TryParse(BookIdText, out var parsed) ? parsed : (Guid?)null;
-        var reader = await ReaderAsync();
 
         if (BookIdText != _shown)
         {
@@ -161,7 +160,7 @@
         // Signing in or out on this page (the header's dev form, a session ending) is a new
         // somebody looking, whose shelf has to be asked again. Read again here: it may have
         // changed while Catalog was answering, and a later call skipped this with no book yet.
-        reader = await ReaderAsync();
+        var reader = await ReaderAsync();
 
         if (_book is not null && (reader != _reader || _standing is Standing.Asking))
         {
@@ -170,12 +169,7 @@
         }
     }
 
-    private async Task<string?> ReaderAsync()
-    {
-        var user = AuthState is null ? null : (await AuthState).User;
-
-        return user?.Identity?.IsAuthenticated is true ? user.FindFirst("sub")?.Value ?? user.Identity.Name ?? "" : null;
-    }
+    private async Task<string?> ReaderAsync() => Readers.IdOf(AuthState is null ? null : (await AuthState).User);
 
     private async Task StandAsync(Guid bookId, string? reader)
     {

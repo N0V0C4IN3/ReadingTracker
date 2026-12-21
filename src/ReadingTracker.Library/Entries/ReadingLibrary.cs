@@ -23,10 +23,12 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEv
     public Task<List<LibraryEntry>> ListAsync(
         string readerId,
         ReadingStatus? withStatus,
-        CancellationToken cancellationToken) =>
+        CancellationToken cancellationToken,
+        Guid? ofBook = null) =>
         database.LibraryEntries
             .Where(entry => entry.ReaderId == readerId)
             .Where(entry => withStatus == null || entry.Status == withStatus)
+            .Where(entry => ofBook == null || entry.BookId == ofBook)
             .OrderByDescending(entry => entry.AddedAt)
             .ToListAsync(cancellationToken);
 

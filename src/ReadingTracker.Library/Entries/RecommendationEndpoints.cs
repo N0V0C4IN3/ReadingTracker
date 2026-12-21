@@ -54,7 +54,7 @@ public static class RecommendationEndpoints
 
             if (await mine.FirstOrDefaultAsync(r => r.LibraryEntryId == entry && r.BookId == body.BookId && r.Name == name, cancellationToken) is { } made)
             {
-                return Results.Ok(SharedLinkResponse.From(made, entry, title: null));
+                return Results.Ok(SharedLinkResponse.From(made, title: null));
             }
 
             if (await mine.CountAsync(cancellationToken) >= MostPerReader)
@@ -77,7 +77,7 @@ public static class RecommendationEndpoints
 
             return Results.Created(
                 $"/api/recommendations/{recommendation.Code}",
-                SharedLinkResponse.From(recommendation, entry, title: null));
+                SharedLinkResponse.From(recommendation, title: null));
         })
         .WithName("Recommend");
 
@@ -100,7 +100,7 @@ public static class RecommendationEndpoints
             // Best-effort, as the shelf is: Catalog out of reach leaves the links without titles.
             var books = await catalog.TryFindBooksAsync([.. mine.Select(r => r.BookId).Distinct()], cancellationToken);
 
-            return Results.Ok(mine.Select(r => SharedLinkResponse.From(r, r.LibraryEntryId, books.GetValueOrDefault(r.BookId)?.Title)));
+            return Results.Ok(mine.Select(r => SharedLinkResponse.From(r, books.GetValueOrDefault(r.BookId)?.Title)));
         })
         .WithName("ListRecommendations");
 
@@ -160,8 +160,8 @@ public sealed record RecommendRequest(Guid BookId, string? Name);
 /// <summary>One of the Reader's own shared links, as Share and the Shared links page read it.</summary>
 public sealed record SharedLinkResponse(string Code, Guid BookId, Guid EntryId, string? Name, DateTimeOffset CreatedAt, string? Title)
 {
-    public static SharedLinkResponse From(Recommendation recommendation, Guid entryId, string? title) =>
-        new(recommendation.Code, recommendation.BookId, entryId, recommendation.Name, recommendation.CreatedAt, title);
+    public static SharedLinkResponse From(Recommendation recommendation, string? title) =>
+        new(recommendation.Code, recommendation.BookId, recommendation.LibraryEntryId, recommendation.Name, recommendation.CreatedAt, title);
 }
 
 /// <summary>All a link says, to anybody.</summary>

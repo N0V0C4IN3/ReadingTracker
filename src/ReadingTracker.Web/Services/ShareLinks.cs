@@ -30,7 +30,26 @@ public static class ShareLinks
             ? given.Trim()
             : user.FindFirst("name")?.Value?.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault() ?? "";
 
-        return name.Length > LongestName ? name[..LongestName].TrimEnd() : name;
+        if (name.Length <= LongestName)
+        {
+            return name;
+        }
+
+        // Whole characters while they fit: an emoji is two halves in a string, and half of one is
+        // not a name.
+        var kept = new System.Text.StringBuilder();
+
+        foreach (var character in name.EnumerateRunes())
+        {
+            if (kept.Length + character.Utf16SequenceLength > LongestName)
+            {
+                break;
+            }
+
+            kept.Append(character.ToString());
+        }
+
+        return kept.ToString().TrimEnd();
     }
 
     /// <summary>What the panel says once the link is out, by what js/share.js could do with it.</summary>

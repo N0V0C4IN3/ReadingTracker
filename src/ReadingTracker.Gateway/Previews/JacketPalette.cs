@@ -14,10 +14,10 @@ public sealed record JacketPalette(SKColor[] Washes, SKColor Accent)
     /// <summary>The dark theme's own, for a book with no cover or a cover that cannot be read.</summary>
     public static JacketPalette Theme { get; } = new(
         [new SKColor(142, 197, 164, 43), new SKColor(230, 178, 96, 33), new SKColor(120, 160, 210, 33)],
-        new SKColor(0x8e, 0xc5, 0xa4));
+        DarkTheme.Accent);
 
-    private static readonly SKColor Page = new(0x11, 0x13, 0x14);
-    private static readonly SKColor Card = new(0x1c, 0x1f, 0x21);
+    private static readonly SKColor Page = DarkTheme.Page;
+    private static readonly SKColor Card = DarkTheme.Card;
 
     /// <summary>The washes' strength, as a share of 255: the page's 17%, 13% and 13%.</summary>
     private static readonly byte[] Tints = [43, 33, 33];
@@ -25,7 +25,8 @@ public sealed record JacketPalette(SKColor[] Washes, SKColor Accent)
     public static JacketPalette Of(SKBitmap cover)
     {
         var width = 40;
-        var height = Math.Max(1, (int)Math.Round(40.0 * cover.Height / cover.Width));
+        // However tall the picture claims to be, a jacket's colours are read from a jacket's shape at most.
+        var height = Math.Clamp((int)Math.Round(40.0 * cover.Height / cover.Width), 1, 120);
         using var small = cover.Resize(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Unpremul), new SKSamplingOptions(SKFilterMode.Linear));
 
         if (small is null)
@@ -99,9 +100,16 @@ public sealed record JacketPalette(SKColor[] Washes, SKColor Accent)
             .Select((c, i) => ToColour(c.H, Math.Clamp(c.S, 0.35, 0.7), Math.Clamp(c.L, 0.58, 0.78)).WithAlpha(Tints[i]))
             .ToArray();
 
-        return accent is { } picked
-            ? new JacketPalette(washColours, AccentFrom(picked))
-            : new JacketPalette(washColours, Theme.Accent);
+        if (accent is not { } picked)
+        {
+            return new JacketPalette(washColours, Theme.Accent);
+        }
+
+        // The first wash is the accent's own, at the page's 17%, as --wash-accent is there.
+        var accentColour = AccentFrom(picked);
+        washColours[0] = accentColour.WithAlpha(Tints[0]);
+
+        return new JacketPalette(washColours, accentColour);
     }
 
     /// <summary>

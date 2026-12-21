@@ -52,52 +52,47 @@ public static class CoverEndpoints
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
-            if (!IsFromACoverHost(url, out var cover))
+            if (!IsFromACoverHost(url, out _))
             {
                 return Results.BadRequest("Not a cover host.");
             }
 
-            if (await FetchAsync(clients, cover, cancellationToken) is not { } fetched)
+            if (await TryFetchAsync(clients, url, cancellationToken) is not { } cover)
             {
                 return Results.StatusCode(StatusCodes.Status502BadGateway);
             }
 
             http.Response.Headers.CacheControl = "private, max-age=86400";
 
-            return Results.Bytes(fetched.Bytes, fetched.MediaType);
+            return Results.Bytes(cover.Bytes, cover.MediaType);
         })
         .WithName("GetCover")
         .RequireAuthorization(PublicReads.Policy);
 
-    /// <summary>Whether <paramref name="url"/> is on one of the hosts covers come from, and nowhere else.</summary>
-    public static bool IsFromACoverHost(string? url, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Uri? cover) =>
-        Uri.TryCreate(url, UriKind.Absolute, out cover)
-        && cover.Scheme is "https" or "http"
-        && Hosts.Contains(cover.Host);
+    /// <summary>A cover's bytes, as its host sent them, and what kind of image they are.</summary>
+    public sealed record Cover(ReadOnlyMemory<byte> Bytes, string MediaType);
 
     /// <summary>
-    /// A cover's bytes, held to what a cover is: an image, from a cover host, no larger than a
-    /// thumbnail. Null for anything else, or when the host does not answer.
+    /// A cover, held to what a cover is: from a cover host, an image, no larger than a thumbnail,
+    /// and come within the client's time. Null for anything else, or when the host does not
+    /// answer, stops answering, or answers too slowly. Throws only when the caller gave up.
     /// </summary>
-    public static async Task<(byte[] Bytes, string MediaType)?> FetchAsync(
-        IHttpClientFactory clients,
-        Uri cover,
-        CancellationToken cancellationToken)
+    public static async Task<Cover?> TryFetchAsync(IHttpClientFactory clients, string? url, CancellationToken cancellationToken)
     {
-        HttpResponseMessage response;
-
-        try
-        {
-            response = await clients.CreateClient(ClientName)
-                .GetAsync(cover, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-        }
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
+        if (!IsFromACoverHost(url, out var address))
         {
             return null;
         }
 
-        using (response)
+        var client = clients.CreateClient(ClientName);
+
+        // The client's timeout covers only the headers when the body is streamed: this covers the body too.
+        using var patience = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        patience.CancelAfter(client.Timeout);
+
+        try
         {
+            using var response = await client.GetAsync(address, HttpCompletionOption.ResponseHeadersRead, patience.Token);
             var mediaType = response.Content.Headers.ContentType?.MediaType;
 
             if (!response.IsSuccessStatusCode
@@ -113,18 +108,29 @@ public static class CoverEndpoints
             var buffer = new byte[MaxBytes + 1];
             var read = 0;
 
-            await using (var stream = await response.Content.ReadAsStreamAsync(cancellationToken))
+            await using (var stream = await response.Content.ReadAsStreamAsync(patience.Token))
             {
                 int chunk;
 
                 while (read < buffer.Length
-                    && (chunk = await stream.ReadAsync(buffer.AsMemory(read), cancellationToken)) > 0)
+                    && (chunk = await stream.ReadAsync(buffer.AsMemory(read), patience.Token)) > 0)
                 {
                     read += chunk;
                 }
             }
 
-            return read > MaxBytes ? null : (buffer[..read], mediaType);
+            return read > MaxBytes ? null : new Cover(buffer.AsMemory(0, read), mediaType);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or IOException or OperationCanceledException
+            && !cancellationToken.IsCancellationRequested)
+        {
+            return null;
         }
     }
+
+    /// <summary>Whether <paramref name="url"/> is on one of the hosts covers come from, and nowhere else.</summary>
+    private static bool IsFromACoverHost(string? url, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Uri? cover) =>
+        Uri.TryCreate(url, UriKind.Absolute, out cover)
+        && (cover.Scheme is "https" or "http")
+        && Hosts.Contains(cover.Host);
 }

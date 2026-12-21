@@ -1,8 +1,10 @@
+using System.Net;
+using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
-using System.Text.Unicode;
 using System.Text.Json;
+using System.Text.Unicode;
 using Microsoft.Extensions.Caching.Memory;
 using ReadingTracker.Gateway.Covers;
 
@@ -16,19 +18,27 @@ namespace ReadingTracker.Gateway.Previews;
 /// code (ADR-0020) is said to be recommended by its name, and by nothing else of the Reader.
 ///
 /// Anybody may ask (PublicReads), paced by address like any caller with no reader. A picture is
-/// drawn once for what it shows and then kept, so previews of one link cost nothing after the first.
+/// kept in memory under the version its address carries, so asking for it again asks nothing of
+/// Catalog or Library; at most two are drawn at once, whoever asks.
+///
+/// A link to no book is shown as ReadingTracker itself. So is one whose Book could not be read
+/// because Catalog or Library did not answer, but that is logged and sent to be kept by nobody:
+/// messengers keep previews for a long time, and a short outage should not become one.
 /// </summary>
 public static class PreviewEndpoints
 {
     public const string CatalogClient = "previews-catalog";
     public const string LibraryClient = "previews-library";
 
-    /// <summary>What a link to no book, or to a book that cannot be read, is shown as.</summary>
-    private const string Tagline = "Keep track of the books you read, and share the ones you love.";
-
     private const int MostDescription = 200;
 
     private static readonly HtmlEncoder Html = HtmlEncoder.Create(UnicodeRanges.All);
+
+    /// <summary>Drawing is the slow part, and the Pi's to share with everything else it does.</summary>
+    private static readonly SemaphoreSlim Drawing = new(2);
+
+    /// <summary>ReadingTracker's own card, for every link to no book: the same picture for everybody.</summary>
+    private static readonly Lazy<byte[]> Welcome = new(PreviewCard.DrawWelcome);
 
     public static IServiceCollection AddPreviews(this IServiceCollection services, Uri catalog, Uri library)
     {
@@ -55,18 +65,18 @@ public static class PreviewEndpoints
             string bookId,
             string? from,
             IHttpClientFactory clients,
+            ILoggerFactory logs,
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
-            var shown = await ShownAsync(bookId, from, clients, cancellationToken);
+            var (shown, reached) = await ShownAsync(bookId, from, clients, logs, cancellationToken);
             var page = new Uri(publicOrigin, $"books/{Uri.EscapeDataString(bookId)}{(from is { Length: > 0 } ? $"?from={Uri.EscapeDataString(from)}" : "")}");
-            var image = new Uri(publicOrigin, shown.Book is null
-                ? $"api/previews/card"
-                : $"api/previews/books/{shown.Book.Id}/card?{(shown.RecommendedBy is null ? "" : $"from={Uri.EscapeDataString(from!)}&")}v={shown.Version}");
 
-            http.Response.Headers.CacheControl = "public, max-age=600";
+            http.Response.Headers.CacheControl = reached ? "public, max-age=600" : "no-store";
 
-            return Results.Content(Page(shown, page, image), "text/html; charset=utf-8");
+            return Results.Content(
+                shown is null ? WelcomePage(page, new Uri(publicOrigin, "api/previews/card")) : BookPage(shown, page, new Uri(publicOrigin, shown.CardPath)),
+                "text/html; charset=utf-8");
         })
         .WithName("PreviewBook")
         .RequireAuthorization(PublicReads.Policy);
@@ -75,32 +85,43 @@ public static class PreviewEndpoints
         endpoints.MapGet("/api/previews/books/{bookId}/card", async (
             string bookId,
             string? from,
+            string? v,
             IHttpClientFactory clients,
+            ILoggerFactory logs,
             [FromKeyedServices(nameof(PreviewEndpoints))] IMemoryCache cache,
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
-            var shown = await ShownAsync(bookId, from, clients, cancellationToken);
-            var png = await CardAsync(shown, clients, cache, cancellationToken);
+            // Asked for by the address a page gave out: kept already, with nothing to ask anybody.
+            if (v is { Length: > 0 } && cache.TryGetValue(CardKey(bookId, from, v), out byte[]? kept) && kept is not null)
+            {
+                http.Response.Headers.CacheControl = "public, max-age=86400";
+                return Results.Bytes(kept, "image/png");
+            }
 
-            http.Response.Headers.CacheControl = "public, max-age=86400";
+            var (shown, reached) = await ShownAsync(bookId, from, clients, logs, cancellationToken);
+
+            if (shown is null)
+            {
+                http.Response.Headers.CacheControl = reached ? "public, max-age=86400" : "no-store";
+                return Results.Bytes(Welcome.Value, "image/png");
+            }
+
+            var (png, whole) = await CardAsync(shown, clients, cache, cancellationToken);
+
+            // A cover that did not come is tried again before long rather than kept missing all day.
+            http.Response.Headers.CacheControl = whole ? "public, max-age=86400" : "public, max-age=300";
 
             return Results.Bytes(png, "image/png");
         })
         .WithName("PreviewBookCard")
         .RequireAuthorization(PublicReads.Policy);
 
-        endpoints.MapGet("/api/previews/card", async (
-            IHttpClientFactory clients,
-            [FromKeyedServices(nameof(PreviewEndpoints))] IMemoryCache cache,
-            HttpContext http,
-            CancellationToken cancellationToken) =>
+        endpoints.MapGet("/api/previews/card", (HttpContext http) =>
         {
-            var png = await CardAsync(Shown.Nothing, clients, cache, cancellationToken);
-
             http.Response.Headers.CacheControl = "public, max-age=86400";
 
-            return Results.Bytes(png, "image/png");
+            return Results.Bytes(Welcome.Value, "image/png");
         })
         .WithName("PreviewCard")
         .RequireAuthorization(PublicReads.Policy);
@@ -109,131 +130,167 @@ public static class PreviewEndpoints
     /// <summary>A Book as a preview needs it: Catalog's words, nothing of anybody's shelf.</summary>
     public sealed record PreviewBook(Guid Id, string Title, IReadOnlyList<string>? Authors, string? CoverUrl, string? Description);
 
-    /// <summary>What a link shows: a Book, or none; and who recommends it, when the link's code says so.</summary>
-    private sealed record Shown(PreviewBook? Book, string? RecommendedBy)
+    /// <summary>
+    /// A Book a link shows, and who recommends it: <see cref="Code"/> and <see cref="RecommendedBy"/>
+    /// only when Library says the link's code was made for this Book.
+    /// </summary>
+    private sealed record Shown(PreviewBook Book, string? Code, string? RecommendedBy)
     {
-        public static Shown Nothing { get; } = new(null, null);
-
-        public string? Byline => Book?.Authors is { Count: > 0 } authors ? string.Join(", ", authors) : null;
+        public string? Byline => Book.Authors is { Count: > 0 } authors ? string.Join(", ", authors) : null;
 
         /// <summary>Changes with anything the picture shows, so a messenger asks for it again.</summary>
         public string Version => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-            $"{Book?.Title}\n{Byline}\n{Book?.CoverUrl}\n{RecommendedBy}")))[..12].ToLowerInvariant();
+            $"{Book.Title}\n{Byline}\n{Book.CoverUrl}\n{RecommendedBy}")))[..12].ToLowerInvariant();
+
+        public string CardPath =>
+            $"api/previews/books/{Book.Id}/card?{(Code is null ? "" : $"from={Uri.EscapeDataString(Code)}&")}v={Version}";
+
+        public string CardKey => PreviewEndpoints.CardKey(Book.Id.ToString(), Code, Version);
     }
 
-    private static async Task<Shown> ShownAsync(string bookId, string? from, IHttpClientFactory clients, CancellationToken cancellationToken)
+    private static string CardKey(string bookId, string? code, string version) => $"card:{bookId.ToLowerInvariant()}:{code}:{version}";
+
+    /// <summary>The Book a link shows, if any; and whether everything asked answered, so that "none" can be believed.</summary>
+    private static async Task<(Shown? Shown, bool Reached)> ShownAsync(
+        string bookId,
+        string? from,
+        IHttpClientFactory clients,
+        ILoggerFactory logs,
+        CancellationToken cancellationToken)
     {
         if (!Guid.TryParse(bookId, out var id))
         {
-            return Shown.Nothing;
+            return (null, true);
         }
 
-        var book = GetAsync<PreviewBook>(clients.CreateClient(CatalogClient), $"api/books/{id}", cancellationToken);
+        var log = logs.CreateLogger(typeof(PreviewEndpoints));
+        var book = GetAsync<PreviewBook>(clients.CreateClient(CatalogClient), $"api/books/{id}", log, cancellationToken);
         var recommendation = from is { Length: > 0 and <= 64 }
-            ? GetAsync<Recommendation>(clients.CreateClient(LibraryClient), $"api/recommendations/{Uri.EscapeDataString(from)}", cancellationToken)
-            : Task.FromResult<Recommendation?>(null);
+            ? GetAsync<Recommendation>(clients.CreateClient(LibraryClient), $"api/recommendations/{Uri.EscapeDataString(from)}", log, cancellationToken)
+            : Task.FromResult<(Recommendation?, bool)>((null, true));
 
-        var found = await book;
-        var said = await recommendation;
+        var (found, catalogAnswered) = await book;
+        var (said, libraryAnswered) = await recommendation;
+
+        if (found is null)
+        {
+            return (null, catalogAnswered);
+        }
 
         // A code is believed only for the Book it was made for.
-        return found is null ? Shown.Nothing : new Shown(found, said?.BookId == found.Id ? said.Name : null);
+        return said?.BookId == found.Id
+            ? (new Shown(found, from, said.Name), true)
+            : (new Shown(found, null, null), libraryAnswered);
     }
 
     private sealed record Recommendation(Guid BookId, string? Name);
 
-    private static async Task<T?> GetAsync<T>(HttpClient client, string path, CancellationToken cancellationToken)
+    /// <summary>What a service said: a value, or none because there is none (404), or none because it did not answer.</summary>
+    private static async Task<(T? Value, bool Answered)> GetAsync<T>(HttpClient client, string path, ILogger log, CancellationToken cancellationToken)
         where T : class
     {
         try
         {
             using var response = await client.GetAsync(path, cancellationToken);
 
-            return response.IsSuccessStatusCode
-                ? await response.Content.ReadFromJsonAsync<T>(JsonSerializerOptions.Web, cancellationToken)
-                : null;
+            if (response.IsSuccessStatusCode)
+            {
+                return (await response.Content.ReadFromJsonAsync<T>(JsonSerializerOptions.Web, cancellationToken), true);
+            }
+
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                return (null, true);
+            }
+
+            log.LogWarning("A preview asked {Service} and was answered {Status}.", client.BaseAddress?.Host, (int)response.StatusCode);
+            return (null, false);
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException && !cancellationToken.IsCancellationRequested)
         {
-            // Out of reach is a link with nothing to say yet: the plain card, not an error.
-            return null;
+            log.LogWarning(exception, "A preview could not ask {Service}.", client.BaseAddress?.Host);
+            return (null, false);
         }
     }
 
-    private static async Task<byte[]> CardAsync(Shown shown, IHttpClientFactory clients, IMemoryCache cache, CancellationToken cancellationToken)
+    /// <summary>The picture, from the cache or drawn; and whether it is whole, with the cover it should have.</summary>
+    private static async Task<(byte[] Png, bool Whole)> CardAsync(Shown shown, IHttpClientFactory clients, IMemoryCache cache, CancellationToken cancellationToken)
     {
-        var key = $"card:{shown.Book?.Id}:{shown.Version}";
-
-        if (cache.TryGetValue(key, out byte[]? kept) && kept is not null)
+        if (cache.TryGetValue(shown.CardKey, out byte[]? kept) && kept is not null)
         {
-            return kept;
+            return (kept, true);
         }
 
-        byte[]? cover = null;
+        var cover = await CoverEndpoints.TryFetchAsync(clients, shown.Book.CoverUrl, cancellationToken);
 
-        if (CoverEndpoints.IsFromACoverHost(shown.Book?.CoverUrl, out var coverUrl))
+        await Drawing.WaitAsync(cancellationToken);
+        byte[] png;
+
+        try
         {
-            cover = (await CoverEndpoints.FetchAsync(clients, coverUrl, cancellationToken))?.Bytes;
+            png = PreviewCard.DrawBook(new PreviewCard.BookContent(shown.Book.Title, shown.Byline, shown.RecommendedBy, cover?.Bytes));
+        }
+        finally
+        {
+            Drawing.Release();
         }
 
-        var png = PreviewCard.Draw(new PreviewCard.Content(shown.Book?.Title, shown.Byline, shown.RecommendedBy, cover));
+        var whole = cover is not null || shown.Book.CoverUrl is null;
 
-        // A cover that did not come is tried again before long rather than kept missing all day.
-        cache.Set(key, png, new MemoryCacheEntryOptions
+        cache.Set(shown.CardKey, png, new MemoryCacheEntryOptions
         {
             Size = png.Length,
-            AbsoluteExpirationRelativeToNow = cover is null && shown.Book?.CoverUrl is not null ? TimeSpan.FromMinutes(5) : TimeSpan.FromDays(1),
+            AbsoluteExpirationRelativeToNow = whole ? TimeSpan.FromDays(1) : TimeSpan.FromMinutes(5),
         });
 
-        return png;
+        return (png, whole);
     }
 
-    private static string Page(Shown shown, Uri page, Uri image)
+    private static string BookPage(Shown shown, Uri page, Uri image)
     {
-        var title = shown.Book is null ? "ReadingTracker"
-            : shown.RecommendedBy is { } name ? $"{name} recommends {shown.Book.Title}"
-            : shown.Book.Title;
-        var description = shown.Book is null ? Tagline : Describe(shown);
-        var alt = shown.Book is null ? "ReadingTracker" : $"The cover of {shown.Book.Title}{(shown.Byline is { } by ? $" by {by}" : "")}";
+        var title = shown.RecommendedBy is { } name ? $"{name} recommends {shown.Book.Title}" : shown.Book.Title;
+        var alt = $"The cover of {shown.Book.Title}{(shown.Byline is { } by ? $" by {by}" : "")}";
 
-        // Every script as itself, not as numbered entities: a Russian title reads as one.
-        string Attribute(string value) => Html.Encode(value);
-
-        return $"""
-            <!doctype html>
-            <html lang="en">
-            <head>
-            <meta charset="utf-8">
-            <title>{Attribute(title)} · ReadingTracker</title>
-            <meta name="description" content="{Attribute(description)}">
-            <link rel="canonical" href="{Attribute(page.AbsoluteUri)}">
-            <meta property="og:site_name" content="ReadingTracker">
-            <meta property="og:type" content="{(shown.Book is null ? "website" : "book")}">
-            <meta property="og:title" content="{Attribute(title)}">
-            <meta property="og:description" content="{Attribute(description)}">
-            <meta property="og:url" content="{Attribute(page.AbsoluteUri)}">
-            <meta property="og:image" content="{Attribute(image.AbsoluteUri)}">
-            <meta property="og:image:type" content="image/png">
-            <meta property="og:image:width" content="{PreviewCard.Width}">
-            <meta property="og:image:height" content="{PreviewCard.Height}">
-            <meta property="og:image:alt" content="{Attribute(alt)}">
-            <meta name="twitter:card" content="summary_large_image">
-            <meta name="twitter:title" content="{Attribute(title)}">
-            <meta name="twitter:description" content="{Attribute(description)}">
-            <meta name="twitter:image" content="{Attribute(image.AbsoluteUri)}">
-            </head>
-            <body>
-            <p><a href="{Attribute(page.AbsoluteUri)}">{Attribute(title)}</a></p>
-            </body>
-            </html>
-            """;
+        return Page("book", title, Describe(shown), alt, page, image);
     }
+
+    private static string WelcomePage(Uri page, Uri image) =>
+        Page("website", "ReadingTracker", PreviewCard.Tagline, "ReadingTracker", page, image);
+
+    private static string Page(string type, string title, string description, string alt, Uri page, Uri image) => $"""
+        <!doctype html>
+        <html lang="en">
+        <head>
+        <meta charset="utf-8">
+        <title>{Html.Encode(title)} · ReadingTracker</title>
+        <meta name="description" content="{Html.Encode(description)}">
+        <link rel="canonical" href="{Html.Encode(page.AbsoluteUri)}">
+        <meta property="og:site_name" content="ReadingTracker">
+        <meta property="og:type" content="{type}">
+        <meta property="og:title" content="{Html.Encode(title)}">
+        <meta property="og:description" content="{Html.Encode(description)}">
+        <meta property="og:url" content="{Html.Encode(page.AbsoluteUri)}">
+        <meta property="og:image" content="{Html.Encode(image.AbsoluteUri)}">
+        <meta property="og:image:type" content="image/png">
+        <meta property="og:image:width" content="{PreviewCard.Width}">
+        <meta property="og:image:height" content="{PreviewCard.Height}">
+        <meta property="og:image:alt" content="{Html.Encode(alt)}">
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="{Html.Encode(title)}">
+        <meta name="twitter:description" content="{Html.Encode(description)}">
+        <meta name="twitter:image" content="{Html.Encode(image.AbsoluteUri)}">
+        </head>
+        <body>
+        <p><a href="{Html.Encode(page.AbsoluteUri)}">{Html.Encode(title)}</a></p>
+        </body>
+        </html>
+        """;
 
     /// <summary>"By Mary Shelley. " and the start of what Catalog says of the book, to a sentence's length.</summary>
     private static string Describe(Shown shown)
     {
         var by = shown.Byline is { } byline ? $"By {byline}. " : "";
-        var about = shown.Book?.Description is { Length: > 0 } text ? string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) : "";
+        var about = shown.Book.Description is { Length: > 0 } text ? string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) : "";
         var room = Math.Max(0, MostDescription - by.Length);
 
         if (about.Length > room)
@@ -243,6 +300,6 @@ public static class PreviewEndpoints
             about = (space > room / 2 ? cut[..space] : cut).TrimEnd(',', ';', ':', '.', ' ') + "…";
         }
 
-        return (by + about).Trim() is { Length: > 0 } said ? said : Tagline;
+        return (by + about).Trim() is { Length: > 0 } said ? said : PreviewCard.Tagline;
     }
 }

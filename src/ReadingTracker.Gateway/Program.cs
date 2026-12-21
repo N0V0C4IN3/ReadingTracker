@@ -190,20 +190,20 @@ builder.Services.AddAuthorizationBuilder()
 
 builder.Services.AddCoverFetching();
 
-// The one thing the Gateway asks Library for itself rather than forwarding: the widget's request
-// carries no reader for the proxy to pass on.
-builder.Services.AddWidget(new Uri(
-    builder.Configuration["ReverseProxy:Clusters:library:Destinations:primary:Address"]
+// Where the services the Gateway asks for itself, rather than forwards to, are: the proxy's own.
+Uri ServiceAddress(string cluster) => new(
+    builder.Configuration[$"ReverseProxy:Clusters:{cluster}:Destinations:primary:Address"]
         ?? throw new InvalidOperationException(
-            "No address is configured for Library. Set ReverseProxy__Clusters__library__Destinations__primary__Address.")));
+            $"No address is configured for {cluster}. Set ReverseProxy__Clusters__{cluster}__Destinations__primary__Address."));
+
+var libraryAddress = ServiceAddress("library");
+
+// The widget's request carries no reader for the proxy to pass on.
+builder.Services.AddWidget(libraryAddress);
 
 // What a messenger is shown of a shared book's link (ADR-0021): Catalog asked for the Book,
 // Library for who recommends it, as nobody.
-builder.Services.AddPreviews(
-    new Uri(builder.Configuration["ReverseProxy:Clusters:catalog:Destinations:primary:Address"]
-        ?? throw new InvalidOperationException(
-            "No address is configured for Catalog. Set ReverseProxy__Clusters__catalog__Destinations__primary__Address.")),
-    new Uri(builder.Configuration["ReverseProxy:Clusters:library:Destinations:primary:Address"]!));
+builder.Services.AddPreviews(ServiceAddress("catalog"), libraryAddress);
 
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))

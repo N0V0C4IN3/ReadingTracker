@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Reflection;
+using System.Text;
 using SkiaSharp;
 
 namespace ReadingTracker.Gateway.Previews;
@@ -9,57 +11,98 @@ namespace ReadingTracker.Gateway.Previews;
 /// the cover on the card, and the title and author beside it in Inter, with the recommender's name
 /// above them in the jacket's accent when the link names one. 1200×630, the size Open Graph
 /// previewers crop least.
+///
+/// Inter has Latin, Greek and Cyrillic. Words in any other script would draw as empty boxes, so
+/// they are left off the picture instead: the messenger shows them in the tags beside it anyway.
 /// </summary>
 public static class PreviewCard
 {
     public const int Width = 1200;
     public const int Height = 630;
 
-    private static readonly SKColor Page = new(0x11, 0x13, 0x14);
-    private static readonly SKColor Ink = new(0xed, 0xed, 0xea);
-    private static readonly SKColor InkSoft = new(0xa7, 0xab, 0xa6);
-    private static readonly SKColor InkFaint = new(0x8d, 0x91, 0x8c);
+    /// <summary>What ReadingTracker says of itself, on its own card and wherever a book says nothing.</summary>
+    public const string Tagline = "Keep track of the books you read, and share the ones you love.";
+
+    /// <summary>A cover larger than this is not one, whatever its file size: it is not decoded at all.</summary>
+    private const long MostCoverPixels = 16_000_000;
 
     private static readonly Lazy<SKTypeface> Bold = new(() => Face("Inter-Bold.ttf"));
     private static readonly Lazy<SKTypeface> SemiBold = new(() => Face("Inter-SemiBold.ttf"));
     private static readonly Lazy<SKTypeface> Regular = new(() => Face("Inter-Regular.ttf"));
 
-    /// <summary>What the card shows of a book. A null title draws ReadingTracker's own card.</summary>
-    public sealed record Content(string? Title, string? Byline, string? RecommendedBy, byte[]? Cover);
+    /// <summary>What the card shows of a book.</summary>
+    public sealed record BookContent(string Title, string? Byline, string? RecommendedBy, ReadOnlyMemory<byte>? Cover);
 
-    public static byte[] Draw(Content content)
+    public static byte[] DrawBook(BookContent content)
     {
-        using var cover = content.Cover is { } bytes ? SKBitmap.Decode(bytes) : null;
+        using var cover = content.Cover is { } bytes ? Decode(bytes) : null;
         var palette = cover is null ? JacketPalette.Theme : JacketPalette.Of(cover);
 
+        return Draw(palette, cover, (canvas, card) =>
+        {
+            Jacket(canvas, new SKRect(110, 105, 110 + 280, 105 + 420), cover, content.Title, palette.Accent);
+            Words(canvas, new SKRect(450, 110, 1090, 520), content, palette.Accent);
+        });
+    }
+
+    /// <summary>ReadingTracker's own card, for an address that names no book.</summary>
+    public static byte[] DrawWelcome() => Draw(JacketPalette.Theme, cover: null, (canvas, card) =>
+    {
+        Wordmark(canvas, card.Left + 80, card.MidY - 30, 40, DarkTheme.Ink);
+        using var font = new SKFont(Regular.Value, 32);
+        using var ink = new SKPaint { Color = DarkTheme.InkSoft, IsAntialias = true };
+        canvas.DrawText(Tagline, card.Left + 80, card.MidY + 40, SKTextAlign.Left, font, ink);
+        using var bar = new SKPaint { Color = DarkTheme.Accent, IsAntialias = true };
+        canvas.DrawRoundRect(new SKRoundRect(new SKRect(card.Left + 80, card.MidY + 80, card.Left + 200, card.MidY + 86), 3), bar);
+    });
+
+    private static byte[] Draw(JacketPalette palette, SKBitmap? cover, Action<SKCanvas, SKRect> onCard)
+    {
         using var surface = SKSurface.Create(new SKImageInfo(Width, Height, SKColorType.Rgba8888, SKAlphaType.Premul))
             ?? throw new InvalidOperationException("Skia could not make a surface.");
-        var canvas = surface.Canvas;
 
-        Mesh(canvas, palette, cover);
+        Mesh(surface.Canvas, palette, cover);
 
         var card = new SKRect(60, 60, Width - 60, Height - 60);
         Frost(surface, card);
-
-        if (content.Title is { } title)
-        {
-            Jacket(canvas, new SKRect(110, 105, 110 + 280, 105 + 420), cover, title, palette.Accent);
-            Words(canvas, new SKRect(450, 110, 1090, 520), content with { Title = title }, palette.Accent);
-        }
-        else
-        {
-            Welcome(canvas, card, palette.Accent);
-        }
+        onCard(surface.Canvas, card);
 
         using var image = surface.Snapshot();
         using var png = image.Encode(SKEncodedImageFormat.Png, 100);
         return png.ToArray();
     }
 
+    /// <summary>
+    /// The cover, read for its size before anything else, and decoded no larger than the card
+    /// needs where its format allows. Null for what is not a picture, or is far too large to be a cover.
+    /// </summary>
+    private static SKBitmap? Decode(ReadOnlyMemory<byte> bytes)
+    {
+        using var data = SKData.CreateCopy(bytes.Span);
+        using var codec = SKCodec.Create(data);
+
+        if (codec is null || (long)codec.Info.Width * codec.Info.Height > MostCoverPixels)
+        {
+            return null;
+        }
+
+        var scale = Math.Min(1f, 840f / Math.Max(1, codec.Info.Height));
+        var size = codec.GetScaledDimensions(scale);
+        var bitmap = new SKBitmap(new SKImageInfo(size.Width, size.Height, SKColorType.Rgba8888, SKAlphaType.Premul));
+
+        if (codec.GetPixels(bitmap.Info, bitmap.GetPixels()) is SKCodecResult.Success or SKCodecResult.IncompleteInput)
+        {
+            return bitmap;
+        }
+
+        bitmap.Dispose();
+        return null;
+    }
+
     /// <summary>The page behind: its ground, the washes in the places app.css puts them, and the jacket blurred into it.</summary>
     private static void Mesh(SKCanvas canvas, JacketPalette palette, SKBitmap? cover)
     {
-        canvas.Clear(Page);
+        canvas.Clear(DarkTheme.Page);
 
         if (cover is not null)
         {
@@ -88,7 +131,7 @@ public static class PreviewCard
         }
     }
 
-    /// <summary>The card: what is behind it blurred, a sheer fill over that, and a hairline edge, as --card-frosted is.</summary>
+    /// <summary>The card: what is behind it blurred, --card-frosted over that, and a hairline edge.</summary>
     private static void Frost(SKSurface surface, SKRect card)
     {
         var canvas = surface.Canvas;
@@ -104,7 +147,8 @@ public static class PreviewCard
             canvas.Restore();
         }
 
-        using (var shadow = new SKPaint { Color = SKColors.Black.WithAlpha(90), IsAntialias = true, ImageFilter = SKImageFilter.CreateDropShadowOnly(0, 18, 30, 30, SKColors.Black.WithAlpha(110)) })
+        using (var shadowFilter = SKImageFilter.CreateDropShadowOnly(0, 18, 30, 30, SKColors.Black.WithAlpha(110)))
+        using (var shadow = new SKPaint { Color = SKColors.Black.WithAlpha(90), IsAntialias = true, ImageFilter = shadowFilter })
         {
             canvas.Save();
             canvas.ClipRoundRect(round, SKClipOperation.Difference, antialias: true);
@@ -112,7 +156,7 @@ public static class PreviewCard
             canvas.Restore();
         }
 
-        using var fill = new SKPaint { Color = new SKColor(28, 31, 33, 150), IsAntialias = true };
+        using var fill = new SKPaint { Color = DarkTheme.CardFrosted, IsAntialias = true };
         canvas.DrawRoundRect(round, fill);
 
         using var edge = new SKPaint { Color = SKColors.White.WithAlpha(30), IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.5f };
@@ -123,7 +167,8 @@ public static class PreviewCard
     {
         var round = new SKRoundRect(place, 10);
 
-        using (var shadow = new SKPaint { IsAntialias = true, Color = SKColors.Black, ImageFilter = SKImageFilter.CreateDropShadowOnly(0, 16, 22, 22, SKColors.Black.WithAlpha(150)) })
+        using (var shadowFilter = SKImageFilter.CreateDropShadowOnly(0, 16, 22, 22, SKColors.Black.WithAlpha(150)))
+        using (var shadow = new SKPaint { IsAntialias = true, Color = SKColors.Black, ImageFilter = shadowFilter })
         {
             canvas.DrawRoundRect(round, shadow);
         }
@@ -142,53 +187,46 @@ public static class PreviewCard
         }
         else
         {
-            // The initial, as a shelf card draws a book with no picture.
+            // The initial, as a shelf card draws a book with no picture; just the jacket's colour
+            // when the title starts with a letter Inter does not have.
             using var ground = new SKPaint { Color = accent.WithAlpha(40) };
             canvas.DrawRect(place, ground);
             using var font = new SKFont(Bold.Value, 150);
-            using var ink = new SKPaint { Color = accent, IsAntialias = true };
-            var initial = Initial(title);
-            canvas.DrawText(initial, place.MidX, place.MidY + font.Size * 0.36f, SKTextAlign.Center, font, ink);
+
+            if (Initial(title) is { } initial && Drawable(font, initial))
+            {
+                using var ink = new SKPaint { Color = accent, IsAntialias = true };
+                canvas.DrawText(initial, place.MidX, place.MidY + font.Size * 0.36f, SKTextAlign.Center, font, ink);
+            }
         }
 
         canvas.Restore();
     }
 
-    private static void Words(SKCanvas canvas, SKRect column, Content content, SKColor accent)
+    private static void Words(SKCanvas canvas, SKRect column, BookContent content, SKColor accent)
     {
         var y = column.Top;
 
-        Wordmark(canvas, column.Left, y + 20, 20, InkFaint);
+        Wordmark(canvas, column.Left, y + 20, 20, DarkTheme.InkFaint);
         y += 64;
 
-        if (content.RecommendedBy is { } name)
+        using var nameFont = new SKFont(SemiBold.Value, 26);
+        y = content.RecommendedBy is { } name && Drawable(nameFont, name)
+            ? Recommended(canvas, column, y, name, nameFont, accent) + 30
+            : y + 18;
+
+        using var probe = new SKFont(Bold.Value, 44);
+
+        if (!Drawable(probe, content.Title))
         {
-            y = Recommended(canvas, column, y, name, accent) + 30;
-        }
-        else
-        {
-            y += 18;
+            return;
         }
 
         // The title as large as fits in three lines, the byline under it on one.
-        var size = 44f;
-        List<string>? lines = null;
-
-        foreach (var tried in new[] { 66f, 58f, 50f, 44f })
-        {
-            var wrapped = Wrap(Bold.Value, tried, content.Title!, column.Width);
-
-            if (wrapped.Count <= 3)
-            {
-                (size, lines) = (tried, wrapped);
-                break;
-            }
-        }
-
-        lines ??= Clip(Wrap(Bold.Value, size, content.Title!, column.Width), 3, Bold.Value, size, column.Width);
+        var (size, lines) = TitleLines(content.Title, column.Width);
 
         using var titleFont = new SKFont(Bold.Value, size);
-        using var titleInk = new SKPaint { Color = Ink, IsAntialias = true };
+        using var titleInk = new SKPaint { Color = DarkTheme.Ink, IsAntialias = true };
 
         foreach (var line in lines)
         {
@@ -196,48 +234,56 @@ public static class PreviewCard
             canvas.DrawText(line, column.Left, y - size * 0.22f, SKTextAlign.Left, titleFont, titleInk);
         }
 
-        if (content.Byline is { Length: > 0 } byline)
+        using var bylineFont = new SKFont(Regular.Value, 30);
+
+        if (content.Byline is { Length: > 0 } byline && Drawable(bylineFont, byline))
         {
-            using var bylineFont = new SKFont(Regular.Value, 30);
-            using var bylineInk = new SKPaint { Color = InkSoft, IsAntialias = true };
+            using var bylineInk = new SKPaint { Color = DarkTheme.InkSoft, IsAntialias = true };
             y += 24 + 30;
-            canvas.DrawText(Ellipsis(byline, Regular.Value, 30, column.Width), column.Left, y, SKTextAlign.Left, bylineFont, bylineInk);
+            canvas.DrawText(Fit(byline, bylineFont, column.Width), column.Left, y, SKTextAlign.Left, bylineFont, bylineInk);
         }
     }
 
-    /// <summary>"Kirill recommends", on the accent's soft pill, the name in the ink: as the public page says it.</summary>
-    private static float Recommended(SKCanvas canvas, SKRect column, float top, string name, SKColor accent)
+    /// <summary>The largest of the title's sizes at which it wraps to three lines; else the smallest, its third line shortened.</summary>
+    private static (float Size, List<string> Lines) TitleLines(string title, float width)
     {
-        const float size = 26;
-        using var nameFont = new SKFont(SemiBold.Value, size);
-        using var restFont = new SKFont(Regular.Value, size);
-        var shown = Ellipsis(name, SemiBold.Value, size, column.Width - 260);
+        List<string> lines = [];
+
+        foreach (var size in new[] { 66f, 58f, 50f, 44f })
+        {
+            using var font = new SKFont(Bold.Value, size);
+            lines = Wrap(font, title, width);
+
+            if (lines.Count <= 3)
+            {
+                return (size, lines);
+            }
+        }
+
+        using var smallest = new SKFont(Bold.Value, 44);
+        return (44, [.. lines.Take(2), Shorten(lines[2], smallest, width)]);
+    }
+
+    /// <summary>"Kirill recommends", on the accent's soft pill, the name in the ink: as the public page says it.</summary>
+    private static float Recommended(SKCanvas canvas, SKRect column, float top, string name, SKFont nameFont, SKColor accent)
+    {
+        using var restFont = new SKFont(Regular.Value, nameFont.Size);
+        var shown = Fit(name, nameFont, column.Width - 260);
         var nameWidth = nameFont.MeasureText(shown);
-        var rest = " recommends";
+        const string rest = " recommends";
         var width = nameWidth + restFont.MeasureText(rest) + 44;
         var pill = new SKRoundRect(new SKRect(column.Left, top, column.Left + width, top + 54), 27);
 
         using var ground = new SKPaint { Color = accent.WithAlpha(46), IsAntialias = true };
         canvas.DrawRoundRect(pill, ground);
 
-        using var ink = new SKPaint { Color = Ink, IsAntialias = true };
+        using var ink = new SKPaint { Color = DarkTheme.Ink, IsAntialias = true };
         using var accentInk = new SKPaint { Color = accent, IsAntialias = true };
-        var baseline = top + 27 + size * 0.36f;
+        var baseline = top + 27 + nameFont.Size * 0.36f;
         canvas.DrawText(shown, column.Left + 22, baseline, SKTextAlign.Left, nameFont, ink);
         canvas.DrawText(rest, column.Left + 22 + nameWidth, baseline, SKTextAlign.Left, restFont, accentInk);
 
         return top + 54;
-    }
-
-    /// <summary>ReadingTracker's own card, for an address that names no book.</summary>
-    private static void Welcome(SKCanvas canvas, SKRect card, SKColor accent)
-    {
-        Wordmark(canvas, card.Left + 80, card.MidY - 30, 40, Ink);
-        using var font = new SKFont(Regular.Value, 32);
-        using var ink = new SKPaint { Color = InkSoft, IsAntialias = true };
-        canvas.DrawText("Keep track of the books you read, and share the ones you love.", card.Left + 80, card.MidY + 40, SKTextAlign.Left, font, ink);
-        using var bar = new SKPaint { Color = accent, IsAntialias = true };
-        canvas.DrawRoundRect(new SKRoundRect(new SKRect(card.Left + 80, card.MidY + 80, card.Left + 200, card.MidY + 86), 3), bar);
     }
 
     /// <summary>READINGTRACKER spaced out, as the header sets it.</summary>
@@ -255,9 +301,20 @@ public static class PreviewCard
         }
     }
 
-    private static List<string> Wrap(SKTypeface face, float size, string text, float width)
+    /// <summary>
+    /// Whether Inter has every letter of <paramref name="text"/>. The invisible characters a name
+    /// may keep (ADR-0020) draw as nothing in any font, so they are not asked about.
+    /// </summary>
+    private static bool Drawable(SKFont font, string text)
     {
-        using var font = new SKFont(face, size);
+        var visible = string.Concat(text.EnumerateRunes()
+            .Where(r => Rune.GetUnicodeCategory(r) is not (UnicodeCategory.Format or UnicodeCategory.Control or UnicodeCategory.SpaceSeparator)));
+
+        return visible.Length == 0 || font.ContainsGlyphs(visible);
+    }
+
+    private static List<string> Wrap(SKFont font, string text, float width)
+    {
         var lines = new List<string>();
         var line = "";
 
@@ -301,28 +358,14 @@ public static class PreviewCard
         return lines;
     }
 
-    private static List<string> Clip(List<string> lines, int most, SKTypeface face, float size, float width)
+    /// <summary>The text as it is when it fits; else shortened to fit with "…".</summary>
+    private static string Fit(string text, SKFont font, float width) =>
+        font.MeasureText(text) <= width ? text : Shorten(text, font, width);
+
+    /// <summary>The text, cut until it fits with "…" after it: a line that goes on past where the card stops it.</summary>
+    private static string Shorten(string text, SKFont font, float width)
     {
-        if (lines.Count <= most)
-        {
-            return lines;
-        }
-
-        var kept = lines.Take(most).ToList();
-        kept[^1] = Ellipsis(kept[^1] + "…", face, size, width, force: true);
-        return kept;
-    }
-
-    private static string Ellipsis(string text, SKTypeface face, float size, float width, bool force = false)
-    {
-        using var font = new SKFont(face, size);
-
-        if (!force && font.MeasureText(text) <= width)
-        {
-            return text;
-        }
-
-        var cut = text.TrimEnd('…');
+        var cut = text;
 
         while (cut.Length > 1 && font.MeasureText(cut.TrimEnd() + "…") > width)
         {
@@ -332,8 +375,8 @@ public static class PreviewCard
         return cut.TrimEnd() + "…";
     }
 
-    private static string Initial(string title) =>
-        title.FirstOrDefault(char.IsLetterOrDigit) is var c and not '\0' ? char.ToUpperInvariant(c).ToString() : "?";
+    private static string? Initial(string title) =>
+        title.FirstOrDefault(char.IsLetterOrDigit) is var c and not '\0' ? char.ToUpperInvariant(c).ToString() : null;
 
     private static SKTypeface Face(string file)
     {

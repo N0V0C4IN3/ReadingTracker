@@ -46,7 +46,7 @@
     left: 50%;
     padding: 0.25rem 0.55rem;
     border: 1px solid var(--line-strong);
-    border-radius: 7px;
+    border-radius: var(--radius-sm);
     background: var(--card-raised);
     color: var(--ink);
     font-size: 0.75rem;

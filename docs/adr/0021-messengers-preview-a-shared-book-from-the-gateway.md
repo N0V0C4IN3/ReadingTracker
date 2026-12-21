@@ -10,7 +10,9 @@ fetcher never runs it, so every link previewed as the bare word "ReadingTracker"
 **The Pi's nginx sends a messenger's fetcher to the Gateway, which answers with the tags and draws
 the picture.**
 
-- **Fetchers are known by user agent.** nginx maps the names they give themselves (`TelegramBot`,
+- **Fetchers are known by user agent**, by their own names only: an app's in-app browser that
+  says its app's name (Snapchat's does) must not be taken for its fetcher, or the person tapping
+  the link would get the tags and never the book. nginx maps the names they give themselves (`TelegramBot`,
   `WhatsApp`, `facebookexternalhit`, `Twitterbot`, `Discordbot`, `Slackbot` and others) and, for
   them alone, rewrites `/books/{id}` to `/api/previews/books/{id}`, keeping `?from=`. Everybody
   else gets the app as before. A fetcher not on the list gets the app's page, which is what every
@@ -23,13 +25,19 @@ the picture.**
   the washes of the jacket's colours (`JacketPalette`, the same reading as `js/coverPalette.js`),
   the frosted card, the cover or its initial, the title and author, and "Ana recommends" in the
   jacket's accent. Inter is built into the Gateway, so the card does not depend on the fonts of
-  the machine it runs on, and Cyrillic titles draw as Latin ones do.
+  the machine it runs on, and Cyrillic titles draw as Latin ones do. A title, author or name in a
+  script Inter does not have (Chinese, Arabic, emoji) is left off the picture rather than drawn as
+  boxes; the messenger shows it in the tags beside it. A cover is decoded no larger than the card
+  needs, and not at all past 16 megapixels.
 - **Nothing of the Reader but the name.** The Gateway asks Catalog for the Book and Library's
   public read for the code (ADR-0020), with no reader, as anybody could. The cover is fetched with
   the cover endpoint's own checks: from a cover host, an image, no larger than a cover.
 - **Drawn once.** A card is kept in memory for a day under what it shows; the image's address
   carries a hash of the same, so a changed title or a stopped name is a new address and is
-  fetched again. A cover that did not come is tried again after five minutes.
+  fetched again, and a kept card is handed back without asking Catalog or Library anything. A
+  cover that did not come is tried again after five minutes. At most two cards are drawn at once.
+- **An outage is not a preview.** When Catalog or Library does not answer, the link is shown as
+  ReadingTracker itself, logged, and sent as not to be kept, since messengers keep previews long.
 - **Paced as any caller with no token is**, by address (ReaderPace).
 
 ## Considered Options

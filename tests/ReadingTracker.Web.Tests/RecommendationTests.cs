@@ -92,6 +92,7 @@ public sealed class RecommendationTests
     [InlineData(null, "Kirill Ivanov", "Kirill")]
     [InlineData("  ", "Dev Reader (share-check)", "Dev")]
     [InlineData(null, null, "")]
+    [InlineData("Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\U0001F600", null, "Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
     [InlineData("Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", null, "Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
     public void Starts_from_the_first_name_the_sign_in_gives(string? givenName, string? name, string expected)
     {

@@ -9,10 +9,11 @@
     sheet from the foot, as the status list is. It asks the name the link will show, the
     reader's to change or clear, since anybody with the link sees it.
 
-    Share link makes the link, then copies it at once, everywhere, and on a phone opens the
-    phone's share menu as well (js/share.js). Whatever the browser allowed, the panel then shows
-    the link itself with Copy link, and Share… on a phone: a browser may refuse either so long
-    after the tap, and the panel's own buttons are a fresh one.
+    Share link makes the link and shows it at once, with Copy link, and Share… on a phone; then
+    copies it, everywhere, and on a phone opens the phone's share menu as well (js/share.js).
+    The link is on the screen before the browser is asked for either, since a browser may refuse
+    so long after the tap, or never answer at all (a share menu left open), and the panel's own
+    buttons are a fresh tap.
 *@
 
 <button type="button" class="share__scrim" tabindex="-1" aria-hidden="true" @onclick="OnClose"></button>
@@ -53,11 +54,11 @@
     }
     else
     {
-        <p class="share__done" role="status">@ShareLinks.Said(_sent!)</p>
+        <p class="share__done" role="status">@(_sent is { } sent ? ShareLinks.Said(sent) : "The link is ready.")</p>
         <input class="share__link" type="text" readonly value="@made.Address" aria-label="The link" @onfocus="SelectLinkAsync" @ref="_linkField" />
         <div class="share__again">
             <button type="button" class="@(_canShare ? null : "button--primary")" @onclick="CopyAsync" @ref="_copy">
-                @(_sent!.Copied == ShareOutcome.Copied ? "Copied" : "Copy link")
+                @(_sent?.Copied == ShareOutcome.Copied ? "Copied" : "Copy link")
             </button>
             @if (_canShare)
             {
@@ -110,8 +111,40 @@
     /// </summary>
     private bool _gone;
 
-    private async Task<IJSObjectReference> ShareModuleAsync() =>
-        _share ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/share.js");
+    /// <summary>js/share.js, imported once; null when the panel closed while it was coming.</summary>
+    private async Task<IJSObjectReference?> ShareModuleAsync()
+    {
+        if (_share is null)
+        {
+            var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/share.js");
+
+            if (_gone)
+            {
+                await module.DisposeAsync();
+                return null;
+            }
+
+            _share ??= module;
+        }
+
+        return _share;
+    }
+
+    /// <summary>
+    /// Asks share.js; null when the panel has gone or the browser threw. The link is on the
+    /// screen either way, with buttons to try again.
+    /// </summary>
+    private async Task<T?> AskAsync<T>(string what, params object?[] args)
+    {
+        try
+        {
+            return await ShareModuleAsync() is { } module ? await module.InvokeAsync<T>(what, args) : default;
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or ObjectDisposedException)
+        {
+            return default;
+        }
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -134,7 +167,7 @@
             _lift = lift;
             await _lift.InvokeVoidAsync("attach", _panel);
 
-            var canShare = await (await ShareModuleAsync()).InvokeAsync<bool>("canShare");
+            var canShare = await AskAsync<bool>("canShare");
 
             if (!_gone)
             {
@@ -190,8 +223,11 @@
             _made = new Made(
                 ShareLinks.For(Navigation.BaseUri, BookId, link.Code),
                 link.Name is { } name ? $"{name} recommends {Title ?? "a book"}" : Title ?? "A book");
-            _sent = await (await ShareModuleAsync()).InvokeAsync<LinkSent>("send", _made.Address, _made.ShareTitle);
-            _focusCopy = true;
+            (_making, _focusCopy) = (false, true);
+
+            // The link on the screen first; what the browser does with it after, however long.
+            StateHasChanged();
+            _sent = await AskAsync<LinkSent>("send", _made.Address, _made.ShareTitle);
         }
         catch (HttpRequestException)
         {
@@ -204,13 +240,19 @@
         }
     }
 
-    private async Task CopyAsync() =>
-        _sent = _sent! with { Copied = await (await ShareModuleAsync()).InvokeAsync<ShareOutcome>("copy", _made!.Address) };
+    private async Task CopyAsync()
+    {
+        var copied = await AskAsync<ShareOutcome?>("copy", _made!.Address) ?? ShareOutcome.Failed;
+        _sent = (_sent ?? new LinkSent(copied, null)) with { Copied = copied };
+    }
 
-    private async Task ShareAgainAsync() =>
-        _sent = _sent! with { Shared = await (await ShareModuleAsync()).InvokeAsync<ShareOutcome>("share", _made!.Address, _made.ShareTitle) };
+    private async Task ShareAgainAsync()
+    {
+        var shared = await AskAsync<ShareOutcome?>("share", _made!.Address, _made.ShareTitle) ?? ShareOutcome.Blocked;
+        _sent = (_sent ?? new LinkSent(ShareOutcome.Blocked, null)) with { Shared = shared };
+    }
 
-    private async Task SelectLinkAsync() => await (await ShareModuleAsync()).InvokeVoidAsync("select", _linkField);
+    private Task SelectLinkAsync() => AskAsync<object>("select", _linkField);
 
     /// <summary>For what the panel says before the link is made; Library tidies the name it keeps.</summary>
     private static string? Trimmed(string? name) => string.IsNullOrWhiteSpace(name) ? null : name.Trim();
