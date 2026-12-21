@@ -14,9 +14,11 @@ namespace ReadingTracker.Gateway.Covers;
 /// the plugin already talks to, and what a cover host answers is held to the same checks before
 /// a Kindle tries to draw it.
 ///
-/// Only the hosts covers come from, only images, only so large, and only for a signed-in reader
-/// (in person or through a DeviceToken, ADR-0014), counted against their pace like any other
-/// request (ADR-0013): this is not a general proxy and must not become one. Cached by the
+/// A Book's public page (ADR-0019) wears its jacket's colours too, so anybody may ask, signed in
+/// or not (PublicReads): a reader (in person or through a DeviceToken, ADR-0014) against their own
+/// pace, and anyone else against their address's (ADR-0013). That is what keeps the rest so narrow: only the
+/// hosts covers come from, only images, only so large. This is not a general proxy and must not
+/// become one. Cached by the
 /// browser for a day so a page revisited does not fetch the jacket again.
 /// </summary>
 public static class CoverEndpoints
@@ -107,5 +109,6 @@ public static class CoverEndpoints
                 return Results.Bytes(buffer.AsMemory(0, read), mediaType);
             }
         })
-        .WithName("GetCover");
+        .WithName("GetCover")
+        .RequireAuthorization(PublicReads.Policy);
 }

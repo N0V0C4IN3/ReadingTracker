@@ -1,0 +1,33 @@
+/* A Book's public page (Pages/PublicBook.razor). Its book half is the Book page's (.book in app.css);
+   this is only the foot, where somebody keeps it or signs in to. */
+
+.public-book__shelf {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line);
+    animation: rise 420ms var(--ease-out) backwards;
+    animation-delay: 140ms;
+}
+
+.public-book__shelf > p {
+    margin: 0;
+}
+
+.public-book__shelf .preview__statuses {
+    margin: 0;
+}
+
+.public-book__open {
+    text-align: center;
+    text-decoration: none;
+}
+
+@media (min-width: 40.0625rem) {
+    .public-book__shelf {
+        align-items: flex-start;
+    }
+}

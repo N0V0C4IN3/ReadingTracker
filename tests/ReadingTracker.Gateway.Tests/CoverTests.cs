@@ -6,9 +6,9 @@ namespace ReadingTracker.Gateway.Tests;
 
 /// <summary>
 /// The cover endpoint fetches a jacket on the browser's behalf so the book page can read its
-/// colours. It is a narrow thing on purpose — the hosts covers come from, images, a signed-in
-/// reader or their linked device — and these hold it to that, since the easy mistake is for it to
-/// become a proxy for anything.
+/// colours. Anybody may ask, for a Book's public page (ADR-0019), so it is a narrow thing on
+/// purpose — the hosts covers come from, images, so large — and these hold it to that, since the
+/// easy mistake is for it to become a proxy for anything.
 /// </summary>
 [Collection(GatewayCollection.Name)]
 public sealed class CoverTests(GatewayFixture fixture)
@@ -76,7 +76,7 @@ public sealed class CoverTests(GatewayFixture fixture)
     }
 
     [Fact]
-    public async Task Is_for_a_signed_in_reader_whether_in_person_or_on_a_linked_device()
+    public async Task Is_for_anybody_a_reader_their_linked_device_or_a_visitor_signed_in_as_nobody()
     {
         CoverHostAnswers(HttpStatusCode.OK, Jpeg, "image/jpeg");
         var deviceToken = await fixture.MintDeviceTokenAsync("kindle-owner", "Kindle");
@@ -84,7 +84,8 @@ public sealed class CoverTests(GatewayFixture fixture)
         var anonymous = await fixture.CreateClient().GetAsync($"/api/covers?url={Uri.EscapeDataString(GoogleCover)}");
         var device = await fixture.ClientWithToken(deviceToken).GetAsync($"/api/covers?url={Uri.EscapeDataString(GoogleCover)}");
 
-        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, anonymous.StatusCode);
+        Assert.Equal(Jpeg, await anonymous.Content.ReadAsByteArrayAsync());
         Assert.Equal(HttpStatusCode.OK, device.StatusCode);
         Assert.Equal(Jpeg, await device.Content.ReadAsByteArrayAsync());
     }

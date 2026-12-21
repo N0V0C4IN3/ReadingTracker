@@ -62,7 +62,11 @@ _Avoid_: Completed, Read date, Date finished (Hardcover's name for it), Finished
 
 **Book page**:
 One LibraryEntry in full: the Book's details — description included — and everything the Reader has done with it: status, amount read, Bookmark, every ReadingSession, every Quote, and the pace they add up to. Reached from the Book on the shelf; only a Book on the Reader's shelf has one. Everything the shelf card can do, the Book page can do too.
-_Avoid_: About (reads as "about the application"), Book details (that is the Book's own metadata, without the Reader's part), Entry page
+_Avoid_: About (reads as "about the application"), Book details (that is the Book's own metadata, without the Reader's part), Entry page, Public Book page (that is the Book's alone, for anybody)
+
+**Public Book page**:
+One Book as anybody may see it, signed in or not, at an address of the Book's own: what Catalog knows of it, and nothing of any Reader's shelf (ADR-0019). It is the link a Reader sends to someone else. A Reader who opens it can put the Book on their shelf, or go to their own Book page when it is there already.
+_Avoid_: Shared page (it is the same page whether or not anybody shared it), Book page (that is a Reader's own LibraryEntry)
 
 **ReadingGoal**:
 How many Books a Reader means to finish in a calendar year. Set by the Reader, one per year, and only ever the target: how many they have finished is counted from their LibraryEntries' Finished on, never stored, so the two cannot disagree. A year with no ReadingGoal still has a count.

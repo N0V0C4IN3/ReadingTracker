@@ -81,6 +81,18 @@ public sealed class RateLimitTests : IClassFixture<RateLimitTests.Fixture>
     }
 
     [Fact]
+    public async Task Bounds_what_anybody_may_read_signed_in_as_nobody_by_address()
+    {
+        // An address of its own: every other test's callers with no reader come from the test server's.
+        for (var n = 1; n <= Fixture.AnonymousRequestsPerMinute; n++)
+        {
+            Assert.Equal(HttpStatusCode.OK, await ThroughProxyAsync(Fixture.ProxyAddress, "203.0.113.50", $"/api/books/{Guid.NewGuid()}"));
+        }
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, await ThroughProxyAsync(Fixture.ProxyAddress, "203.0.113.50", $"/api/books/{Guid.NewGuid()}"));
+    }
+
+    [Fact]
     public async Task Counts_visitors_behind_the_trusted_proxy_by_the_address_it_forwards()
     {
         for (var n = 1; n <= Fixture.AnonymousRequestsPerMinute; n++)
@@ -103,12 +115,12 @@ public sealed class RateLimitTests : IClassFixture<RateLimitTests.Fixture>
         Assert.Equal(HttpStatusCode.TooManyRequests, await ThroughProxyAsync("198.51.100.7", "203.0.113.200"));
     }
 
-    private async Task<HttpStatusCode> ThroughProxyAsync(string connectedFrom, string forwardedFor)
+    private async Task<HttpStatusCode> ThroughProxyAsync(string connectedFrom, string forwardedFor, string path = "/api/library")
     {
         var context = await _fixture.Server.SendAsync(http =>
         {
             http.Request.Method = "GET";
-            http.Request.Path = "/api/library";
+            http.Request.Path = path;
             http.Request.Headers["X-Forwarded-For"] = forwardedFor;
             http.Connection.RemoteIpAddress = IPAddress.Parse(connectedFrom);
         });

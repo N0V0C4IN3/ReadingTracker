@@ -1,0 +1,270 @@
+@page "/books/{BookId:guid}"
+@using ReadingTracker.Web.Services
+@inject GatewayCatalogClient Catalog
+@inject GatewayLibraryClient Library
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+@*
+    A Book's public page (ADR-0019): the Book itself, for anybody with its address, signed in or
+    not. It is the book half of the Book page — the cover, the title, what it is about, the edition
+    line, in the jacket's colours — and nothing of anyone's shelf: it is addressed by the Book,
+    which belongs to nobody, never by a LibraryEntry.
+
+    Its foot is the one thing that depends on who is looking. Nobody signed in is asked to, and
+    comes back here. A reader who does not have the book can add it, as the shelf's search does
+    (AddToShelfFoot); one who has it is pointed at their own Book page.
+*@
+
+<PageTitle>@(_book?.Title ?? "A book") · ReadingTracker</PageTitle>
+
+<section class="book public-book">
+    <a class="book__back" href="" aria-label="ReadingTracker"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
+
+    @if (_book is { } book)
+    {
+        <div class="book__head">
+            <div class="book__cover">
+                @if (book.CoverUrl is { } cover)
+                {
+                    <img src="@cover" alt="" />
+                }
+                else
+                {
+                    <div class="entry__cover-placeholder" aria-hidden="true">@BookText.Initial(book.Title)</div>
+                }
+            </div>
+            <div class="book__ident">
+                <h1 class="book__title">@book.Title</h1>
+                @if (BookText.Byline(book.Authors, book.Imprint) is { } byline)
+                {
+                    <p class="book__authors">@byline</p>
+                }
+                <BookCategories Book="book" />
+            </div>
+        </div>
+
+        <BookAbout Book="book" Facts="EditionFacts(book).ToList()" Foldable />
+
+        <div class="public-book__shelf">
+            <AuthorizeView>
+                <NotAuthorized>
+                    <p class="muted">Keep track of it with ReadingTracker.</p>
+                    <button type="button" class="button--primary button--large" @onclick="SignIn">Sign in to add it to your shelf</button>
+                </NotAuthorized>
+                <Authorized>
+                    @if (_entry is { } entry)
+                    {
+                        <p class="public-book__have">
+                            On your shelf as @ReadingStatuses.Label(entry.Status).
+                        </p>
+                        <a class="button--primary button--large public-book__open" href="shelf/@entry.Id">Open it on your shelf</a>
+                    }
+                    else if (_shelfProblem is LibraryUnavailable.NotSignedIn)
+                    {
+                        <p class="notice">Your session has ended. <a href="authentication/login">Sign in again</a> to add it to your shelf.</p>
+                    }
+                    else if (_shelfProblem is LibraryUnavailable.GatewayUnreachable)
+                    {
+                        <p class="notice">Your shelf could not be reached just now. Try again shortly.</p>
+                    }
+                    else if (_shelfChecked)
+                    {
+                        @if (_addedNote is { } note)
+                        {
+                            <p class="notice">@note</p>
+                        }
+                        <AddToShelfFoot Adding="_adding" Problem="_addProblem" OnAdd="AddAsync" />
+                    }
+                </Authorized>
+            </AuthorizeView>
+        </div>
+    }
+    else if (_problem is BookUnavailable.NotFound)
+    {
+        <h1 class="book__title">No such book</h1>
+        <p class="muted">There is no book at this address. The link may be mistyped, or cut short.</p>
+        <p><a href="">Go to ReadingTracker</a></p>
+    }
+    else if (_problem is BookUnavailable.NotSignedIn)
+    {
+        <p class="notice">Your session has ended. <a href="authentication/login">Sign in again</a> to see this book.</p>
+    }
+    else if (_problem is BookUnavailable.GatewayUnreachable)
+    {
+        <p class="notice notice--bad">ReadingTracker could not be reached just now. Try again shortly.</p>
+    }
+    else
+    {
+        @* As on the Book page, the wait is the jacket's colours arriving, not a spinner. *@
+        <span class="visually-hidden" role="status">Loading</span>
+    }
+</section>
+
+@code {
+    [Parameter]
+    public Guid BookId { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    private Guid _shown;
+    private CatalogBook? _book;
+    private BookUnavailable? _problem;
+
+    /// <summary>The reader's own entry for this Book, when they have it.</summary>
+    private LibraryEntry? _entry;
+    private LibraryUnavailable? _shelfProblem;
+
+    /// <summary>Whether the reader's shelf has said if the book is on it; until then nothing is offered.</summary>
+    private bool _shelfChecked;
+
+    private bool _adding;
+    private AddToLibraryProblem? _addProblem;
+    private string? _addedNote;
+
+    private bool _gone;
+    private Task<IJSObjectReference>? _palette;
+
+    private Task<IJSObjectReference> PaletteAsync() =>
+        _palette ??= JS.InvokeAsync<IJSObjectReference>("import", "./js/coverPalette.js").AsTask();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_shown == BookId)
+        {
+            return;
+        }
+
+        _shown = BookId;
+        (_book, _problem, _entry, _shelfProblem, _shelfChecked, _addProblem, _addedNote) = (null, null, null, null, false, null, null);
+
+        // Painted from what was read of this jacket before, if it ever was, before anything is fetched.
+        await (await PaletteAsync()).InvokeVoidAsync("begin", BookId);
+
+        var asked = BookId;
+        var (book, problem) = await Catalog.GetBookAsync(asked, CancellationToken.None);
+
+        if (asked != BookId)
+        {
+            return;
+        }
+
+        (_book, _problem) = (book, problem);
+        StateHasChanged();
+
+        if (book is null)
+        {
+            return;
+        }
+
+        await Task.WhenAll(PaintFromCoverAsync(book), CheckShelfAsync(asked));
+    }
+
+    /// <summary>Whether a signed-in reader already has the book. Nobody signed in has no shelf to ask.</summary>
+    private async Task CheckShelfAsync(Guid bookId)
+    {
+        if (AuthState is null || (await AuthState).User.Identity?.IsAuthenticated is not true)
+        {
+            return;
+        }
+
+        var (entries, problem) = await Library.GetEntriesAsync(null, CancellationToken.None);
+
+        if (bookId != BookId)
+        {
+            return;
+        }
+
+        _shelfProblem = problem;
+        _entry = entries?.FirstOrDefault(entry => entry.BookId == bookId);
+        _shelfChecked = entries is not null;
+        StateHasChanged();
+    }
+
+    private async Task AddAsync(string status)
+    {
+        (_adding, _addProblem, _addedNote) = (true, null, null);
+
+        try
+        {
+            var shelved = status == "Finished"
+                ? await Library.AddAsFinishedAsync(BookId, new FinishedDay.Today(), CancellationToken.None)
+                : await Library.AddAsAsync(BookId, status, CancellationToken.None);
+
+            if (shelved.Problem is AddToLibraryProblem.AlreadyInLibrary)
+            {
+                // Added meanwhile, from another tab: the shelf has the entry to point at.
+                await CheckShelfAsync(BookId);
+                return;
+            }
+
+            _addProblem = shelved.Problem;
+            _entry = shelved.Entry;
+
+            if (shelved.StatusRefused)
+            {
+                _addedNote = $"Added as Want to read: it could not be put on {ReadingStatuses.Label(status)} just now.";
+            }
+        }
+        finally
+        {
+            _adding = false;
+        }
+    }
+
+    private async Task PaintFromCoverAsync(CatalogBook book)
+    {
+        if (book.CoverUrl is not { Length: > 0 } coverUrl)
+        {
+            return;
+        }
+
+        var bytes = await Catalog.GetCoverAsync(coverUrl, CancellationToken.None);
+
+        if (bytes is null || _gone || book.Id != BookId)
+        {
+            return;
+        }
+
+        await (await PaletteAsync()).InvokeVoidAsync("apply", book.Id, bytes);
+    }
+
+    private void SignIn() => Navigation.NavigateToLogin("authentication/login");
+
+    /// <summary>The edition line, as the Book page says it, from the Book alone.</summary>
+    private static IEnumerable<string> EditionFacts(CatalogBook book)
+    {
+        if (book.TotalPages is { } pages)
+        {
+            yield return $"{pages} pages";
+        }
+
+        if (book.Isbn is { Length: > 0 } isbn)
+        {
+            yield return $"ISBN {isbn}";
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _gone = true;
+
+        if (_palette is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var palette = await _palette;
+            await palette.InvokeVoidAsync("end");
+            await palette.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone with the circuit; there is nothing left to put back.
+        }
+    }
+}

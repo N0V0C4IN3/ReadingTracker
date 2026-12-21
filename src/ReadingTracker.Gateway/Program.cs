@@ -184,7 +184,8 @@ builder.Services.AddAuthorizationBuilder()
         // invents one.
         .RequireClaim(GoogleIdentity.SubjectClaim)
         .Build())
-    .AddInPersonPolicy();
+    .AddInPersonPolicy()
+    .AddPublicReadsPolicy();
 
 builder.Services.AddCoverFetching();
 
