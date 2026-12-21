@@ -34,10 +34,13 @@ the picture.**
   the cover endpoint's own checks: from a cover host, an image, no larger than a cover.
 - **Drawn once.** A card is kept in memory for a day under what it shows; the image's address
   carries a hash of the same, so a changed title or a stopped name is a new address and is
-  fetched again, and a kept card is handed back without asking Catalog or Library anything. A
-  cover that did not come is tried again after five minutes. At most two cards are drawn at once.
-- **An outage is not a preview.** When Catalog or Library does not answer, the link is shown as
-  ReadingTracker itself, logged, and sent as not to be kept, since messengers keep previews long.
+  fetched again. A kept card naming nobody is handed back without asking Catalog or Library
+  anything; one naming somebody asks Library each time, so a stopped link's picture stops saying
+  who sent it at once. A cover that did not come is tried again after five minutes. At most two
+  cards are drawn at once.
+- **An outage is not a preview.** When Catalog or Library does not answer, what is shown (the
+  plain ReadingTracker card, or a book's card without its name) is logged and sent as not to be
+  kept, since messengers keep previews long.
 - **Paced as any caller with no token is**, by address (ReaderPace).
 
 ## Considered Options

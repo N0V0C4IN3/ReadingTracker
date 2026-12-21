@@ -31,7 +31,7 @@ nothing.
 - **Share sends the link on at once**: copied, everywhere, and then on a phone the phone's own
   share menu as well; copying first, as it spends nothing of the tap the browser counts and opening
   the menu does. Whatever the browser allowed, the panel then shows the link itself with Copy link
-  (and Share… on a phone), a fresh tap for whatever it refused.
+  (and Share on a phone), a fresh tap for whatever it refused.
 
 ## Considered Options
 

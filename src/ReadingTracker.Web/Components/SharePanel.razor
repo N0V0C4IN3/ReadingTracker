@@ -9,7 +9,7 @@
     sheet from the foot, as the status list is. It asks the name the link will show, the
     reader's to change or clear, since anybody with the link sees it.
 
-    Share link makes the link and shows it at once, with Copy link, and Share… on a phone; then
+    Share link makes the link and shows it at once, with Copy link, and Share on a phone; then
     copies it, everywhere, and on a phone opens the phone's share menu as well (js/share.js).
     The link is on the screen before the browser is asked for either, since a browser may refuse
     so long after the tap, or never answer at all (a share menu left open), and the panel's own
@@ -62,7 +62,7 @@
             </button>
             @if (_canShare)
             {
-                <button type="button" class="button--primary" @onclick="ShareAgainAsync">Share…</button>
+                <button type="button" class="button--primary" @onclick="ShareAgainAsync">Share</button>
             }
             <button type="button" class="link-button" @onclick="OnClose">Done</button>
         </div>
@@ -227,7 +227,18 @@
 
             // The link on the screen first; what the browser does with it after, however long.
             StateHasChanged();
-            _sent = await AskAsync<LinkSent>("send", _made.Address, _made.ShareTitle);
+            var sent = await AskAsync<LinkSent>("send", _made.Address, _made.ShareTitle);
+
+            // A tap on Copy link or Share while the share menu was still open has said already
+            // what became of the link: an answer arriving after it does not take that back.
+            _sent = (_sent, sent) switch
+            {
+                (null, var answer) => answer,
+                (var tapped, null) => tapped,
+                (var tapped, var answer) => new LinkSent(
+                    tapped.Copied == ShareOutcome.Copied ? ShareOutcome.Copied : answer.Copied,
+                    tapped.Shared == ShareOutcome.Shared ? ShareOutcome.Shared : answer.Shared ?? tapped.Shared),
+            };
         }
         catch (HttpRequestException)
         {

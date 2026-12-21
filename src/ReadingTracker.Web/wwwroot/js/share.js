@@ -10,7 +10,7 @@
 
 const phone = () => matchMedia('(pointer: coarse)').matches;
 
-/** Whether this browser has a share menu to open: then the panel offers Share… too. */
+/** Whether this browser has a share menu to open: then the panel offers Share too. */
 export function canShare() {
     return phone() && typeof navigator.share === 'function';
 }

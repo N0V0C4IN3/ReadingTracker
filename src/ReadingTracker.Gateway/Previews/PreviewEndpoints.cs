@@ -18,8 +18,9 @@ namespace ReadingTracker.Gateway.Previews;
 /// code (ADR-0020) is said to be recommended by its name, and by nothing else of the Reader.
 ///
 /// Anybody may ask (PublicReads), paced by address like any caller with no reader. A picture is
-/// kept in memory under the version its address carries, so asking for it again asks nothing of
-/// Catalog or Library; at most two are drawn at once, whoever asks.
+/// kept in memory under the version its address carries. One that names nobody is handed back by
+/// that alone, asking nothing of Catalog or Library; one that names somebody asks Library each
+/// time, so that a stopped link stops saying who sent it at once. At most two are drawn at once.
 ///
 /// A link to no book is shown as ReadingTracker itself. So is one whose Book could not be read
 /// because Catalog or Library did not answer, but that is logged and sent to be kept by nobody:
@@ -92,11 +93,12 @@ public static class PreviewEndpoints
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
-            // Asked for by the address a page gave out: kept already, with nothing to ask anybody.
-            if (v is { Length: > 0 } && cache.TryGetValue(CardKey(bookId, from, v), out byte[]? kept) && kept is not null)
+            // Asked for by the address a page gave out, naming nobody: kept already, with nothing
+            // to ask anybody. A name is asked of Library every time, as it may have been stopped.
+            if (from is not { Length: > 0 } && v is { Length: > 0 } && cache.TryGetValue(CardKey(bookId, null, v), out Kept? kept) && kept is not null)
             {
-                http.Response.Headers.CacheControl = "public, max-age=86400";
-                return Results.Bytes(kept, "image/png");
+                http.Response.Headers.CacheControl = CacheFor(kept.Whole);
+                return Results.Bytes(kept.Png, "image/png");
             }
 
             var (shown, reached) = await ShownAsync(bookId, from, clients, logs, cancellationToken);
@@ -107,12 +109,13 @@ public static class PreviewEndpoints
                 return Results.Bytes(Welcome.Value, "image/png");
             }
 
-            var (png, whole) = await CardAsync(shown, clients, cache, cancellationToken);
+            var card = await CardAsync(shown, clients, cache, cancellationToken);
 
-            // A cover that did not come is tried again before long rather than kept missing all day.
-            http.Response.Headers.CacheControl = whole ? "public, max-age=86400" : "public, max-age=300";
+            // Library out of reach: the picture may lack the name its address carries, so it is
+            // for this asking only.
+            http.Response.Headers.CacheControl = reached ? CacheFor(card.Whole) : "no-store";
 
-            return Results.Bytes(png, "image/png");
+            return Results.Bytes(card.Png, "image/png");
         })
         .WithName("PreviewBookCard")
         .RequireAuthorization(PublicReads.Policy);
@@ -147,6 +150,12 @@ public static class PreviewEndpoints
 
         public string CardKey => PreviewEndpoints.CardKey(Book.Id.ToString(), Code, Version);
     }
+
+    /// <summary>A drawn picture, and whether it is whole, with the cover it should have.</summary>
+    private sealed record Kept(byte[] Png, bool Whole);
+
+    /// <summary>A cover that did not come is tried again before long rather than kept missing all day.</summary>
+    private static string CacheFor(bool whole) => whole ? "public, max-age=86400" : "public, max-age=300";
 
     private static string CardKey(string bookId, string? code, string version) => $"card:{bookId.ToLowerInvariant()}:{code}:{version}";
 
@@ -213,12 +222,12 @@ public static class PreviewEndpoints
         }
     }
 
-    /// <summary>The picture, from the cache or drawn; and whether it is whole, with the cover it should have.</summary>
-    private static async Task<(byte[] Png, bool Whole)> CardAsync(Shown shown, IHttpClientFactory clients, IMemoryCache cache, CancellationToken cancellationToken)
+    /// <summary>The picture, from the cache or drawn.</summary>
+    private static async Task<Kept> CardAsync(Shown shown, IHttpClientFactory clients, IMemoryCache cache, CancellationToken cancellationToken)
     {
-        if (cache.TryGetValue(shown.CardKey, out byte[]? kept) && kept is not null)
+        if (cache.TryGetValue(shown.CardKey, out Kept? kept) && kept is not null)
         {
-            return (kept, true);
+            return kept;
         }
 
         var cover = await CoverEndpoints.TryFetchAsync(clients, shown.Book.CoverUrl, cancellationToken);
@@ -235,15 +244,15 @@ public static class PreviewEndpoints
             Drawing.Release();
         }
 
-        var whole = cover is not null || shown.Book.CoverUrl is null;
+        var drawn = new Kept(png, Whole: cover is not null || shown.Book.CoverUrl is null);
 
-        cache.Set(shown.CardKey, png, new MemoryCacheEntryOptions
+        cache.Set(shown.CardKey, drawn, new MemoryCacheEntryOptions
         {
             Size = png.Length,
-            AbsoluteExpirationRelativeToNow = whole ? TimeSpan.FromDays(1) : TimeSpan.FromMinutes(5),
+            AbsoluteExpirationRelativeToNow = drawn.Whole ? TimeSpan.FromDays(1) : TimeSpan.FromMinutes(5),
         });
 
-        return (png, whole);
+        return drawn;
     }
 
     private static string BookPage(Shown shown, Uri page, Uri image)

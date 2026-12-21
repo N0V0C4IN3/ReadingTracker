@@ -161,7 +161,7 @@ public sealed class PreviewTests(GatewayFixture fixture)
         var book = Guid.NewGuid();
         var seen = Answer(book, "Frankenstein");
         var nobody = fixture.CreateClient();
-        var page = await nobody.GetStringAsync($"/api/previews/books/{book}?from={Code}");
+        var page = await nobody.GetStringAsync($"/api/previews/books/{book}");
         var card = new Uri(Tag(page, "og:image").Replace("&amp;", "&")).PathAndQuery;
 
         var first = await nobody.GetByteArrayAsync(card);
@@ -216,6 +216,42 @@ public sealed class PreviewTests(GatewayFixture fixture)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(TimeSpan.FromMinutes(5), response.Headers.CacheControl?.MaxAge);
+
+        // Kept, still without its cover: still not to be kept for long.
+        var again = await fixture.CreateClient().GetAsync($"/api/previews/books/{book}/card");
+        Assert.Equal(TimeSpan.FromMinutes(5), again.Headers.CacheControl?.MaxAge);
+    }
+
+    [Fact]
+    public async Task Stops_putting_a_stopped_links_name_on_its_picture_at_once()
+    {
+        var book = Guid.NewGuid();
+        Answer(book, "Frankenstein");
+        var nobody = fixture.CreateClient();
+        var page = await nobody.GetStringAsync($"/api/previews/books/{book}?from={Code}");
+        var card = new Uri(Tag(page, "og:image").Replace("&amp;", "&")).PathAndQuery;
+        var named = await nobody.GetByteArrayAsync(card);
+
+        Answer(book, "Frankenstein", recommends: Guid.NewGuid());
+        var stopped = await nobody.GetByteArrayAsync(card);
+
+        Assert.NotEqual(named, stopped);
+    }
+
+    [Fact]
+    public async Task Says_a_picture_drawn_while_library_was_out_of_reach_is_not_to_be_kept()
+    {
+        var book = Guid.NewGuid();
+        Answer(book, "Frankenstein");
+        var answers = fixture.Downstream.Respond;
+        fixture.Downstream.Respond = request => request.RequestUri!.AbsolutePath.StartsWith("/api/recommendations/")
+            ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
+            : answers(request);
+
+        var response = await fixture.CreateClient().GetAsync($"/api/previews/books/{book}/card?from={Code}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore);
     }
 
     /// <summary>A body that starts, then fails, as a connection reset halfway does.</summary>

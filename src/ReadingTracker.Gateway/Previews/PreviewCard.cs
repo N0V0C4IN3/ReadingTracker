@@ -217,21 +217,20 @@ public static class PreviewCard
 
         using var probe = new SKFont(Bold.Value, 44);
 
-        if (!Drawable(probe, content.Title))
+        // The title as large as fits in three lines, the byline under it on one; each left off
+        // on its own when Inter cannot draw it.
+        if (Drawable(probe, content.Title))
         {
-            return;
-        }
+            var (size, lines) = TitleLines(content.Title, column.Width);
 
-        // The title as large as fits in three lines, the byline under it on one.
-        var (size, lines) = TitleLines(content.Title, column.Width);
+            using var titleFont = new SKFont(Bold.Value, size);
+            using var titleInk = new SKPaint { Color = DarkTheme.Ink, IsAntialias = true };
 
-        using var titleFont = new SKFont(Bold.Value, size);
-        using var titleInk = new SKPaint { Color = DarkTheme.Ink, IsAntialias = true };
-
-        foreach (var line in lines)
-        {
-            y += size * 1.12f;
-            canvas.DrawText(line, column.Left, y - size * 0.22f, SKTextAlign.Left, titleFont, titleInk);
+            foreach (var line in lines)
+            {
+                y += size * 1.12f;
+                canvas.DrawText(line, column.Left, y - size * 0.22f, SKTextAlign.Left, titleFont, titleInk);
+            }
         }
 
         using var bylineFont = new SKFont(Regular.Value, 30);
