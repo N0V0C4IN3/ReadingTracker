@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Threading.RateLimiting;
-using Microsoft.AspNetCore.RateLimiting;
+using ReadingTracker.Gateway.Widget;
 
 namespace ReadingTracker.Gateway;
 
@@ -31,10 +31,17 @@ public sealed class RateLimits
     public int RequestsPerMinute { get; set; } = 300;
 
     /// <summary>
-    /// Callers with no verified reader, counted by address. They only ever get a 401, so this
-    /// bounds how much token checking a stream of junk can cost, and nothing a reader does.
+    /// Callers with no verified reader, counted by address. They only ever get a 401, or a widget's
+    /// figures, so this bounds how much token checking a stream of junk can cost, and nothing a
+    /// signed-in reader does.
     /// </summary>
     public int AnonymousRequestsPerMinute { get; set; } = 60;
+
+    /// <summary>
+    /// Each WidgetToken's, by the hour: a widget asks about twice in one (ADR-0018), and an address
+    /// that has got out should not be worth much to a loop.
+    /// </summary>
+    public int WidgetRequestsPerHour { get; set; } = 60;
 }
 
 /// <summary>
@@ -51,6 +58,9 @@ public static class ReaderPace
 
     /// <summary>The pace for minting DeviceTokens, applied by the endpoint itself since it is not proxied.</summary>
     public const string MintPolicy = "mint";
+
+    /// <summary>The pace for a widget's address, counted by the token in it.</summary>
+    public const string WidgetPolicy = "widget";
 
     private static readonly TimeSpan Window = TimeSpan.FromMinutes(1);
 
@@ -84,6 +94,7 @@ public static class ReaderPace
             options.AddPolicy(SearchPolicy, http => PerReader(http, limits.SearchesPerMinute));
             options.AddPolicy(ByHandPolicy, http => PerReader(http, limits.BooksByHandPerMinute));
             options.AddPolicy(MintPolicy, http => PerReader(http, limits.DeviceTokensPerMinute));
+            options.AddPolicy(WidgetPolicy, http => PerWidget(http, limits.WidgetRequestsPerHour));
         });
 
     /// <summary>
@@ -96,14 +107,28 @@ public static class ReaderPace
             ? ForReader(reader, perMinute)
             : RateLimitPartition.GetNoLimiter("anonymous");
 
+    /// <summary>
+    /// Counted by whatever token was presented, before anyone has looked whether it is real: if
+    /// only real ones ran out, running out would say which are. By its hash, so that a limiter
+    /// holds no secrets.
+    /// </summary>
+    private static RateLimitPartition<string> PerWidget(HttpContext http, int perHour) =>
+        Partition(
+            "widget:" + WidgetTokenSecret.Hash(http.GetRouteValue(WidgetEndpoints.TokenRouteValue) as string ?? ""),
+            perHour,
+            TimeSpan.FromHours(1));
+
     private static RateLimitPartition<string> ForReader(string reader, int perMinute) =>
         Partition("reader:" + reader, perMinute);
 
     private static RateLimitPartition<string> Partition(string key, int perMinute) =>
+        Partition(key, perMinute, Window);
+
+    private static RateLimitPartition<string> Partition(string key, int permits, TimeSpan window) =>
         RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
         {
-            PermitLimit = perMinute,
-            Window = Window,
+            PermitLimit = permits,
+            Window = window,
             // Refused now rather than held: a reader is better told to wait than left waiting.
             QueueLimit = 0,
         });

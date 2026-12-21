@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using DotNetEnv;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -9,6 +8,7 @@ using ReadingTracker.Gateway;
 using ReadingTracker.Gateway.Covers;
 using ReadingTracker.Gateway.Devices;
 using ReadingTracker.Gateway.Persistence;
+using ReadingTracker.Gateway.Widget;
 using ReadingTracker.Shared;
 using Yarp.ReverseProxy.Forwarder;
 using Yarp.ReverseProxy.Transforms;
@@ -61,6 +61,17 @@ if (allowedOrigins is not { Length: > 0 })
 {
     throw new InvalidOperationException(
         "No AllowedOrigins are configured, so no browser could call the gateway. Set AllowedOrigins__0.");
+}
+
+// A widget's address is handed to a Reader whole (ADR-0018), so the Gateway has to know where the
+// world finds it. Not taken from the request, whose Host header is whatever the caller wrote.
+if (!Uri.TryCreate(builder.Configuration["PublicOrigin"], UriKind.Absolute, out var publicOrigin)
+    // "example.com:443" parses too, with the host for a scheme.
+    || publicOrigin.Scheme is not ("https" or "http"))
+{
+    throw new InvalidOperationException(
+        "No PublicOrigin is configured, so no widget could be told where to ask. Set PublicOrigin " +
+        "to the address the gateway is reached at, such as https://readingtracker.example.");
 }
 
 // The Gateway holds state of its own for the first time — DeviceTokens (ADR-0014) — and so, like
@@ -177,6 +188,13 @@ builder.Services.AddAuthorizationBuilder()
 
 builder.Services.AddCoverFetching();
 
+// The one thing the Gateway asks Library for itself rather than forwarding: the widget's request
+// carries no reader for the proxy to pass on.
+builder.Services.AddWidget(new Uri(
+    builder.Configuration["ReverseProxy:Clusters:library:Destinations:primary:Address"]
+        ?? throw new InvalidOperationException(
+            "No address is configured for Library. Set ReverseProxy__Clusters__library__Destinations__primary__Address.")));
+
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
     .AddTransforms(context => context.AddRequestTransform(transform =>
@@ -237,6 +255,9 @@ app.MapDeviceEndpoints();
 // Served here too: a cover fetched on the browser's behalf, for the book page's colours, or on
 // a linked device's, for the plugin's list of books to link to.
 app.MapCoverEndpoints();
+
+// And here: the figures a Reader's home screen widget asks for, with its token in the address.
+app.MapWidgetEndpoints(publicOrigin);
 
 app.MapReverseProxy(proxy =>
     proxy.Use(async (context, next) =>

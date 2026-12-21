@@ -54,6 +54,7 @@ if (app.Environment.IsDevelopment())
 app.MapVersionedHealthChecks();
 app.MapLibraryEndpoints();
 app.MapReadingHistoryEndpoints();
+app.MapWidgetEndpoints();
 app.MapQuoteEndpoints();
 
 app.Run();

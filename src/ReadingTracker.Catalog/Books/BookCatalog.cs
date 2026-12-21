@@ -165,7 +165,8 @@ public sealed class BookCatalog(
         return new BookLookup(book, PageFor(book), DetailsUnavailable: false);
     }
 
-    private Uri? PageFor(Book book) =>
+    /// <summary>The Book's page at its provider, worked out without asking it. None for a Book entered by hand.</summary>
+    public Uri? PageFor(Book book) =>
         book.ExternalId is null ? null : providers.PageFor(book.Source, book.ExternalId);
 
     /// <summary>

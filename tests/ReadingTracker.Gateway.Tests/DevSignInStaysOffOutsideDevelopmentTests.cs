@@ -37,6 +37,7 @@ public sealed class DevSignInStaysOffOutsideDevelopmentTests
             builder.UseSetting("ReverseProxy:Clusters:library:Destinations:primary:Address", "http://library.test/");
             builder.UseSetting("Google:ClientId", FakeGoogle.ClientId);
             builder.UseSetting("AllowedOrigins:0", "http://frontend.test");
+            builder.UseSetting("PublicOrigin", "http://gateway.test");
             builder.UseSetting("DevSignIn:Enabled", "true");
             builder.UseSetting("ConnectionStrings:GatewayDb", connectionString);
 

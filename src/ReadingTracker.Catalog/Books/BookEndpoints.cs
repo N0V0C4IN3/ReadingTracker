@@ -54,7 +54,7 @@ public static class BookEndpoints
 
             // Ids matching nothing are simply absent: a caller rendering a list should not
             // lose every Book because one id went stale.
-            return Results.Ok(books.Select(BookResponse.From));
+            return Results.Ok(books.Select(book => ListedBookResponse.From(book, catalog.PageFor(book))));
         })
         .WithName("GetBooks");
 
@@ -300,6 +300,24 @@ public static class BookEndpoints
     {
         public static BookResponse From(Book book) =>
             new(book.Id, book.Title, book.Authors, book.Isbn, book.CoverUrl, book.TotalPages, book.Source.ToString());
+    }
+
+    /// <summary>
+    /// A Book among many, with its page at the provider it came from; null for one entered by
+    /// hand. Built from what is stored, so listing Books never asks a provider anything.
+    /// </summary>
+    private sealed record ListedBookResponse(
+        Guid Id,
+        string Title,
+        IReadOnlyList<string> Authors,
+        string? Isbn,
+        string? CoverUrl,
+        int? TotalPages,
+        string Source,
+        Uri? ProviderUrl)
+    {
+        public static ListedBookResponse From(Book book, Uri? providerUrl) =>
+            new(book.Id, book.Title, book.Authors, book.Isbn, book.CoverUrl, book.TotalPages, book.Source.ToString(), providerUrl);
     }
 
     /// <summary>

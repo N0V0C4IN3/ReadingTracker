@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using ReadingTracker.Gateway.Covers;
+using ReadingTracker.Gateway.Widget;
 using Yarp.ReverseProxy.Forwarder;
 
 namespace ReadingTracker.Gateway.Tests;
@@ -37,6 +38,8 @@ public sealed class GatewayFixture : WebApplicationFactory<Program>, IAsyncLifet
     public const string LibraryHost = "library.test";
 
     public const string AllowedOrigin = "http://frontend.test";
+
+    public const string PublicOrigin = "https://readingtracker.test";
 
     /// <summary>Stands in for Google: publishes the signing keys and mints the tokens.</summary>
     public FakeGoogle Google { get; } = new();
@@ -94,6 +97,7 @@ public sealed class GatewayFixture : WebApplicationFactory<Program>, IAsyncLifet
         builder.UseSetting("ReverseProxy:Clusters:library:Destinations:primary:Address", $"http://{LibraryHost}/");
         builder.UseSetting("Google:ClientId", FakeGoogle.ClientId);
         builder.UseSetting("AllowedOrigins:0", AllowedOrigin);
+        builder.UseSetting("PublicOrigin", PublicOrigin);
         builder.UseSetting("ConnectionStrings:GatewayDb", _connectionString);
 
         _googleTransport.Respond = Google.Answer;
@@ -104,6 +108,9 @@ public sealed class GatewayFixture : WebApplicationFactory<Program>, IAsyncLifet
 
             services.AddHttpClient(CoverEndpoints.ClientName)
                 .ConfigurePrimaryHttpMessageHandler(() => CoverHosts);
+
+            services.AddHttpClient(WidgetEndpoints.ClientName)
+                .ConfigurePrimaryHttpMessageHandler(() => Downstream);
 
             // Google is stubbed at the network boundary too: the Gateway still fetches the
             // discovery document and the signing keys for itself, and still checks signatures

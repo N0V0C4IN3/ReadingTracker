@@ -1,0 +1,17 @@
+/* The Devices page's home screen widget. Its one address is a row like a device's (.device in app.css). */
+
+.widget-address {
+    margin-top: 2.5rem;
+}
+
+.widget-address h2 {
+    margin: 0 0 0.35rem;
+}
+
+.widget-address > .muted {
+    margin: 0 0 1rem;
+}
+
+.widget-address .token-reveal {
+    margin-bottom: 1rem;
+}

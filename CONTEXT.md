@@ -20,6 +20,10 @@ _Avoid_: User (this was the earlier name for exactly this concept; the two were 
 A long-lived secret a Reader mints for one device that cannot sign in with Google — an e-reader, say — and pastes into that device. It acts as that Reader and nothing more: it cannot mint or revoke DeviceTokens, and it never expires on its own; the Reader revokes it by hand. One per device, named, so losing one device signs out only that device.
 _Avoid_: API key, API token (they say how, not what), Access token (that is the Google-issued credential the browser holds), Device (the token is the thing the system knows; the device is whatever holds it)
 
+**WidgetToken**:
+The secret in the address a Reader gives their phone's home screen widget. Whoever holds the address can read that Reader's widget figures (the Books being read, the Streak, the last thirty days, the year's ReadingGoal and how many Books were finished in it, and the Books finished last) and nothing else: it signs nobody in and changes nothing. A Reader has at most one; a new one replaces it, and it can be revoked. It remembers the Reader's timezone, which the figures' days are in.
+_Avoid_: DeviceToken (that acts as the Reader), API key, Share link
+
 **LibraryEntry**:
 The association between a Reader and a Book: "this book is in this Reader's library." Holds the current ReadingStatus and the Reader's chosen TrackingMethod for this book. Distinct from the Book itself (shared catalog data) and from a ReadingSession (a record of activity).
 _Avoid_: UserBook, Entry (too generic on its own)

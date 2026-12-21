@@ -49,4 +49,8 @@ public static class UnitConversion
             _ when totalPages is > 0 => amount * totalPages.Value / 100m,
             _ => null,
         };
+
+    /// <summary>Pages as a whole number. An amount has no upper limit, so one past what an int holds stops there.</summary>
+    public static int WholePages(decimal pages) =>
+        (int)Math.Min(Math.Round(pages, MidpointRounding.AwayFromZero), int.MaxValue);
 }
