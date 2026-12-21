@@ -269,8 +269,9 @@
         background: var(--line-strong);
     }
 
+    /* Copy link and Share side by side, one height whichever is the primary. */
     .share__go,
-    .share__again .button--primary {
+    .share__again button:not(.link-button) {
         min-height: 2.75rem;
     }
 
