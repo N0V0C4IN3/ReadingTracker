@@ -84,8 +84,8 @@
     [Parameter, EditorRequired]
     public EventCallback OnClose { get; set; }
 
-    /// <summary>As Library keeps it (Recommendation.LongestName); Library is what holds to it.</summary>
-    private const int NameLength = 40;
+    /// <summary>As Library keeps it; Library is what holds to it.</summary>
+    private const int NameLength = ShareLinks.LongestName;
 
     /// <summary>The link made, and the share title it went with: the name as Library kept it.</summary>
     private sealed record Made(string Address, string ShareTitle);

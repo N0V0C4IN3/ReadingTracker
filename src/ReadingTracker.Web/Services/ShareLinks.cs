@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Json.Serialization;
 
 namespace ReadingTracker.Web.Services;
@@ -15,6 +16,22 @@ public static class ShareLinks
     /// <param name="baseUri">The app's own address, as NavigationManager.BaseUri gives it.</param>
     public static string For(string baseUri, Guid bookId, string code) =>
         $"{baseUri.TrimEnd('/')}/books/{bookId}?{Parameter}={Uri.EscapeDataString(code)}";
+
+    /// <summary>The longest name Library keeps (Recommendation.LongestName).</summary>
+    public const int LongestName = 40;
+
+    /// <summary>
+    /// The name Share starts from: the reader's first name as their sign-in gives it, or else the
+    /// first word of their full name; empty when it gives neither. Theirs to change or clear.
+    /// </summary>
+    public static string NameFrom(ClaimsPrincipal user)
+    {
+        var name = user.FindFirst("given_name")?.Value is { } given && !string.IsNullOrWhiteSpace(given)
+            ? given.Trim()
+            : user.FindFirst("name")?.Value?.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault() ?? "";
+
+        return name.Length > LongestName ? name[..LongestName].TrimEnd() : name;
+    }
 
     /// <summary>What the panel says once the link is out, by what js/share.js could do with it.</summary>
     public static string Said(LinkSent sent) => sent switch

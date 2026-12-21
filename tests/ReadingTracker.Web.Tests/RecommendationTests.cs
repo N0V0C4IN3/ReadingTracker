@@ -87,6 +87,21 @@ public sealed class RecommendationTests
         Assert.Equal(said, ShareLinks.Said(sent));
     }
 
+    [Theory]
+    [InlineData("Kirill", "Kirill Ivanov", "Kirill")]
+    [InlineData(null, "Kirill Ivanov", "Kirill")]
+    [InlineData("  ", "Dev Reader (share-check)", "Dev")]
+    [InlineData(null, null, "")]
+    [InlineData("Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", null, "Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
+    public void Starts_from_the_first_name_the_sign_in_gives(string? givenName, string? name, string expected)
+    {
+        var claims = new List<System.Security.Claims.Claim>();
+        if (givenName is not null) { claims.Add(new("given_name", givenName)); }
+        if (name is not null) { claims.Add(new("name", name)); }
+
+        Assert.Equal(expected, ShareLinks.NameFrom(new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(claims, "test"))));
+    }
+
     private static HttpResponseMessage WithStatus(HttpStatusCode status, string body)
     {
         var response = StubHttpMessageHandler.Json(body);

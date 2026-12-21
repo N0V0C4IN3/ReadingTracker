@@ -1,3 +1,5 @@
+@using ReadingTracker.Web.Services
+
 @*
     Share, on the Book page: a book on the reader's shelf sent on as a link to its public page,
     saying who recommends it (ADR-0020). The button mirrors the back arrow, in the right-hand
@@ -45,7 +47,7 @@
         // The reader's first name from their sign-in, once: after that, what they typed last.
         if (!_named && AuthState is not null)
         {
-            _name = (await AuthState).User.FindFirst("given_name")?.Value ?? "";
+            _name = ShareLinks.NameFrom((await AuthState).User);
             _named = true;
         }
 
