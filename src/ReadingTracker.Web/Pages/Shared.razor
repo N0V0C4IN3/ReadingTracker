@@ -9,7 +9,7 @@
     The links the Reader has shared (ADR-0020), from the account menu: each book, the name it was
     shared under and when, a way to copy the link again, and Stop. A stopped link still opens the
     book's public page, with no name on it: what was sent cannot be unsent, only unsigned. Rows
-    are the Devices page's, and Stop asks first, as Revoke does there.
+    are cards of their own (css/share.css), and Stop asks first, as Revoke does on Devices.
 *@
 
 <PageTitle>Shared links · ReadingTracker</PageTitle>
@@ -31,6 +31,11 @@
                 </p>
             </div>
 
+            @if (_stopProblem is { } stopProblem)
+            {
+                <p class="notice notice--bad" role="alert">@stopProblem</p>
+            }
+
             @if (_problem is { } problem)
             {
                 <p class="notice notice--bad">@problem</p>
@@ -48,20 +53,20 @@
                 <ul class="entries">
                     @foreach (var link in _links)
                     {
-                        <li class="entry shared-link" @key="link.Code">
+                        <li class="shared-link" @key="link.Code">
                             <a class="shared-link__title" href="shelf/@link.EntryId">@(link.Title ?? "A book on your shelf")</a>
                             <p class="shared-link__as">@As(link)</p>
                             <div class="shared-link__do">
                                 <button type="button" class="link-button" @onclick="() => CopyAsync(link)">@(_copied == link.Code ? "Copied" : "Copy link")</button>
-                                <button type="button" class="link-button link-button--danger" @onclick="() => _stopping = link.Code" disabled="@(_working || _stopping == link.Code)">Stop</button>
+                                <button type="button" class="link-button link-button--danger" @onclick="() => (_stopping, _stopProblem) = (link.Code, null)" disabled="@(_working || _stopping == link.Code)">Stop</button>
                             </div>
 
                             @if (_stopping == link.Code)
                             {
-                                <div class="panel panel--danger device__question">
+                                <div class="panel panel--danger shared-link__question">
                                     <p>Stop this link? It will still open the book, but without your name.</p>
                                     <button type="button" class="danger" @onclick="() => StopAsync(link)" disabled="@_working">Stop it</button>
-                                    <button type="button" class="link-button" @onclick="() => _stopping = null" disabled="@_working">Keep it</button>
+                                    <button type="button" class="link-button" @onclick="() => (_stopping, _stopProblem) = (null, null)" disabled="@_working">Keep it</button>
                                 </div>
                             }
 
@@ -81,8 +86,13 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
 
-    private List<Recommendation>? _links;
+    private List<SharedLink>? _links;
+
+    /// <summary>The list could not be read: there is no list to show.</summary>
     private string? _problem;
+
+    /// <summary>A Stop that did not go through: said over the list, which stays.</summary>
+    private string? _stopProblem;
     private string? _stopping;
     private string? _copied;
     private string? _failedCopy;
@@ -99,39 +109,48 @@
         }
 
         _asked = true;
-        var read = await Library.GetRecommendationsAsync(CancellationToken.None);
 
-        if (read.Ok)
+        try
         {
-            _links = [.. read.Value!];
+            var read = await Library.GetRecommendationsAsync(CancellationToken.None);
+
+            if (read.Ok)
+            {
+                _links = [.. read.Value!];
+            }
+            else
+            {
+                _problem = Said(read.Problem);
+            }
         }
-        else
+        catch (HttpRequestException)
         {
-            _problem = Said(read.Problem);
+            // Library answering with an error of its own, rather than a refusal.
+            _problem = Said(null);
         }
     }
 
-    private string As(Recommendation link)
+    private string As(SharedLink link)
     {
         var when = Figures.Ago(link.CreatedAt, DateTimeOffset.Now);
         return link.Name is { } name ? $"As {name} · {when}" : $"Without a name · {when}";
     }
 
-    private string Address(Recommendation link) => ShareLinks.For(Navigation.BaseUri, link.BookId, link.Code);
+    private string Address(SharedLink link) => ShareLinks.For(Navigation.BaseUri, link.BookId, link.Code);
 
-    private async Task CopyAsync(Recommendation link)
+    private async Task CopyAsync(SharedLink link)
     {
         _share ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/share.js");
-        var outcome = await _share.InvokeAsync<string>("copy", Address(link));
+        var outcome = await _share.InvokeAsync<ShareOutcome>("copy", Address(link));
 
-        var copied = outcome == "copied";
+        var copied = outcome == ShareOutcome.Copied;
         _copied = copied ? link.Code : null;
         _failedCopy = copied ? null : link.Code;
     }
 
-    private async Task StopAsync(Recommendation link)
+    private async Task StopAsync(SharedLink link)
     {
-        _working = true;
+        (_working, _stopProblem) = (true, null);
 
         try
         {
@@ -145,8 +164,14 @@
             }
             else
             {
-                _problem = Said(stopped.Problem);
+                _stopProblem = stopped.Problem is LibraryChangeProblem.NotSignedIn
+                    ? "Your session has ended. Sign in again to stop it."
+                    : "That link could not be stopped just now. Try again shortly.";
             }
+        }
+        catch (HttpRequestException)
+        {
+            _stopProblem = "That link could not be stopped just now. Try again shortly.";
         }
         finally
         {

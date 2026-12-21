@@ -12,7 +12,7 @@ using ReadingTracker.Library.Persistence;
 namespace ReadingTracker.Library.Persistence.Migrations
 {
     [DbContext(typeof(LibraryDbContext))]
-    [Migration("20261221201126_AddRecommendations")]
+    [Migration("20261221204749_AddRecommendations")]
     partial class AddRecommendations
     {
         /// <inheritdoc />
@@ -165,6 +165,9 @@ namespace ReadingTracker.Library.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BookId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Code")

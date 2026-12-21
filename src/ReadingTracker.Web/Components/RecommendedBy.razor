@@ -1,0 +1,54 @@
+@using ReadingTracker.Web.Services
+@inject GatewayLibraryClient Library
+
+@*
+    "Ana recommends this book", on a Book's public page reached by a shared link (ADR-0020). The
+    name is asked of Library by the link's code, never read from the address, and believed only
+    for the Book it was shared for: a code that names nothing, or another book, shows nothing.
+    Asked alongside the Book, and shown once the page has the Book to show it over.
+*@
+
+@if (!Hidden && _name is { } name)
+{
+    <p class="public-book__recommended"><strong><bdi>@name</bdi></strong> recommends this book</p>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public Guid BookId { get; set; }
+
+    /// <summary>The link's code, from its address; none, or blank, is a link that names nobody.</summary>
+    [Parameter]
+    public string? Code { get; set; }
+
+    [Parameter]
+    public bool Hidden { get; set; }
+
+    private (Guid BookId, string? Code)? _asked;
+    private string? _name;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var asking = (BookId, Code);
+
+        if (_asked == asking)
+        {
+            return;
+        }
+
+        (_asked, _name) = (asking, null);
+
+        if (Code is not { Length: > 0 } code)
+        {
+            return;
+        }
+
+        var said = await Library.ReadRecommendationAsync(code, CancellationToken.None);
+
+        // Asked for another book or code meanwhile: this answer is not theirs.
+        if (_asked == asking && said?.BookId == BookId)
+        {
+            _name = said.Name;
+        }
+    }
+}

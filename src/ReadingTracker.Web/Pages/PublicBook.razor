@@ -30,12 +30,13 @@
 <section class="book">
     <BookBack Label="ReadingTracker" />
 
+    @if (_bookId is { } recommended)
+    {
+        <RecommendedBy BookId="recommended" Code="@From" Hidden="_book is null" />
+    }
+
     @if (_book is { } book)
     {
-        @if (_recommendedBy is { } name)
-        {
-            <p class="public-book__recommended"><strong>@name</strong> recommends this book</p>
-        }
 
         <div class="book__head">
             <BookHead Title="@book.Title"
@@ -123,10 +124,6 @@
     private string? _shown;
     private Guid? _bookId;
     private CatalogBook? _book;
-
-    /// <summary>Who recommends the book, when the link says so and Library agrees (ADR-0020).</summary>
-    private string? _recommendedBy;
-    private string? _readFrom;
     private BookUnavailable? _problem;
 
     private string? _reader;
@@ -141,7 +138,7 @@
         var bookId = Guid.TryParse(BookIdText, out var parsed) ? parsed : (Guid?)null;
         var reader = await ReaderAsync();
 
-        if (BookIdText != _shown || From != _readFrom)
+        if (BookIdText != _shown)
         {
             (_shown, _bookId) = (BookIdText, bookId);
             (_book, _problem) = (null, bookId is null ? BookUnavailable.NotFound : null);
@@ -149,9 +146,7 @@
 
             if (bookId is { } id)
             {
-                var recommendation = RecommendationAsync(id);
                 var (book, problem) = await Catalog.GetBookAsync(id, CancellationToken.None, anonymously: true);
-                await recommendation;
 
                 if (_bookId != id)
                 {
@@ -172,27 +167,6 @@
         {
             _reader = reader;
             await StandAsync(_book.Id, reader);
-        }
-    }
-
-    /// <summary>
-    /// Who the link says recommends the book: asked of Library by the code, never read from the
-    /// address, and only for this Book. A code that names nothing, or another book, is ignored.
-    /// </summary>
-    private async Task RecommendationAsync(Guid bookId)
-    {
-        (_recommendedBy, _readFrom) = (null, From);
-
-        if (From is not { Length: > 0 } code)
-        {
-            return;
-        }
-
-        var said = await Library.ReadRecommendationAsync(code, CancellationToken.None);
-
-        if (said?.BookId == bookId && _bookId == bookId && _readFrom == code)
-        {
-            _recommendedBy = said.Name;
         }
     }
 

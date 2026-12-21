@@ -87,6 +87,51 @@ public sealed class RecommendationTests(LibraryApiFixture fixture)
     }
 
     [Fact]
+    public async Task Sharing_the_same_book_under_the_same_name_again_is_the_same_link()
+    {
+        var me = fixture.ClientFor("resharing-recommender");
+        var bookId = await BookOnShelfAsync(me);
+
+        var first = await RecommendAsync(me, bookId, "Ana");
+        var again = await RecommendAsync(me, bookId, " Ana ");
+        var other = await RecommendAsync(me, bookId, "Anya");
+
+        Assert.Equal(first, again);
+        Assert.NotEqual(first, other);
+        Assert.Equal(2, (await me.GetFromJsonAsync<List<Mine>>("/api/library/recommendations"))!.Count);
+    }
+
+    [Fact]
+    public async Task Keeps_naming_the_book_it_was_shared_for_after_i_change_the_edition()
+    {
+        var me = fixture.ClientFor("edition-recommender");
+        var entryId = await fixture.AddBookAsync(me);
+        var bookId = await BookIdOfAsync(me, entryId);
+        var code = await RecommendAsync(me, bookId, "Ana");
+
+        var otherEdition = Guid.NewGuid();
+        fixture.CatalogHasBook(otherEdition);
+        var changed = await me.PutAsJsonAsync($"/api/library/{entryId}/book", new { bookId = otherEdition });
+        changed.EnsureSuccessStatusCode();
+
+        var said = await fixture.CreateClient().GetFromJsonAsync<JsonElement>($"/api/recommendations/{code}");
+        Assert.Equal(bookId, said.GetProperty("bookId").GetGuid());
+        Assert.Equal(bookId, Assert.Single((await me.GetFromJsonAsync<List<Mine>>("/api/library/recommendations"))!).BookId);
+    }
+
+    [Fact]
+    public async Task Takes_out_invisible_characters_that_would_turn_the_words_after_the_name_around()
+    {
+        var me = fixture.ClientFor("bidi-recommender");
+        var bookId = await BookOnShelfAsync(me);
+
+        var code = await RecommendAsync(me, bookId, "Ana\u202E\u2066");
+
+        var said = await fixture.CreateClient().GetFromJsonAsync<JsonElement>($"/api/recommendations/{code}");
+        Assert.Equal("Ana", said.GetProperty("name").GetString());
+    }
+
+    [Fact]
     public async Task Goes_when_the_book_leaves_my_shelf()
     {
         var me = fixture.ClientFor("removing-recommender");

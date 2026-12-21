@@ -9,22 +9,28 @@ pass the link on to sees the same page.
 A **Recommendation** is a Reader recommending a book on their shelf under a name they choose. It
 is kept in Library, belongs to the LibraryEntry it was shared from, and is addressed by a code of
 16 random bytes. The link is the Book's public page carrying that code: `/books/{bookId}?from={code}`.
+It keeps the Book it was shared for, not the entry's: a Reader who later moves the entry to another
+edition has not taken their name off links already sent. Sharing the same Book under the same name
+again is the link already made, so pressing Share twice, or cancelling the share menu, piles up
+nothing.
 
 - **The name is kept, not written into the link.** A name in the address could be edited to say
   anybody recommends anything. The page asks Library what a code says, and shows the name only when
   the code names this Book.
 - **The name is the Reader's to choose.** Share starts from the first name their Google sign-in
   gives, which they can change or clear before sharing, since the link is public. Cleared, the link
-  shows the Book alone. At most 40 characters, with control characters taken out.
+  shows the Book alone. At most 40 characters, with control and invisible formatting characters
+  (a right-to-left override, say) taken out.
 - **What anybody may read of one is the Book and the name**, at `GET /api/recommendations/{code}`
   (the third read open to a caller with no token, paced by address as the others are). Never the
   Reader, their entry, status, progress or Quotes.
 - **A Reader can see and stop theirs** (the Shared links page). Stopping one deletes it, and so does
   taking the book off the shelf. The link still opens the Book's public page, without a name: what
   was sent cannot be unsent, only unsigned.
-- **Share sends the link on at once**: the phone's own share menu on a phone, the clipboard
-  elsewhere. A browser allows either only just after a tap, and the link is made first, so where
-  it refuses, the Reader is shown the link and a button to send it with a fresh tap.
+- **Share sends the link on at once**: copied, everywhere, and then on a phone the phone's own
+  share menu as well; copying first, as it spends nothing of the tap the browser counts and opening
+  the menu does. Whatever the browser allowed, the panel then shows the link itself with Copy link
+  (and Share… on a phone), a fresh tap for whatever it refused.
 
 ## Considered Options
 

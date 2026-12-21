@@ -73,6 +73,20 @@ public sealed class RecommendationTests
         Assert.True(gateway.LastRequest!.Options.TryGetValue(GatewayAuthorizationHandler.Anonymously, out var anonymously) && anonymously);
     }
 
+    [Theory]
+    [InlineData("""{"copied":"copied","shared":"shared"}""", "Shared, and copied too.")]
+    [InlineData("""{"copied":"blocked","shared":"shared"}""", "Shared.")]
+    [InlineData("""{"copied":"copied","shared":"cancelled"}""", "Link copied. Paste it anywhere.")]
+    [InlineData("""{"copied":"copied","shared":null}""", "Link copied. Paste it anywhere.")]
+    [InlineData("""{"copied":"blocked","shared":"blocked"}""", "The link is ready. Copy it below.")]
+    [InlineData("""{"copied":"failed","shared":null}""", "Your browser would not copy it. Select the link and copy it yourself.")]
+    public void Says_what_became_of_a_link_in_the_words_share_js_reports_it_in(string reported, string said)
+    {
+        var sent = System.Text.Json.JsonSerializer.Deserialize<LinkSent>(reported, System.Text.Json.JsonSerializerOptions.Web)!;
+
+        Assert.Equal(said, ShareLinks.Said(sent));
+    }
+
     private static HttpResponseMessage WithStatus(HttpStatusCode status, string body)
     {
         var response = StubHttpMessageHandler.Json(body);

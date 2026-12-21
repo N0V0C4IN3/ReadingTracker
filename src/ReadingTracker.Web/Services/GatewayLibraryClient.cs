@@ -194,17 +194,17 @@ public enum LibraryChangeProblem
 }
 
 /// <summary>
-/// A link the reader shared, recommending a book on their shelf (ADR-0020): what the Shared links
-/// page lists. <see cref="Title"/> is null when Catalog could not be reached.
+/// A link the reader shared, recommending a book on their shelf (ADR-0020): what Share makes and
+/// the Shared links page lists. <see cref="Name"/> is as Library keeps it; <see cref="Title"/> is
+/// null when Catalog could not be reached, and always on the link Share has just made.
 /// </summary>
-public sealed record Recommendation(
+public sealed record SharedLink(
     string Code,
     Guid BookId,
     Guid EntryId,
     string? Name,
     DateTimeOffset CreatedAt,
-    string? Title,
-    IReadOnlyList<string> Authors);
+    string? Title);
 
 /// <summary>All a shared link says, to anybody: the Book, and the name it was shared under, if any.</summary>
 public sealed record PublicRecommendation(Guid BookId, string? Name);
@@ -543,16 +543,17 @@ public sealed class GatewayLibraryClient(HttpClient httpClient, ShelfChanges she
 
     /// <summary>
     /// Shares a book on the reader's shelf as a link saying <paramref name="name"/> recommends it
-    /// (ADR-0020); a blank name shares it with none. The link is <see cref="ShareLinks.For"/>.
+    /// (ADR-0020); a blank name shares it with none. Sharing it again under the same name is the
+    /// link already made. The address is <see cref="ShareLinks.For"/>.
     /// </summary>
-    public Task<LibraryChange<Recommendation>> RecommendAsync(Guid bookId, string? name, CancellationToken cancellationToken) =>
-        ChangeAsync<Recommendation>(
+    public Task<LibraryChange<SharedLink>> RecommendAsync(Guid bookId, string? name, CancellationToken cancellationToken) =>
+        ChangeAsync<SharedLink>(
             client => client.PostAsJsonAsync("api/library/recommendations", new { bookId, name }, cancellationToken),
             cancellationToken);
 
     /// <summary>The links the reader has shared, newest first.</summary>
-    public Task<LibraryChange<IReadOnlyList<Recommendation>>> GetRecommendationsAsync(CancellationToken cancellationToken) =>
-        ChangeAsync<IReadOnlyList<Recommendation>>(
+    public Task<LibraryChange<IReadOnlyList<SharedLink>>> GetRecommendationsAsync(CancellationToken cancellationToken) =>
+        ChangeAsync<IReadOnlyList<SharedLink>>(
             client => client.GetAsync("api/library/recommendations", cancellationToken),
             cancellationToken);
 

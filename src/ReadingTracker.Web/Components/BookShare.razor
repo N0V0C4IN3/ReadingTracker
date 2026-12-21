@@ -1,77 +1,21 @@
-@using ReadingTracker.Web.Services
-@inject GatewayLibraryClient Library
-@inject NavigationManager Navigation
-@inject IJSRuntime JS
-@implements IAsyncDisposable
-
 @*
     Share, on the Book page: a book on the reader's shelf sent on as a link to its public page,
     saying who recommends it (ADR-0020). The button mirrors the back arrow, in the right-hand
-    margin on a wide screen and the column's top corner on a narrow one (css/share.css).
-
-    It opens a panel, a dropdown under the button and a sheet from the foot on a phone, as the
-    status list is: the name the link will show, the reader's first name to start with and theirs
-    to change or clear, since anybody with the link sees it. Share makes the link and sends it on
-    at once: the phone's share menu on a phone, the clipboard elsewhere (js/share.js). A browser
-    may refuse either so long after the tap, the link having been made first; then the panel
-    shows the link with a button to send it, whose tap is new, and the link itself, to select by
-    hand where there is no clipboard at all.
+    margin on a wide screen and the column's top corner on a narrow one (css/share.css). It opens
+    SharePanel, which is there only while open; the name typed in it is kept here, so opening it
+    again starts from what the reader typed last.
 *@
 
 <div class="share" @onkeydown="CloseOnEscape">
     <button type="button" class="share__button" aria-label="Share" aria-haspopup="dialog"
-            aria-expanded="@(_open ? "true" : "false")" @onclick="OpenAsync" @ref="_opener">
+            aria-expanded="@(_open ? "true" : "false")" @onclick="ToggleAsync" @ref="_opener">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11M7.5 8L12 3.5 16.5 8M5.5 12.5v6A1.5 1.5 0 0 0 7 20h10a1.5 1.5 0 0 0 1.5-1.5v-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
         <span class="share__tip" aria-hidden="true">Share</span>
     </button>
 
     @if (_open)
     {
-        <button type="button" class="share__scrim" tabindex="-1" aria-hidden="true" @onclick="CloseAsync"></button>
-        <div class="share__panel" role="dialog" aria-modal="true" aria-labelledby="share-title" @ref="_panel">
-            <p class="share__title" id="share-title">Share this book</p>
-
-            @if (_made is not { } link)
-            {
-                <label class="share__label" for="share-name">Your name, as they'll see it</label>
-                <input id="share-name" class="share__name" type="text" maxlength="@NameLength"
-                       autocomplete="given-name" enterkeyhint="send" spellcheck="false"
-                       @bind="_name" @bind:event="oninput" @onkeydown="SendOnEnterAsync" />
-                <p class="share__says">
-                    @if (Tidy(_name) is { } shown)
-                    {
-                        <span><strong>@shown</strong> recommends this book</span>
-                    }
-                    else
-                    {
-                        <span>Shared without a name</span>
-                    }
-                </p>
-                <p class="share__hint">Anyone with the link sees the book@(Tidy(_name) is null ? "" : " and this name"), and nothing else of your shelf.</p>
-
-                @if (_problem is { } problem)
-                {
-                    <p class="notice notice--bad" role="alert">@problem</p>
-                }
-
-                <button type="button" class="button--primary share__go" disabled="@_making" @onclick="ShareAsync" @ref="_go">
-                    @(_making ? "Making the link…" : "Share link")
-                </button>
-            }
-            else
-            {
-                <p class="share__done" role="status">@Said(_outcome)</p>
-                <input class="share__link" type="text" readonly value="@link" aria-label="The link" @onfocus="SelectLinkAsync" @ref="_linkField" />
-                <div class="share__again">
-                    @if (_canShare)
-                    {
-                        <button type="button" class="button--primary" @onclick="SendAgainAsync">Share…</button>
-                    }
-                    <button type="button" class="@(_canShare ? null : "button--primary")" @onclick="CopyAsync">@(_outcome == "copied" ? "Copied" : "Copy link")</button>
-                    <button type="button" class="link-button" @onclick="CloseAsync" @ref="_done">Done</button>
-                </div>
-            }
-        </div>
+        <SharePanel BookId="BookId" Title="@Title" @bind-Name="_name" OnClose="CloseAsync" />
     }
 </div>
 
@@ -85,32 +29,12 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
 
-    /// <summary>As Library keeps it (Recommendation.LongestName).</summary>
-    private const int NameLength = 40;
-
     private bool _open;
     private string _name = "";
     private bool _named;
-    private bool _making;
-    private string? _problem;
-    private string? _made;
-    private string? _outcome;
-    private bool _canShare;
-
     private ElementReference _opener;
-    private ElementReference _panel;
-    private ElementReference _go;
-    private ElementReference _done;
-    private ElementReference _linkField;
-    private bool _focusPending;
-    private IJSObjectReference? _share;
-    private IJSObjectReference? _lift;
-    private bool _lifted;
 
-    private async Task<IJSObjectReference> ShareModuleAsync() =>
-        _share ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/share.js");
-
-    private async Task OpenAsync()
+    private async Task ToggleAsync()
     {
         if (_open)
         {
@@ -125,13 +49,11 @@
             _named = true;
         }
 
-        (_open, _made, _outcome, _problem, _focusPending) = (true, null, null, null, true);
-        _canShare = await (await ShareModuleAsync()).InvokeAsync<bool>("canShare");
+        _open = true;
     }
 
     private async Task CloseAsync()
     {
-        await LetGoOfKeyboardAsync();
         _open = false;
         await _opener.FocusAsync();
     }
@@ -141,127 +63,6 @@
         if (e.Key == "Escape" && _open)
         {
             await CloseAsync();
-        }
-    }
-
-    private async Task SendOnEnterAsync(KeyboardEventArgs e)
-    {
-        if (e.Key == "Enter" && !_making)
-        {
-            await ShareAsync();
-        }
-    }
-
-    private async Task ShareAsync()
-    {
-        (_making, _problem) = (true, null);
-
-        try
-        {
-            var made = await Library.RecommendAsync(BookId, Tidy(_name), CancellationToken.None);
-
-            if (!made.Ok)
-            {
-                _problem = made.Problem switch
-                {
-                    LibraryChangeProblem.NotSignedIn => "Your session has ended. Sign in again to share it.",
-                    LibraryChangeProblem.NoLongerThere => "This book is no longer on your shelf.",
-                    LibraryChangeProblem.Refused => made.Reasons.FirstOrDefault() ?? "That name cannot be used.",
-                    _ => "ReadingTracker could not be reached just now. Try again shortly.",
-                };
-                return;
-            }
-
-            _made = ShareLinks.For(Navigation.BaseUri, BookId, made.Value!.Code);
-            _outcome = await (await ShareModuleAsync()).InvokeAsync<string>("send", _made, ShareTitle);
-            _focusPending = true;
-        }
-        finally
-        {
-            _making = false;
-        }
-    }
-
-    private async Task SendAgainAsync() =>
-        _outcome = await (await ShareModuleAsync()).InvokeAsync<string>("send", _made, ShareTitle);
-
-    private async Task CopyAsync() =>
-        _outcome = await (await ShareModuleAsync()).InvokeAsync<string>("copy", _made);
-
-    private async Task SelectLinkAsync() => await (await ShareModuleAsync()).InvokeVoidAsync("select", _linkField);
-
-    private string ShareTitle => Tidy(_name) is { } name
-        ? $"{name} recommends {Title ?? "a book"}"
-        : Title ?? "A book";
-
-    private static string Said(string? outcome) => outcome switch
-    {
-        "shared" => "Shared.",
-        "copied" => "Link copied. Paste it anywhere.",
-        "cancelled" => "The link is ready whenever you are.",
-        "failed" => "Your browser would not copy it. Select the link and copy it yourself.",
-        _ => "The link is ready.",
-    };
-
-    /// <summary>As Library will keep it: trimmed, and nothing when blank.</summary>
-    private static string? Tidy(string? name) => string.IsNullOrWhiteSpace(name) ? null : name.Trim();
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (_open && !_lifted)
-        {
-            // On a phone the panel is a sheet at the foot, and the name field brings the keyboard
-            // up under it: it is kept above it, as the log form is.
-            _lift ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/liftSheet.js");
-            await _lift.InvokeVoidAsync("attach", _panel);
-            _lifted = true;
-        }
-
-        if (_focusPending && _open)
-        {
-            _focusPending = false;
-
-            // Never the name field: on a phone that would raise the keyboard over a name that is
-            // usually right as it is.
-            await (_made is null ? _go : _done).FocusAsync();
-        }
-    }
-
-    private async Task LetGoOfKeyboardAsync()
-    {
-        if (_lifted && _lift is not null)
-        {
-            try
-            {
-                await _lift.InvokeVoidAsync("detach", _panel);
-            }
-            catch (JSException)
-            {
-                // Gone with the panel already.
-            }
-        }
-
-        _lifted = false;
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        try
-        {
-            await LetGoOfKeyboardAsync();
-
-            if (_lift is not null)
-            {
-                await _lift.DisposeAsync();
-            }
-
-            if (_share is not null)
-            {
-                await _share.DisposeAsync();
-            }
-        }
-        catch (JSDisconnectedException)
-        {
         }
     }
 }

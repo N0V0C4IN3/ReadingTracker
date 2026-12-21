@@ -1,33 +1,34 @@
-// Sending a shared book's link on (BookShare.razor, the Shared links page). On a phone it is the
-// phone's own share menu, so it goes wherever the reader already talks to people; elsewhere, and
-// wherever there is no such menu, the link is copied.
+// Sending a shared book's link on (SharePanel.razor, the Shared links page). The link is copied
+// first, everywhere: copying spends nothing of the tap the browser counts. Then, on a phone, the
+// phone's own share menu opens, which does spend it, so it goes wherever the reader already
+// talks to people with the link on the clipboard as well.
 //
-// A browser lets a page do either only straight after a tap, and the link is made first, which
-// takes a trip to the server: so this may be refused ("blocked"), and the caller then shows the
-// link with a button of its own, whose tap is fresh. "failed" is no clipboard at all; the link is
-// on the screen to be selected by hand.
+// A browser lets a page do either only shortly after a tap, and the link is made first, which
+// takes a trip to the server: so either may be refused ("blocked"). The panel always shows the
+// link with buttons of its own, whose tap is fresh. "failed" is no clipboard at all; the link is
+// on the screen to be selected by hand. The words are ShareOutcome's, in ShareLinks.cs.
 
 const phone = () => matchMedia('(pointer: coarse)').matches;
 
-/** Whether this browser has a share menu to open: then a phone's Share button says Share. */
+/** Whether this browser has a share menu to open: then the panel offers Share… too. */
 export function canShare() {
     return phone() && typeof navigator.share === 'function';
 }
 
-/** Opens the share menu where there is one, else copies: "shared", "cancelled", "copied", "blocked" or "failed". */
+/** Copies the link, then opens the share menu where there is one: { copied, shared }. */
 export async function send(url, title) {
-    if (canShare()) {
-        try {
-            await navigator.share({ url, title });
-            return 'shared';
-        } catch (error) {
-            if (error?.name === 'AbortError') { return 'cancelled'; }
-            if (error?.name === 'NotAllowedError') { return 'blocked'; }
-            // Anything else: try the clipboard instead.
-        }
-    }
+    const copied = await copy(url);
+    return { copied, shared: canShare() ? await share(url, title) : null };
+}
 
-    return copy(url);
+/** Opens the share menu: "shared", "cancelled", or "blocked" when it was not straight after a tap. */
+export async function share(url, title) {
+    try {
+        await navigator.share({ url, title });
+        return 'shared';
+    } catch (error) {
+        return error?.name === 'AbortError' ? 'cancelled' : 'blocked';
+    }
 }
 
 /** Copies the link: "copied", "blocked" when it was not straight after a tap, or "failed". */

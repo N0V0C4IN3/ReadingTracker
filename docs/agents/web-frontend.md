@@ -54,7 +54,8 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | A book in full, from the top: jacket, title, byline, categories (`Held` keeps the jacket's place on a page opened cold) | `BookHead` (the Book page through `BookReading`'s head, and a Book's public page) |
 | A page in its book's jacket colours, put back when it is left | `JacketColours` (driving `js/coverPalette.js`) |
 | The back chevron at the top left of a page about one book | `BookBack` |
-| Share on the Book page: its button mirroring the back arrow, and the panel that names who recommends it and sends the link | `BookShare` (styles in `css/share.css`, with the Shared links page's rows) |
+| Share on the Book page: its button mirroring the back arrow, and the panel that names who recommends it and sends the link | `BookShare`, which opens `SharePanel` (styles in `css/share.css`, with the Shared links page's rows) |
+| "Ana recommends this book" on a Book's public page, asked of Library by the link's code | `RecommendedBy` |
 | A Quote on its timeline: where it falls, its words folded to two lines until open | `QuoteRow` (the Book page's preview and `QuoteSheet` both draw it) |
 
 ## Browser side (`wwwroot/`)
@@ -72,7 +73,7 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | A shelf card's jacket on its way: its place held, a shimmer, a fade in, the initial if it never comes | `js/coverArrival.js` marks each jacket's `data-cover`; `css/covers.css` draws it |
 | The stop slider's floor (it can't go behind where the reader was) | `js/stopSlider.js` |
 | The reading calendar scrolled to the latest weeks on a phone | `js/calendar.js` |
-| Opening the phone's share menu, or copying a link, and saying which happened | `js/share.js` (`send`, `copy`, `canShare`) |
+| Copying a link, opening the phone's share menu, and saying which happened | `js/share.js` (`send`, `copy`, `share`, `canShare`), read as `ShareOutcome` / `LinkSent` and worded by `ShareLinks.Said` |
 | Saving text the page made as a file in the reader's downloads (the shelf's CSV export) | `js/download.js` (`save(fileName, text, type)`) |
 | The raw Google ID token | `js/idToken.js`, through `IdTokenProvider` |
 | Recording why a sign-in callback failed | `js/signInDiagnostics.js` |

@@ -1,3 +1,5 @@
+using System.Buffers.Text;
+using System.Globalization;
 using System.Security.Cryptography;
 
 namespace ReadingTracker.Library.Entries;
@@ -24,25 +26,33 @@ public sealed class Recommendation
 
     public Guid LibraryEntryId { get; init; }
 
+    /// <summary>
+    /// The Book it recommends, as it was when shared: the link names this Book, and keeps naming it
+    /// if the Reader later moves their entry to another edition.
+    /// </summary>
+    public Guid BookId { get; init; }
+
     /// <summary>The name the page shows, as the Reader typed it; null shares the Book with no name.</summary>
     public string? Name { get; init; }
 
     public DateTimeOffset CreatedAt { get; init; }
 
-    public static string NewCode() =>
-        Convert.ToBase64String(RandomNumberGenerator.GetBytes(16)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+    public static string NewCode() => Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(16));
 
     /// <summary>Whether <paramref name="code"/> could be one: anything else is not looked up.</summary>
     public static bool IsShapedLike(string? code) =>
         code is { Length: 22 } && code.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
 
     /// <summary>
-    /// The name as it will be shown: trimmed, with no control characters, null when blank; or
-    /// false when it is longer than <see cref="LongestName"/>.
+    /// The name as it will be shown: trimmed, null when blank, with no control characters and no
+    /// invisible formatting ones, such as a right-to-left override that would turn the words after
+    /// it around; or false when it is longer than <see cref="LongestName"/>.
     /// </summary>
     public static bool TryTidyName(string? name, out string? tidy)
     {
-        tidy = name is null ? null : new string([.. name.Where(c => !char.IsControl(c))]).Trim();
+        tidy = name is null
+            ? null
+            : new string([.. name.Where(c => !char.IsControl(c) && char.GetUnicodeCategory(c) != UnicodeCategory.Format)]).Trim();
 
         if (string.IsNullOrEmpty(tidy))
         {
