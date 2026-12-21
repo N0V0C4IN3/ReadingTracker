@@ -52,63 +52,79 @@ public static class CoverEndpoints
             HttpContext http,
             CancellationToken cancellationToken) =>
         {
-            if (!Uri.TryCreate(url, UriKind.Absolute, out var cover)
-                || cover.Scheme is not ("https" or "http")
-                || !Hosts.Contains(cover.Host))
+            if (!IsFromACoverHost(url, out var cover))
             {
                 return Results.BadRequest("Not a cover host.");
             }
 
-            HttpResponseMessage response;
-
-            try
-            {
-                response = await clients.CreateClient(ClientName)
-                    .GetAsync(cover, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-            }
-            catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
+            if (await FetchAsync(clients, cover, cancellationToken) is not { } fetched)
             {
                 return Results.StatusCode(StatusCodes.Status502BadGateway);
             }
 
-            using (response)
-            {
-                var mediaType = response.Content.Headers.ContentType?.MediaType;
+            http.Response.Headers.CacheControl = "private, max-age=86400";
 
-                if (!response.IsSuccessStatusCode
-                    || mediaType is null
-                    || !mediaType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)
-                    || response.Content.Headers.ContentLength > MaxBytes)
-                {
-                    return Results.StatusCode(StatusCodes.Status502BadGateway);
-                }
-
-                // Read up to the cap and one byte more, so a cover that sent no length and is
-                // larger than any cover is caught rather than streamed.
-                var buffer = new byte[MaxBytes + 1];
-                var read = 0;
-
-                await using (var stream = await response.Content.ReadAsStreamAsync(cancellationToken))
-                {
-                    int chunk;
-
-                    while (read < buffer.Length
-                        && (chunk = await stream.ReadAsync(buffer.AsMemory(read), cancellationToken)) > 0)
-                    {
-                        read += chunk;
-                    }
-                }
-
-                if (read > MaxBytes)
-                {
-                    return Results.StatusCode(StatusCodes.Status502BadGateway);
-                }
-
-                http.Response.Headers.CacheControl = "private, max-age=86400";
-
-                return Results.Bytes(buffer.AsMemory(0, read), mediaType);
-            }
+            return Results.Bytes(fetched.Bytes, fetched.MediaType);
         })
         .WithName("GetCover")
         .RequireAuthorization(PublicReads.Policy);
+
+    /// <summary>Whether <paramref name="url"/> is on one of the hosts covers come from, and nowhere else.</summary>
+    public static bool IsFromACoverHost(string? url, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Uri? cover) =>
+        Uri.TryCreate(url, UriKind.Absolute, out cover)
+        && cover.Scheme is "https" or "http"
+        && Hosts.Contains(cover.Host);
+
+    /// <summary>
+    /// A cover's bytes, held to what a cover is: an image, from a cover host, no larger than a
+    /// thumbnail. Null for anything else, or when the host does not answer.
+    /// </summary>
+    public static async Task<(byte[] Bytes, string MediaType)?> FetchAsync(
+        IHttpClientFactory clients,
+        Uri cover,
+        CancellationToken cancellationToken)
+    {
+        HttpResponseMessage response;
+
+        try
+        {
+            response = await clients.CreateClient(ClientName)
+                .GetAsync(cover, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
+        {
+            return null;
+        }
+
+        using (response)
+        {
+            var mediaType = response.Content.Headers.ContentType?.MediaType;
+
+            if (!response.IsSuccessStatusCode
+                || mediaType is null
+                || !mediaType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)
+                || response.Content.Headers.ContentLength > MaxBytes)
+            {
+                return null;
+            }
+
+            // Read up to the cap and one byte more, so a cover that sent no length and is
+            // larger than any cover is caught rather than streamed.
+            var buffer = new byte[MaxBytes + 1];
+            var read = 0;
+
+            await using (var stream = await response.Content.ReadAsStreamAsync(cancellationToken))
+            {
+                int chunk;
+
+                while (read < buffer.Length
+                    && (chunk = await stream.ReadAsync(buffer.AsMemory(read), cancellationToken)) > 0)
+                {
+                    read += chunk;
+                }
+            }
+
+            return read > MaxBytes ? null : (buffer[..read], mediaType);
+        }
+    }
 }

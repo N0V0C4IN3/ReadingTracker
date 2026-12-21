@@ -8,6 +8,7 @@ using ReadingTracker.Gateway;
 using ReadingTracker.Gateway.Covers;
 using ReadingTracker.Gateway.Devices;
 using ReadingTracker.Gateway.Persistence;
+using ReadingTracker.Gateway.Previews;
 using ReadingTracker.Gateway.Widget;
 using ReadingTracker.Shared;
 using Yarp.ReverseProxy.Forwarder;
@@ -196,6 +197,14 @@ builder.Services.AddWidget(new Uri(
         ?? throw new InvalidOperationException(
             "No address is configured for Library. Set ReverseProxy__Clusters__library__Destinations__primary__Address.")));
 
+// What a messenger is shown of a shared book's link (ADR-0021): Catalog asked for the Book,
+// Library for who recommends it, as nobody.
+builder.Services.AddPreviews(
+    new Uri(builder.Configuration["ReverseProxy:Clusters:catalog:Destinations:primary:Address"]
+        ?? throw new InvalidOperationException(
+            "No address is configured for Catalog. Set ReverseProxy__Clusters__catalog__Destinations__primary__Address.")),
+    new Uri(builder.Configuration["ReverseProxy:Clusters:library:Destinations:primary:Address"]!));
+
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
     .AddTransforms(context => context.AddRequestTransform(transform =>
@@ -259,6 +268,9 @@ app.MapCoverEndpoints();
 
 // And here: the figures a Reader's home screen widget asks for, with its token in the address.
 app.MapWidgetEndpoints(publicOrigin);
+
+// And here: a shared book's link as a messenger previews it, for the fetchers nginx sends here.
+app.MapPreviewEndpoints(publicOrigin);
 
 app.MapReverseProxy(proxy =>
     proxy.Use(async (context, next) =>
