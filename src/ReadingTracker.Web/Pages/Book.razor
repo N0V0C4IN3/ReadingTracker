@@ -52,6 +52,8 @@
 
             @if (_entry is { } entry)
             {
+                <BookShare BookId="entry.BookId" Title="@entry.Book?.Title" />
+
                 @*
                     The reading half draws the head, so the status can stand at its right end,
                     level with the title: the status is one of the changes the reading half owns.

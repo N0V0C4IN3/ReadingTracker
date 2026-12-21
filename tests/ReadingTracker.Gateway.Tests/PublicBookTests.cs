@@ -37,6 +37,22 @@ public sealed class PublicBookTests(GatewayFixture fixture)
         Assert.Equal("public-book-reader", seen.Single().Headers.GetValues("X-Reader-Id").Single());
     }
 
+    [Fact]
+    public async Task Lets_anybody_read_what_a_shared_link_says_as_nobody()
+    {
+        var seen = fixture.ResetWithOkResponses();
+        var nobody = fixture.CreateClient();
+        nobody.DefaultRequestHeaders.Add("X-Reader-Id", "someone-else");
+
+        var response = await nobody.GetAsync("/api/recommendations/AAAAAAAAAAAAAAAAAAAAAA");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var forwarded = seen.Single();
+        Assert.Equal(GatewayFixture.LibraryHost, forwarded.RequestUri!.Host);
+        Assert.Equal("/api/recommendations/AAAAAAAAAAAAAAAAAAAAAA", forwarded.RequestUri.AbsolutePath);
+        Assert.False(forwarded.Headers.Contains("X-Reader-Id"));
+    }
+
     [Theory]
     [InlineData("rt_not-a-real-device-token")]
     [InlineData("eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ4In0.bm90LXNpZ25lZA")]
@@ -61,6 +77,11 @@ public sealed class PublicBookTests(GatewayFixture fixture)
     [InlineData("GET", "/api/library")]
     [InlineData("GET", "/api/library/00000000-0000-0000-0000-000000000001")]
     [InlineData("GET", "/api/devices")]
+    [InlineData("GET", "/api/library/recommendations")]
+    [InlineData("POST", "/api/library/recommendations")]
+    [InlineData("DELETE", "/api/library/recommendations/AAAAAAAAAAAAAAAAAAAAAA")]
+    [InlineData("DELETE", "/api/recommendations/AAAAAAAAAAAAAAAAAAAAAA")]
+    [InlineData("GET", "/api/recommendations")]
     public async Task Turns_a_caller_with_no_reader_away_from_everything_else(string method, string path)
     {
         var seen = fixture.ResetWithOkResponses();

@@ -56,6 +56,7 @@ app.MapLibraryEndpoints();
 app.MapReadingHistoryEndpoints();
 app.MapWidgetEndpoints();
 app.MapQuoteEndpoints();
+app.MapRecommendationEndpoints();
 
 app.Run();
 

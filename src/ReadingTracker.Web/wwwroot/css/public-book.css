@@ -40,3 +40,28 @@
         align-items: flex-start;
     }
 }
+
+/* Who sent it (ADR-0020): above the book, in the jacket's accent, the name in the ink. */
+.public-book__recommended {
+    display: inline-block;
+    margin: 0 0 1.1rem;
+    padding: 0.4rem 0.85rem;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 0.92rem;
+    animation: rise 420ms var(--ease-out) backwards;
+}
+
+.public-book__recommended strong {
+    color: var(--ink);
+    font-weight: 650;
+}
+
+@media (max-width: 40rem) {
+    .public-book__recommended {
+        display: block;
+        width: fit-content;
+        margin-inline: auto;
+    }
+}

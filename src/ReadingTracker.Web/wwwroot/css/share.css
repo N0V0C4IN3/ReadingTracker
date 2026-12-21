@@ -1,0 +1,331 @@
+/*
+    Share, on the Book page (Components/BookShare.razor). The button mirrors the back arrow
+    (.book__back in app.css): in the column's top corner, round and 44px on a phone where a thumb
+    finds it; in the right-hand margin on a wide screen, a quiet 2rem square that fills when
+    pointed at and says what it is. Its panel is the status list's kind of thing
+    (docs/agents/ui-overlays.md): a frosted dropdown under the button, and on a phone a sheet from
+    the foot over a dimming scrim, with the same arrivals and leavings.
+
+    Here rather than in app.css, which is too long to take another feature.
+*/
+
+.share {
+    position: absolute;
+    top: -0.3rem;
+    right: -0.45rem;
+}
+
+.share__button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--ink-soft);
+    transition: background var(--quick) var(--ease), color var(--quick) var(--ease);
+}
+
+.share__button svg {
+    width: 1.15rem;
+    height: 1.15rem;
+}
+
+.share__button:hover:not(:disabled),
+.share__button[aria-expanded="true"] {
+    background: var(--fill);
+    color: var(--ink);
+}
+
+/* Its name, under it when pointed at: an icon alone in a margin is a guess. */
+.share__tip {
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    left: 50%;
+    padding: 0.25rem 0.55rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 7px;
+    background: var(--card-raised);
+    color: var(--ink);
+    font-size: 0.75rem;
+    font-weight: 500;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(-50%, -0.15rem);
+    transition: opacity var(--quick) var(--ease), transform var(--quick) var(--ease);
+    pointer-events: none;
+}
+
+.share__button:hover .share__tip,
+.share__button:focus-visible .share__tip {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+.share__button[aria-expanded="true"] .share__tip {
+    opacity: 0;
+}
+
+@media (min-width: 49rem) {
+    .share {
+        top: -0.1rem;
+        right: auto;
+        left: calc(100% + 1.4rem);
+    }
+}
+
+.share__scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    cursor: default;
+}
+
+.share__scrim:hover:not(:disabled) {
+    background: transparent;
+}
+
+.share__panel {
+    position: absolute;
+    top: calc(100% + 0.35rem);
+    right: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    width: min(21rem, calc(100vw - 2rem));
+    padding: 1rem;
+    box-sizing: border-box;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background-color: var(--card-raised);
+    box-shadow: var(--shadow-lifted);
+    animation: unfold 240ms var(--ease-out) backwards;
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .share__panel {
+        background-color: var(--card-frosted);
+        -webkit-backdrop-filter: var(--blur-soft);
+        backdrop-filter: var(--blur-soft);
+    }
+}
+
+.share__panel > * {
+    margin: 0;
+}
+
+.share__title {
+    font-weight: 650;
+    font-size: 1rem;
+}
+
+.share__label {
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+}
+
+.share__name,
+.share__link {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.share__link {
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+}
+
+.share__says {
+    font-size: 0.92rem;
+    color: var(--ink-soft);
+}
+
+.share__says strong {
+    color: var(--ink);
+    font-weight: 650;
+}
+
+.share__hint {
+    font-size: 0.8rem;
+    color: var(--ink-faint);
+}
+
+.share__go {
+    margin-top: 0.2rem;
+}
+
+.share__done {
+    font-size: 0.92rem;
+}
+
+.share__again {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.share__again .link-button {
+    margin-left: auto;
+}
+
+.share__panel.is-leaving {
+    animation: lift 160ms var(--ease) forwards;
+}
+
+.share__scrim.is-leaving {
+    animation: clear 160ms var(--ease) forwards;
+}
+
+/* A phone: the round button a thumb finds, and the panel a sheet from the foot. */
+@media (max-width: 40rem) {
+    .share {
+        top: -0.35rem;
+        right: -0.35rem;
+    }
+
+    .share__button {
+        width: 2.75rem;
+        height: 2.75rem;
+        border: 1px solid var(--line-strong);
+        border-radius: 50%;
+        background: var(--fill);
+        color: var(--ink);
+    }
+
+    .share__button svg {
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+
+    .share__tip {
+        display: none;
+    }
+}
+
+@media (max-width: 560px) {
+    .share__scrim,
+    .share__scrim:hover:not(:disabled) {
+        z-index: 21;
+        background: rgb(0 0 0 / 40%);
+        touch-action: none;
+        animation: fade 200ms var(--ease-out) backwards;
+    }
+
+    .share__panel {
+        position: fixed;
+        top: auto;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 22;
+        width: auto;
+        padding: 0.5rem 1.1rem calc(1rem + env(safe-area-inset-bottom));
+        border: 0;
+        border-top: 1px solid var(--line-strong);
+        border-radius: 22px 22px 0 0;
+        animation: dock 260ms var(--ease-out) backwards;
+    }
+
+    /* The grip the status list has: a short sheet, dismissed rather than dragged. */
+    .share__panel::before {
+        content: "";
+        display: block;
+        width: 2.25rem;
+        height: 4px;
+        margin: 0 auto 0.4rem;
+        border-radius: 2px;
+        background: var(--line-strong);
+    }
+
+    .share__go,
+    .share__again .button--primary {
+        min-height: 2.75rem;
+    }
+
+    html:has(.share__panel:not(.is-leaving)) {
+        overflow: hidden;
+    }
+
+    .share__panel.is-leaving {
+        animation: undock 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    }
+
+    .share__scrim.is-leaving,
+    .share__scrim.is-leaving:hover:not(:disabled) {
+        animation: clear 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    }
+}
+
+/* The Shared links page (Pages/Shared.razor): the Devices page's rows, a book in each. Stated
+   under .shared so that the shelf card's own phone layout (.entry in app.css) is not theirs. */
+.shared .shared-link {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: none;
+    grid-template-rows: none;
+    gap: 0.15rem 1rem;
+    align-items: center;
+    padding: 0.85rem 1rem;
+}
+
+.shared .shared-link::before {
+    content: none;
+}
+
+.shared-link__do button {
+    white-space: nowrap;
+}
+
+.shared-link__title {
+    grid-column: 1;
+    font-weight: 650;
+    line-height: 1.25;
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.shared-link__title:hover {
+    text-decoration: underline;
+}
+
+.shared-link__as {
+    grid-column: 1;
+    margin: 0;
+    font-size: 0.83rem;
+    color: var(--ink-soft);
+}
+
+.shared-link__do {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    display: flex;
+    gap: 0.75rem;
+}
+
+.shared-link__url {
+    grid-column: 1 / -1;
+    margin: 0.4rem 0 0;
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
+@media (max-width: 480px) {
+    .shared .shared-link {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .shared-link__do {
+        grid-column: 1;
+        grid-row: auto;
+        margin-top: 0.3rem;
+    }
+}

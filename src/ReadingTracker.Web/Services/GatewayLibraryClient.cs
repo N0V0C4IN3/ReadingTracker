@@ -193,6 +193,22 @@ public enum LibraryChangeProblem
     Refused,
 }
 
+/// <summary>
+/// A link the reader shared, recommending a book on their shelf (ADR-0020): what the Shared links
+/// page lists. <see cref="Title"/> is null when Catalog could not be reached.
+/// </summary>
+public sealed record Recommendation(
+    string Code,
+    Guid BookId,
+    Guid EntryId,
+    string? Name,
+    DateTimeOffset CreatedAt,
+    string? Title,
+    IReadOnlyList<string> Authors);
+
+/// <summary>All a shared link says, to anybody: the Book, and the name it was shared under, if any.</summary>
+public sealed record PublicRecommendation(Guid BookId, string? Name);
+
 /// <summary>The outcome of a change that returns something, such as the updated entry.</summary>
 public sealed record LibraryChange<T>(T? Value, LibraryChangeProblem? Problem, IReadOnlyList<string> Reasons)
     where T : class
@@ -524,6 +540,49 @@ public sealed class GatewayLibraryClient(HttpClient httpClient, ShelfChanges she
         ChangeAsync(
             client => client.DeleteAsync($"api/library/{entryId}/quotes/{quoteId}", cancellationToken),
             cancellationToken);
+
+    /// <summary>
+    /// Shares a book on the reader's shelf as a link saying <paramref name="name"/> recommends it
+    /// (ADR-0020); a blank name shares it with none. The link is <see cref="ShareLinks.For"/>.
+    /// </summary>
+    public Task<LibraryChange<Recommendation>> RecommendAsync(Guid bookId, string? name, CancellationToken cancellationToken) =>
+        ChangeAsync<Recommendation>(
+            client => client.PostAsJsonAsync("api/library/recommendations", new { bookId, name }, cancellationToken),
+            cancellationToken);
+
+    /// <summary>The links the reader has shared, newest first.</summary>
+    public Task<LibraryChange<IReadOnlyList<Recommendation>>> GetRecommendationsAsync(CancellationToken cancellationToken) =>
+        ChangeAsync<IReadOnlyList<Recommendation>>(
+            client => client.GetAsync("api/library/recommendations", cancellationToken),
+            cancellationToken);
+
+    /// <summary>Stops a shared link: from now on it shows the Book with no name.</summary>
+    public Task<LibraryChange> StopRecommendationAsync(string code, CancellationToken cancellationToken) =>
+        ChangeAsync(
+            client => client.DeleteAsync($"api/library/recommendations/{Uri.EscapeDataString(code)}", cancellationToken),
+            cancellationToken);
+
+    /// <summary>
+    /// What a shared link says, asked with no token as anybody would (ADR-0019, ADR-0020): null
+    /// when it names nothing, or nothing could be asked. Either way the page shows the Book alone.
+    /// </summary>
+    public async Task<PublicRecommendation?> ReadRecommendationAsync(string code, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"api/recommendations/{Uri.EscapeDataString(code)}");
+            request.Options.Set(GatewayAuthorizationHandler.Anonymously, true);
+            using var response = await httpClient.SendAsync(request, cancellationToken);
+
+            return response.IsSuccessStatusCode
+                ? await response.Content.ReadFromJsonAsync<PublicRecommendation>(cancellationToken)
+                : null;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>
     /// Takes a book off the shelf. Announced to the shelf when it went, whatever it was: a

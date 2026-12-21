@@ -68,6 +68,10 @@ _Avoid_: About (reads as "about the application"), Book details (that is the Boo
 One Book as anybody may see it, signed in or not, at an address of the Book's own: what Catalog knows of it, and nothing of any Reader's shelf (ADR-0019). It is the link a Reader sends to someone else. A Reader who opens it can put the Book on their shelf, or go to their own Book page when it is there already.
 _Avoid_: Shared page (it is the same page whether or not anybody shared it), Book page (that is a Reader's own LibraryEntry)
 
+**Recommendation**:
+A Reader recommending a Book on their shelf to whoever they send its link to: the Public Book page, saying "<name> recommends this book" (ADR-0020). The name is the Reader's choice, kept with the Recommendation rather than in the link, and is all of the Reader the page shows. The Reader can stop one, after which the link shows the Book alone; it goes, too, when the Book leaves their shelf.
+_Avoid_: Share (that is the act; the Recommendation is what it makes), Invite, Referral
+
 **ReadingGoal**:
 How many Books a Reader means to finish in a calendar year. Set by the Reader, one per year, and only ever the target: how many they have finished is counted from their LibraryEntries' Finished on, never stored, so the two cannot disagree. A year with no ReadingGoal still has a count.
 _Avoid_: Challenge (Goodreads' word), Target, Quota

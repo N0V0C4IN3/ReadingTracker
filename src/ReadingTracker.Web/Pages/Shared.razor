@@ -1,0 +1,176 @@
+@page "/shared"
+@using ReadingTracker.Web.Services
+@inject GatewayLibraryClient Library
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+@*
+    The links the Reader has shared (ADR-0020), from the account menu: each book, the name it was
+    shared under and when, a way to copy the link again, and Stop. A stopped link still opens the
+    book's public page, with no name on it: what was sent cannot be unsent, only unsigned. Rows
+    are the Devices page's, and Stop asks first, as Revoke does there.
+*@
+
+<PageTitle>Shared links · ReadingTracker</PageTitle>
+
+<AuthorizeView>
+    <Authorizing>
+        <Settling />
+    </Authorizing>
+    <NotAuthorized>
+        <p class="notice">Sign in to see the links you have shared.</p>
+    </NotAuthorized>
+    <Authorized>
+        <section class="devices shared">
+            <div class="shelf__heading">
+                <h1>Shared links</h1>
+                <p class="muted">
+                    Books you have sent on with Share on their page. Anyone with a link sees the book and the
+                    name it was shared under. Stop a link to take your name off it.
+                </p>
+            </div>
+
+            @if (_problem is { } problem)
+            {
+                <p class="notice notice--bad">@problem</p>
+            }
+            else if (_links is null)
+            {
+                <p class="muted">Loading your shared links…</p>
+            }
+            else if (_links.Count == 0)
+            {
+                <p class="empty">Nothing shared yet. Open a book on your shelf and press Share.</p>
+            }
+            else
+            {
+                <ul class="entries">
+                    @foreach (var link in _links)
+                    {
+                        <li class="entry shared-link" @key="link.Code">
+                            <a class="shared-link__title" href="shelf/@link.EntryId">@(link.Title ?? "A book on your shelf")</a>
+                            <p class="shared-link__as">@As(link)</p>
+                            <div class="shared-link__do">
+                                <button type="button" class="link-button" @onclick="() => CopyAsync(link)">@(_copied == link.Code ? "Copied" : "Copy link")</button>
+                                <button type="button" class="link-button link-button--danger" @onclick="() => _stopping = link.Code" disabled="@(_working || _stopping == link.Code)">Stop</button>
+                            </div>
+
+                            @if (_stopping == link.Code)
+                            {
+                                <div class="panel panel--danger device__question">
+                                    <p>Stop this link? It will still open the book, but without your name.</p>
+                                    <button type="button" class="danger" @onclick="() => StopAsync(link)" disabled="@_working">Stop it</button>
+                                    <button type="button" class="link-button" @onclick="() => _stopping = null" disabled="@_working">Keep it</button>
+                                </div>
+                            }
+
+                            @if (_failedCopy == link.Code)
+                            {
+                                <p class="shared-link__url">@Address(link)</p>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    </Authorized>
+</AuthorizeView>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    private List<Recommendation>? _links;
+    private string? _problem;
+    private string? _stopping;
+    private string? _copied;
+    private string? _failedCopy;
+    private bool _working;
+    private bool _asked;
+    private IJSObjectReference? _share;
+
+    /// <summary>Asked for once somebody is signed in, as the Devices page does.</summary>
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_asked || AuthState is null || (await AuthState).User.Identity?.IsAuthenticated != true)
+        {
+            return;
+        }
+
+        _asked = true;
+        var read = await Library.GetRecommendationsAsync(CancellationToken.None);
+
+        if (read.Ok)
+        {
+            _links = [.. read.Value!];
+        }
+        else
+        {
+            _problem = Said(read.Problem);
+        }
+    }
+
+    private string As(Recommendation link)
+    {
+        var when = Figures.Ago(link.CreatedAt, DateTimeOffset.Now);
+        return link.Name is { } name ? $"As {name} · {when}" : $"Without a name · {when}";
+    }
+
+    private string Address(Recommendation link) => ShareLinks.For(Navigation.BaseUri, link.BookId, link.Code);
+
+    private async Task CopyAsync(Recommendation link)
+    {
+        _share ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/share.js");
+        var outcome = await _share.InvokeAsync<string>("copy", Address(link));
+
+        var copied = outcome == "copied";
+        _copied = copied ? link.Code : null;
+        _failedCopy = copied ? null : link.Code;
+    }
+
+    private async Task StopAsync(Recommendation link)
+    {
+        _working = true;
+
+        try
+        {
+            var stopped = await Library.StopRecommendationAsync(link.Code, CancellationToken.None);
+
+            // Gone already is what was asked for.
+            if (stopped.Ok || stopped.Problem is LibraryChangeProblem.NoLongerThere)
+            {
+                _links?.Remove(link);
+                _stopping = null;
+            }
+            else
+            {
+                _problem = Said(stopped.Problem);
+            }
+        }
+        finally
+        {
+            _working = false;
+        }
+    }
+
+    private static string Said(LibraryChangeProblem? problem) => problem switch
+    {
+        LibraryChangeProblem.NotSignedIn => "Your session has ended. Sign in again to see your shared links.",
+        _ => "ReadingTracker could not be reached just now. Try again shortly.",
+    };
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_share is not null)
+            {
+                await _share.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+}

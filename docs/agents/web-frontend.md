@@ -17,6 +17,7 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | Authors and imprint as a byline, the edition line's facts, the letter on a cover with no picture | `BookText` (`Byline`, `EditionFacts`, `Initial`) |
 | Adding a book as the status the reader picked (Finished meaning today), and what they are told when the status did not take | `GatewayLibraryClient.AddAsPickedAsync`, `Shelved.NoteFor` |
 | Whether one Book is on the reader's shelf, without reading the shelf | `GatewayLibraryClient.GetEntryForBookAsync` |
+| A shared book's address (the public page and a recommendation's code), and sharing one: made, listed, stopped, read | `ShareLinks.For`; `GatewayLibraryClient.RecommendAsync`, `GetRecommendationsAsync`, `StopRecommendationAsync`, `ReadRecommendationAsync` |
 | A request anybody may make, sent with no token (a Book's public page) | `GatewayAuthorizationHandler.Anonymously`; `GatewayCatalogClient.CoverAddress` for a jacket from the allowed hosts only |
 | A cover URL inside a `style` attribute | `CoverCss.Url` |
 | Every cover on the shelf, once each, in shelf order (what gets fetched ahead of the reader) | `ShelfCovers.Of` |
@@ -53,6 +54,7 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | A book in full, from the top: jacket, title, byline, categories (`Held` keeps the jacket's place on a page opened cold) | `BookHead` (the Book page through `BookReading`'s head, and a Book's public page) |
 | A page in its book's jacket colours, put back when it is left | `JacketColours` (driving `js/coverPalette.js`) |
 | The back chevron at the top left of a page about one book | `BookBack` |
+| Share on the Book page: its button mirroring the back arrow, and the panel that names who recommends it and sends the link | `BookShare` (styles in `css/share.css`, with the Shared links page's rows) |
 | A Quote on its timeline: where it falls, its words folded to two lines until open | `QuoteRow` (the Book page's preview and `QuoteSheet` both draw it) |
 
 ## Browser side (`wwwroot/`)
@@ -70,6 +72,7 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | A shelf card's jacket on its way: its place held, a shimmer, a fade in, the initial if it never comes | `js/coverArrival.js` marks each jacket's `data-cover`; `css/covers.css` draws it |
 | The stop slider's floor (it can't go behind where the reader was) | `js/stopSlider.js` |
 | The reading calendar scrolled to the latest weeks on a phone | `js/calendar.js` |
+| Opening the phone's share menu, or copying a link, and saying which happened | `js/share.js` (`send`, `copy`, `canShare`) |
 | Saving text the page made as a file in the reader's downloads (the shelf's CSV export) | `js/download.js` (`save(fileName, text, type)`) |
 | The raw Google ID token | `js/idToken.js`, through `IdTokenProvider` |
 | Recording why a sign-in callback failed | `js/signInDiagnostics.js` |
@@ -85,5 +88,5 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 - **Pop-ups, menus and sheets.** See `ui-overlays.md`.
 - **A capped, scrolling list.** An item whose `overflow` is not visible may be squeezed below its content in a flex column with a capped height, rather than the column scrolling: give the list's items `flex-shrink: 0`.
 - **Show more / Show less.** A fold toggle is the pill `.book__more` on a `link-button`: the book's description uses it ("Read more"), and so does the history (`SessionHistory`, which unfolds into `.days--scrolling` and says which way it is with `aria-expanded`). Use the same pill, not a plain link, and give a new one `aria-expanded` too.
-- **Size.** `tools/check-web.sh` holds every file to 1000 lines, and lets a branch grow one already past that (today `app.css` and `Home.razor`) by 50 lines at most. When a stylesheet is full, a feature gets one of its own in `wwwroot/css/`, linked from `index.html` after `app.css` and using the same tokens: today `quotes.css` (the Book page's Quotes and their sheet), `covers.css` (shelf jackets on their way), `history.css` (a History day's ⋯ menu on a phone) `widget.css` (the widget URL on the Devices page) and `public-book.css` (a Book's public page: its held jacket and its foot). When a page is full, move code out into a component.
+- **Size.** `tools/check-web.sh` holds every file to 1000 lines, and lets a branch grow one already past that (today `app.css` and `Home.razor`) by 50 lines at most. When a stylesheet is full, a feature gets one of its own in `wwwroot/css/`, linked from `index.html` after `app.css` and using the same tokens: today `quotes.css` (the Book page's Quotes and their sheet), `covers.css` (shelf jackets on their way), `history.css` (a History day's ⋯ menu on a phone) `widget.css` (the widget URL on the Devices page) `public-book.css` (a Book's public page: its held jacket, its foot and who recommends it) and `share.css` (Share on the Book page, and the Shared links page). When a page is full, move code out into a component.
 - **Dropped patterns.** These live in `tools/check-web.sh`, which fails a commit that brings one back. When you replace a pattern for good, add it there.
