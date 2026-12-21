@@ -24,7 +24,7 @@
 
 @if (_bookId is { } key)
 {
-    <JacketColours Key="key" CoverUrl="@_book?.CoverUrl" />
+    <JacketColours Key="key" CoverUrl="@_book?.CoverUrl" Anonymously />
 }
 
 <section class="book">
@@ -149,7 +149,10 @@
         }
 
         // Signing in or out on this page (the header's dev form, a session ending) is a new
-        // somebody looking, whose shelf has to be asked again.
+        // somebody looking, whose shelf has to be asked again. Read again here: it may have
+        // changed while Catalog was answering, and a later call skipped this with no book yet.
+        reader = await ReaderAsync();
+
         if (_book is not null && (reader != _reader || _standing is Standing.Asking))
         {
             _reader = reader;

@@ -22,6 +22,10 @@
     [Parameter]
     public string? CoverUrl { get; set; }
 
+    /// <summary>Whether the cover is fetched with no token: on a page anybody may see (ADR-0019).</summary>
+    [Parameter]
+    public bool Anonymously { get; set; }
+
     private Guid? _begun;
     private string? _painting;
     private bool _gone;
@@ -47,10 +51,10 @@
 
         _painting = coverUrl;
         var key = Key;
-        var bytes = await Catalog.GetCoverAsync(coverUrl, CancellationToken.None);
+        var bytes = await Catalog.GetCoverAsync(coverUrl, CancellationToken.None, Anonymously);
 
-        // Left, or moved on to another book, before the cover came.
-        if (bytes is null || _gone || key != Key)
+        // Left, or moved on to another book or another cover, before the cover came.
+        if (bytes is null || _gone || key != Key || coverUrl != _painting)
         {
             return;
         }

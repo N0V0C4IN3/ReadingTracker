@@ -29,7 +29,11 @@
 
 <PageTitle>@(_entry?.Book?.Title ?? "Your shelf") · ReadingTracker</PageTitle>
 
-<JacketColours Key="EntryId" CoverUrl="@_entry?.Book?.CoverUrl" />
+@* Only once somebody is signed in, as before: a visitor told to sign in sees the theme's colours. *@
+@if (_asked)
+{
+    <JacketColours Key="EntryId" CoverUrl="@_entry?.Book?.CoverUrl" />
+}
 
 <AuthorizeView>
     <Authorizing>

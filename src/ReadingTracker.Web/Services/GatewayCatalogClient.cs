@@ -230,14 +230,15 @@ public sealed class GatewayCatalogClient(HttpClient httpClient)
     /// The cover's bytes, fetched through the Gateway so the browser may read them (see the
     /// Gateway's CoverEndpoints). Null when they cannot be had, whatever the reason: a page's
     /// colours are a nicety, and there is nothing a reader could do about a jacket that would not
-    /// come. Asked with no token, since anybody may ask (ADR-0019): a stale one would be refused.
+    /// come. <paramref name="anonymously"/> sends no token, for a page anybody may see (ADR-0019);
+    /// a reader's own pages ask as the reader, against their own pace.
     /// </summary>
-    public async Task<byte[]?> GetCoverAsync(string coverUrl, CancellationToken cancellationToken)
+    public async Task<byte[]?> GetCoverAsync(string coverUrl, CancellationToken cancellationToken, bool anonymously = false)
     {
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, CoverAddress(coverUrl));
-            request.Options.Set(GatewayAuthorizationHandler.Anonymously, true);
+            request.Options.Set(GatewayAuthorizationHandler.Anonymously, anonymously);
             using var response = await httpClient.SendAsync(request, cancellationToken);
 
             return response.IsSuccessStatusCode
