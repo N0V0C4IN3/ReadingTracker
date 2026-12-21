@@ -487,6 +487,23 @@ header {
 }
 
 /*
+    The bar's own colour, carried on up past its top edge. Normally that is above the screen and
+    nothing shows it. But a browser inside another app (Telegram's on iOS) shrinks its own top bar
+    as the page scrolls, and WebKit moves a sticky bar after it, late: for a moment the header sits
+    lower than the screen's new top, and the page scrolled through the strip above it. Now that
+    strip is more header.
+*/
+header::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    height: 6rem;
+    background: var(--card);
+}
+
+/*
     The brand is an eyebrow, not a headline: small capitals, spaced, in the faint ink. The page's
     own heading is the loud thing on the screen, and a wordmark set at the same weight was
     competing with it from a bar that is on every page.
@@ -5655,10 +5672,15 @@ main:has(.stats) {
         background: transparent;
     }
 
+    header::after {
+        content: none;
+    }
+
+    /* Up past the top edge as well, for the strip a lagging header leaves (above, header::after). */
     header::before {
         content: "";
         position: absolute;
-        inset: 0;
+        inset: -6rem 0 0;
         z-index: -1;
         background: var(--card-raised);
         -webkit-backdrop-filter: var(--blur);
