@@ -11,7 +11,6 @@ namespace ReadingTracker.Catalog.Books;
 public sealed class BookCatalog(
     CatalogDbContext database,
     BookProviderChain providers,
-    DetailsAhead ahead,
     TimeProvider clock)
 {
     public async Task<CatalogSearch> SearchByIsbnAsync(string isbn, CancellationToken cancellationToken)
@@ -110,22 +109,14 @@ public sealed class BookCatalog(
 
     /// <summary>
     /// Looks up many Books at once. Ids matching nothing are left out rather than reported,
-    /// so one stale id doesn't spoil a whole page of results. Asks no provider anything, but the
-    /// ones still without their longer details are looked up afterwards: a Book asked for by id
-    /// is one on somebody's shelf, and likely to be opened.
+    /// so one stale id doesn't spoil a whole page of results.
     /// </summary>
     public async Task<IReadOnlyList<Book>> FindAllAsync(
         IReadOnlyList<Guid> bookIds,
-        CancellationToken cancellationToken)
-    {
-        var books = await database.Books
+        CancellationToken cancellationToken) =>
+        await database.Books
             .Where(book => bookIds.Contains(book.Id))
             .ToListAsync(cancellationToken);
-
-        ahead.LookUp(books.Where(book => book.AwaitsDetails).Select(book => book.Id));
-
-        return books;
-    }
 
     /// <summary>
     /// One Book in full. A Book that came from a provider without its longer details is asked
@@ -148,7 +139,7 @@ public sealed class BookCatalog(
             return new BookLookup(book, PageFor(book), DetailsUnavailable: false);
         }
 
-        var answer = await providers.FindDetailsAsync(book.Source, book.ExternalId!, cancellationToken);
+        var answer = await providers.FindDetailsAsync(book.Source, book.ExternalId, cancellationToken);
 
         if (answer.Unreachable)
         {

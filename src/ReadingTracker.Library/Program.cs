@@ -31,7 +31,6 @@ builder.Services.AddDbContext<LibraryDbContext>(options =>
         libraryDbConnectionString,
         npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", LibraryDbContext.Schema)));
 
-
 builder.Services.AddScoped<ReadingLibrary>();
 builder.Services.TryAddSingleton(TimeProvider.System);
 

@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace ReadingTracker.Catalog.Books;
 
 /// <summary>Where a Book's metadata came from.</summary>
@@ -56,6 +58,7 @@ public sealed class Book
     public DateTimeOffset? DetailsLookedAt { get; set; }
 
     /// <summary>There is a provider to ask for the longer details, and it has not answered yet.</summary>
+    [MemberNotNullWhen(true, nameof(ExternalId))]
     public bool AwaitsDetails => DetailsLookedAt is null && Source != BookSource.Manual && ExternalId is not null;
 
     public void Fill(BookDetails details, DateTimeOffset lookedAt)

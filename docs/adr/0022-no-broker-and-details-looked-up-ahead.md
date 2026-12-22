@@ -18,7 +18,7 @@ and looking it up while it was added to a shelf made adding wait instead.
   in that list whose details were never looked up. No message and no new endpoint: the list already
   says which Books are on shelves.
 - One worker (`DetailsAhead`) takes them one at a time, a second apart, and rests a minute when a
-  provider cannot be reached.
+  lookup fails.
 - Library confirms a Book, when it is added, given another edition or reported on by a device, with
   the same list lookup. That is answered from what Catalog has stored, so none of them wait for a
   provider any more.
@@ -35,6 +35,10 @@ most are never put on a shelf, so it would spend the provider's daily quota on B
 ## Consequences
 
 - The queue is in memory. A restart loses it, and the next listing of the shelf fills it again.
+- The rest is for the whole queue, not for the provider that failed: while Google Books refuses
+  requests, Open Library's Books wait too, and a Book whose lookup always fails costs a minute after
+  each listing. Nobody waits on the queue, and it holds tens of Books, so a rest per provider is not
+  worth its code yet.
 - A Book opened within moments of being added may still wait for its provider, as before.
 - Anything that needs events between services later starts from here: an outbox and a consumer first,
   then the broker.

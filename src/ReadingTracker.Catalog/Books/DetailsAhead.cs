@@ -12,7 +12,7 @@ public sealed class DetailsAheadOptions
     /// <summary>Between one Book and the next, so a large import does not flood a provider.</summary>
     public TimeSpan Pause { get; set; } = TimeSpan.FromSeconds(1);
 
-    /// <summary>After a provider could not be reached.</summary>
+    /// <summary>After a lookup that failed, whichever provider it asked (ADR-0022).</summary>
     public TimeSpan Rest { get; set; } = TimeSpan.FromMinutes(1);
 }
 
@@ -36,14 +36,14 @@ public sealed class DetailsAhead(
     /// <summary>What is in the queue or being looked up: a shelf is listed far more often than it changes.</summary>
     private readonly ConcurrentDictionary<Guid, byte> _waiting = new();
 
-    /// <summary>Never waits, and never fails the request it is part of.</summary>
-    public void LookUp(IEnumerable<Guid> bookIds)
+    /// <summary>Queues those of the Books still without their details. Never waits, and never fails the request it is part of.</summary>
+    public void LookUp(IEnumerable<Book> books)
     {
-        foreach (var bookId in bookIds)
+        foreach (var book in books.Where(book => book.AwaitsDetails))
         {
-            if (_waiting.TryAdd(bookId, 0) && !_queue.Writer.TryWrite(bookId))
+            if (_waiting.TryAdd(book.Id, 0) && !_queue.Writer.TryWrite(book.Id))
             {
-                _waiting.TryRemove(bookId, out _);
+                _waiting.TryRemove(book.Id, out _);
                 return;
             }
         }

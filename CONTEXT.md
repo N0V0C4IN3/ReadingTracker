@@ -5,7 +5,7 @@ A web application for tracking personal reading progress across books — what y
 ## Language
 
 **Book**:
-Catalog metadata for a title — author(s), ISBN, cover image, total page count when known, and, where the provider has them, a description, publisher, publication date and categories — sourced from an external book-data provider, or entered by hand when no provider match exists. A Book is global/shared, not owned by any one Reader, and is cached locally the first time it's referenced rather than re-fetched live on every use; the longer details may arrive later than the rest, the first time somebody asks for them.
+Catalog metadata for a title — author(s), ISBN, cover image, total page count when known, and, where the provider has them, a description, publisher, publication date and categories — sourced from an external book-data provider, or entered by hand when no provider match exists. A Book is global/shared, not owned by any one Reader, and is cached locally the first time it's referenced rather than re-fetched live on every use; the longer details may arrive later than the rest, looked up in the background once the Book is on a shelf, or when somebody opens it first.
 _Avoid_: Title (ambiguous with the `title` field itself), Edition
 
 **Catalog**:

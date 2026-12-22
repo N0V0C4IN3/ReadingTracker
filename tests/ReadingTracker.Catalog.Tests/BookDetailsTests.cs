@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using ReadingTracker.Catalog.Persistence;
@@ -359,6 +360,49 @@ public sealed class BookDetailsTests(CatalogApiFixture fixture)
         reachable = true;
 
         await UntilLookedUpAsync(found.Id, () => client.GetStringAsync($"/api/books?ids={found.Id}"));
+    }
+
+    [Fact]
+    public async Task Goes_on_to_the_next_book_after_one_that_worked_and_rests_after_one_that_did_not()
+    {
+        var reachable = true;
+        var asked = 0;
+        fixture.GoogleBooks.Respond = request =>
+        {
+            var path = request.RequestUri!.AbsolutePath;
+            if (path.EndsWith("/volumes", StringComparison.Ordinal))
+            {
+                var isbn = Uri.UnescapeDataString(request.RequestUri.Query).Split("isbn:")[1][..13];
+                return StubHttpMessageHandler.Json(GoogleVolumes(isbn, $"rest-{isbn}"));
+            }
+
+            Interlocked.Increment(ref asked);
+            return reachable
+                ? StubHttpMessageHandler.Json(GoogleVolume(path[^13..], $"rest-{path[^13..]}"))
+                : new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+        };
+        // A rest longer than the test, and no pause: a second Book is asked about only without a rest.
+        await using var app = fixture.WithWebHostBuilder(builder => builder.UseSetting("DetailsAhead:Rest", "01:00:00"));
+        var client = app.CreateClient();
+        async Task<Guid> FindAsync(string isbn) =>
+            Assert.Single((await client.GetFromJsonAsync<SearchResponse>($"/api/books/search?isbn={isbn}"))!.Results).Id;
+
+        Guid[] worked = [await FindAsync("9780345539830"), await FindAsync("9780345539847")];
+        await client.GetStringAsync($"/api/books?ids={worked[0]}&ids={worked[1]}");
+        await UntilLookedUpAsync(worked[0]);
+        await UntilLookedUpAsync(worked[1]);
+
+        reachable = false;
+        asked = 0;
+        Guid[] refused = [await FindAsync("9780345539854"), await FindAsync("9780345539861")];
+        await client.GetStringAsync($"/api/books?ids={refused[0]}&ids={refused[1]}");
+        for (var tries = 0; Volatile.Read(ref asked) == 0 && tries < 200; tries++)
+        {
+            await Task.Delay(50);
+        }
+
+        await Task.Delay(500);
+        Assert.Equal(1, asked);
     }
 
     private async Task UntilLookedUpAsync(Guid bookId, Func<Task>? meanwhile = null)
