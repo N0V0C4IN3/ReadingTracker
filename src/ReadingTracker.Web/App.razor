@@ -22,7 +22,10 @@
                     }
                 </NotAuthorized>
             </AuthorizeRouteView>
-            <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+            @* The shelf is kept in the page, ahead of the one shown (MainLayout), and is not hidden yet when
+               this runs: leaving it, its heading would be the first h1, and take the focus with it as it goes. *@
+            <FocusOnNavigate RouteData="@routeData"
+                             Selector="@(routeData.PageType == typeof(Pages.Shelf) ? "h1" : "h1:not(.shelf-kept *)")" />
         </Found>
     </Router>
 </CascadingAuthenticationState>

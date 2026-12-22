@@ -1,0 +1,209 @@
+/*
+    The account menu (Layout/LoginDisplay.razor) on a phone: a sheet from the foot of the screen,
+    with the search sheet's glass, corners and motion (docs/agents/ui-overlays.md). The pages are
+    one soft panel, the app's own rows another. On a wide screen it is the dropdown app.css draws,
+    and what only the sheet has (its Close, the icons and chevrons) is not shown.
+
+    Here rather than in app.css, which is too long to take another feature.
+*/
+
+.account__close,
+.account__icon,
+.account__chevron {
+    display: none;
+}
+
+@media (max-width: 560px) {
+    /* The menu's own scrim only: the goal badge's dropdown shares the class, and dims nothing. The
+       header is a layer of its own above the page (20), so these count inside it. */
+    .account > .account__scrim,
+    .account > .account__scrim:hover:not(:disabled) {
+        z-index: 21;
+        background: rgb(0 0 0 / 40%);
+        touch-action: none;
+        animation: fade 200ms var(--ease-out) backwards;
+    }
+
+    .account__menu {
+        position: fixed;
+        top: auto;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 22;
+        min-width: 0;
+        max-height: calc(100dvh - 1rem);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 0 1rem calc(1rem + env(safe-area-inset-bottom));
+        border: 0;
+        border-top: 1px solid var(--line-strong);
+        border-radius: 22px 22px 0 0;
+        animation: dock 260ms var(--ease-out) backwards;
+    }
+
+    /* The strip across the top: the grip, the name, and Close at its end. All of it drags the
+       sheet down (js/menuSheet.js). */
+    .account__head {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-inline: -1rem;
+        padding: 1.35rem 0.75rem 0.6rem 1.6rem;
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    .account__head::before {
+        content: "";
+        position: absolute;
+        top: 0.6rem;
+        left: calc(50% - 1.25rem);
+        width: 2.5rem;
+        height: 4px;
+        border-radius: 999px;
+        background: var(--line-strong);
+    }
+
+    /* The name first and loud, what it means under it. */
+    .account__who {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column-reverse;
+        min-width: 0;
+        padding: 0;
+        font-size: 0.82rem;
+        line-height: 1.35;
+    }
+
+    .account__who strong {
+        font-size: 1.05rem;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+    }
+
+    .account__as {
+        display: none;
+    }
+
+    .account__close {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        padding: 0;
+        border-radius: 50%;
+    }
+
+    .account__close svg {
+        width: 0.95rem;
+        height: 0.95rem;
+    }
+
+    .account__group {
+        margin-bottom: 0.75rem;
+        overflow: hidden;
+        border-radius: var(--radius);
+        background: var(--fill);
+    }
+
+    .account__row,
+    .account__theme {
+        position: relative;
+        justify-content: flex-start;
+        gap: 0.85rem;
+        min-height: 3.25rem;
+        margin: 0;
+        padding: 0.4rem 0.9rem;
+        border: 0;
+        border-radius: 0;
+        font-size: 1rem;
+    }
+
+    .account__label {
+        flex: 1 1 auto;
+    }
+
+    /* A focus ring outside the row would be cut off by its panel. */
+    .account__row:focus-visible {
+        outline-offset: -2px;
+    }
+
+    /* A hairline between rows, from where the words start. */
+    .account__row + .account__row::before,
+    .account__out::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        right: 0;
+        left: 3.15rem;
+        border-top: 1px solid var(--line);
+    }
+
+    .account__out {
+        position: relative;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .account__icon,
+    .account__chevron {
+        display: block;
+        flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .account__icon {
+        width: 1.4rem;
+        height: 1.4rem;
+        color: var(--ink-soft);
+    }
+
+    .account__chevron {
+        width: 1rem;
+        height: 1rem;
+        color: var(--ink-faint);
+    }
+
+    /* A thumb's room around the switch, which is drawn smaller than one. */
+    .account__theme .switch::after {
+        content: "";
+        position: absolute;
+        inset: -0.65rem -0.5rem;
+    }
+
+    .account__version {
+        padding: 0;
+        text-align: center;
+        font-size: 0.75rem;
+        color: var(--ink-soft);
+    }
+
+    /* Nothing behind the sheet moves, and the search's + does not glow through it. */
+    html:has(.account__menu:not(.is-leaving)) {
+        overflow: hidden;
+    }
+
+    body:has(.account__menu) .search__fab {
+        visibility: hidden;
+    }
+
+    .account__menu.is-leaving {
+        overflow: hidden;
+        animation: undock 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    }
+
+    .account > .account__scrim.is-leaving,
+    .account > .account__scrim.is-leaving:hover:not(:disabled) {
+        animation: clear 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    }
+}

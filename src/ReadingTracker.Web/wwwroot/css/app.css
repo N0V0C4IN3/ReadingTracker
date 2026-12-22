@@ -6013,14 +6013,13 @@ main:has(.stats) {
     }
 
     /*
-        The list under the tabs is swiped through them (js/shelfSwipe.js), and follows the
-        finger while it does. Sideways the page has nowhere to scroll, so the browser is told as
+        A swipe anywhere on the shelf's page turns its tabs (js/shelfSwipe.js), and the list
+        follows the finger. Sideways the page has nowhere to scroll, so the browser is told as
         much: a drag that starts sideways is left to the script and is never also a scroll, which
         is what lets the script's listeners stay passive. Up and down, and pinching, are the
-        page's as ever; the sheets the cards open scroll by themselves, so this stops at them.
+        page's as ever; what scrolls by itself (the tabs' row, a sheet) is not held by this.
     */
-    .shelf > .entries,
-    .shelf > .empty {
+    html:has(.shelf:not(.shelf-kept[hidden] *)) {
         touch-action: pan-y pinch-zoom;
     }
 

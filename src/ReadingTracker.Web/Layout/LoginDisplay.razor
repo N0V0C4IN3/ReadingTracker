@@ -5,6 +5,7 @@
 @inject IOptions<DevSignInOptions> DevSignIn
 @inject GatewayDevicesClient Devices
 @inject IJSRuntime JS
+@implements IAsyncDisposable
 
 @*
     Who is signed in, and the way in or out.
@@ -26,46 +27,75 @@
     that has stopped talking is noticed from the menu, without opening the page. The list is asked
     for the first time the menu opens, not on every page: it is a request, and most visits never
     open the menu at all.
+
+    On a phone the menu is a sheet from the foot of the screen (css/menu.css): the same rows with
+    icons, in two panels, under a head with the name and a Close, dragged down by that head to
+    close (js/menuSheet.js). There it is a dialog rather than a menu, so focus goes into it as it
+    opens and back to the monogram when it closes.
 *@
 
 <AuthorizeView>
     <Authorized>
         <div class="account" @onkeydown="CloseOnEscape">
             <button type="button" class="account__monogram"
-                    aria-haspopup="menu" aria-expanded="@(_open ? "true" : "false")"
+                    aria-haspopup="@(_sheet ? "dialog" : "menu")" aria-expanded="@(_open ? "true" : "false")"
                     aria-label="@($"Account: {context.User.Identity?.Name}")"
-                    @onclick="Toggle">@Initial(context.User.Identity?.Name)</button>
+                    @onclick="Toggle" @ref="_monogram">@Initial(context.User.Identity?.Name)</button>
 
             @if (_open)
             {
                 @* A tap anywhere else closes the menu; the scrim is what catches that tap. *@
                 <button type="button" class="account__scrim" tabindex="-1" aria-hidden="true" @onclick="Close"></button>
-                <div class="account__menu" role="menu">
-                    <p class="account__who">Signed in as <strong>@context.User.Identity?.Name</strong></p>
-                    <a class="account__row" role="menuitem" href="reading" @onclick="Close">Your reading</a>
-                    <a class="account__row" role="menuitem" href="devices" @onclick="Close">
-                        Devices
-                        @if (DevicesSummary is { } summary)
-                        {
-                            <span class="pill pill--@summary.Kind.ToString().ToLowerInvariant()">
-                                @if (summary.Kind == DeviceStateKind.Syncing)
-                                {
-                                    <i aria-hidden="true"></i>
-                                }
-                                @summary.Label
-                            </span>
-                        }
-                    </a>
-                    <a class="account__row" role="menuitem" href="import" @onclick="Close">Import and export</a>
-                    <div class="account__theme">
-                        <span id="dark-mode-label">Dark mode</span>
-                        <button type="button" class="switch" role="switch" aria-checked="@(_dark ? "true" : "false")"
-                                aria-labelledby="dark-mode-label" @onclick="ToggleDarkAsync">
-                            <span class="switch__knob" aria-hidden="true"></span>
+                <div class="account__menu" role="@(_sheet ? "dialog" : "menu")" tabindex="@(_sheet ? "-1" : null)"
+                     aria-modal="@(_sheet ? "true" : null)" aria-labelledby="@(_sheet ? "account-who" : null)" @ref="_menu">
+                    <div class="account__head">
+                        <p class="account__who" id="account-who"><span>Signed in<span class="account__as"> as</span></span> <strong>@context.User.Identity?.Name</strong></p>
+                        <button type="button" class="account__close" aria-label="Close" @onclick="Close" @ref="_close">
+                            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
                         </button>
                     </div>
-                    <div class="account__out">
-                        <button type="button" class="account__row" role="menuitem" @onclick="SignOut">Sign out</button>
+                    <div class="account__group">
+                        <a class="account__row" role="@RowRole" href="reading" @onclick="Close">
+                            <svg class="account__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10" /></svg>
+                            <span class="account__label">Your reading</span>
+                            @Chevron
+                        </a>
+                        <a class="account__row" role="@RowRole" href="devices" @onclick="Close">
+                            <svg class="account__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2" /><path d="M9 7h6M9 10.5h6M9 14h3.5" /></svg>
+                            <span class="account__label">Devices</span>
+                            @if (DevicesSummary is { } summary)
+                            {
+                                <span class="pill pill--@summary.Kind.ToString().ToLowerInvariant()">
+                                    @if (summary.Kind == DeviceStateKind.Syncing)
+                                    {
+                                        <i aria-hidden="true"></i>
+                                    }
+                                    @summary.Label
+                                </span>
+                            }
+                            @Chevron
+                        </a>
+                        <a class="account__row" role="@RowRole" href="import" @onclick="Close">
+                            <svg class="account__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v14M4.5 14.5 8 18l3.5-3.5M16 20V6M12.5 9.5 16 6l3.5 3.5" /></svg>
+                            <span class="account__label">Import and export</span>
+                            @Chevron
+                        </a>
+                    </div>
+                    <div class="account__group">
+                        <div class="account__theme">
+                            <svg class="account__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>
+                            <span class="account__label" id="dark-mode-label">Dark mode</span>
+                            <button type="button" class="switch" role="switch" aria-checked="@(_dark ? "true" : "false")"
+                                    aria-labelledby="dark-mode-label" @onclick="ToggleDarkAsync">
+                                <span class="switch__knob" aria-hidden="true"></span>
+                            </button>
+                        </div>
+                        <div class="account__out">
+                            <button type="button" class="account__row" role="@RowRole" @onclick="SignOut">
+                                <svg class="account__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H10M14.5 8l4 4-4 4M18.5 12H10" /></svg>
+                                <span class="account__label">Sign out</span>
+                            </button>
+                        </div>
                     </div>
                     @* Which build this is, so the one a phone is running can be told at a glance. *@
                     <p class="account__version">@BuildVersion.Current</p>
@@ -90,6 +120,65 @@
     private IReadOnlyList<Device>? _devices;
     private bool _askedForDevices;
 
+    /// <summary>Whether the menu is a phone's sheet, asked each time it opens (js/menuSheet.js).</summary>
+    private bool _sheet;
+    private bool _justOpened;
+    private bool _gone;
+    private IJSObjectReference? _menuSheet;
+    private ElementReference _monogram;
+    private ElementReference _menu;
+    private ElementReference _close;
+
+    /// <summary>In the dropdown a row is a menu's item; in the sheet it is the link or button it is.</summary>
+    private string? RowRole => _sheet ? null : "menuitem";
+
+    private static readonly RenderFragment Chevron =
+        @<svg class="account__chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>;
+
+    /// <summary>
+    /// js/menuSheet.js, null once this has gone. Waited for by a tap that comes before it has
+    /// loaded: a sheet opened without it could not be dragged, and would never be given focus.
+    /// </summary>
+    private async Task<IJSObjectReference?> MenuSheetAsync()
+    {
+        if (_menuSheet is null)
+        {
+            var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/menuSheet.js");
+
+            if (_gone || _menuSheet is not null)
+            {
+                await module.DisposeAsync();
+            }
+            else
+            {
+                _menuSheet = module;
+            }
+        }
+
+        return _gone ? null : _menuSheet;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Fetched ahead of the first tap, and so the button says which of the two it opens.
+        if (firstRender && await MenuSheetAsync() is { } fetched)
+        {
+            _sheet = await fetched.InvokeAsync<bool>("isSheet");
+            StateHasChanged();
+        }
+
+        if (_justOpened)
+        {
+            _justOpened = false;
+
+            if (_open && _sheet && _menuSheet is not null)
+            {
+                await _menuSheet.InvokeVoidAsync("attach", _menu);
+                await _close.FocusAsync(preventScroll: true);
+            }
+        }
+    }
+
     /// <summary>
     /// Whether the page is dark, as this browser has it. index.html stamps the choice before
     /// first paint and keeps it; this only reads it as the menu opens and writes it when the
@@ -109,9 +198,11 @@
         {
             // Read before the menu shows, so its first frame already has the switch right.
             _dark = await JS.InvokeAsync<bool>("readingTracker.isDark");
+            _sheet = await MenuSheetAsync() is { } module && await module.InvokeAsync<bool>("isSheet");
         }
 
         _open = !_open;
+        _justOpened = _open;
 
         if (_open && !_askedForDevices)
         {
@@ -146,13 +237,25 @@
         }
     }
 
-    private void Close() => _open = false;
-
-    private void CloseOnEscape(KeyboardEventArgs e)
+    /// <summary>
+    /// The sheet took focus when it opened, so it is given back. By a row too: the page it goes
+    /// to takes focus to its own heading after, where it can.
+    /// </summary>
+    private async Task Close()
     {
-        if (e.Key == "Escape")
+        _open = false;
+
+        if (_sheet)
         {
-            Close();
+            await _monogram.FocusAsync(preventScroll: true);
+        }
+    }
+
+    private async Task CloseOnEscape(KeyboardEventArgs e)
+    {
+        if (_open && e.Key == "Escape")
+        {
+            await Close();
         }
     }
 
@@ -186,5 +289,23 @@
         // The return url is what stops RemoteAuthenticatorView rendering its own "you are signed
         // out" page: given somewhere to go, it goes there instead.
         Navigation.NavigateToLogout("authentication/logout", "/");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _gone = true;
+
+        if (_menuSheet is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _menuSheet.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
     }
 }

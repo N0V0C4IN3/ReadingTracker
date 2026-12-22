@@ -27,6 +27,7 @@ const LEAVES = [
     '.status__menu',
     '.status__scrim',
     '.account__menu',
+    '.account__scrim',
     '.goal__menu',
     '.preview',
     '.preview__scrim',
