@@ -1,8 +1,9 @@
 /*
     Share, on the Book page (Components/BookShare.razor). The button mirrors the back arrow
-    (.book__back in app.css): in the column's top corner, round and 44px on a phone where a thumb
-    finds it; in the right-hand margin on a wide screen, a quiet 2rem square that fills when
-    pointed at and says what it is. Its panel is the status list's kind of thing
+    (.book__back in app.css): a bare icon in the back arrow's grey, with no outline and no fill
+    of its own, filling only while pressed or open. In the column's top corner on a phone, with
+    the 44px a thumb needs; in the right-hand margin on a wide screen, a 2rem square that says
+    what it is when pointed at. Its panel is the status list's kind of thing
     (docs/agents/ui-overlays.md): a frosted dropdown under the button, and on a phone a sheet from
     the foot over a dimming scrim, with the same arrivals and leavings.
 
@@ -208,7 +209,7 @@
     animation: clear 160ms var(--ease) forwards;
 }
 
-/* A phone: the round button a thumb finds, and the panel a sheet from the foot. */
+/* A phone: the same bare icon with a thumb's room around it, and the panel a sheet from the foot. */
 @media (max-width: 40rem) {
     .share {
         top: -0.35rem;
@@ -218,10 +219,6 @@
     .share__button {
         width: 2.75rem;
         height: 2.75rem;
-        border: 1px solid var(--line-strong);
-        border-radius: 50%;
-        background: var(--fill);
-        color: var(--ink);
     }
 
     .share__button svg {
@@ -285,82 +282,5 @@
     .share__scrim.is-leaving,
     .share__scrim.is-leaving:hover:not(:disabled) {
         animation: clear 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
-    }
-}
-
-/* The Shared links page (Pages/Shared.razor): a card for each book, the shelf's look in the
-   Devices page's layout, rising in as they do. Not .entry: the shelf card's phone grid is not theirs. */
-.shared-link {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.15rem 1rem;
-    align-items: center;
-    padding: 0.85rem 1rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--card-shelf);
-    box-shadow: var(--shadow);
-}
-
-.entries > .shared-link {
-    animation: rise 420ms var(--ease-out) backwards;
-}
-
-.shared-link__do button {
-    white-space: nowrap;
-}
-
-.shared-link__title {
-    grid-column: 1;
-    font-weight: 650;
-    line-height: 1.25;
-    color: var(--ink);
-    text-decoration: none;
-}
-
-.shared-link__title:hover {
-    text-decoration: underline;
-}
-
-.shared-link__as {
-    grid-column: 1;
-    margin: 0;
-    font-size: 0.83rem;
-    color: var(--ink-soft);
-}
-
-.shared-link__do {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    display: flex;
-    gap: 0.75rem;
-}
-
-.shared-link__question,
-.shared-link__url {
-    grid-column: 1 / -1;
-}
-
-.shared-link__question {
-    margin-top: 0.6rem;
-}
-
-.shared-link__url {
-    margin: 0.4rem 0 0;
-    font-size: 0.82rem;
-    color: var(--ink-soft);
-    overflow-wrap: anywhere;
-    user-select: all;
-}
-
-@media (max-width: 480px) {
-    .shared-link {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .shared-link__do {
-        grid-column: 1;
-        grid-row: auto;
-        margin-top: 0.3rem;
     }
 }
