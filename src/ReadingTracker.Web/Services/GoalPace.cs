@@ -31,6 +31,9 @@ public sealed record GoalPace(int OnPaceToday, string Label, bool Behind, string
             done ? "Every book from here is extra." : LeftOf(books - finished, daysInYear - today.DayOfYear + 1));
     }
 
+    /// <summary>How much of the goal is read, up to all of it.</summary>
+    public static int Percent(int finished, int books) => Math.Min(100, finished * 100 / books);
+
     /// <summary>What to start from with no goal set: the next dozen the reader has not reached.</summary>
     public static int FirstGoal(int finished) => Math.Min(MostBooks, (finished / 12 + 1) * 12);
 

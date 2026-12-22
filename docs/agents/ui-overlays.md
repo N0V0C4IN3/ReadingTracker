@@ -15,7 +15,7 @@ All the values below are tokens that already exist on `:root`. Never hard-code a
 - **Glass.** Set `background-color: var(--card-frosted)` with `backdrop-filter: var(--blur-soft)` (and `-webkit-backdrop-filter`) inside `@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))`. Outside it, fall back to `var(--card-raised)`. The page behind should show through as soft shapes, not as flat paint.
 - **Edge.** Use `1px solid var(--line-strong)` on the side facing the page, with `box-shadow: var(--shadow-lifted)`.
 - **Corners.**
-  - Menus: `var(--radius-sm)`.
+  - Menus: `var(--radius-sm)`. The header's, which hold panels, use `var(--radius)`.
   - Phone bottom sheets: `22px 22px 0 0` (the dock and the result sheet). The older sheets use `18px`.
   - Menu rows: `8px`.
 

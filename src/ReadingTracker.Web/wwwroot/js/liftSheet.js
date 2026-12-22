@@ -20,7 +20,10 @@ export function attach(el) {
     const follow = () => {
         frame ||= requestAnimationFrame(() => {
             frame = 0;
-            const lift = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+            // Only what is pinned to the foot. The same element is a dropdown on a wide screen, and one
+            // given a bottom as well as its top is squashed between the two.
+            const pinned = getComputedStyle(el).position === 'fixed';
+            const lift = !pinned ? 0 : Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
             el.style.bottom = lift ? lift + 'px' : '';
         });
     };

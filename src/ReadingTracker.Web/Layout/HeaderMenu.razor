@@ -34,10 +34,6 @@
     [Parameter]
     public bool Arrows { get; set; }
 
-    /// <summary>It has a field: the phone's sheet is kept above the keyboard that brings up.</summary>
-    [Parameter]
-    public bool Typed { get; set; }
-
     [Parameter, EditorRequired]
     public EventCallback OnClose { get; set; }
 
@@ -78,7 +74,8 @@
                 }
             }
 
-            if (Typed && (_lift = await ImportAsync("./js/liftSheet.js")) is not null)
+            // Above the keyboard, for a menu with a field in it.
+            if ((_lift = await ImportAsync("./js/liftSheet.js")) is not null)
             {
                 await _lift.InvokeVoidAsync("attach", _menu);
             }

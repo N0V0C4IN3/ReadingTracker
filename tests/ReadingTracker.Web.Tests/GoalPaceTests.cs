@@ -81,4 +81,14 @@ public class GoalPaceTests
     {
         Assert.Equal(offered, GoalPace.FirstGoal(finished));
     }
+
+    [Theory]
+    [InlineData(0, 24, 0)]
+    [InlineData(14, 24, 58)]
+    [InlineData(24, 24, 100)]
+    [InlineData(30, 24, 100)]
+    public void Fills_up_to_the_whole_goal_and_no_further(int finished, int books, int percent)
+    {
+        Assert.Equal(percent, GoalPace.Percent(finished, books));
+    }
 }

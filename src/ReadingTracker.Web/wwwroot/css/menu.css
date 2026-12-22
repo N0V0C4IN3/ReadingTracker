@@ -254,7 +254,7 @@
     }
 
     /* A hairline between rows, from where the words start. */
-    .header-menu__group > * + *::before {
+    .header-menu__group > * + :is(.header-menu__row, .header-menu__control)::before {
         content: "";
         position: absolute;
         top: 0;

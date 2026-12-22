@@ -64,7 +64,7 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | --- | --- |
 | Anything leaving or arriving with an animation | `js/motion.js`: add the selector to `LEAVES` (put back with `.is-leaving` until its exit ends) and, to grow its height open, to `GROWS` (`.is-entering`) |
 | A phone bottom sheet dragged between heights | `js/sheet.js`. A head under the grip that should drag too (a title) is marked `data-sheet-handle`; `focusOpener(id)` puts focus back on what opened a sheet |
-| What opens from a button in the header: a dropdown, and on a phone a sheet dragged down by its head to close | `HeaderMenu` (title, Close, focus, Escape, the drag; its rows are `header-menu__group` / `__row` / `__control`), `css/menu.css`. `AccountMenu` (from `LoginDisplay`) and `GoalMenu` (from `ReadingGoalBadge`, which saves a goal as it is changed; `css/goal.css`) are both one |
+| What opens from a button in the header: a dropdown, and on a phone a sheet dragged down by its head to close | `HeaderMenu` (title, Close, focus, Escape, the drag; its rows are `header-menu__group` / `__row` / `__control`), `css/menu.css`. `AccountMenu` (from `LoginDisplay`) and `GoalMenu` (from `ReadingGoalBadge`, whose `Services/GoalKeeper` saves a goal as it is changed; `css/goal.css`) are both one |
 | A phone sheet of one height, dragged down by its head to close, with Tab kept inside it; the arrow keys through a menu's rows | `js/dismissSheet.js` (`attach(sheet, head, scrim)`, `arrows(menu)`) |
 | Bringing one thing in a scrolling box into view, gliding unless the reader asked for stillness | `js/reveal.js` (`reveal(el)`) |
 | A sheet kept above the phone keyboard | `js/liftSheet.js` |

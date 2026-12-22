@@ -84,8 +84,13 @@
     background: var(--fill-hover);
 }
 
-.goal__step button:hover:not(:disabled) {
+.goal__step button:hover:not([aria-disabled]) {
     background: var(--line-strong);
+}
+
+.goal__step button[aria-disabled] {
+    opacity: 0.45;
+    cursor: default;
 }
 
 .goal__step svg {

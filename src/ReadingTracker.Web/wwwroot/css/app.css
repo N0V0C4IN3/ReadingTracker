@@ -4495,12 +4495,14 @@ body:has(.preview) .search__fab {
     background: currentColor;
 }
 
-.pill--syncing {
+.pill--syncing,
+.pill--good {
     background: var(--accent-soft);
     color: var(--accent);
 }
 
-.pill--quiet {
+.pill--quiet,
+.pill--warn {
     background: var(--warn-soft);
     color: var(--warn);
 }
@@ -5535,7 +5537,7 @@ main:has(.stats) {
         backdrop-filter: var(--blur);
     }
 
-    /* The header's menus and the status list are frosted glass over the shelf: sheerer than the
+    /* The status list, like the header's menus, is frosted glass over the shelf: sheerer than the
        header and blurred less, so the shelf shows through as shapes that cannot be read. */
     .status__menu {
         background: var(--card-frosted);

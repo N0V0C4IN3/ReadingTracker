@@ -2,13 +2,14 @@
 
 @*
     ReadingGoalBadge's menu, there only while it is open: a ring filled by the books finished, with
-    the pace beside it, and the goal to change under it. There is no Set button; each change is
-    handed to the badge, which saves the last of them. HeaderMenu is the dropdown and the phone's
+    the pace beside it, and the goal to change under it. There is no Set button: each change is
+    handed to the badge's GoalKeeper, which saves it. A number being typed is only a draft, which
+    the ring follows; it is a choice once the box is left, on Enter, or as the menu closes. HeaderMenu is the dropdown and the phone's
     sheet round it; css/goal.css draws what is only the goal's.
 *@
 
-<HeaderMenu Title="Reading goal" Under="@Goal.Year.ToString()" Typed OnClose="OnClose" @ref="_menu">
-    @if (Goal.Books is { } books)
+<HeaderMenu Title="Reading goal" Under="@Goal.Year.ToString()" OnClose="CloseAsync" @ref="_menu">
+    @if ((Drafted ?? Goal.Books) is { } books)
     {
         var pace = GoalPace.Of(Goal.Finished, books, Today);
 
@@ -18,13 +19,13 @@
                     <circle cx="55" cy="55" r="48" />
                     @if (Goal.Finished > 0)
                     {
-                        <circle class="goal__done" cx="55" cy="55" r="48" pathLength="100" stroke-dasharray="100" stroke-dashoffset="@(100 - Math.Min(100, Goal.Finished * 100 / books))" />
+                        <circle class="goal__done" cx="55" cy="55" r="48" pathLength="100" stroke-dasharray="100" stroke-dashoffset="@(100 - GoalPace.Percent(Goal.Finished, books))" />
                     }
                 </svg>
                 <p><strong>@Goal.Finished</strong> of @books</p>
             </div>
             <div aria-live="polite">
-                <span class="pill @(pace.Behind ? "pill--quiet" : "pill--syncing")">@pace.Label</span>
+                <span class="pill @(pace.Behind ? "pill--warn" : "pill--good")">@pace.Label</span>
                 <p class="goal__left">@pace.Left</p>
             </div>
         </div>
@@ -33,17 +34,17 @@
                 <svg class="header-menu__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3.5" /></svg>
                 <label class="header-menu__label" for="goal-books">Goal</label>
                 <span class="goal__step">
-                    <button type="button" aria-label="One book fewer" disabled="@(Clearing || books <= 1)" @onclick="() => StepAsync(books - 1)">
+                    <button type="button" aria-label="One book fewer" aria-disabled="@(books <= 1 ? "true" : null)" @onclick="() => ChooseAsync(books - 1)">
                         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9" /></svg>
                     </button>
-                    <input id="goal-books" type="number" inputmode="numeric" min="1" max="@GoalPace.MostBooks" disabled="@Clearing"
-                           value="@_typed" @oninput="TypedAsync" @onblur="() => _typed = books.ToString()" />
-                    <button type="button" aria-label="One book more" disabled="@(Clearing || books >= GoalPace.MostBooks)" @onclick="() => StepAsync(books + 1)">
+                    <input id="goal-books" type="number" inputmode="numeric" min="1" max="@GoalPace.MostBooks"
+                           value="@(_draft ?? Goal.Books?.ToString())" @oninput="e => _draft = e.Value?.ToString()" @onchange="CommitAsync" />
+                    <button type="button" aria-label="One book more" aria-disabled="@(books >= GoalPace.MostBooks ? "true" : null)" @onclick="() => ChooseAsync(books + 1)">
                         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" /></svg>
                     </button>
                 </span>
             </div>
-            <button type="button" class="header-menu__row" disabled="@Clearing" @onclick="OnClear">
+            <button type="button" class="header-menu__row" @onclick="() => ChooseNowAsync(null)">
                 <svg class="header-menu__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M6.5 6.5l11 11" /></svg>
                 <span class="header-menu__label">No goal this year</span>
             </button>
@@ -52,7 +53,7 @@
     else
     {
         <p class="goal__unset"><strong>@Goal.Finished @(Goal.Finished == 1 ? "book" : "books")</strong> finished so far. Set a goal to see your pace.</p>
-        <button type="button" class="button--primary goal__set" disabled="@Clearing" @onclick="() => OnChoose.InvokeAsync(GoalPace.FirstGoal(Goal.Finished))">Set a goal</button>
+        <button type="button" class="button--primary goal__set" @onclick="() => ChooseNowAsync(GoalPace.FirstGoal(Goal.Finished))">Set a goal</button>
     }
 
     @if (Problem is not null)
@@ -72,42 +73,34 @@
     [Parameter]
     public string? Problem { get; set; }
 
-    [Parameter]
-    public bool Clearing { get; set; }
-
+    /// <summary>One of several quick changes, saved once they stop.</summary>
     [Parameter, EditorRequired]
-    public EventCallback<int> OnChoose { get; set; }
+    public EventCallback<int?> OnChoose { get; set; }
 
+    /// <summary>Set for the first time, or cleared: saved at once.</summary>
     [Parameter, EditorRequired]
-    public EventCallback OnClear { get; set; }
+    public EventCallback<int?> OnChooseNow { get; set; }
 
     [Parameter, EditorRequired]
     public EventCallback OnClose { get; set; }
 
     private HeaderMenu? _menu;
 
-    /// <summary>What the box says, which while it is typed in may be no goal at all.</summary>
-    private string _typed = "";
+    /// <summary>What is being typed in the box, which may be no goal at all. Null when nothing is.</summary>
+    private string? _draft;
 
-    private int? _shown;
+    private int? Drafted =>
+        int.TryParse(_draft, out var books) && books is >= 1 and <= GoalPace.MostBooks ? books : null;
+
+    private bool _had;
     private bool _refocus;
 
+    /// <summary>Setting or clearing the goal takes away the very button that was pressed for it.</summary>
     protected override void OnParametersSet()
     {
-        if (Goal.Books == _shown)
-        {
-            return;
-        }
-
-        // Setting or clearing the goal takes away the very button that was pressed for it.
-        _refocus = _menu is not null && (Goal.Books is null || _shown is null);
-        _shown = Goal.Books;
-
-        // Not over what is being typed: "012" is twelve already.
-        if (!(int.TryParse(_typed, out var typed) && typed == _shown))
-        {
-            _typed = _shown?.ToString() ?? "";
-        }
+        var has = Goal.Books is not null;
+        _refocus |= _menu is not null && has != _had;
+        _had = has;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -119,19 +112,27 @@
         }
     }
 
-    private Task StepAsync(int books)
+    /// <summary>Past either end is nothing to choose. The button there stays one that can be focused, or Escape would go nowhere.</summary>
+    private Task ChooseAsync(int books)
     {
-        _typed = books.ToString();
-        return OnChoose.InvokeAsync(books);
+        _draft = null;
+        return books is >= 1 and <= GoalPace.MostBooks ? OnChoose.InvokeAsync(books) : Task.CompletedTask;
     }
 
-    /// <summary>A box left empty, or a number no goal can be, is not a choice; leaving it puts the goal back.</summary>
-    private Task TypedAsync(ChangeEventArgs e)
+    private Task ChooseNowAsync(int? books)
     {
-        _typed = e.Value?.ToString() ?? "";
-
-        return int.TryParse(_typed, out var books) && books is >= 1 and <= GoalPace.MostBooks
-            ? OnChoose.InvokeAsync(books)
-            : Task.CompletedTask;
+        _draft = null;
+        return OnChooseNow.InvokeAsync(books);
     }
+
+    /// <summary>The draft is the goal now, or if it cannot be one, the box goes back to the goal there is.</summary>
+    private Task CommitAsync()
+    {
+        var books = Drafted;
+        _draft = null;
+        return books is not null && books != Goal.Books ? OnChoose.InvokeAsync(books) : Task.CompletedTask;
+    }
+
+    /// <summary>Escape closes from inside the box, before it is left. Not waited for in turn: closing is what saves the choice at once.</summary>
+    private Task CloseAsync() => Task.WhenAll(CommitAsync(), OnClose.InvokeAsync());
 }

@@ -4,13 +4,12 @@
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject IOptions<DevSignInOptions> DevSignIn
 @inject GatewayDevicesClient Devices
-@inject IJSRuntime JS
 
 @*
     Who is signed in, and the way in or out.
 
-    Signed in, that is one round initial at the end of the bar. Tapping it opens the name in full
-    and the Sign out button beneath it. The bar used to carry "Signed in as <name>" and a filled
+    Signed in, that is one round initial at the end of the bar. Tapping it opens AccountMenu:
+    the name in full, the pages, and Sign out. The bar used to carry "Signed in as <name>" and a filled
     button all the time, which on a phone was four things on one line, two of them a sentence the
     reader had no need to re-read on every page.
 
@@ -26,10 +25,6 @@
     that has stopped talking is noticed from the menu, without opening the page. The list is asked
     for the first time the menu opens, not on every page: it is a request, and most visits never
     open the menu at all.
-
-    On a phone the menu is a sheet from the foot of the screen (css/menu.css): the same rows with
-    icons, in two panels, under a head with the name and a Close, dragged down by that head to
-    close (js/dismissSheet.js). The menu itself is AccountMenu, there only while it is open.
 *@
 
 <AuthorizeView>
