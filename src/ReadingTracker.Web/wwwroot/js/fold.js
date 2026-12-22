@@ -1,43 +1,42 @@
-// Whether a folded description has more than the fold shows (BookAbout.razor). Whether to fold is
-// judged by the text's length for a phone; on a wider screen a description over that can end
-// before the fold's last line, and Read more then unfolds nothing. So the folded box is measured:
-// when all of the text is already there to read, data-fits on the description hides the button
+// Whether a folded description already shows all of itself on this screen (BookDescription.razor,
+// whose Folds says why it is measured). When it does, data-fits on the text hides Read more
 // (app.css, .book__more).
 //
 // Measured only while folded and still: open, the button is Show less and stays; mid-glide, the
-// box is between heights and says nothing about the fold. It is measured again whenever the box
-// changes size (the window, a phone turning, the fonts arriving) and when a glide ends.
+// box is between heights and says nothing about the fold. The paragraphs are watched as well as
+// the box, since the box stays at the fold's height while the text under it grows or shrinks
+// past it. A glide ending (its transitions bubble up from the paragraphs too) measures again.
 //
-// data-fits rather than a class: Blazor owns the class attribute and rewrites it on folding and
-// unfolding, but leaves alone an attribute it never wrote.
+// A button with the focus on it is not hidden out from under the keyboard: it goes once focus
+// moves on.
 
-const watched = new WeakMap();
-
-export function watch(about) {
-    const text = about?.querySelector('.book__text');
-    if (!text || watched.has(about)) {
+export function watch(text) {
+    const about = text?.parentElement;
+    if (!about) {
         return;
     }
 
     const measure = () => {
-        if (!about.classList.contains('book__about--folded') || text.getAnimations().length > 0) {
+        if (!about.classList.contains('book__about--folded') || text.getAnimations({ subtree: true }).length > 0) {
             return;
         }
 
-        about.toggleAttribute('data-fits', text.scrollHeight <= text.clientHeight + 1);
+        // A pixel's grace: heights in fractions of one round apart.
+        const fits = text.scrollHeight <= text.clientHeight + 1;
+        if (fits && about.contains(document.activeElement)) {
+            return;
+        }
+
+        text.toggleAttribute('data-fits', fits);
     };
 
     const sized = new ResizeObserver(measure);
     sized.observe(text);
-    text.addEventListener('transitionend', measure);
-    watched.set(about, () => {
-        sized.disconnect();
-        text.removeEventListener('transitionend', measure);
-    });
-    measure();
-}
+    for (const paragraph of text.children) {
+        sized.observe(paragraph);
+    }
 
-export function unwatch(about) {
-    watched.get(about)?.();
-    watched.delete(about);
+    text.addEventListener('transitionend', measure);
+    about.addEventListener('focusout', () => requestAnimationFrame(measure));
+    measure();
 }

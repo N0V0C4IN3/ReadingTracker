@@ -72,7 +72,7 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | Colours taken from a book's jacket (the Book page) | `js/coverPalette.js` |
 | A shelf card's jacket on its way: its place held, a shimmer, a fade in, the initial if it never comes | `js/coverArrival.js` marks each jacket's `data-cover`; `css/covers.css` draws it |
 | The stop slider's floor (it can't go behind where the reader was) | `js/stopSlider.js` |
-| Whether a folded description shows all of itself already, so Read more is hidden (`data-fits`) | `js/fold.js`, watched by `BookAbout` |
+| Whether a folded description shows all of itself already, so Read more is hidden (`data-fits`) | `js/fold.js`, set to watch by `BookDescription` |
 | The reading calendar scrolled to the latest weeks on a phone | `js/calendar.js` |
 | Copying a link, opening the phone's share menu, and saying which happened | `js/share.js` (`send`, `copy`, `share`, `canShare`), read as `ShareOutcome` / `LinkSent` and worded by `ShareLinks.Said` |
 | Saving text the page made as a file in the reader's downloads (the shelf's CSV export) | `js/download.js` (`save(fileName, text, type)`) |

@@ -1,0 +1,94 @@
+@using ReadingTracker.Web.Services
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@*
+    What a book is about, in BookAbout's box: Catalog's description, and, where it may fold, Read
+    more. A component of its own so that it lives exactly as long as the description it shows,
+    and js/fold.js is set to watch it once, as it first appears, with nothing to track after.
+*@
+
+<div class="book__about @(Folds && !_readingMore ? "book__about--folded" : null)">
+    <div class="book__text" @ref="_text">
+        @foreach (var paragraph in Described.Paragraphs)
+        {
+            <p>@paragraph</p>
+        }
+    </div>
+    @if (Folds)
+    {
+        <button type="button" class="link-button book__more" @onclick="() => _readingMore = !_readingMore">
+            @(_readingMore ? "Show less" : "Read more")
+        </button>
+    }
+</div>
+
+@code {
+    /// <summary>The book as Catalog described it, with at least one paragraph.</summary>
+    [Parameter, EditorRequired]
+    public CatalogBook Described { get; set; } = default!;
+
+    /// <summary>Whether a long description may fold behind Read more; see <see cref="Folds"/>.</summary>
+    [Parameter]
+    public bool Foldable { get; set; }
+
+    private bool _readingMore;
+
+    private ElementReference _text;
+
+    private Task<IJSObjectReference>? _fold;
+
+    /// <summary>
+    /// Whether the description is folded, with a Read more to unfold it: where it may fold, and it
+    /// is long enough to be worth it. Nothing is folded without a Read more, since text cut off
+    /// with no way to open it is text nobody can read. The fold is a number of lines, which is not
+    /// known here, so the length is the length of text that fills it on a phone. That is what the
+    /// page is first drawn with, and all there is if the script never comes. On a wider screen a
+    /// description a little over it can end inside the fold; js/fold.js then measures that it
+    /// does, and hides the Read more that would unfold nothing.
+    /// </summary>
+    private bool Folds =>
+        Foldable && (Described.Paragraphs.Count > 1 || Described.Paragraphs.Sum(paragraph => paragraph.Length) > 300);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || !Folds)
+        {
+            return;
+        }
+
+        _fold = JS.InvokeAsync<IJSObjectReference>("import", "./js/fold.js").AsTask();
+        try
+        {
+            await (await _fold).InvokeVoidAsync("watch", _text);
+        }
+        catch (JSException)
+        {
+            // Only a Read more that unfolds nothing rides on it, so a failure (the script not
+            // fetched over a flaky network, a page left open across a deploy) costs the reader
+            // nothing: the button stays, as it would without the script.
+            _fold = null;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_fold is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await (await _fold).DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page went with the circuit; there is nothing to let go of.
+        }
+        catch (JSException)
+        {
+            // Left while the script was still on its way, and it never came: nothing to let go of.
+        }
+    }
+}

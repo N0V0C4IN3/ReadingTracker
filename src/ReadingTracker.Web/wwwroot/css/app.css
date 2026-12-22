@@ -882,7 +882,7 @@ header > a:first-child:hover {
     Folded: at most --fold-lines lines, cut with an ellipsis wherever the last of them ends —
     mid-sentence, usually — so a long description gives every book's page the same shape down to
     Read more. The fold is a cap, not a height: whether to fold is judged by length for a phone
-    (see BookAbout), and on a wider screen a description can end before the last line, so the box
+    (see BookDescription), and on a wider screen a description can end before the last line, so the box
     ends with its text rather than standing empty below it. The paragraphs run on without space
     between them while folded, marked by an indent instead, because a gap that fell inside the
     fold would make one book's fold taller than another's; unfolded, they get their space back.
@@ -958,7 +958,7 @@ header > a:first-child:hover {
 }
 
 /* Folded, but the whole description is already there to read on this screen (js/fold.js). */
-.book__about[data-fits] .book__more {
+.book__text[data-fits] + .book__more {
     display: none;
 }
 
