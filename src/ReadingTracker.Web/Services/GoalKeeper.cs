@@ -78,17 +78,20 @@ public sealed class GoalKeeper(GatewayLibraryClient library, Func<Task>? settle 
         }
 
         _saving = true;
-        var cleared = false;
+        var stale = false;
 
         try
         {
             while (_wanted is { } wanted)
             {
+                var asked = _asking;
                 var problem = wanted.Books == _goal!.Books ? null
                     : wanted.Books is { } books ? await SetAsync(books)
                     : await ClearAsync();
 
-                cleared = problem is null && wanted.Books is null;
+                // Clearing answers with no count, and a save's own may be older than one asked for
+                // while it was on its way, which it outranked (Keep counts as one ask itself).
+                stale |= problem is null && (wanted.Books is null || _asking > asked + 1);
 
                 // Something chosen meanwhile is what counts now, and its own save will say how it went.
                 if (ReferenceEquals(wanted, _wanted))
@@ -102,9 +105,8 @@ public sealed class GoalKeeper(GatewayLibraryClient library, Func<Task>? settle 
             _saving = false;
         }
 
-        if (cleared)
+        if (stale)
         {
-            // Clearing answers with nothing, and a count asked for before it was passed over.
             await LoadAsync();
         }
     }

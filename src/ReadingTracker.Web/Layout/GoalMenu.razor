@@ -112,11 +112,16 @@
         }
     }
 
-    /// <summary>Past either end is nothing to choose. The button there stays one that can be focused, or Escape would go nowhere.</summary>
+    /// <summary>Past either end there is only what was typed to choose. The button there stays one that can be focused, or Escape would go nowhere.</summary>
     private Task ChooseAsync(int books)
     {
+        if (books is < 1 or > GoalPace.MostBooks)
+        {
+            return CommitAsync();
+        }
+
         _draft = null;
-        return books is >= 1 and <= GoalPace.MostBooks ? OnChoose.InvokeAsync(books) : Task.CompletedTask;
+        return OnChoose.InvokeAsync(books);
     }
 
     private Task ChooseNowAsync(int? books)

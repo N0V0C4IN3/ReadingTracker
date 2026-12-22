@@ -169,6 +169,38 @@ public sealed class GoalKeeperTests
     }
 
     [Fact]
+    public async Task A_count_asked_for_during_a_save_is_asked_for_again_after_it()
+    {
+        var keeper = await KeeperAsync();
+
+        var saving = keeper.ChooseNowAsync(25);
+        var counting = keeper.LoadAsync();
+        await _library.AnswerAsync(1, 24, finished: 15);
+        await counting;
+        await _library.AnswerAsync(0, 25, finished: 14); // worked out before the book was added
+        await _library.AnswerAsync(2, 25, finished: 15);
+        await saving;
+
+        Assert.Equal((25, 15), (keeper.Shown!.Books, keeper.Shown.Finished));
+    }
+
+    [Fact]
+    public async Task A_goal_that_fails_to_follow_a_clear_leaves_none_and_a_fresh_count()
+    {
+        var keeper = await KeeperAsync();
+
+        var saving = keeper.ChooseNowAsync(null);
+        await keeper.ChooseNowAsync(12);
+        await _library.AnswerAsync(0, HttpStatusCode.NoContent);
+        await _library.AnswerAsync(1, HttpStatusCode.ServiceUnavailable);
+        await _library.AnswerAsync(2, null, finished: 15);
+        await saving;
+
+        Assert.Equal((null, 15), (keeper.Shown!.Books, keeper.Shown.Finished));
+        Assert.NotNull(keeper.Problem);
+    }
+
+    [Fact]
     public async Task An_older_answer_never_lands_over_a_newer_one()
     {
         var keeper = await KeeperAsync();
