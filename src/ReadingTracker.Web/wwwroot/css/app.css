@@ -1301,72 +1301,7 @@ a.entry__cover {
     background: transparent;
 }
 
-.account__menu {
-    position: absolute;
-    top: calc(100% + 0.5rem);
-    right: 0;
-    z-index: 2;
-    min-width: 13.5rem;
-    padding: 0.5rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-    background: var(--card);
-    box-shadow: var(--shadow-lifted);
-    animation: unfold 240ms var(--ease-out) backwards;
-}
-
-.account__who {
-    margin: 0;
-    padding: 0.45rem 0.55rem 0.65rem;
-    font-size: 0.88rem;
-    color: var(--ink-soft);
-    overflow-wrap: anywhere;
-}
-
-.account__who strong {
-    color: var(--ink);
-    font-weight: 600;
-}
-
-/*
-    The menu's rows — a page and the one action — set alike: a quiet row that fills on hover, as
-    the rows of a menu do, rather than one underlined link over one filled button.
-*/
-.account__row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.6rem;
-    width: 100%;
-    margin: 0;
-    padding: 0.5rem 0.55rem;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--ink);
-    font-size: 0.92rem;
-    font-weight: 500;
-    text-align: left;
-    text-decoration: none;
-    transition: background-color var(--quick) var(--ease);
-}
-
-.account__row:hover:not(:disabled) {
-    background: var(--fill);
-    text-decoration: none;
-}
-
-/* Dark mode, as a row like the others with a switch at its end. */
-.account__theme {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.6rem;
-    margin-top: 0.35rem;
-    padding: 0.5rem 0.55rem 0.3rem;
-    border-top: 1px solid var(--line);
-    font-size: 0.92rem;
-    font-weight: 500;
-}
+/* The menu it opens: css/menu.css. */
 
 /*
     A switch of the kind a phone has: a pill track with a knob that slides to the far end and
@@ -1413,23 +1348,6 @@ a.entry__cover {
     .switch__knob {
         transition: none;
     }
-}
-
-/* Signing out sits apart from the pages, under a rule. */
-.account__out {
-    margin-top: 0.35rem;
-    padding-top: 0.4rem;
-    border-top: 1px solid var(--line);
-}
-
-/* The build, at the menu's foot: there to be looked up, not read. */
-.account__version {
-    margin: 0;
-    padding: 0.35rem 0.55rem 0.1rem;
-    font-size: 0.72rem;
-    color: var(--ink-faint);
-    font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
 }
 
 header input {
@@ -3366,7 +3284,6 @@ button.danger:hover:not(:disabled) {
 }
 
 .status__menu.is-leaving,
-.account__menu.is-leaving,
 .goal__menu.is-leaving {
     animation: lift 160ms var(--ease) forwards;
 }
@@ -4672,7 +4589,7 @@ body:has(.preview) .search__fab {
     color: var(--danger);
 }
 
-/* Your reading ------------------------------------------------------------ */
+/* Your stats -------------------------------------------------------------- */
 
 .stats {
     display: flex;
@@ -5156,7 +5073,7 @@ button.calendar__day--on:hover:not(:disabled) {
 /*
     Two panes. On the left, a glass card holding everything to do, kept in view; on the right,
     the books, in a list that scrolls on its own. The page is wider than the others to fit both.
-    Your reading is as wide, to fit a year's fifty-three weeks across.
+    Your stats is as wide, to fit a year's fifty-three weeks across.
 */
 main:has(.import),
 main:has(.stats) {
@@ -5693,7 +5610,6 @@ main:has(.stats) {
 
     /* The header's menus and the status list are frosted glass over the shelf: sheerer than the
        header and blurred less, so the shelf shows through as shapes that cannot be read. */
-    .account__menu,
     .goal__menu,
     .status__menu {
         background: var(--card-frosted);

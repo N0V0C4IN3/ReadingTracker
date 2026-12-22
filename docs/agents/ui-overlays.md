@@ -41,7 +41,7 @@ All the values below are tokens that already exist on `:root`. Never hard-code a
   - Set `--sheet-peek` to what should stay visible when peeked. Add the height `attach` opens it at, so the first paint agrees with the script (`55dvh` for the half, `92dvh` for nearly full, `var(--sheet-peek)` for the peek), and `transition: height 260ms var(--ease-out)`.
   - A sheet below the header in the layers (the search dock) sets `--sheet-below: header`, so nearly full stops under the header rather than putting its grip beneath it when the keyboard is up.
   - Hide what a peek would cut off, for example `[data-sheet="peek"] … { visibility: hidden; }`.
-- **Grip.** A short list, like the status menu, stays a fixed sheet with a grip pill drawn by `::before`: `2.25rem × 4px`, `var(--line-strong)`. The account menu is short too but is dragged down to close (`js/menuSheet.js`), so its pill is the draggable sheets' `2.5rem`.
+- **Grip.** A short list, like the status menu, stays a fixed sheet with a grip pill drawn by `::before`: `2.25rem × 4px`, `var(--line-strong)`. The account menu is short too but is dragged down to close (`js/dismissSheet.js`), so its pill is the draggable sheets' `2.5rem`.
 
 ## Motion
 

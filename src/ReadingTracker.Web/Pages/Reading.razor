@@ -16,19 +16,19 @@
     scrolls sideways.
 *@
 
-<PageTitle>Your reading · ReadingTracker</PageTitle>
+<PageTitle>Your stats · ReadingTracker</PageTitle>
 
 <AuthorizeView>
     <Authorizing>
         <Settling />
     </Authorizing>
     <NotAuthorized>
-        <p class="notice">Sign in to see your reading.</p>
+        <p class="notice">Sign in to see your stats.</p>
     </NotAuthorized>
     <Authorized>
         <section class="stats">
             <div class="stats__heading">
-                <h1>Your reading</h1>
+                <h1>Your stats</h1>
                 <nav class="stats__years" aria-label="Year">
                     <a class="stats__step" href="reading?year=@(Year - 1)" aria-label="@(Year - 1)">
                         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
@@ -193,7 +193,7 @@
             }
             else if (_failed)
             {
-                <p class="notice">Your reading could not be fetched just now. Try again shortly.</p>
+                <p class="notice">Your stats could not be fetched just now. Try again shortly.</p>
             }
             else
             {

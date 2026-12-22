@@ -1,16 +1,141 @@
 /*
-    The account menu (Layout/LoginDisplay.razor) on a phone: a sheet from the foot of the screen,
-    with the search sheet's glass, corners and motion (docs/agents/ui-overlays.md). The pages are
-    one soft panel, the app's own rows another. On a wide screen it is the dropdown app.css draws,
-    and what only the sheet has (its Close, the icons and chevrons) is not shown.
+    The account menu (Layout/AccountMenu.razor): the pages in one soft panel, the app's own rows in
+    another, each with its icon, under the reader's name. On a wide screen it is a frosted dropdown
+    from the monogram; on a phone the same thing is a sheet from the foot of the screen, with the
+    search sheet's glass, corners and motion (docs/agents/ui-overlays.md) and larger rows.
 
-    Here rather than in app.css, which is too long to take another feature.
+    Here rather than in app.css, which is too long to take another feature. The monogram and the
+    scrim, which the goal badge's dropdown shares, are there.
 */
 
+.account__menu {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    right: 0;
+    z-index: 2;
+    width: 17.5rem;
+    padding: 0.6rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background-color: var(--card-raised);
+    box-shadow: var(--shadow-lifted);
+    animation: unfold 240ms var(--ease-out) backwards;
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .account__menu {
+        background-color: var(--card-frosted);
+        -webkit-backdrop-filter: var(--blur-soft);
+        backdrop-filter: var(--blur-soft);
+    }
+}
+
+.account__menu.is-leaving {
+    animation: lift 160ms var(--ease) forwards;
+}
+
+.account__head {
+    padding: 0.3rem 0.7rem 0.7rem;
+}
+
+/* The name first and loud, what it means under it. */
+.account__who {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.35;
+    color: var(--ink-soft);
+    overflow-wrap: anywhere;
+}
+
+.account__who strong {
+    display: block;
+    font-size: 0.92rem;
+    font-weight: 650;
+    color: var(--ink);
+}
+
+/* Only the sheet has a Close; a dropdown is closed from its button, or anywhere outside it. */
 .account__close,
-.account__icon,
 .account__chevron {
     display: none;
+}
+
+.account__group {
+    padding: 0.25rem;
+    border-radius: 12px;
+    background: var(--fill);
+}
+
+.account__group + .account__group {
+    margin-top: 0.5rem;
+}
+
+.account__row,
+.account__theme {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 2.4rem;
+    padding: 0.35rem 0.7rem;
+    border-radius: 8px;
+    color: var(--ink);
+    font-size: 0.92rem;
+    font-weight: 500;
+    line-height: 1.3;
+}
+
+.account__row {
+    background: transparent;
+    text-align: left;
+    text-decoration: none;
+    transition: background-color var(--quick) var(--ease);
+}
+
+.account__row:hover:not(:disabled) {
+    background: var(--fill);
+    text-decoration: none;
+}
+
+/* A ring outside the row would be cut off by its panel on a phone. */
+.account__row:focus-visible {
+    outline-offset: -2px;
+}
+
+/* The page the reader is on. */
+.account__row[aria-current],
+.account__row[aria-current] .account__icon {
+    color: var(--accent);
+}
+
+.account__label {
+    flex: 1 1 auto;
+}
+
+.account__icon,
+.account__chevron {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.account__icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    color: var(--ink-soft);
+}
+
+/* The build, at the menu's foot: there to be looked up, not read. */
+.account__version {
+    margin: 0;
+    padding: 0.6rem 0.7rem 0.15rem;
+    font-size: 0.75rem;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
 }
 
 @media (max-width: 560px) {
@@ -31,7 +156,7 @@
         bottom: 0;
         left: 0;
         z-index: 22;
-        min-width: 0;
+        width: auto;
         max-height: calc(100dvh - 1rem);
         overflow-y: auto;
         overscroll-behavior: contain;
@@ -43,7 +168,7 @@
     }
 
     /* The strip across the top: the grip, the name, and Close at its end. All of it drags the
-       sheet down (js/menuSheet.js). */
+       sheet down (js/dismissSheet.js). */
     .account__head {
         position: relative;
         display: flex;
@@ -68,25 +193,14 @@
         background: var(--line-strong);
     }
 
-    /* The name first and loud, what it means under it. */
     .account__who {
-        display: flex;
         flex: 1 1 auto;
-        flex-direction: column-reverse;
         min-width: 0;
-        padding: 0;
-        font-size: 0.82rem;
-        line-height: 1.35;
     }
 
     .account__who strong {
         font-size: 1.05rem;
-        font-weight: 650;
         letter-spacing: -0.01em;
-    }
-
-    .account__as {
-        display: none;
     }
 
     .account__close {
@@ -105,32 +219,23 @@
     }
 
     .account__group {
-        margin-bottom: 0.75rem;
         overflow: hidden;
+        padding: 0;
         border-radius: var(--radius);
-        background: var(--fill);
+    }
+
+    .account__group + .account__group {
+        margin-top: 0.75rem;
     }
 
     .account__row,
     .account__theme {
         position: relative;
-        justify-content: flex-start;
         gap: 0.85rem;
         min-height: 3.25rem;
-        margin: 0;
         padding: 0.4rem 0.9rem;
-        border: 0;
         border-radius: 0;
         font-size: 1rem;
-    }
-
-    .account__label {
-        flex: 1 1 auto;
-    }
-
-    /* A focus ring outside the row would be cut off by its panel. */
-    .account__row:focus-visible {
-        outline-offset: -2px;
     }
 
     /* A hairline between rows, from where the words start. */
@@ -146,29 +251,15 @@
 
     .account__out {
         position: relative;
-        margin: 0;
-        padding: 0;
-        border: 0;
-    }
-
-    .account__icon,
-    .account__chevron {
-        display: block;
-        flex: none;
-        fill: none;
-        stroke: currentColor;
-        stroke-width: 1.7;
-        stroke-linecap: round;
-        stroke-linejoin: round;
     }
 
     .account__icon {
         width: 1.4rem;
         height: 1.4rem;
-        color: var(--ink-soft);
     }
 
     .account__chevron {
+        display: block;
         width: 1rem;
         height: 1rem;
         color: var(--ink-faint);
@@ -182,10 +273,8 @@
     }
 
     .account__version {
-        padding: 0;
+        padding: 0.75rem 0 0;
         text-align: center;
-        font-size: 0.75rem;
-        color: var(--ink-soft);
     }
 
     /* Nothing behind the sheet moves, and the search's + does not glow through it. */
