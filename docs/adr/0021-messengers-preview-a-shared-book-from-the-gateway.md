@@ -33,10 +33,10 @@ the picture.**
   public read for the code (ADR-0020), with no reader, as anybody could. The cover is fetched with
   the cover endpoint's own checks: from a cover host, an image, no larger than a cover.
 - **Drawn once.** A card is kept in memory for a day under what it shows; the image's address
-  carries a hash of the same, so a changed title or a stopped name is a new address and is
+  carries a hash of the same, so a changed title or a name taken back is a new address and is
   fetched again. A kept card naming nobody is handed back without asking Catalog or Library
-  anything; one naming somebody asks Library each time, so a stopped link's picture stops saying
-  who sent it at once. A cover that did not come is tried again after five minutes. At most two
+  anything; one naming somebody asks Library each time, so a link taken back (its book off the
+  sharer's shelf) stops saying who sent it at once. A cover that did not come is tried again after five minutes. At most two
   cards are drawn at once.
 - **An outage is not a preview.** When Catalog or Library does not answer, what is shown (the
   plain ReadingTracker card, or a book's card without its name) is logged and sent as not to be

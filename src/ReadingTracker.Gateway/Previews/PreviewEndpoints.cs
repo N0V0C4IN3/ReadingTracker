@@ -20,7 +20,7 @@ namespace ReadingTracker.Gateway.Previews;
 /// Anybody may ask (PublicReads), paced by address like any caller with no reader. A picture is
 /// kept in memory under the version its address carries. One that names nobody is handed back by
 /// that alone, asking nothing of Catalog or Library; one that names somebody asks Library each
-/// time, so that a stopped link stops saying who sent it at once. At most two are drawn at once.
+/// time, so that a link taken back (its book off the sharer's shelf) stops saying who sent it at once. At most two are drawn at once.
 ///
 /// A link to no book is shown as ReadingTracker itself. So is one whose Book could not be read
 /// because Catalog or Library did not answer, but that is logged and sent to be kept by nobody:

@@ -114,14 +114,17 @@
                     One per reader, so the tabs the last reader opened are not the next one's to
                     build, the way the cover flow is one per reader.
                 *@
-                <ShelfCards @key="_shelfBelongsTo"
-                            Shelf="entries"
-                            Visible="VisibleEntries"
-                            Query="@(Searching ? _query.Trim() : null)"
-                            Tab="@_filter"
-                            OnChanged="Replace"
-                            OnRemoved="RemoveAsync"
-                            OnSignedOut="SignedOut" />
+                @* Whether the shelf shows: a card closes the sheet it has open when it stops. *@
+                <CascadingValue Name="ShelfShowing" Value="Showing">
+                    <ShelfCards @key="_shelfBelongsTo"
+                                Shelf="entries"
+                                Visible="VisibleEntries"
+                                Query="@(Searching ? _query.Trim() : null)"
+                                Tab="@_filter"
+                                OnChanged="Replace"
+                                OnRemoved="RemoveAsync"
+                                OnSignedOut="SignedOut" />
+                </CascadingValue>
             }
             else if (_problem == LibraryUnavailable.NotSignedIn)
             {
@@ -642,9 +645,12 @@
         // changed meanwhile.
         var cameBack = Showing && !_showing && reader is not null && reader == _shelfBelongsTo;
 
+        // Left for another page: what was open over the shelf closes, so it is not still open on
+        // coming back. The shelf itself is kept as it was; a sheet is not part of where it was.
         if (!Showing && _showing)
         {
             _place?.StopListening();
+            _previewing = null;
         }
 
         _showing = Showing;

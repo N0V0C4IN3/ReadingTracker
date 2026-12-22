@@ -49,16 +49,15 @@ public static class RecommendationEndpoints
                 return Results.NotFound();
             }
 
-            var mine = Of(database, readerId);
-
-            if (await mine.FirstOrDefaultAsync(r => r.LibraryEntryId == entry && r.BookId == body.BookId && r.Name == name, cancellationToken) is { } made)
+            if (await database.Recommendations.AsNoTracking()
+                    .FirstOrDefaultAsync(r => r.LibraryEntryId == entry && r.BookId == body.BookId && r.Name == name, cancellationToken) is { } made)
             {
                 return Results.Ok(SharedLinkResponse.From(made));
             }
 
-            if (await mine.CountAsync(cancellationToken) >= MostPerReader)
+            if (await Of(database, readerId).CountAsync(cancellationToken) >= MostPerReader)
             {
-                return Refused("bookId", $"You have shared {MostPerReader} links already, which is as many as one reader can.");
+                return Refused("bookId", $"You have shared {MostPerReader} links, the most one reader can. Taking a book off your shelf takes its links with it.");
             }
 
             var recommendation = new Recommendation
@@ -113,11 +112,10 @@ public static class RecommendationEndpoints
 
 public sealed record RecommendRequest(Guid BookId, string? Name);
 
-/// <summary>One of the Reader's own shared links, as Share reads it.</summary>
-public sealed record SharedLinkResponse(string Code, Guid BookId, Guid EntryId, string? Name, DateTimeOffset CreatedAt)
+/// <summary>A link the Reader has shared, as Share reads it: its code, and the name it says.</summary>
+public sealed record SharedLinkResponse(string Code, string? Name)
 {
-    public static SharedLinkResponse From(Recommendation recommendation) =>
-        new(recommendation.Code, recommendation.BookId, recommendation.LibraryEntryId, recommendation.Name, recommendation.CreatedAt);
+    public static SharedLinkResponse From(Recommendation recommendation) => new(recommendation.Code, recommendation.Name);
 }
 
 /// <summary>All a link says, to anybody.</summary>

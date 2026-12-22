@@ -5738,7 +5738,7 @@ main:has(.stats) {
 
     /* With the dock open the + is gone, and that room would sit under the dock as a bare strip
        of page between it and the bottom edge once the shelf is scrolled to its end. */
-    main:has(.search--open) {
+    main:has(.search--open:not(.shelf-kept[hidden] *)) {
         padding-bottom: 0;
     }
 
@@ -6803,11 +6803,11 @@ main:has(.stats) {
 
 /* The screen to itself. The header and the heading are not drawn at all (MainLayout, Home); the
    search dock is kept, out of sight, so that turned upright the phone has it as it was left. */
-main:has(.flow--shelf) :is(.search, .search__fab, .search__scrim) {
+main:has(.flow--shelf:not(.shelf-kept[hidden] *)) :is(.search, .search__fab, .search__scrim) {
     display: none;
 }
 
-main:has(.flow--shelf) {
+main:has(.flow--shelf:not(.shelf-kept[hidden] *)) {
     --page-top: 0.75rem;
 
     padding-block: var(--page-top) 0;

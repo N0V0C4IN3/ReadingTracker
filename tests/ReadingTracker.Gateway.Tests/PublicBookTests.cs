@@ -77,9 +77,7 @@ public sealed class PublicBookTests(GatewayFixture fixture)
     [InlineData("GET", "/api/library")]
     [InlineData("GET", "/api/library/00000000-0000-0000-0000-000000000001")]
     [InlineData("GET", "/api/devices")]
-    [InlineData("GET", "/api/library/recommendations")]
     [InlineData("POST", "/api/library/recommendations")]
-    [InlineData("DELETE", "/api/library/recommendations/AAAAAAAAAAAAAAAAAAAAAA")]
     [InlineData("DELETE", "/api/recommendations/AAAAAAAAAAAAAAAAAAAAAA")]
     [InlineData("GET", "/api/recommendations")]
     public async Task Turns_a_caller_with_no_reader_away_from_everything_else(string method, string path)

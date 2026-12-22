@@ -165,5 +165,5 @@ public sealed class RecommendationTests(LibraryApiFixture fixture)
 
     private sealed record Entry(Guid Id, Guid BookId);
 
-    private sealed record Mine(string Code, Guid BookId, string? Name);
+    private sealed record Mine(string Code, string? Name);
 }

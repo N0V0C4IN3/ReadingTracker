@@ -197,12 +197,7 @@ public enum LibraryChangeProblem
 /// A link the reader shared, recommending a book on their shelf (ADR-0020): what Share makes.
 /// <see cref="Name"/> is as Library keeps it.
 /// </summary>
-public sealed record SharedLink(
-    string Code,
-    Guid BookId,
-    Guid EntryId,
-    string? Name,
-    DateTimeOffset CreatedAt);
+public sealed record SharedLink(string Code, string? Name);
 
 /// <summary>All a shared link says, to anybody: the Book, and the name it was shared under, if any.</summary>
 public sealed record PublicRecommendation(Guid BookId, string? Name);

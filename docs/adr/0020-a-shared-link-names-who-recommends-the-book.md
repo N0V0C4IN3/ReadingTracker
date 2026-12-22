@@ -36,15 +36,16 @@ nothing.
 
 ## Considered Options
 
-**The name in the address, signed.** No storage, but a Reader could not stop a link, and the
-address would grow a signature nobody wants to paste.
+**The name in the address, signed.** No storage, but the name could never be taken back, not even
+with the Book, and the address would grow a signature nobody wants to paste.
 
 **The Reader's display name, always.** Simpler, but a Google profile name is a full name, and a
 Reader may not want it on a page anybody can pass on.
 
 **Recommendations in the Gateway**, beside widget tokens. A code here is not a credential: it lets
 nobody act as the Reader, and Share hands it back when the same book is shared under the same
-name again, so it is kept as it is rather than hashed. It is the Reader's content about a book on their shelf, which is Library's.
+name again, so it is kept as it is rather than hashed. It is the Reader's content about a book
+on their shelf, which is Library's.
 
 ## Consequences
 

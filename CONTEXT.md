@@ -69,7 +69,7 @@ One Book as anybody may see it, signed in or not, at an address of the Book's ow
 _Avoid_: Shared page (it is the same page whether or not anybody shared it), Book page (that is a Reader's own LibraryEntry)
 
 **Recommendation**:
-A Reader recommending a Book on their shelf to whoever they send its link to: the Public Book page, saying "<name> recommends this book" (ADR-0020). The name is the Reader's choice, kept with the Recommendation rather than in the link, and is all of the Reader the page shows. The Reader can stop one, after which the link shows the Book alone; it goes, too, when the Book leaves their shelf.
+A Reader recommending a Book on their shelf to whoever they send its link to: the Public Book page, saying "<name> recommends this book" (ADR-0020). The name is the Reader's choice, kept with the Recommendation rather than in the link, and is all of the Reader the page shows. It is taken back with its Book: when the Book leaves the Reader's shelf, the Recommendation goes and the link shows the Book alone.
 _Avoid_: Share (that is the act; the Recommendation is what it makes), Invite, Referral
 
 **ReadingGoal**:

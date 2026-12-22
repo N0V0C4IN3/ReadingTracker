@@ -66,7 +66,7 @@
 
     @if (Brief && DetailsHref is { } details)
     {
-        <p class="hint session-form__brief">Logged for today. <a href="@details" @onclick="OnCancel">A different day, or the time it took?</a></p>
+        <p class="hint session-form__brief">Logged for today. <a href="@details">A different day, or the time it took?</a></p>
     }
 
     @if (_complaint is { } complaint)
