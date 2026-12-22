@@ -10,23 +10,26 @@
     under it is pushed down along with the box rather than jumping the height of the description
     in one frame. Catalog having nothing to say, or not being reachable, costs one line.
 
-    Foldable, the description is the same height on every book: a fixed number of lines, cut with
+    Foldable, a description long enough to need it is folded to a fixed number of lines, cut with
     an ellipsis wherever the cut falls (the stylesheet does both). Read more unfolds the whole of
-    it, and it folds back. Where there is room to scroll, as in a sheet, it is shown whole.
+    it, and it folds back. One too short to need it is shown whole at its own height, not held
+    in the fold's box with nothing below its last line. Where there is room to scroll, as in a
+    sheet, it is shown whole.
 *@
 
 <div class="book__reveal @(Answered ? "book__reveal--open" : null)">
     <div class="book__reveal-inner">
         @if (Book is { Paragraphs.Count: > 0 } described)
         {
-            <div class="book__about @(Foldable && !_readingMore ? "book__about--folded" : null)">
+            var folds = Foldable && Unfolds(described);
+            <div class="book__about @(folds && !_readingMore ? "book__about--folded" : null)">
                 <div class="book__text">
                     @foreach (var paragraph in described.Paragraphs)
                     {
                         <p>@paragraph</p>
                     }
                 </div>
-                @if (Foldable && Unfolds(described))
+                @if (folds)
                 {
                     <button type="button" class="link-button book__more" @onclick="() => _readingMore = !_readingMore">
                         @(_readingMore ? "Show less" : "Read more")

@@ -878,7 +878,10 @@ header > a:first-child:hover {
 
 /*
     Folded: seven lines, whatever the book, cut with an ellipsis wherever the seventh line ends —
-    mid-sentence, usually — so every book's page has the same shape down to Read more. The
+    mid-sentence, usually — so every book's page has the same shape down to Read more. At most
+    seven, not always: a description only folds when it is long enough for Read more, but that is
+    judged by its length for a phone, and on a wider screen it can end before the seventh line;
+    the box then ends with it rather than standing empty below the last line. The
     paragraphs run on without space between them while folded, marked by an indent instead,
     because a gap that fell inside the seven lines would make one book's fold taller than
     another's; unfolded, they get their space back.
@@ -909,11 +912,20 @@ header > a:first-child:hover {
 .book__about--folded .book__text {
     -webkit-line-clamp: 7;
     line-clamp: 7;
-    height: 7lh;
+    height: calc-size(auto, min(size, 7lh));
     transition:
         height var(--fold-shut) var(--fold-curve),
         -webkit-line-clamp 0s var(--fold-shut) allow-discrete,
         line-clamp 0s var(--fold-shut) allow-discrete;
+}
+
+/* Where calc-size is not known (Safari), the fold is a cap rather than a height that glides: it
+   snaps open and shut, as it does there anyway without interpolate-size. */
+@supports not (height: calc-size(auto, size)) {
+    .book__about--folded .book__text {
+        height: auto;
+        max-height: 7lh;
+    }
 }
 
 .book__about--folded p {
