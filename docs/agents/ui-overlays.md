@@ -29,7 +29,7 @@ All the values below are tokens that already exist on `:root`. Never hard-code a
   - A sheet opened over another sheet (a book's details from Settings' edition search) is one layer pair up: scrim 23, sheet 24 (`.preview--over`), so its scrim dims the sheet beneath.
   - The search dock and its `+` button are 10.
   - Mount an overlay beside the panel that opens it, never inside a sheet or a card: a transform, a backdrop filter or opacity below 1 on an ancestor makes a `position: fixed` overlay lay out against that ancestor instead of the screen, and its layers count only inside it. A card with a change in flight fades (`.entry--working`), except while a sheet is open from it.
-- **Nothing behind scrolls.** Add `html:has(<surface>:not(.is-leaving)) { overflow: hidden; }` and `touch-action: none` on the scrim. Give the surface's own scroll area `overscroll-behavior: contain`.
+- **Nothing behind scrolls.** Add `html:has(<surface>:not(.is-leaving, .shelf-kept[hidden] *)) { overflow: hidden; }` (the shelf is kept, hidden, while another page shows, and nothing in it may lock that page) and `touch-action: none` on the scrim. Give the surface's own scroll area `overscroll-behavior: contain`.
 - Hide the phone's `+` button while a sheet is up: `body:has(<surface>) .search__fab { visibility: hidden; }`.
 
 ## Phone: a sheet from the foot

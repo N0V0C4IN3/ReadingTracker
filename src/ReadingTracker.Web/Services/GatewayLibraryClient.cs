@@ -128,7 +128,13 @@ public sealed record NewSession(
 /// the entry as it now stands, or why it could not be added; and whether the book went on but its
 /// status could not be set, which leaves it on Want to read.
 /// </summary>
-public sealed record Shelved(LibraryEntry? Entry, AddToLibraryProblem? Problem, bool StatusRefused);
+public sealed record Shelved(LibraryEntry? Entry, AddToLibraryProblem? Problem, bool StatusRefused)
+{
+    /// <summary>What the reader is told when the book went on, but not as <paramref name="status"/>.</summary>
+    public string? NoteFor(string status) => StatusRefused
+        ? $"Added as Want to read: it could not be put on {ReadingStatuses.Label(status)} just now."
+        : null;
+}
 
 /// <summary>
 /// Why a reader's shelf could not be shown. The causes are told apart because they call
@@ -187,6 +193,15 @@ public enum LibraryChangeProblem
     Refused,
 }
 
+/// <summary>
+/// A link the reader shared, recommending a book on their shelf (ADR-0020): what Share makes.
+/// <see cref="Name"/> is as Library keeps it.
+/// </summary>
+public sealed record SharedLink(string Code, string? Name);
+
+/// <summary>All a shared link says, to anybody: the Book, and the name it was shared under, if any.</summary>
+public sealed record PublicRecommendation(Guid BookId, string? Name);
+
 /// <summary>The outcome of a change that returns something, such as the updated entry.</summary>
 public sealed record LibraryChange<T>(T? Value, LibraryChangeProblem? Problem, IReadOnlyList<string> Reasons)
     where T : class
@@ -238,6 +253,19 @@ public sealed class GatewayLibraryClient(HttpClient httpClient, ShelfChanges she
         // Distinguishable from an empty shelf: no shelf came back at all, as opposed to somebody
         // answering "you have no books" or "you are not signed in".
         return problem is null ? (read ?? [], null) : (null, problem);
+    }
+
+    /// <summary>
+    /// The reader's entry for one Book, if the Book is on their shelf: whether a book offered to
+    /// them is one they have, without reading the whole shelf to find out.
+    /// </summary>
+    public async Task<(LibraryEntry? Entry, LibraryUnavailable? Problem)> GetEntryForBookAsync(
+        Guid bookId,
+        CancellationToken cancellationToken)
+    {
+        var (read, problem) = await ReadAsync<IReadOnlyList<LibraryEntry>>($"api/library?bookId={bookId}", missingIsNothing: false, cancellationToken);
+
+        return (read?.FirstOrDefault(entry => entry.BookId == bookId), problem);
     }
 
     /// <summary>
@@ -326,6 +354,15 @@ public sealed class GatewayLibraryClient(HttpClient httpClient, ShelfChanges she
     /// </summary>
     public Task<Shelved> AddAsAsync(Guid bookId, string status, CancellationToken cancellationToken) =>
         ShelveAsync(bookId, NotFinishing(status), cancellationToken);
+
+    /// <summary>
+    /// Puts a book on the shelf as the status a reader picked where books are offered to them (the
+    /// shelf's search, a Book's public page): Finished means finished today.
+    /// </summary>
+    public Task<Shelved> AddAsPickedAsync(Guid bookId, string status, CancellationToken cancellationToken) =>
+        status == "Finished"
+            ? AddAsFinishedAsync(bookId, new FinishedDay.Today(), cancellationToken)
+            : AddAsAsync(bookId, status, cancellationToken);
 
     /// <summary>Puts a book on the shelf as Finished, on the day <paramref name="finishedOn"/> says.</summary>
     public Task<Shelved> AddAsFinishedAsync(Guid bookId, FinishedDay finishedOn, CancellationToken cancellationToken) =>
@@ -496,6 +533,38 @@ public sealed class GatewayLibraryClient(HttpClient httpClient, ShelfChanges she
         ChangeAsync(
             client => client.DeleteAsync($"api/library/{entryId}/quotes/{quoteId}", cancellationToken),
             cancellationToken);
+
+    /// <summary>
+    /// Shares a book on the reader's shelf as a link saying <paramref name="name"/> recommends it
+    /// (ADR-0020); a blank name shares it with none. Sharing it again under the same name is the
+    /// link already made. The address is <see cref="ShareLinks.For"/>.
+    /// </summary>
+    public Task<LibraryChange<SharedLink>> RecommendAsync(Guid bookId, string? name, CancellationToken cancellationToken) =>
+        ChangeAsync<SharedLink>(
+            client => client.PostAsJsonAsync("api/library/recommendations", new { bookId, name }, cancellationToken),
+            cancellationToken);
+
+    /// <summary>
+    /// What a shared link says, asked with no token as anybody would (ADR-0019, ADR-0020): null
+    /// when it names nothing, or nothing could be asked. Either way the page shows the Book alone.
+    /// </summary>
+    public async Task<PublicRecommendation?> ReadRecommendationAsync(string code, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"api/recommendations/{Uri.EscapeDataString(code)}");
+            request.Options.Set(GatewayAuthorizationHandler.Anonymously, true);
+            using var response = await httpClient.SendAsync(request, cancellationToken);
+
+            return response.IsSuccessStatusCode
+                ? await response.Content.ReadFromJsonAsync<PublicRecommendation>(cancellationToken)
+                : null;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>
     /// Takes a book off the shelf. Announced to the shelf when it went, whatever it was: a

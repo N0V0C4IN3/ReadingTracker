@@ -4,8 +4,6 @@
 @inject GatewayCatalogClient Catalog
 @inject NavigationManager Navigation
 @inject ShelfMemory Memory
-@inject IJSRuntime JS
-@implements IAsyncDisposable
 
 @*
     The Book page: one LibraryEntry in full. Reached from the cover or title of a shelf card,
@@ -25,11 +23,17 @@
     being reachable — costs the book half one line, not the page.
 
     The page wears the jacket's colours: the mesh behind it and the accent on it are taken from
-    the cover (js/coverPalette.js), and put back to the theme's own when the page is left. A
+    the cover (JacketColours), and put back to the theme's own when the page is left. A
     third arrival, and the quietest: a cover that cannot be had leaves the theme's colours.
 *@
 
 <PageTitle>@(_entry?.Book?.Title ?? "Your shelf") · ReadingTracker</PageTitle>
+
+@* Only once somebody is signed in, as before: a visitor told to sign in sees the theme's colours. *@
+@if (_asked)
+{
+    <JacketColours Key="EntryId" CoverUrl="@_entry?.Book?.CoverUrl" />
+}
 
 <AuthorizeView>
     <Authorizing>
@@ -37,17 +41,19 @@
     </Authorizing>
     <NotAuthorized>
         <section class="book">
-            <a class="book__back" href="" aria-label="Your shelf"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
+            <BookBack />
             <p class="notice">Sign in to see this book. You will be brought back here.</p>
             <button type="button" class="button--primary" @onclick="SignIn">Sign in</button>
         </section>
     </NotAuthorized>
     <Authorized>
         <section class="book">
-            <a class="book__back" href="" aria-label="Your shelf"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
+            <BookBack />
 
             @if (_entry is { } entry)
             {
+                <BookShare BookId="entry.BookId" Title="@entry.Book?.Title" />
+
                 @*
                     The reading half draws the head, so the status can stand at its right end,
                     level with the title: the status is one of the changes the reading half owns.
@@ -57,24 +63,12 @@
                              OnRemoved="Removed"
                              OnSignedOut="SignedOut">
                     <Head>
-                        <div class="book__cover" data-entry="@EntryId">
-                            @if (entry.Book?.CoverUrl is { } cover)
-                            {
-                                <img src="@cover" alt="" />
-                            }
-                            else
-                            {
-                                <div class="entry__cover-placeholder" aria-hidden="true">@BookText.Initial(entry.Book?.Title)</div>
-                            }
-                        </div>
-                        <div class="book__ident">
-                            <h1 class="book__title">@(entry.Book?.Title ?? "(catalog unreachable)")</h1>
-                            @if (BookText.Byline(entry.Book?.Authors, _book?.Imprint) is { } byline)
-                            {
-                                <p class="book__authors">@byline</p>
-                            }
-                            <BookCategories Book="_book" Problem="_bookProblem" />
-                        </div>
+                        <BookHead Title="@entry.Book?.Title"
+                                  Authors="entry.Book?.Authors"
+                                  CoverSrc="@entry.Book?.CoverUrl"
+                                  Book="_book"
+                                  Problem="_bookProblem"
+                                  EntryId="EntryId" />
                     </Head>
                     <ChildContent>
                     <BookAbout Book="_book" Problem="_bookProblem" Facts="EditionFacts(entry).ToList()" Foldable />
@@ -140,15 +134,6 @@
     /// <summary>How many changes this page has made, so an answer asked for before one is known as older.</summary>
     private int _changes;
 
-    /// <summary>
-    /// js/coverPalette.js, imported once and shared by whoever asks first — the page's first
-    /// paint and the cover's arrival race, and either may need it first.
-    /// </summary>
-    private Task<IJSObjectReference>? _palette;
-
-    private Task<IJSObjectReference> PaletteAsync() =>
-        _palette ??= JS.InvokeAsync<IJSObjectReference>("import", "./js/coverPalette.js").AsTask();
-
     /// <summary>Asked for once somebody is signed in; before that the answer would be a 401.</summary>
     protected override async Task OnParametersSetAsync()
     {
@@ -158,30 +143,25 @@
         }
 
         _asked = true;
-        var reader = user.FindFirst("sub")?.Value ?? user.Identity!.Name;
+        var reader = Readers.IdOf(user);
 
         // The shelf the reader just tapped knew the book already: the page is drawn from that at
         // once, its cover there for the shelf's jacket to fly into (js/coverFlight.js), and
         // Library's answer, which is the newer, takes its place when it comes.
         var remembered = reader is null ? null : Memory.Recall(reader, EntryId);
+
+        // Its colours (JacketColours) start from this cover now, alongside asking Library, rather
+        // than after Library has answered.
         _entry = remembered;
 
-        // Painted from what was read of the cover last time, before anything is fetched, so a
-        // page revisited is in its colours from the first frame.
-        await (await PaletteAsync()).InvokeVoidAsync("begin", EntryId);
-
-        // The fetch for its colours starts now, alongside asking Library, rather than after
-        // Library has answered.
-        var painting = remembered is not null ? PaintFromCoverAsync(remembered) : null;
-
-        await LoadAsync(painting);
+        await LoadAsync();
     }
 
     /// <summary>
     /// Library is asked for this one entry, not for the shelf to find it in: reading a whole
     /// shelf in the browser took a frame of its own on every book opened, warm or not.
     /// </summary>
-    private async Task LoadAsync(Task? painting)
+    private async Task LoadAsync()
     {
         var asked = _changes;
         var (fresh, problem) = await Library.GetEntryAsync(EntryId, CancellationToken.None);
@@ -192,7 +172,7 @@
         // Library's answer to that change, which is newer than this.
         if (_changes != asked && _entry is not null)
         {
-            await Task.WhenAll(LoadDetailsAsync(_entry.BookId), painting ?? PaintFromCoverAsync(_entry));
+            await LoadDetailsAsync(_entry.BookId);
             return;
         }
 
@@ -200,7 +180,7 @@
         // the shelf does in the same case. A session that has ended is what it always is.
         if (problem is LibraryUnavailable.GatewayUnreachable && _entry is not null)
         {
-            await Task.WhenAll(LoadDetailsAsync(_entry.BookId), painting ?? PaintFromCoverAsync(_entry));
+            await LoadDetailsAsync(_entry.BookId);
             return;
         }
 
@@ -219,60 +199,13 @@
         // colours when the cover does — each on its own, neither waiting for the other.
         StateHasChanged();
 
-        await Task.WhenAll(LoadDetailsAsync(_entry.BookId), painting ?? PaintFromCoverAsync(_entry));
+        await LoadDetailsAsync(_entry.BookId);
     }
 
     private async Task LoadDetailsAsync(Guid bookId)
     {
         (_book, _bookProblem) = await Catalog.GetBookAsync(bookId, CancellationToken.None);
         StateHasChanged();
-    }
-
-    /// <summary>
-    /// The colours are worked out from the cover's bytes in the browser (js/coverPalette.js);
-    /// this fetches them and hands them over. Keyed by entry rather than book so a reader's own
-    /// cover for a book — should that ever exist — would colour their page and nobody else's.
-    /// </summary>
-    private async Task PaintFromCoverAsync(LibraryEntry entry)
-    {
-        if (entry.Book?.CoverUrl is not { Length: > 0 } coverUrl)
-        {
-            return;
-        }
-
-        var bytes = await Catalog.GetCoverAsync(coverUrl, CancellationToken.None);
-
-        // Left before the cover came: the colours are put back already, and the script let go.
-        if (bytes is null || _gone)
-        {
-            return;
-        }
-
-        await (await PaletteAsync()).InvokeVoidAsync("apply", EntryId, bytes);
-    }
-
-    /// <summary>The page has been left.</summary>
-    private bool _gone;
-
-    public async ValueTask DisposeAsync()
-    {
-        _gone = true;
-
-        if (_palette is null)
-        {
-            return;
-        }
-
-        try
-        {
-            var palette = await _palette;
-            await palette.InvokeVoidAsync("end");
-            await palette.DisposeAsync();
-        }
-        catch (JSDisconnectedException)
-        {
-            // The page is gone with the circuit; there is nothing left to put back.
-        }
     }
 
     private void SignIn() => Navigation.NavigateToLogin("authentication/login");
@@ -301,16 +234,6 @@
     }
 
     /// <summary>The edition line: what is known of the copy, in the order a jacket flap says it.</summary>
-    internal static IEnumerable<string> EditionFacts(LibraryEntry entry)
-    {
-        if (entry.EffectivePageCount is { } pages)
-        {
-            yield return entry.PageCountOverride is not null ? $"{pages} pages (your count)" : $"{pages} pages";
-        }
-
-        if (entry.Book?.Isbn is { Length: > 0 } isbn)
-        {
-            yield return $"ISBN {isbn}";
-        }
-    }
+    internal static IEnumerable<string> EditionFacts(LibraryEntry entry) =>
+        BookText.EditionFacts(entry.EffectivePageCount, entry.PageCountOverride is not null, entry.Book?.Isbn);
 }

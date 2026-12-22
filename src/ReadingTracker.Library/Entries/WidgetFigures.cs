@@ -6,7 +6,10 @@ namespace ReadingTracker.Library.Entries;
 /// What a widget is told, as it is sent: to a caller nobody signed in as, so nothing goes in here
 /// that the widget does not show, ids least of all.
 /// </summary>
-/// <param name="CurrentBook">The first of <paramref name="Reading"/>; null when nothing is being read.</param>
+/// <param name="CurrentBook">
+/// The first of <paramref name="Reading"/>; null when nothing is being read. Kept for widgets made
+/// before <paramref name="Reading"/> was there: it can go once none reads it.
+/// </param>
 public sealed record WidgetFigures(
     DateTime GeneratedAt,
     string Timezone,

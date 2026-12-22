@@ -1,0 +1,12 @@
+@*
+    The chevron at the top left of a page about one book, back to the shelf. The Book page and a
+    Book's public page both have it, drawn once here.
+*@
+
+<a class="book__back" href="" aria-label="@Label"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
+
+@code {
+    /// <summary>Where it goes, said for a screen reader: the shelf, or the app to someone without one.</summary>
+    [Parameter]
+    public string Label { get; set; } = "Your shelf";
+}

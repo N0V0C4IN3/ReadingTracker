@@ -8,6 +8,7 @@ using ReadingTracker.Gateway;
 using ReadingTracker.Gateway.Covers;
 using ReadingTracker.Gateway.Devices;
 using ReadingTracker.Gateway.Persistence;
+using ReadingTracker.Gateway.Previews;
 using ReadingTracker.Gateway.Widget;
 using ReadingTracker.Shared;
 using Yarp.ReverseProxy.Forwarder;
@@ -184,16 +185,25 @@ builder.Services.AddAuthorizationBuilder()
         // invents one.
         .RequireClaim(GoogleIdentity.SubjectClaim)
         .Build())
-    .AddInPersonPolicy();
+    .AddInPersonPolicy()
+    .AddPublicReadsPolicy();
 
 builder.Services.AddCoverFetching();
 
-// The one thing the Gateway asks Library for itself rather than forwarding: the widget's request
-// carries no reader for the proxy to pass on.
-builder.Services.AddWidget(new Uri(
-    builder.Configuration["ReverseProxy:Clusters:library:Destinations:primary:Address"]
+// Where the services the Gateway asks for itself, rather than forwards to, are: the proxy's own.
+Uri ServiceAddress(string cluster) => new(
+    builder.Configuration[$"ReverseProxy:Clusters:{cluster}:Destinations:primary:Address"]
         ?? throw new InvalidOperationException(
-            "No address is configured for Library. Set ReverseProxy__Clusters__library__Destinations__primary__Address.")));
+            $"No address is configured for {cluster}. Set ReverseProxy__Clusters__{cluster}__Destinations__primary__Address."));
+
+var libraryAddress = ServiceAddress("library");
+
+// The widget's request carries no reader for the proxy to pass on.
+builder.Services.AddWidget(libraryAddress);
+
+// What a messenger is shown of a shared book's link (ADR-0021): Catalog asked for the Book,
+// Library for who recommends it, as nobody.
+builder.Services.AddPreviews(ServiceAddress("catalog"), libraryAddress);
 
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
@@ -207,7 +217,7 @@ builder.Services.AddReverseProxy()
         // The token was for us to check, not for the services behind us to hold.
         transform.ProxyRequest.Headers.Authorization = null;
 
-        if (transform.HttpContext.User.FindFirst(GoogleIdentity.SubjectClaim)?.Value is { } reader)
+        if (GoogleIdentity.ReaderOf(transform.HttpContext.User) is { } reader)
         {
             transform.ProxyRequest.Headers.Add(GoogleIdentity.ReaderHeader, reader);
         }
@@ -258,6 +268,9 @@ app.MapCoverEndpoints();
 
 // And here: the figures a Reader's home screen widget asks for, with its token in the address.
 app.MapWidgetEndpoints(publicOrigin);
+
+// And here: a shared book's link as a messenger previews it, for the fetchers nginx sends here.
+app.MapPreviewEndpoints(publicOrigin);
 
 app.MapReverseProxy(proxy =>
     proxy.Use(async (context, next) =>

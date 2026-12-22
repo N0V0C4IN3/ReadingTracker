@@ -1,0 +1,70 @@
+@using ReadingTracker.Web.Services
+
+@*
+    Share, on the Book page: a book on the reader's shelf sent on as a link to its public page,
+    saying who recommends it (ADR-0020). The button mirrors the back arrow, in the right-hand
+    margin on a wide screen and the column's top corner on a narrow one (css/share.css). It opens
+    SharePanel, which is there only while open; the name typed in it is kept here, so opening it
+    again starts from what the reader typed last.
+*@
+
+<div class="share" @onkeydown="CloseOnEscape">
+    <button type="button" class="share__button" aria-label="Share" aria-haspopup="dialog"
+            aria-expanded="@(_open ? "true" : "false")" @onclick="ToggleAsync" @ref="_opener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11M7.5 8L12 3.5 16.5 8M5.5 12.5v6A1.5 1.5 0 0 0 7 20h10a1.5 1.5 0 0 0 1.5-1.5v-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        <span class="share__tip" aria-hidden="true">Share</span>
+    </button>
+
+    @if (_open)
+    {
+        <SharePanel BookId="BookId" Title="@Title" @bind-Name="_name" OnClose="CloseAsync" />
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public Guid BookId { get; set; }
+
+    [Parameter]
+    public string? Title { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    private bool _open;
+    private string _name = "";
+    private bool _named;
+    private ElementReference _opener;
+
+    private async Task ToggleAsync()
+    {
+        if (_open)
+        {
+            await CloseAsync();
+            return;
+        }
+
+        // The reader's first name from their sign-in, once: after that, what they typed last.
+        if (!_named && AuthState is not null)
+        {
+            _name = ShareLinks.NameFrom((await AuthState).User);
+            _named = true;
+        }
+
+        _open = true;
+    }
+
+    private async Task CloseAsync()
+    {
+        _open = false;
+        await _opener.FocusAsync();
+    }
+
+    private async Task CloseOnEscape(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape" && _open)
+        {
+            await CloseAsync();
+        }
+    }
+}

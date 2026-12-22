@@ -1,0 +1,296 @@
+/*
+    Share, on the Book page (Components/BookShare.razor). The button mirrors the back arrow
+    (.book__back in app.css): a bare icon in the back arrow's grey, with no outline and no fill
+    of its own, filling while its panel is open, and under a pointer. In the column's top corner on a phone, with
+    the 44px a thumb needs; in the right-hand margin on a wide screen, a 2rem square that says
+    what it is when pointed at. Its panel is the status list's kind of thing
+    (docs/agents/ui-overlays.md): a frosted dropdown under the button, and on a phone a sheet from
+    the foot over a dimming scrim, with the same arrivals and leavings.
+
+    Here rather than in app.css, which is too long to take another feature.
+*/
+
+.share {
+    position: absolute;
+    top: -0.3rem;
+    right: -0.45rem;
+}
+
+.share__button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--ink-soft);
+    transition: background var(--quick) var(--ease), color var(--quick) var(--ease);
+}
+
+.share__button svg {
+    width: 1.15rem;
+    height: 1.15rem;
+}
+
+.share__button[aria-expanded="true"] {
+    background: var(--fill);
+    color: var(--ink);
+}
+
+/* Only with a pointer: a tap leaves :hover on until the next tap elsewhere, and the button
+   would stay filled after its panel had closed. */
+@media (hover: hover) {
+    .share__button:hover:not(:disabled) {
+        background: var(--fill);
+        color: var(--ink);
+    }
+}
+
+/* Its name, under it when pointed at: an icon alone in a margin is a guess. */
+.share__tip {
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    left: 50%;
+    padding: 0.25rem 0.55rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--card-raised);
+    color: var(--ink);
+    font-size: 0.75rem;
+    font-weight: 500;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(-50%, -0.15rem);
+    transition: opacity var(--quick) var(--ease), transform var(--quick) var(--ease);
+    pointer-events: none;
+}
+
+.share__button:hover .share__tip,
+.share__button:focus-visible .share__tip {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+.share__button[aria-expanded="true"] .share__tip {
+    opacity: 0;
+}
+
+@media (min-width: 49rem) {
+    .share {
+        top: -0.1rem;
+        right: auto;
+        left: calc(100% + 1.4rem);
+    }
+}
+
+.share__scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    cursor: default;
+}
+
+.share__scrim:hover:not(:disabled) {
+    background: transparent;
+}
+
+.share__panel {
+    position: absolute;
+    top: calc(100% + 0.35rem);
+    right: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    width: min(21rem, calc(100vw - 2rem));
+    padding: 1rem;
+    box-sizing: border-box;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background-color: var(--card-raised);
+    box-shadow: var(--shadow-lifted);
+    animation: unfold 240ms var(--ease-out) backwards;
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .share__panel {
+        background-color: var(--card-frosted);
+        -webkit-backdrop-filter: var(--blur-soft);
+        backdrop-filter: var(--blur-soft);
+    }
+}
+
+.share__panel > * {
+    margin: 0;
+}
+
+.share__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin: -0.4rem -0.4rem -0.2rem 0;
+}
+
+.share__title {
+    margin: 0;
+    font-weight: 650;
+    font-size: 1rem;
+}
+
+/* The round Close every sheet has (ui-overlays.md). */
+.share__close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border-radius: 50%;
+}
+
+.share__close svg {
+    width: 0.95rem;
+    height: 0.95rem;
+}
+
+.share__label {
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+}
+
+.share__name,
+.share__link {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.share__link {
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+}
+
+.share__says {
+    font-size: 0.92rem;
+    color: var(--ink-soft);
+}
+
+.share__says strong {
+    color: var(--ink);
+    font-weight: 650;
+}
+
+.share__hint {
+    font-size: 0.8rem;
+    color: var(--ink-faint);
+}
+
+.share__go {
+    margin-top: 0.2rem;
+}
+
+.share__done {
+    font-size: 0.92rem;
+}
+
+.share__again {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.share__again .link-button {
+    margin-left: auto;
+}
+
+.share__panel.is-leaving {
+    animation: lift 160ms var(--ease) forwards;
+}
+
+.share__scrim.is-leaving {
+    animation: clear 160ms var(--ease) forwards;
+}
+
+/* A phone: the same bare icon with a thumb's room around it, and the panel a sheet from the foot. */
+@media (max-width: 40rem) {
+    /* Level with the back arrow: its 2rem square starts 0.3rem above the column, so its glyph's
+       middle is 0.7rem below the column's top; this taller button is centred on the same line. */
+    .share {
+        top: calc(0.7rem - 2.75rem / 2);
+        right: -0.35rem;
+    }
+
+    .share__button {
+        width: 2.75rem;
+        height: 2.75rem;
+    }
+
+    .share__button svg {
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+
+    .share__tip {
+        display: none;
+    }
+}
+
+@media (max-width: 560px) {
+    .share__scrim,
+    .share__scrim:hover:not(:disabled) {
+        z-index: 21;
+        background: rgb(0 0 0 / 40%);
+        touch-action: none;
+        animation: fade 200ms var(--ease-out) backwards;
+    }
+
+    .share__panel {
+        position: fixed;
+        top: auto;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 22;
+        width: auto;
+        padding: 0.5rem 1.1rem calc(1rem + env(safe-area-inset-bottom));
+        border: 0;
+        border-top: 1px solid var(--line-strong);
+        border-radius: 22px 22px 0 0;
+        animation: dock 260ms var(--ease-out) backwards;
+    }
+
+    /* The grip the status list has: a short sheet, dismissed rather than dragged. */
+    .share__panel::before {
+        content: "";
+        display: block;
+        width: 2.25rem;
+        height: 4px;
+        margin: 0 auto 0.4rem;
+        border-radius: 2px;
+        background: var(--line-strong);
+    }
+
+    /* Share link, Copy link and Share: a thumb's height, whichever is the primary. */
+    .share__action {
+        min-height: 2.75rem;
+    }
+
+    html:has(.share__panel:not(.is-leaving)) {
+        overflow: hidden;
+    }
+
+    .share__panel.is-leaving {
+        animation: undock 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    }
+
+    .share__scrim.is-leaving,
+    .share__scrim.is-leaving:hover:not(:disabled) {
+        animation: clear 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    }
+}

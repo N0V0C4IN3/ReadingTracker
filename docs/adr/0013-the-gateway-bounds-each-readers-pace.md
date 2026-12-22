@@ -16,8 +16,11 @@ ASP.NET Core's built-in limiter with fixed one-minute windows and no queue:
 - **DeviceTokens minted**: 5 a minute per reader (added with ADR-0014). Each is a permanent
   credential.
 - **Everything else**: 300 a minute per reader, a ceiling nobody reaches by hand.
-- **Callers with no verified reader**: 60 a minute per client address. They only ever get a 401,
-  so this bounds what a stream of junk tokens can cost, and it draws on no reader's allowance.
+- **Callers with no verified reader**: 60 a minute per client address. This bounds what a stream
+  of junk tokens can cost, and it draws on no reader's allowance. They were only ever refused when
+  this was decided; since then they can also read a widget's figures (ADR-0018, paced by its token)
+  and what a Book's public page shows, a Book's details and a cover (ADR-0019), out of this one
+  allowance.
 
 A refusal is a 429 with `Retry-After` in seconds. The frontend turns it into a notice that says
 to wait a minute rather than the generic "could not be reached". The numbers live in the
@@ -38,8 +41,9 @@ minute" is something a reader can be told; a bucket refilling at a rate is not.
 
 **Limiting anonymous callers per address behind Tailscale Funnel** is imperfect: Funnel relays
 through a sidecar, and without forwarded-header handling every anonymous request arrives from the
-same address and shares one bucket. Accepted for now, since anonymous requests can only ever be
-refused, and the bucket is generous. Forwarded-header handling is the fix if it ever matters.
+same address and shares one bucket. Accepted at first, since anonymous requests could only be
+refused. The Gateway now believes `X-Forwarded-For` from the Pi's nginx, and only from it, so each
+visitor is their own bucket: it mattered once anonymous callers could be answered (ADR-0019).
 
 ## Consequences
 

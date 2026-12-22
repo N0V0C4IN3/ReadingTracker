@@ -31,9 +31,10 @@ public sealed class RateLimits
     public int RequestsPerMinute { get; set; } = 300;
 
     /// <summary>
-    /// Callers with no verified reader, counted by address. They only ever get a 401, or a widget's
-    /// figures, so this bounds how much token checking a stream of junk can cost, and nothing a
-    /// signed-in reader does.
+    /// Callers with no verified reader, counted by address. They get a 401, a widget's figures, or
+    /// what a Book's public page reads (ADR-0019): a Book's details and a cover, both shared by this
+    /// one allowance. It bounds how much token checking a stream of junk can cost, and what a
+    /// visitor can draw from Catalog and the cover hosts, and nothing a signed-in reader does.
     /// </summary>
     public int AnonymousRequestsPerMinute { get; set; } = 60;
 
@@ -133,8 +134,7 @@ public static class ReaderPace
             QueueLimit = 0,
         });
 
-    private static string? ReaderOf(HttpContext http) =>
-        http.User.FindFirst(GoogleIdentity.SubjectClaim)?.Value;
+    private static string? ReaderOf(HttpContext http) => GoogleIdentity.ReaderOf(http.User);
 
     private static string AddressOf(HttpContext http) =>
         http.Connection.RemoteIpAddress?.ToString() ?? "unknown";

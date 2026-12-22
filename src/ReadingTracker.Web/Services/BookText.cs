@@ -12,6 +12,23 @@ public static class BookText
         return byline.Length == 0 ? null : byline;
     }
 
+    /// <summary>
+    /// The edition line's facts, in the order a jacket flap says them: the length, said as the
+    /// reader's own count when it is, then the ISBN.
+    /// </summary>
+    public static IEnumerable<string> EditionFacts(int? pages, bool readersOwnCount, string? isbn)
+    {
+        if (pages is { } length)
+        {
+            yield return readersOwnCount ? $"{length} pages (your count)" : $"{length} pages";
+        }
+
+        if (isbn is { Length: > 0 } number)
+        {
+            yield return $"ISBN {number}";
+        }
+    }
+
     /// <summary>The letter a cover with no picture shows.</summary>
     public static string Initial(string? title) =>
         (title ?? "?").Trim() is { Length: > 0 } trimmed ? trimmed[..1].ToUpperInvariant() : "?";

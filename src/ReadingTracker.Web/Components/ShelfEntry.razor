@@ -211,6 +211,19 @@
 
     protected override bool HistoryShowing => _panel == Panel.History;
 
+    /// <summary>Whether the shelf shows; it is kept, hidden, while another page does (MainLayout).</summary>
+    [CascadingParameter(Name = "ShelfShowing")]
+    public bool ShelfShowing { get; set; } = true;
+
+    /// <summary>Left for another page with a sheet open from this card: it closes, as leaving would close it anywhere.</summary>
+    protected override void OnParametersSet()
+    {
+        if (!ShelfShowing && _panel != Panel.None)
+        {
+            Close();
+        }
+    }
+
     private string Initial => (Entry.Book?.Title ?? "?").Trim() is { Length: > 0 } title
         ? title[..1].ToUpperInvariant()
         : "?";

@@ -1,0 +1,69 @@
+@using ReadingTracker.Web.Services
+
+@*
+    A book shown in full, from the top: its jacket, its title, the byline and the categories. The
+    Book page hands it to BookReading, which stands the status beside it; a Book's public page
+    shows it as it is.
+
+    Held, the jacket's place is held at a jacket's shape from the first frame, with the book's
+    initial in it until the picture lands, so nothing below jumps when it does. That is for a page
+    visited cold, as a public page usually is; the Book page is opened from a shelf whose jackets
+    are already to hand, and from where its jacket flies in (js/coverFlight.js).
+*@
+
+<div class="book__cover @(Held ? "book__cover--held" : null)" data-entry="@EntryId">
+    @if (Held || CoverSrc is null || _failed)
+    {
+        <div class="entry__cover-placeholder" aria-hidden="true">@BookText.Initial(Title)</div>
+    }
+    @if (CoverSrc is { } cover && !_failed)
+    {
+        <img src="@cover" alt="" @onerror="() => _failed = true" />
+    }
+</div>
+<div class="book__ident">
+    <h1 class="book__title">@(Title ?? "(catalog unreachable)")</h1>
+    @if (BookText.Byline(Authors, Book?.Imprint) is { } byline)
+    {
+        <p class="book__authors">@byline</p>
+    }
+    <BookCategories Book="Book" Problem="Problem" />
+</div>
+
+@code {
+    [Parameter]
+    public string? Title { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<string>? Authors { get; set; }
+
+    /// <summary>The jacket's address as the page should load it; none draws the initial.</summary>
+    [Parameter]
+    public string? CoverSrc { get; set; }
+
+    /// <summary>What Catalog said of the book in full (the imprint, the categories); null until it has.</summary>
+    [Parameter]
+    public CatalogBook? Book { get; set; }
+
+    [Parameter]
+    public BookUnavailable? Problem { get; set; }
+
+    /// <summary>The entry whose jacket this is, for a jacket flying in from the shelf to land on.</summary>
+    [Parameter]
+    public Guid? EntryId { get; set; }
+
+    /// <summary>Whether the jacket's place is held before it lands (see above).</summary>
+    [Parameter]
+    public bool Held { get; set; }
+
+    private bool _failed;
+    private string? _for;
+
+    protected override void OnParametersSet()
+    {
+        if (CoverSrc != _for)
+        {
+            (_for, _failed) = (CoverSrc, false);
+        }
+    }
+}

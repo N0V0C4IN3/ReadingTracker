@@ -1,0 +1,296 @@
+@using ReadingTracker.Web.Services
+@inject GatewayLibraryClient Library
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+@*
+    BookShare's panel, there only while it is open: a dropdown under the button, and on a phone a
+    sheet from the foot, as the status list is. It asks the name the link will show, the
+    reader's to change or clear, since anybody with the link sees it.
+
+    Share link makes the link and shows it at once, with Copy link, and Share on a phone; then
+    copies it, everywhere, and on a phone opens the phone's share menu as well (js/share.js).
+    The link is on the screen before the browser is asked for either, since a browser may refuse
+    so long after the tap, or never answer at all (a share menu left open), and the panel's own
+    buttons are a fresh tap.
+*@
+
+<button type="button" class="share__scrim" tabindex="-1" aria-hidden="true" @onclick="OnClose"></button>
+<div class="share__panel" role="dialog" aria-modal="true" aria-labelledby="share-title" @ref="_panel">
+    <div class="share__bar">
+        <p class="share__title" id="share-title">Share this book</p>
+        <button type="button" class="share__close" aria-label="Close" @onclick="OnClose" @ref="_close">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+        </button>
+    </div>
+
+    @if (_made is not { } made)
+    {
+        <label class="share__label" for="share-name">Your name, as they'll see it</label>
+        <input id="share-name" class="share__name" type="text" maxlength="@NameLength"
+               autocomplete="given-name" enterkeyhint="send" spellcheck="false"
+               value="@Name" @oninput="NameTypedAsync" @onkeydown="SendOnEnterAsync" />
+        <p class="share__says">
+            @if (Trimmed(Name) is { } shown)
+            {
+                <span><strong><bdi>@shown</bdi></strong> recommends this book</span>
+            }
+            else
+            {
+                <span>Shared without a name</span>
+            }
+        </p>
+        <p class="share__hint">Anyone with the link sees the book@(Trimmed(Name) is null ? "" : " and this name"), and nothing else of your shelf.</p>
+
+        @if (_problem is { } problem)
+        {
+            <p class="notice notice--bad" role="alert">@problem</p>
+        }
+
+        <button type="button" class="button--primary share__go share__action" disabled="@_making" @onclick="ShareAsync">
+            @(_making ? "Making the link…" : "Share link")
+        </button>
+    }
+    else
+    {
+        <p class="share__done" role="status">@(_sent is { } sent ? ShareLinks.Said(sent) : "The link is ready.")</p>
+        <input class="share__link" type="text" readonly value="@made.Address" aria-label="The link" @onfocus="SelectLinkAsync" @ref="_linkField" />
+        <div class="share__again">
+            <button type="button" class="share__action @(_canShare ? null : "button--primary")" @onclick="CopyAsync" @ref="_copy">
+                @(_sent?.Copied == ShareOutcome.Copied ? "Copied" : "Copy link")
+            </button>
+            @if (_canShare)
+            {
+                <button type="button" class="button--primary share__action" @onclick="ShareAgainAsync">Share</button>
+            }
+            <button type="button" class="link-button" @onclick="OnClose">Done</button>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public Guid BookId { get; set; }
+
+    [Parameter]
+    public string? Title { get; set; }
+
+    [Parameter]
+    public string Name { get; set; } = "";
+
+    [Parameter]
+    public EventCallback<string> NameChanged { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>As Library keeps it; Library is what holds to it.</summary>
+    private const int NameLength = ShareLinks.LongestName;
+
+    /// <summary>The link made, and the share title it went with: the name as Library kept it.</summary>
+    private sealed record Made(string Address, string ShareTitle);
+
+    private bool _making;
+    private string? _problem;
+    private Made? _made;
+    private LinkSent? _sent;
+    private bool _canShare;
+    private bool _focusCopy;
+
+    private ElementReference _panel;
+    private ElementReference _close;
+    private ElementReference _copy;
+    private ElementReference _linkField;
+    private IJSObjectReference? _share;
+    private IJSObjectReference? _lift;
+
+    /// <summary>
+    /// Closed: the panel may close while Library is still making the link, or before the sheet
+    /// has been lifted, and what was waiting on either then has nothing to go on with.
+    /// </summary>
+    private bool _gone;
+
+    /// <summary>js/share.js, imported once; null when the panel closed while it was coming.</summary>
+    private async Task<IJSObjectReference?> ShareModuleAsync()
+    {
+        if (_share is null)
+        {
+            var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/share.js");
+
+            if (_gone)
+            {
+                await module.DisposeAsync();
+                return null;
+            }
+
+            _share ??= module;
+        }
+
+        return _share;
+    }
+
+    /// <summary>
+    /// Asks share.js; null when the panel has gone or the browser threw. The link is on the
+    /// screen either way, with buttons to try again.
+    /// </summary>
+    private async Task<T?> AskAsync<T>(string what, params object?[] args)
+    {
+        try
+        {
+            return await ShareModuleAsync() is { } module ? await module.InvokeAsync<T>(what, args) : default;
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or ObjectDisposedException)
+        {
+            return default;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // Close, as every sheet does; never the name field, which on a phone would raise the
+            // keyboard over a name that is usually right as it is.
+            await _close.FocusAsync();
+
+            // On a phone the panel is a sheet at the foot, and the name field brings the keyboard
+            // up under it: it is kept above it, as the log form is.
+            var lift = await JS.InvokeAsync<IJSObjectReference>("import", "./js/liftSheet.js");
+
+            if (_gone)
+            {
+                await lift.DisposeAsync();
+                return;
+            }
+
+            _lift = lift;
+            await _lift.InvokeVoidAsync("attach", _panel);
+
+            var canShare = await AskAsync<bool>("canShare");
+
+            if (!_gone)
+            {
+                _canShare = canShare;
+                StateHasChanged();
+            }
+        }
+
+        if (_focusCopy)
+        {
+            _focusCopy = false;
+            await _copy.FocusAsync();
+        }
+    }
+
+    private Task NameTypedAsync(ChangeEventArgs e) => NameChanged.InvokeAsync(e.Value?.ToString() ?? "");
+
+    private async Task SendOnEnterAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !_making)
+        {
+            await ShareAsync();
+        }
+    }
+
+    private async Task ShareAsync()
+    {
+        (_making, _problem) = (true, null);
+
+        try
+        {
+            var made = await Library.RecommendAsync(BookId, Trimmed(Name), CancellationToken.None);
+
+            // Closed meanwhile: the link is made; nothing to send it with.
+            if (_gone)
+            {
+                return;
+            }
+
+            if (!made.Ok)
+            {
+                _problem = made.Problem switch
+                {
+                    LibraryChangeProblem.NotSignedIn => "Your session has ended. Sign in again to share it.",
+                    LibraryChangeProblem.NoLongerThere => "This book is no longer on your shelf.",
+                    LibraryChangeProblem.Refused => made.Reasons.FirstOrDefault() ?? "That name cannot be used.",
+                    _ => "ReadingTracker could not be reached just now. Try again shortly.",
+                };
+                return;
+            }
+
+            var link = made.Value!;
+            _made = new Made(
+                ShareLinks.For(Navigation.BaseUri, BookId, link.Code),
+                link.Name is { } name ? $"{name} recommends {Title ?? "a book"}" : Title ?? "A book");
+            (_making, _focusCopy) = (false, true);
+
+            // The link on the screen first; what the browser does with it after, however long.
+            StateHasChanged();
+            var sent = await AskAsync<LinkSent>("send", _made.Address, _made.ShareTitle);
+
+            // A tap on Copy link or Share while the share menu was still open has said already
+            // what became of the link: an answer arriving after it does not take that back.
+            _sent = (_sent, sent) switch
+            {
+                (null, var answer) => answer,
+                (var tapped, null) => tapped,
+                (var tapped, var answer) => new LinkSent(
+                    tapped.Copied == ShareOutcome.Copied ? ShareOutcome.Copied : answer.Copied,
+                    tapped.Shared == ShareOutcome.Shared ? ShareOutcome.Shared : answer.Shared ?? tapped.Shared),
+            };
+        }
+        catch (HttpRequestException)
+        {
+            // Library answering with an error of its own, rather than a refusal.
+            _problem = "ReadingTracker could not be reached just now. Try again shortly.";
+        }
+        finally
+        {
+            _making = false;
+        }
+    }
+
+    private async Task CopyAsync()
+    {
+        var copied = await AskAsync<ShareOutcome?>("copy", _made!.Address) ?? ShareOutcome.Failed;
+        _sent = (_sent ?? new LinkSent(copied, null)) with { Copied = copied };
+    }
+
+    private async Task ShareAgainAsync()
+    {
+        var shared = await AskAsync<ShareOutcome?>("share", _made!.Address, _made.ShareTitle) ?? ShareOutcome.Blocked;
+        _sent = (_sent ?? new LinkSent(ShareOutcome.Blocked, null)) with { Shared = shared };
+    }
+
+    private Task SelectLinkAsync() => AskAsync<object>("select", _linkField);
+
+    /// <summary>For what the panel says before the link is made; Library tidies the name it keeps.</summary>
+    private static string? Trimmed(string? name) => string.IsNullOrWhiteSpace(name) ? null : name.Trim();
+
+    public async ValueTask DisposeAsync()
+    {
+        _gone = true;
+
+        try
+        {
+            if (_lift is not null)
+            {
+                await _lift.InvokeVoidAsync("detach", _panel);
+                await _lift.DisposeAsync();
+            }
+
+            if (_share is not null)
+            {
+                await _share.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (JSException)
+        {
+            // The panel's element went with it before the sheet could let go of it.
+        }
+    }
+}

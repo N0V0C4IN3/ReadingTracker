@@ -483,6 +483,25 @@ header {
     flex-wrap: wrap;
     padding: 0.7rem 1.5rem;
     border-bottom: 1px solid var(--line);
+}
+
+/*
+    The bar's colour is a pane behind it rather than its own background (where the blur is
+    supported the pane carries that too, below), and the pane goes on up past the bar's top edge.
+    Normally that is above the screen and nothing shows it. But a browser inside another app
+    (Telegram's on iOS) shrinks its own top bar as the page scrolls, and WebKit moves a sticky bar
+    after it, late: for a moment the header sits lower than the screen's new top, and the page
+    scrolled through the strip above it. Now that strip is more header. It is also what shows
+    above the header when the page is pulled down past its top.
+
+    The header is sticky with a z-index, so it is a stacking context of its own and the pane at -1
+    stays inside it: behind the bar's contents, above the page.
+*/
+header::before {
+    content: "";
+    position: absolute;
+    inset: -6rem 0 0;
+    z-index: -1;
     background: var(--card);
 }
 
@@ -834,7 +853,9 @@ header > a:first-child:hover {
 
 /* The description reads like a jacket flap: a serif, a measure, room between paragraphs. */
 .book__about {
-    /* The fold's timing, said once: the box, the clamp and the paragraphs' space move together. */
+    /* The fold, said once: how many lines it shows, and its timing (the box, the clamp and the
+       paragraphs' space move together). */
+    --fold-lines: 7;
     --fold-open: 560ms;
     --fold-shut: 460ms;
     --fold-curve: var(--ease);
@@ -858,18 +879,21 @@ header > a:first-child:hover {
 }
 
 /*
-    Folded: seven lines, whatever the book, cut with an ellipsis wherever the seventh line ends —
-    mid-sentence, usually — so every book's page has the same shape down to Read more. The
-    paragraphs run on without space between them while folded, marked by an indent instead,
-    because a gap that fell inside the seven lines would make one book's fold taller than
-    another's; unfolded, they get their space back.
+    Folded: at most --fold-lines lines, cut with an ellipsis wherever the last of them ends —
+    mid-sentence, usually — so a long description gives every book's page the same shape down to
+    Read more. The fold is a cap, not a height: whether to fold is judged by length for a phone
+    (see BookDescription), and on a wider screen a description can end before the last line, so the box
+    ends with its text rather than standing empty below it. The paragraphs run on without space
+    between them while folded, marked by an indent instead, because a gap that fell inside the
+    fold would make one book's fold taller than another's; unfolded, they get their space back.
 
-    Read more opens the fold rather than replacing it: the box is seven lines tall folded and as
-    tall as the text open, and glides between the two (interpolate-size is what lets a height
-    travel to auto; a browser without it snaps, which is what it did before). The clamp itself
+    Read more opens the fold rather than replacing it: the box is the fold's height folded and as
+    tall as the text open, and glides between the two (calc-size and interpolate-size are what
+    let a height travel to and from auto; a browser without them snaps open and shut, capped by
+    max-height below, which is what it did before). The clamp itself
     cannot glide, so it is timed: lifted at once on the way open, so the text under the fold is
     there for the box to reveal, and put back only once the box has closed on the way shut, so
-    the text is never cut to seven lines with the box still tall around it. The paragraphs'
+    the text is never cut to the fold with the box still tall around it. The paragraphs'
     space and indent travel with the height, so the whole passage settles rather than jumps.
 
     The same display, folded and open: the clamp needs -webkit-box, and a box that changed its
@@ -888,13 +912,19 @@ header > a:first-child:hover {
 }
 
 .book__about--folded .book__text {
-    -webkit-line-clamp: 7;
-    line-clamp: 7;
-    height: 7lh;
+    -webkit-line-clamp: var(--fold-lines);
+    line-clamp: var(--fold-lines);
+    height: calc-size(auto, min(size, var(--fold-lines) * 1lh));
     transition:
         height var(--fold-shut) var(--fold-curve),
         -webkit-line-clamp 0s var(--fold-shut) allow-discrete,
         line-clamp 0s var(--fold-shut) allow-discrete;
+}
+
+@supports not (height: calc-size(auto, size)) {
+    .book__about--folded .book__text {
+        max-height: calc(var(--fold-lines) * 1lh);
+    }
 }
 
 .book__about--folded p {
@@ -925,6 +955,11 @@ header > a:first-child:hover {
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     font-size: 0.8rem;
     font-weight: 600;
+}
+
+/* Folded, but the whole description is already there to read on this screen (js/fold.js). */
+.book__text[data-fits] + .book__more {
+    display: none;
 }
 
 .book__more:hover:not(:disabled) {
@@ -3978,8 +4013,10 @@ button.danger:hover:not(:disabled) {
 }
 
 /* Nothing behind the sheet scrolls, on any screen: only the sheet's own body does. A finger or
-   wheel on the scrim would otherwise move the shelf under it, the scrim having nothing to scroll. */
-html:has(.preview:not(.is-leaving)) {
+   wheel on the scrim would otherwise move the shelf under it, the scrim having nothing to scroll.
+   Not one left open in the kept shelf while it is hidden (MainLayout): the page showing instead
+   has nothing over it, and would not scroll at all. */
+html:has(.preview:not(.is-leaving, .shelf-kept[hidden] *)) {
     overflow: hidden;
 }
 
@@ -5647,19 +5684,8 @@ main:has(.stats) {
         blur on the header the menu's blur sampled nothing — the shelf's text came through the
         menu untouched, only tinted. A pseudo-element carries the header's blur instead, so the
         header itself is not a root and the menu blurs the page it is actually over.
-
-        The header is sticky with a z-index, so it is a stacking context of its own and the pane
-        at -1 stays inside it: behind the bar's contents, above the page.
     */
-    header {
-        background: transparent;
-    }
-
     header::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        z-index: -1;
         background: var(--card-raised);
         -webkit-backdrop-filter: var(--blur);
         backdrop-filter: var(--blur);
@@ -5712,7 +5738,7 @@ main:has(.stats) {
 
     /* With the dock open the + is gone, and that room would sit under the dock as a bare strip
        of page between it and the bottom edge once the shelf is scrolled to its end. */
-    main:has(.search--open) {
+    main:has(.search--open:not(.shelf-kept[hidden] *)) {
         padding-bottom: 0;
     }
 
@@ -6728,7 +6754,8 @@ main:has(.stats) {
         touch-action: none;
     }
 
-    html:has(.sheet__scrim:not(.is-leaving), .status__menu:not(.is-leaving)) {
+    /* Not a sheet left open in the hidden shelf, as the preview's lock says above. */
+    html:has(:is(.sheet__scrim, .status__menu):not(.is-leaving, .shelf-kept[hidden] *)) {
         overflow: hidden;
     }
 
@@ -6776,11 +6803,11 @@ main:has(.stats) {
 
 /* The screen to itself. The header and the heading are not drawn at all (MainLayout, Home); the
    search dock is kept, out of sight, so that turned upright the phone has it as it was left. */
-main:has(.flow--shelf) :is(.search, .search__fab, .search__scrim) {
+main:has(.flow--shelf:not(.shelf-kept[hidden] *)) :is(.search, .search__fab, .search__scrim) {
     display: none;
 }
 
-main:has(.flow--shelf) {
+main:has(.flow--shelf:not(.shelf-kept[hidden] *)) {
     --page-top: 0.75rem;
 
     padding-block: var(--page-top) 0;

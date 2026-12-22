@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using ReadingTracker.Gateway.Covers;
+using ReadingTracker.Gateway.Previews;
 using ReadingTracker.Gateway.Widget;
 using Yarp.ReverseProxy.Forwarder;
 
@@ -110,6 +111,12 @@ public sealed class GatewayFixture : WebApplicationFactory<Program>, IAsyncLifet
                 .ConfigurePrimaryHttpMessageHandler(() => CoverHosts);
 
             services.AddHttpClient(WidgetEndpoints.ClientName)
+                .ConfigurePrimaryHttpMessageHandler(() => Downstream);
+
+            services.AddHttpClient(PreviewEndpoints.CatalogClient)
+                .ConfigurePrimaryHttpMessageHandler(() => Downstream);
+
+            services.AddHttpClient(PreviewEndpoints.LibraryClient)
                 .ConfigurePrimaryHttpMessageHandler(() => Downstream);
 
             // Google is stubbed at the network boundary too: the Gateway still fetches the

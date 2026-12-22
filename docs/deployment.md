@@ -101,6 +101,29 @@ Adding a provider that serves covers means nothing; adding one the *browser* has
 its origin in `connect-src`. `Permissions-Policy` turns off camera, microphone, geolocation and
 payment, none of which this application has any use for.
 
+## Link previews
+
+A shared Book's link (`/books/{id}?from=…`) previews in a messenger as a card in the app's look
+([ADR-0021](adr/0021-messengers-preview-a-shared-book-from-the-gateway.md)). nginx knows the
+messengers' fetchers by user agent (the `$previewer` map in `deploy/pi/web/nginx.conf`) and sends
+them to the Gateway's `/api/previews/books/{id}`, which answers with Open Graph tags; the picture
+those name is `/api/previews/books/{id}/card`, drawn by the Gateway with SkiaSharp.
+
+Locally the Gateway answers both directly, as a messenger would see them through nginx:
+
+```sh
+curl -s "http://localhost:5100/api/previews/books/<bookId>?from=<code>"
+curl -s -o card.png "http://localhost:5100/api/previews/books/<bookId>/card?from=<code>"
+```
+
+To try the rewrite itself, run the Pi's nginx locally as above and ask it as a fetcher:
+`curl -s -A TelegramBot http://localhost:5300/books/<bookId>`.
+
+On the Pi, through the Funnel, Telegram's @WebpageBot shows what Telegram makes of a link, and
+refreshes a preview it has kept; Facebook's Sharing Debugger does the same for Facebook and
+WhatsApp. Messengers keep previews for a long while, so a link shared before a change goes on
+showing the old one until refreshed there.
+
 ## Known rough edges
 
 **Cold start.** The frontend takes around eight seconds to first paint on a published Release

@@ -114,14 +114,17 @@
                     One per reader, so the tabs the last reader opened are not the next one's to
                     build, the way the cover flow is one per reader.
                 *@
-                <ShelfCards @key="_shelfBelongsTo"
-                            Shelf="entries"
-                            Visible="VisibleEntries"
-                            Query="@(Searching ? _query.Trim() : null)"
-                            Tab="@_filter"
-                            OnChanged="Replace"
-                            OnRemoved="RemoveAsync"
-                            OnSignedOut="SignedOut" />
+                @* Whether the shelf shows: a card closes the sheet it has open when it stops. *@
+                <CascadingValue Name="ShelfShowing" Value="Showing">
+                    <ShelfCards @key="_shelfBelongsTo"
+                                Shelf="entries"
+                                Visible="VisibleEntries"
+                                Query="@(Searching ? _query.Trim() : null)"
+                                Tab="@_filter"
+                                OnChanged="Replace"
+                                OnRemoved="RemoveAsync"
+                                OnSignedOut="SignedOut" />
+                </CascadingValue>
             }
             else if (_problem == LibraryUnavailable.NotSignedIn)
             {
@@ -636,17 +639,18 @@
     {
         var state = AuthenticationState is null ? null : await AuthenticationState;
 
-        var reader = state?.User.Identity?.IsAuthenticated is true
-            ? state.User.FindFirst("sub")?.Value ?? state.User.Identity.Name
-            : null;
+        var reader = Readers.IdOf(state?.User);
 
         // Shown again after another page (the layout keeps the shelf): as it was left, with what
         // changed meanwhile.
         var cameBack = Showing && !_showing && reader is not null && reader == _shelfBelongsTo;
 
+        // Left for another page: what was open over the shelf closes, so it is not still open on
+        // coming back. The shelf itself is kept as it was; a sheet is not part of where it was.
         if (!Showing && _showing)
         {
             _place?.StopListening();
+            _previewing = null;
         }
 
         _showing = Showing;
@@ -1202,7 +1206,7 @@
     private void ClosePreview() => _previewing = null;
 
     /// <summary>
-    /// Puts a book on the shelf as <paramref name="status"/> (GatewayLibraryClient.AddAsAsync).
+    /// Puts a book on the shelf as <paramref name="status"/> (GatewayLibraryClient.AddAsPickedAsync).
     /// Its sheet, if it is the one open, closes on success; a problem is kept against the book
     /// it was for, so it is never said in the sheet of another.
     /// </summary>
@@ -1215,9 +1219,7 @@
 
         try
         {
-            var shelved = status == "Finished"
-                ? await Gateway.AddAsFinishedAsync(bookId, new FinishedDay.Today(), CancellationToken.None)
-                : await Gateway.AddAsAsync(bookId, status, CancellationToken.None);
+            var shelved = await Gateway.AddAsPickedAsync(bookId, status, CancellationToken.None);
 
             if (shelved.Problem is { } trouble)
             {
@@ -1225,10 +1227,7 @@
                 return;
             }
 
-            if (shelved.StatusRefused)
-            {
-                _addedNote = $"Added as Want to read: it could not be put on {ReadingStatuses.Label(status)} just now.";
-            }
+            _addedNote = shelved.NoteFor(status);
 
             if (_previewing?.Id == bookId)
             {

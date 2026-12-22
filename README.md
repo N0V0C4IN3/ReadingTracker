@@ -16,9 +16,9 @@ Built as a portfolio project, with the weight on the back end: several small ser
 | Web | Blazor WebAssembly front end: the shelf, and everything a reader does to it | Built |
 | Identity | Maps a Google account to an internal reader | Designed |
 
-On the shelf, each book carries its reading status, a progress bar derived from what the reader has actually logged, and — behind one click each — reading history, the reader's own page count and tracking method, and removal. Each book also has a page of its own, with its Quotes. Progress is never stored: Library adds up the book's ReadingSessions every time it is asked (ADR-0010), so the number and the history behind it cannot disagree.
+On the shelf, each book carries its reading status, a progress bar derived from what the reader has actually logged, and — behind one click each — reading history, the reader's own page count and tracking method, and removal. Each book also has a page of its own, with its Quotes, and a public page anybody can be sent, at `/books/{bookId}`, with the Book and nothing of the shelf. Progress is never stored: Library adds up the book's ReadingSessions every time it is asked (ADR-0010), so the number and the history behind it cannot disagree.
 
-> **Everything through the Gateway now needs a verified token.** It verifies a Google token against Google's published keys, or a DeviceToken against the ones it minted (ADR-0014), discards whatever `X-Reader-Id` the caller sent, and sets that header itself from the token's subject. Only `/health` and a widget's own address (ADR-0018) answer without one. Locally you sign in without a Google account at all — see [Signing in locally](#signing-in-locally-without-a-google-account).
+> **Everything through the Gateway now needs a verified token.** It verifies a Google token against Google's published keys, or a DeviceToken against the ones it minted (ADR-0014), discards whatever `X-Reader-Id` the caller sent, and sets that header itself from the token's subject. Only `/health`, a widget's own address (ADR-0018), and what a Book's public page reads (one Book's details and its cover, ADR-0019) answer without one. Locally you sign in without a Google account at all — see [Signing in locally](#signing-in-locally-without-a-google-account).
 
 ## What it looks like
 
