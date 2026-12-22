@@ -4,13 +4,12 @@
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject IOptions<DevSignInOptions> DevSignIn
 @inject GatewayDevicesClient Devices
-@inject IJSRuntime JS
 
 @*
     Who is signed in, and the way in or out.
 
-    Signed in, that is one round initial at the end of the bar. Tapping it opens the name in full
-    and the Sign out button beneath it. The bar used to carry "Signed in as <name>" and a filled
+    Signed in, that is one round initial at the end of the bar. Tapping it opens AccountMenu:
+    the name in full, the pages, and Sign out. The bar used to carry "Signed in as <name>" and a filled
     button all the time, which on a phone was four things on one line, two of them a sentence the
     reader had no need to re-read on every page.
 
@@ -30,46 +29,15 @@
 
 <AuthorizeView>
     <Authorized>
-        <div class="account" @onkeydown="CloseOnEscape">
+        <div class="account">
             <button type="button" class="account__monogram"
-                    aria-haspopup="menu" aria-expanded="@(_open ? "true" : "false")"
+                    aria-haspopup="dialog" aria-expanded="@(_open ? "true" : "false")"
                     aria-label="@($"Account: {context.User.Identity?.Name}")"
-                    @onclick="Toggle">@Initial(context.User.Identity?.Name)</button>
+                    @onclick="Toggle" @ref="_monogram">@Initial(context.User.Identity?.Name)</button>
 
             @if (_open)
             {
-                @* A tap anywhere else closes the menu; the scrim is what catches that tap. *@
-                <button type="button" class="account__scrim" tabindex="-1" aria-hidden="true" @onclick="Close"></button>
-                <div class="account__menu" role="menu">
-                    <p class="account__who">Signed in as <strong>@context.User.Identity?.Name</strong></p>
-                    <a class="account__row" role="menuitem" href="reading" @onclick="Close">Your reading</a>
-                    <a class="account__row" role="menuitem" href="devices" @onclick="Close">
-                        Devices
-                        @if (DevicesSummary is { } summary)
-                        {
-                            <span class="pill pill--@summary.Kind.ToString().ToLowerInvariant()">
-                                @if (summary.Kind == DeviceStateKind.Syncing)
-                                {
-                                    <i aria-hidden="true"></i>
-                                }
-                                @summary.Label
-                            </span>
-                        }
-                    </a>
-                    <a class="account__row" role="menuitem" href="import" @onclick="Close">Import and export</a>
-                    <div class="account__theme">
-                        <span id="dark-mode-label">Dark mode</span>
-                        <button type="button" class="switch" role="switch" aria-checked="@(_dark ? "true" : "false")"
-                                aria-labelledby="dark-mode-label" @onclick="ToggleDarkAsync">
-                            <span class="switch__knob" aria-hidden="true"></span>
-                        </button>
-                    </div>
-                    <div class="account__out">
-                        <button type="button" class="account__row" role="menuitem" @onclick="SignOut">Sign out</button>
-                    </div>
-                    @* Which build this is, so the one a phone is running can be told at a glance. *@
-                    <p class="account__version">@BuildVersion.Current</p>
-                </div>
+                <AccountMenu Name="@context.User.Identity?.Name" Devices="DevicesSummary" OnClose="Close" OnSignOut="SignOut" />
             }
         </div>
     </Authorized>
@@ -90,32 +58,16 @@
     private IReadOnlyList<Device>? _devices;
     private bool _askedForDevices;
 
-    /// <summary>
-    /// Whether the page is dark, as this browser has it. index.html stamps the choice before
-    /// first paint and keeps it; this only reads it as the menu opens and writes it when the
-    /// switch is flipped, so the page and the switch can never disagree.
-    /// </summary>
-    private bool _dark = true;
-
-    private async Task ToggleDarkAsync()
-    {
-        _dark = !_dark;
-        await JS.InvokeVoidAsync("readingTracker.setDark", _dark);
-    }
+    private ElementReference _monogram;
 
     private async Task Toggle()
     {
-        if (!_open)
-        {
-            // Read before the menu shows, so its first frame already has the switch right.
-            _dark = await JS.InvokeAsync<bool>("readingTracker.isDark");
-        }
-
         _open = !_open;
 
         if (_open && !_askedForDevices)
         {
             _askedForDevices = true;
+            // The menu is on the screen while this is asked: Blazor draws it at the first wait.
             var listed = await Devices.ListAsync(CancellationToken.None);
             // A list that could not be fetched is no pill, not a complaint: the menu is not the
             // place, and the Devices page will say what is wrong.
@@ -146,14 +98,14 @@
         }
     }
 
-    private void Close() => _open = false;
-
-    private void CloseOnEscape(KeyboardEventArgs e)
+    /// <summary>
+    /// The menu took focus when it opened, so it is given back. By a row too: the page it goes to
+    /// takes focus to its own heading after.
+    /// </summary>
+    private async Task Close()
     {
-        if (e.Key == "Escape")
-        {
-            Close();
-        }
+        _open = false;
+        await _monogram.FocusAsync(preventScroll: true);
     }
 
     /// <summary>

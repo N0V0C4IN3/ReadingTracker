@@ -526,8 +526,8 @@ header > a:first-child:hover {
 
 /*
     The year's goal, in the bar's free middle: the figure and a short bar, quiet as the brand
-    beside it until the cursor asks. A button, so it can be tapped for the form; the menu that
-    opens is the account menu's, anchored under the badge.
+    beside it until the cursor asks. A button, so it can be tapped for the menu
+    (css/goal.css), anchored under the badge.
 */
 .goal {
     position: relative;
@@ -574,62 +574,6 @@ header > a:first-child:hover {
     border-radius: 999px;
     background: var(--accent);
     transition: width 560ms var(--ease-out);
-}
-
-.goal__menu {
-    position: absolute;
-    top: calc(100% + 0.5rem);
-    right: 0;
-    z-index: 2;
-    width: 16rem;
-    padding: 0.9rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-    background: var(--card);
-    box-shadow: var(--shadow-lifted);
-    animation: unfold 240ms var(--ease-out) backwards;
-}
-
-.goal__heading {
-    margin: 0 0 0.7rem;
-    font-size: 0.9rem;
-    color: var(--ink-soft);
-}
-
-.goal__heading strong {
-    color: var(--ink);
-    font-weight: 650;
-}
-
-.goal__pace {
-    display: block;
-    margin-top: 0.15rem;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--accent);
-}
-
-.goal__form {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.3rem 0.5rem;
-    align-items: center;
-}
-
-.goal__form label {
-    grid-column: 1 / -1;
-    font-size: 0.8rem;
-    color: var(--ink-soft);
-}
-
-.goal__form input {
-    width: 100%;
-}
-
-.goal__clear {
-    margin-top: 0.5rem;
-    padding-inline: 0;
-    font-size: 0.85rem;
 }
 
 /* An import under way, as a small live pill in the bar: a pulse and the count. */
@@ -1286,87 +1230,7 @@ a.entry__cover {
     color: var(--accent-ink);
 }
 
-/* Catches the tap that closes the menu. Below the menu, above everything else. */
-.account__scrim {
-    position: fixed;
-    inset: 0;
-    z-index: 1;
-    padding: 0;
-    border-radius: 0;
-    background: transparent;
-    cursor: default;
-}
-
-.account__scrim:hover:not(:disabled) {
-    background: transparent;
-}
-
-.account__menu {
-    position: absolute;
-    top: calc(100% + 0.5rem);
-    right: 0;
-    z-index: 2;
-    min-width: 13.5rem;
-    padding: 0.5rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-    background: var(--card);
-    box-shadow: var(--shadow-lifted);
-    animation: unfold 240ms var(--ease-out) backwards;
-}
-
-.account__who {
-    margin: 0;
-    padding: 0.45rem 0.55rem 0.65rem;
-    font-size: 0.88rem;
-    color: var(--ink-soft);
-    overflow-wrap: anywhere;
-}
-
-.account__who strong {
-    color: var(--ink);
-    font-weight: 600;
-}
-
-/*
-    The menu's rows — a page and the one action — set alike: a quiet row that fills on hover, as
-    the rows of a menu do, rather than one underlined link over one filled button.
-*/
-.account__row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.6rem;
-    width: 100%;
-    margin: 0;
-    padding: 0.5rem 0.55rem;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--ink);
-    font-size: 0.92rem;
-    font-weight: 500;
-    text-align: left;
-    text-decoration: none;
-    transition: background-color var(--quick) var(--ease);
-}
-
-.account__row:hover:not(:disabled) {
-    background: var(--fill);
-    text-decoration: none;
-}
-
-/* Dark mode, as a row like the others with a switch at its end. */
-.account__theme {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.6rem;
-    margin-top: 0.35rem;
-    padding: 0.5rem 0.55rem 0.3rem;
-    border-top: 1px solid var(--line);
-    font-size: 0.92rem;
-    font-weight: 500;
-}
+/* The menu it opens: css/menu.css. */
 
 /*
     A switch of the kind a phone has: a pill track with a knob that slides to the far end and
@@ -1413,23 +1277,6 @@ a.entry__cover {
     .switch__knob {
         transition: none;
     }
-}
-
-/* Signing out sits apart from the pages, under a rule. */
-.account__out {
-    margin-top: 0.35rem;
-    padding-top: 0.4rem;
-    border-top: 1px solid var(--line);
-}
-
-/* The build, at the menu's foot: there to be looked up, not read. */
-.account__version {
-    margin: 0;
-    padding: 0.35rem 0.55rem 0.1rem;
-    font-size: 0.72rem;
-    color: var(--ink-faint);
-    font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
 }
 
 header input {
@@ -3365,14 +3212,11 @@ button.danger:hover:not(:disabled) {
     animation: fold 200ms var(--ease) forwards;
 }
 
-.status__menu.is-leaving,
-.account__menu.is-leaving,
-.goal__menu.is-leaving {
+.status__menu.is-leaving {
     animation: lift 160ms var(--ease) forwards;
 }
 
-.status__scrim.is-leaving,
-.account__scrim.is-leaving {
+.status__scrim.is-leaving {
     animation: clear 160ms var(--ease) forwards;
 }
 
@@ -4651,12 +4495,14 @@ body:has(.preview) .search__fab {
     background: currentColor;
 }
 
-.pill--syncing {
+.pill--syncing,
+.pill--good {
     background: var(--accent-soft);
     color: var(--accent);
 }
 
-.pill--quiet {
+.pill--quiet,
+.pill--warn {
     background: var(--warn-soft);
     color: var(--warn);
 }
@@ -4672,7 +4518,7 @@ body:has(.preview) .search__fab {
     color: var(--danger);
 }
 
-/* Your reading ------------------------------------------------------------ */
+/* Your stats -------------------------------------------------------------- */
 
 .stats {
     display: flex;
@@ -5156,7 +5002,7 @@ button.calendar__day--on:hover:not(:disabled) {
 /*
     Two panes. On the left, a glass card holding everything to do, kept in view; on the right,
     the books, in a list that scrolls on its own. The page is wider than the others to fit both.
-    Your reading is as wide, to fit a year's fifty-three weeks across.
+    Your stats is as wide, to fit a year's fifty-three weeks across.
 */
 main:has(.import),
 main:has(.stats) {
@@ -5691,10 +5537,8 @@ main:has(.stats) {
         backdrop-filter: var(--blur);
     }
 
-    /* The header's menus and the status list are frosted glass over the shelf: sheerer than the
+    /* The status list, like the header's menus, is frosted glass over the shelf: sheerer than the
        header and blurred less, so the shelf shows through as shapes that cannot be read. */
-    .account__menu,
-    .goal__menu,
     .status__menu {
         background: var(--card-frosted);
         -webkit-backdrop-filter: var(--blur-soft);
@@ -6013,14 +5857,13 @@ main:has(.stats) {
     }
 
     /*
-        The list under the tabs is swiped through them (js/shelfSwipe.js), and follows the
-        finger while it does. Sideways the page has nowhere to scroll, so the browser is told as
+        A swipe anywhere on the shelf's page turns its tabs (js/shelfSwipe.js), and the list
+        follows the finger. Sideways the page has nowhere to scroll, so the browser is told as
         much: a drag that starts sideways is left to the script and is never also a scroll, which
         is what lets the script's listeners stay passive. Up and down, and pinching, are the
-        page's as ever; the sheets the cards open scroll by themselves, so this stops at them.
+        page's as ever; what scrolls by itself (the tabs' row, a sheet) is not held by this.
     */
-    .shelf > .entries,
-    .shelf > .empty {
+    html:has(.shelf:not(.shelf-kept[hidden] *)) {
         touch-action: pan-y pinch-zoom;
     }
 

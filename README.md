@@ -43,13 +43,13 @@ A Quote is a passage highlighted on the e-reader and sent from KOReader's highli
 
 The year of reading, a square a day, with the runs and the reader's day of the week:
 
-![Your reading: a year of squares, greener for more pages; a picked day with the books read on it; which day of the week the reader reads most; the current run, the longest run, how many days had any reading, and the biggest day](docs/screenshots/reading.png)
+![Your stats: a year of squares, greener for more pages; a picked day with the books read on it; which day of the week the reader reads most; the current run, the longest run, how many days had any reading, and the biggest day](docs/screenshots/reading.png)
 
 Finished books say when, and sit in that order; the year's goal opens from the header:
 
 ![The Finished tab: cards each saying Read, with the day it was finished, newest first](docs/screenshots/finished.png)
 
-![The goal popover: books finished against the year's goal, how far ahead of or behind pace that is, and a field to change the goal](docs/screenshots/goal.png)
+![The reading goal menu: a ring filled by the books finished, the pace and what is left beside it, and the goal between a minus and a plus](docs/screenshots/goal.png)
 
 A device token puts an e-reader on the shelf without a Google sign-in:
 
@@ -63,7 +63,7 @@ The shelf on a phone, and the account menu:
 
 <p>
   <img src="docs/screenshots/phone.png" width="300" alt="The shelf on a phone, on the Reading tab: the same cards in one column, each with a wide Log reading button, and a round add button in the corner" />
-  <img src="docs/screenshots/account-menu.png" width="420" alt="The account menu: signed in as, Your reading, Devices, Import and export, a Dark mode switch, Sign out" />
+  <img src="docs/screenshots/account-menu.png" width="420" alt="The account menu: who is signed in, then Your shelf, Your stats, Devices and Import and export in one panel, a Dark mode switch and Sign out in another, each with an icon" />
 </p>
 
 Turned on its side, a phone shows the shelf as a row of covers to swipe through, the one in front named below:

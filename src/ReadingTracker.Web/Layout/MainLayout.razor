@@ -81,6 +81,12 @@
         Orientation.Changed += StateHasChanged;
     }
 
+    /// <summary>
+    /// A new page arrives as a new Body, before Moved is told: placed now, the shelf is hidden and
+    /// the page drawn in one go, and its heading is there for FocusOnNavigate (App.razor).
+    /// </summary>
+    protected override void OnParametersSet() => Locate();
+
     protected override async Task OnParametersSetAsync()
     {
         if (AuthState is not { } pending)

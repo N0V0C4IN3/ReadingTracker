@@ -263,7 +263,7 @@
 
     private static string PillFor(ImportOutcome outcome) => outcome switch
     {
-        ImportOutcome.Added => "pill--syncing",
+        ImportOutcome.Added => "pill--good",
         ImportOutcome.AlreadyOnShelf => "pill--faint",
         _ => "pill--bad",
     };

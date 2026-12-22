@@ -1,0 +1,132 @@
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+@*
+    What opens from a button in the header, there only while it is open (the account menu, the
+    reading goal): a frosted dropdown under the button, and on a phone a sheet from the foot of the
+    screen with a Close, dragged down by its head (css/menu.css). Which of the two is the
+    stylesheet's to say, so it stays right when the phone is turned with it open. Either way it is
+    a dialog: it takes the focus as it opens, and whoever opened it gives that back to the button.
+
+    It goes beside its button, in an element with position: relative.
+*@
+
+@* A tap anywhere else closes the menu; the scrim is what catches that tap. *@
+<button type="button" class="header-menu__scrim" tabindex="-1" aria-hidden="true" @onclick="OnClose" @ref="_scrim"></button>
+<div class="header-menu" role="dialog" aria-modal="true" aria-labelledby="header-menu-title" tabindex="-1" @onkeydown="CloseOnEscape" @ref="_menu">
+    <div class="header-menu__head" @ref="_head">
+        <p class="header-menu__title" id="header-menu-title"><strong>@Title</strong> @Under</p>
+        <button type="button" class="header-menu__close" aria-label="Close" @onclick="OnClose" @ref="_close">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+        </button>
+    </div>
+    @ChildContent
+</div>
+
+@code {
+    [Parameter]
+    public string? Title { get; set; }
+
+    [Parameter]
+    public string? Under { get; set; }
+
+    /// <summary>The arrow keys move through the rows. Not for a menu with a field they mean something in.</summary>
+    [Parameter]
+    public bool Arrows { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    private ElementReference _menu;
+    private ElementReference _head;
+    private ElementReference _scrim;
+    private ElementReference _close;
+    private IJSObjectReference? _dismiss;
+    private IJSObjectReference? _lift;
+    private bool _gone;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        // Close, as every sheet does; in the dropdown it is not shown and cannot take focus, which
+        // then stays on the menu itself.
+        await FocusAsync();
+        await _close.FocusAsync(preventScroll: true);
+
+        try
+        {
+            _dismiss = await ImportAsync("./js/dismissSheet.js");
+
+            if (_dismiss is not null)
+            {
+                await _dismiss.InvokeVoidAsync("attach", _menu, _head, _scrim);
+
+                if (Arrows)
+                {
+                    await _dismiss.InvokeVoidAsync("arrows", _menu);
+                }
+            }
+
+            // Above the keyboard, for a menu with a field in it.
+            if ((_lift = await ImportAsync("./js/liftSheet.js")) is not null)
+            {
+                await _lift.InvokeVoidAsync("attach", _menu);
+            }
+        }
+        catch (JSException)
+        {
+            // Without them there are no arrow keys and the sheet cannot be dragged; Close, the
+            // scrim and Escape still close it.
+        }
+    }
+
+    /// <summary>To the menu itself, for when the control that had the focus has gone from it.</summary>
+    public ValueTask FocusAsync() => _menu.FocusAsync(preventScroll: true);
+
+    /// <summary>Null when the menu closed while it was coming.</summary>
+    private async Task<IJSObjectReference?> ImportAsync(string path)
+    {
+        var module = await JS.InvokeAsync<IJSObjectReference>("import", path);
+
+        if (!_gone)
+        {
+            return module;
+        }
+
+        await module.DisposeAsync();
+        return null;
+    }
+
+    private Task CloseOnEscape(KeyboardEventArgs e) =>
+        e.Key == "Escape" ? OnClose.InvokeAsync() : Task.CompletedTask;
+
+    public async ValueTask DisposeAsync()
+    {
+        _gone = true;
+
+        try
+        {
+            if (_lift is not null)
+            {
+                await _lift.InvokeVoidAsync("detach", _menu);
+                await _lift.DisposeAsync();
+            }
+
+            if (_dismiss is not null)
+            {
+                await _dismiss.DisposeAsync();
+            }
+        }
+        catch (JSException)
+        {
+            // The menu's element went with it before the sheet could let go of it.
+        }
+    }
+}
