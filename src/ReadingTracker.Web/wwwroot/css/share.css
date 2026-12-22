@@ -219,8 +219,10 @@
 
 /* A phone: the same bare icon with a thumb's room around it, and the panel a sheet from the foot. */
 @media (max-width: 40rem) {
+    /* Level with the back arrow: its 2rem square starts 0.3rem above the column, so its glyph's
+       middle is 0.7rem below the column's top; this taller button is centred on the same line. */
     .share {
-        top: -0.35rem;
+        top: calc(0.7rem - 2.75rem / 2);
         right: -0.35rem;
     }
 
