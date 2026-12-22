@@ -4013,8 +4013,10 @@ button.danger:hover:not(:disabled) {
 }
 
 /* Nothing behind the sheet scrolls, on any screen: only the sheet's own body does. A finger or
-   wheel on the scrim would otherwise move the shelf under it, the scrim having nothing to scroll. */
-html:has(.preview:not(.is-leaving)) {
+   wheel on the scrim would otherwise move the shelf under it, the scrim having nothing to scroll.
+   Not one left open in the kept shelf while it is hidden (MainLayout): the page showing instead
+   has nothing over it, and would not scroll at all. */
+html:has(.preview:not(.is-leaving, .shelf-kept[hidden] *)) {
     overflow: hidden;
 }
 
@@ -6752,7 +6754,8 @@ main:has(.stats) {
         touch-action: none;
     }
 
-    html:has(.sheet__scrim:not(.is-leaving), .status__menu:not(.is-leaving)) {
+    /* Not a sheet left open in the hidden shelf, as the preview's lock says above. */
+    html:has(:is(.sheet__scrim, .status__menu):not(.is-leaving, .shelf-kept[hidden] *)) {
         overflow: hidden;
     }
 
