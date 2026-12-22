@@ -173,10 +173,12 @@ public sealed class BookCatalog(
     }
 
     /// <summary>The Book's page at its provider, worked out without asking it. None for a Book entered by hand.</summary>
-    public Uri? PageFor(BookSource source, string? externalId) =>
-        externalId is null ? null : providers.PageFor(source, externalId);
+    public Uri? PageFor(ListedBook book) => PageFor(book.Source, book.ExternalId);
 
     private Uri? PageFor(Book book) => PageFor(book.Source, book.ExternalId);
+
+    private Uri? PageFor(BookSource source, string? externalId) =>
+        externalId is null ? null : providers.PageFor(source, externalId);
 
     /// <summary>
     /// Turns provider results into stored Books, reusing any that are already known so the

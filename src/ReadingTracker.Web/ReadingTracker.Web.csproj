@@ -7,17 +7,6 @@
     <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
   </PropertyGroup>
 
-  <!--
-    The app's own scripts are published under a name with their content's hash in it, as the
-    runtime's files already are, so a browser keeps them for good and a changed one is a new name
-    (deploy/pi/web/nginx.conf). index.html asks for them as name#[.{fingerprint}].js, and the
-    import map turns a script's plain name, which the components import, into the real one. Not
-    the stylesheets: Blazor fills that in for scripts only (deploy/pi/web/Dockerfile does theirs).
-  -->
-  <ItemGroup>
-    <StaticWebAssetFingerprintPattern Include="AppScripts" Pattern="*.js" Expression="#[.{fingerprint}]!" />
-  </ItemGroup>
-
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Authentication" Version="10.0.16" />

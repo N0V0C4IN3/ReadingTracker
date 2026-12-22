@@ -6,9 +6,10 @@ public static class BookEndpoints
 {
     /// <summary>
     /// Enough for any one page of a reader's library, while stopping a single request from
-    /// asking for the whole table.
+    /// asking for the whole table. The ids come in the address, of which a server reads 8 KB: 200
+    /// of them are longer than that, and are refused before they get here.
     /// </summary>
-    private const int MaxBooksPerLookup = 200;
+    private const int MaxBooksPerLookup = 100;
 
     /// <summary>
     /// What a Book typed in by hand may be made of. Anyone signed in can add one, and one with
@@ -58,7 +59,7 @@ public static class BookEndpoints
 
             // Ids matching nothing are simply absent: a caller rendering a list should not
             // lose every Book because one id went stale.
-            return Results.Ok(books.Select(book => ListedBookResponse.From(book, catalog.PageFor(book.Source, book.ExternalId))));
+            return Results.Ok(books.Select(book => ListedBookResponse.From(book, catalog.PageFor(book))));
         })
         .WithName("GetBooks");
 

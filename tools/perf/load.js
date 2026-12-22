@@ -5,13 +5,11 @@
 //   MODE=heavy  each kind for the reader with 600 books, one at a time: what grows with a shelf
 import http from 'k6/http';
 import { check } from 'k6';
-import { Trend } from 'k6/metrics';
 
 const base = __ENV.BASE;
 const mode = __ENV.MODE || 'each';
 const seconds = Number(__ENV.SECONDS || 4);
 const readerCount = 20;
-const bytes = new Trend('body_bytes');
 
 const year = new Date().getUTCFullYear();
 const span = `from=${encodeURIComponent(`${year - 1}-12-31T00:00:00Z`)}&to=${encodeURIComponent(`${year + 1}-01-01T00:00:00Z`)}`;
@@ -50,7 +48,6 @@ function get(kind, path, r) {
 function done(kind, response) {
   // 409 is two devices reporting one book at once, which is an answer, not a failure.
   check(response, { answered: (r) => r.status < 300 || (kind === 'bookmark' && r.status === 409) }, { kind });
-  bytes.add(Number(response.headers['Content-Length'] || 0), { kind });
   return response;
 }
 

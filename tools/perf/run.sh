@@ -32,8 +32,15 @@ up)
     compose build --quiet "$@"
     compose up -d --quiet-pull
     # Each service makes its own tables as it starts, and health is only answered after that.
+    deadline=$((SECONDS + 120))
     for service in catalog library gateway; do
-        until compose exec -T web wget -qO /dev/null "http://$service:8080/health" 2>/dev/null; do sleep 1; done
+        until compose exec -T web wget -qO /dev/null "http://$service:8080/health" 2>/dev/null; do
+            if [ "$SECONDS" -ge "$deadline" ]; then
+                echo "run: $service did not answer; see: docker compose -f tools/perf/compose.yml logs $service" >&2
+                exit 1
+            fi
+            sleep 1
+        done
     done
     sql <seed.sql >/dev/null
     # .NET compiles what is used as it finds out what that is, which takes a few thousand requests.
