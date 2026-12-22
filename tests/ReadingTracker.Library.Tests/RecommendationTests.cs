@@ -64,29 +64,6 @@ public sealed class RecommendationTests(LibraryApiFixture fixture)
     }
 
     [Fact]
-    public async Task Lists_mine_and_stops_one_after_which_the_link_names_nobody()
-    {
-        var me = fixture.ClientFor("stopping-recommender");
-        var bookId = await BookOnShelfAsync(me);
-        var code = await RecommendAsync(me, bookId, "Ana");
-
-        var mine = await me.GetFromJsonAsync<List<Mine>>("/api/library/recommendations");
-        var listed = Assert.Single(mine!);
-        Assert.Equal((code, bookId, "Ana", "A Book"), (listed.Code, listed.BookId, listed.Name, listed.Title));
-
-        // Not anybody else's to stop.
-        var other = await fixture.ClientFor("not-the-recommender").DeleteAsync($"/api/library/recommendations/{code}");
-        Assert.Equal(HttpStatusCode.NotFound, other.StatusCode);
-
-        var stopped = await me.DeleteAsync($"/api/library/recommendations/{code}");
-        Assert.Equal(HttpStatusCode.NoContent, stopped.StatusCode);
-
-        var read = await fixture.CreateClient().GetAsync($"/api/recommendations/{code}");
-        Assert.Equal(HttpStatusCode.NotFound, read.StatusCode);
-        Assert.Empty((await me.GetFromJsonAsync<List<Mine>>("/api/library/recommendations"))!);
-    }
-
-    [Fact]
     public async Task Sharing_the_same_book_under_the_same_name_again_is_the_same_link()
     {
         var me = fixture.ClientFor("resharing-recommender");
@@ -98,7 +75,6 @@ public sealed class RecommendationTests(LibraryApiFixture fixture)
 
         Assert.Equal(first, again);
         Assert.NotEqual(first, other);
-        Assert.Equal(2, (await me.GetFromJsonAsync<List<Mine>>("/api/library/recommendations"))!.Count);
     }
 
     [Fact]
@@ -116,7 +92,6 @@ public sealed class RecommendationTests(LibraryApiFixture fixture)
 
         var said = await fixture.CreateClient().GetFromJsonAsync<JsonElement>($"/api/recommendations/{code}");
         Assert.Equal(bookId, said.GetProperty("bookId").GetGuid());
-        Assert.Equal(bookId, Assert.Single((await me.GetFromJsonAsync<List<Mine>>("/api/library/recommendations"))!).BookId);
     }
 
     [Fact]
@@ -166,11 +141,10 @@ public sealed class RecommendationTests(LibraryApiFixture fixture)
     }
 
     [Fact]
-    public async Task Making_or_listing_them_needs_a_reader()
+    public async Task Making_one_needs_a_reader()
     {
         var anybody = fixture.CreateClient();
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await anybody.GetAsync("/api/library/recommendations")).StatusCode);
         Assert.Equal(
             HttpStatusCode.Unauthorized,
             (await anybody.PostAsJsonAsync("/api/library/recommendations", new { bookId = Guid.NewGuid() })).StatusCode);
@@ -191,5 +165,5 @@ public sealed class RecommendationTests(LibraryApiFixture fixture)
 
     private sealed record Entry(Guid Id, Guid BookId);
 
-    private sealed record Mine(string Code, Guid BookId, string? Name, string? Title);
+    private sealed record Mine(string Code, Guid BookId, string? Name);
 }

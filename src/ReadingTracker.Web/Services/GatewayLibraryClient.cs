@@ -194,17 +194,15 @@ public enum LibraryChangeProblem
 }
 
 /// <summary>
-/// A link the reader shared, recommending a book on their shelf (ADR-0020): what Share makes and
-/// the Shared links page lists. <see cref="Name"/> is as Library keeps it; <see cref="Title"/> is
-/// null when Catalog could not be reached, and always on the link Share has just made.
+/// A link the reader shared, recommending a book on their shelf (ADR-0020): what Share makes.
+/// <see cref="Name"/> is as Library keeps it.
 /// </summary>
 public sealed record SharedLink(
     string Code,
     Guid BookId,
     Guid EntryId,
     string? Name,
-    DateTimeOffset CreatedAt,
-    string? Title);
+    DateTimeOffset CreatedAt);
 
 /// <summary>All a shared link says, to anybody: the Book, and the name it was shared under, if any.</summary>
 public sealed record PublicRecommendation(Guid BookId, string? Name);
@@ -549,18 +547,6 @@ public sealed class GatewayLibraryClient(HttpClient httpClient, ShelfChanges she
     public Task<LibraryChange<SharedLink>> RecommendAsync(Guid bookId, string? name, CancellationToken cancellationToken) =>
         ChangeAsync<SharedLink>(
             client => client.PostAsJsonAsync("api/library/recommendations", new { bookId, name }, cancellationToken),
-            cancellationToken);
-
-    /// <summary>The links the reader has shared, newest first.</summary>
-    public Task<LibraryChange<IReadOnlyList<SharedLink>>> GetRecommendationsAsync(CancellationToken cancellationToken) =>
-        ChangeAsync<IReadOnlyList<SharedLink>>(
-            client => client.GetAsync("api/library/recommendations", cancellationToken),
-            cancellationToken);
-
-    /// <summary>Stops a shared link: from now on it shows the Book with no name.</summary>
-    public Task<LibraryChange> StopRecommendationAsync(string code, CancellationToken cancellationToken) =>
-        ChangeAsync(
-            client => client.DeleteAsync($"api/library/recommendations/{Uri.EscapeDataString(code)}", cancellationToken),
             cancellationToken);
 
     /// <summary>

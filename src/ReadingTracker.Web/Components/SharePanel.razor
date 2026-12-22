@@ -201,7 +201,7 @@
         {
             var made = await Library.RecommendAsync(BookId, Trimmed(Name), CancellationToken.None);
 
-            // Closed meanwhile: the link is made, and on the Shared links page; nothing to send it with.
+            // Closed meanwhile: the link is made; nothing to send it with.
             if (_gone)
             {
                 return;

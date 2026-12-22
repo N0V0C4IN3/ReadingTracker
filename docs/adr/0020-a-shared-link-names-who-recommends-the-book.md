@@ -25,9 +25,10 @@ nothing.
 - **What anybody may read of one is the Book and the name**, at `GET /api/recommendations/{code}`
   (the third read open to a caller with no token, paced by address as the others are). Never the
   Reader, their entry, status, progress or Quotes.
-- **A Reader can see and stop theirs** (the Shared links page). Stopping one deletes it, and so does
-  taking the book off the shelf. The link still opens the Book's public page, without a name: what
-  was sent cannot be unsent, only unsigned.
+- **A link is taken back with its book.** There is no page of a Reader's links and no stopping one
+  by one: sharing costs one small row and nothing else, and a list to manage was more than anybody
+  needed. Taking the book off the shelf deletes its links. The link still opens the Book's public
+  page, without a name: what was sent cannot be unsent, only unsigned.
 - **Share sends the link on at once**: copied, everywhere, and then on a phone the phone's own
   share menu as well; copying first, as it spends nothing of the tap the browser counts and opening
   the menu does. Whatever the browser allowed, the panel then shows the link itself with Copy link
@@ -42,8 +43,8 @@ address would grow a signature nobody wants to paste.
 Reader may not want it on a page anybody can pass on.
 
 **Recommendations in the Gateway**, beside widget tokens. A code here is not a credential: it lets
-nobody act as the Reader, and the Shared links page shows it again, so it is kept as it is rather
-than hashed. It is the Reader's content about a book on their shelf, which is Library's.
+nobody act as the Reader, and Share hands it back when the same book is shared under the same
+name again, so it is kept as it is rather than hashed. It is the Reader's content about a book on their shelf, which is Library's.
 
 ## Consequences
 

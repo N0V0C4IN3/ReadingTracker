@@ -1,4 +1,4 @@
-// Sending a shared book's link on (SharePanel.razor, the Shared links page). The link is copied
+// Sending a shared book's link on (SharePanel.razor). The link is copied
 // first, everywhere: copying spends nothing of the tap the browser counts. Then, on a phone, the
 // phone's own share menu opens, which does spend it, so it goes wherever the reader already
 // talks to people with the link on the clipboard as well.

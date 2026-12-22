@@ -1,13 +1,12 @@
 using Microsoft.EntityFrameworkCore;
-using ReadingTracker.Library.Catalog;
 using ReadingTracker.Library.Persistence;
 
 namespace ReadingTracker.Library.Entries;
 
 /// <summary>
-/// Recommendations (ADR-0020): a Reader makes one from a book on their shelf, lists the ones they
-/// have made and stops one; anybody with a link reads the one it names, which is a Book and a name
-/// and nothing more.
+/// Recommendations (ADR-0020): a Reader makes one from a book on their shelf, and anybody with a
+/// link reads the one it names, which is a Book and a name and nothing more. There is no list of
+/// them and no stopping one by one: taking the book off the shelf takes its links with it.
 /// </summary>
 public static class RecommendationEndpoints
 {
@@ -54,12 +53,12 @@ public static class RecommendationEndpoints
 
             if (await mine.FirstOrDefaultAsync(r => r.LibraryEntryId == entry && r.BookId == body.BookId && r.Name == name, cancellationToken) is { } made)
             {
-                return Results.Ok(SharedLinkResponse.From(made, title: null));
+                return Results.Ok(SharedLinkResponse.From(made));
             }
 
             if (await mine.CountAsync(cancellationToken) >= MostPerReader)
             {
-                return Refused("bookId", $"You have {MostPerReader} shared links already. Stop some you no longer need first.");
+                return Refused("bookId", $"You have shared {MostPerReader} links already, which is as many as one reader can.");
             }
 
             var recommendation = new Recommendation
@@ -77,52 +76,9 @@ public static class RecommendationEndpoints
 
             return Results.Created(
                 $"/api/recommendations/{recommendation.Code}",
-                SharedLinkResponse.From(recommendation, title: null));
+                SharedLinkResponse.From(recommendation));
         })
         .WithName("Recommend");
-
-        // The Reader's own, newest first, with each book's title from Catalog.
-        endpoints.MapGet("/api/library/recommendations", async (
-            HttpRequest request,
-            LibraryDbContext database,
-            CatalogClient catalog,
-            CancellationToken cancellationToken) =>
-        {
-            if (Reader.From(request) is not { } readerId)
-            {
-                return LibraryProblems.NotSaidWhoIsAsking();
-            }
-
-            var mine = await Of(database, readerId)
-                .OrderByDescending(r => r.CreatedAt)
-                .ToListAsync(cancellationToken);
-
-            // Best-effort, as the shelf is: Catalog out of reach leaves the links without titles.
-            var books = await catalog.TryFindBooksAsync([.. mine.Select(r => r.BookId).Distinct()], cancellationToken);
-
-            return Results.Ok(mine.Select(r => SharedLinkResponse.From(r, books.GetValueOrDefault(r.BookId)?.Title)));
-        })
-        .WithName("ListRecommendations");
-
-        endpoints.MapDelete("/api/library/recommendations/{code}", async (
-            string code,
-            HttpRequest request,
-            LibraryDbContext database,
-            CancellationToken cancellationToken) =>
-        {
-            if (Reader.From(request) is not { } readerId)
-            {
-                return LibraryProblems.NotSaidWhoIsAsking();
-            }
-
-            // Somebody else's, and none at all, are the same answer.
-            var stopped = await Of(database, readerId)
-                .Where(r => r.Code == code)
-                .ExecuteDeleteAsync(cancellationToken);
-
-            return stopped == 0 ? Results.NotFound() : Results.NoContent();
-        })
-        .WithName("StopRecommendation");
 
         // What a link says, to anybody: the Book and the name, never the Reader, their entry or
         // anything on it. No reader is asked for, and one sent changes nothing.
@@ -157,11 +113,11 @@ public static class RecommendationEndpoints
 
 public sealed record RecommendRequest(Guid BookId, string? Name);
 
-/// <summary>One of the Reader's own shared links, as Share and the Shared links page read it.</summary>
-public sealed record SharedLinkResponse(string Code, Guid BookId, Guid EntryId, string? Name, DateTimeOffset CreatedAt, string? Title)
+/// <summary>One of the Reader's own shared links, as Share reads it.</summary>
+public sealed record SharedLinkResponse(string Code, Guid BookId, Guid EntryId, string? Name, DateTimeOffset CreatedAt)
 {
-    public static SharedLinkResponse From(Recommendation recommendation, string? title) =>
-        new(recommendation.Code, recommendation.BookId, recommendation.LibraryEntryId, recommendation.Name, recommendation.CreatedAt, title);
+    public static SharedLinkResponse From(Recommendation recommendation) =>
+        new(recommendation.Code, recommendation.BookId, recommendation.LibraryEntryId, recommendation.Name, recommendation.CreatedAt);
 }
 
 /// <summary>All a link says, to anybody.</summary>
