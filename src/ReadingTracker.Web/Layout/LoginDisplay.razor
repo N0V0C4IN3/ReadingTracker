@@ -34,7 +34,7 @@
 
 <AuthorizeView>
     <Authorized>
-        <div class="account" @onkeydown="CloseOnEscape">
+        <div class="account">
             <button type="button" class="account__monogram"
                     aria-haspopup="dialog" aria-expanded="@(_open ? "true" : "false")"
                     aria-label="@($"Account: {context.User.Identity?.Name}")"
@@ -111,14 +111,6 @@
     {
         _open = false;
         await _monogram.FocusAsync(preventScroll: true);
-    }
-
-    private async Task CloseOnEscape(KeyboardEventArgs e)
-    {
-        if (_open && e.Key == "Escape")
-        {
-            await Close();
-        }
     }
 
     /// <summary>

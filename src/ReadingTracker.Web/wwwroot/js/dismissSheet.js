@@ -1,5 +1,5 @@
-// A phone's sheet of one height, dragged down by its head to close it (the account menu,
-// Layout/AccountMenu.razor). Unlike the sheets sheet.js drags between heights this one only follows
+// A phone's sheet of one height, dragged down by its head to close it (the header's
+// menus, Layout/HeaderMenu.razor). Unlike the sheets sheet.js drags between heights this one only follows
 // the finger down, then goes or comes back. While it is open the focus stays in it, too: Tab goes
 // round, since everything behind it is covered and out of reach of Escape. That holds for the
 // dropdown the same element is on a wide screen, where only the drag is off.

@@ -1,14 +1,26 @@
 /*
-    The account menu (Layout/AccountMenu.razor): the pages in one soft panel, the app's own rows in
-    another, each with its icon, under the reader's name. On a wide screen it is a frosted dropdown
-    from the monogram; on a phone the same thing is a sheet from the foot of the screen, with the
-    search sheet's glass, corners and motion (docs/agents/ui-overlays.md) and larger rows.
+    What opens from the header (Layout/HeaderMenu.razor: the account menu, the reading goal): soft
+    panels of rows with icons, under a title. On a wide screen it is a frosted dropdown from its
+    button; on a phone the same thing is a sheet from the foot of the screen, with the search
+    sheet's glass, corners and motion (docs/agents/ui-overlays.md) and larger rows.
 
-    Here rather than in app.css, which is too long to take another feature. The monogram and the
-    scrim, which the goal badge's dropdown shares, are there.
+    Here rather than in app.css, which is too long to take another feature. What is only the goal's
+    is in goal.css.
 */
 
-.account__menu {
+/* Catches the tap that closes the menu. Below the menu, above everything else. */
+.header-menu__scrim,
+.header-menu__scrim:hover:not(:disabled) {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    cursor: default;
+}
+
+.header-menu {
     position: absolute;
     top: calc(100% + 0.5rem);
     right: 0;
@@ -23,23 +35,27 @@
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .account__menu {
+    .header-menu {
         background-color: var(--card-frosted);
         -webkit-backdrop-filter: var(--blur-soft);
         backdrop-filter: var(--blur-soft);
     }
 }
 
-.account__menu.is-leaving {
+.header-menu__scrim.is-leaving {
+    animation: clear 160ms var(--ease) forwards;
+}
+
+.header-menu.is-leaving {
     animation: lift 160ms var(--ease) forwards;
 }
 
-.account__head {
+.header-menu__head {
     padding: 0.3rem 0.7rem 0.7rem;
 }
 
 /* The name first and loud, what it means under it. */
-.account__who {
+.header-menu__title {
     margin: 0;
     font-size: 0.82rem;
     line-height: 1.35;
@@ -47,7 +63,7 @@
     overflow-wrap: anywhere;
 }
 
-.account__who strong {
+.header-menu__title strong {
     display: block;
     font-size: 0.92rem;
     font-weight: 650;
@@ -55,23 +71,23 @@
 }
 
 /* Only the sheet has a Close; a dropdown is closed from its button, or anywhere outside it. */
-.account__close,
-.account__chevron {
+.header-menu__close,
+.header-menu__chevron {
     display: none;
 }
 
-.account__group {
+.header-menu__group {
     padding: 0.25rem;
     border-radius: 12px;
     background: var(--fill);
 }
 
-.account__group + .account__group {
+.header-menu__group + .header-menu__group {
     margin-top: 0.5rem;
 }
 
-.account__row,
-.account__theme {
+.header-menu__row,
+.header-menu__control {
     display: flex;
     align-items: center;
     gap: 0.75rem;
@@ -85,35 +101,35 @@
     line-height: 1.3;
 }
 
-.account__row {
+.header-menu__row {
     background: transparent;
     text-align: left;
     text-decoration: none;
     transition: background-color var(--quick) var(--ease);
 }
 
-.account__row:hover:not(:disabled) {
+.header-menu__row:hover:not(:disabled) {
     background: var(--fill);
     text-decoration: none;
 }
 
 /* A ring outside the row would be cut off by its panel on a phone. */
-.account__row:focus-visible {
+.header-menu__row:focus-visible {
     outline-offset: -2px;
 }
 
 /* The page the reader is on. */
-.account__row[aria-current],
-.account__row[aria-current] .account__icon {
+.header-menu__row[aria-current],
+.header-menu__row[aria-current] .header-menu__icon {
     color: var(--accent);
 }
 
-.account__label {
+.header-menu__label {
     flex: 1 1 auto;
 }
 
-.account__icon,
-.account__chevron {
+.header-menu__icon,
+.header-menu__chevron {
     flex: none;
     fill: none;
     stroke: currentColor;
@@ -122,14 +138,14 @@
     stroke-linejoin: round;
 }
 
-.account__icon {
+.header-menu__icon {
     width: 1.25rem;
     height: 1.25rem;
     color: var(--ink-soft);
 }
 
 /* The build, at the menu's foot: there to be looked up, not read. */
-.account__version {
+.header-menu__version {
     margin: 0;
     padding: 0.6rem 0.7rem 0.15rem;
     font-size: 0.75rem;
@@ -139,17 +155,16 @@
 }
 
 @media (max-width: 560px) {
-    /* The menu's own scrim only: the goal badge's dropdown shares the class, and dims nothing. The
-       header is a layer of its own above the page (20), so these count inside it. */
-    .account > .account__scrim,
-    .account > .account__scrim:hover:not(:disabled) {
+    /* The header is a layer of its own above the page (20), so these count inside it. */
+    .header-menu__scrim,
+    .header-menu__scrim:hover:not(:disabled) {
         z-index: 21;
         background: rgb(0 0 0 / 40%);
         touch-action: none;
         animation: fade 200ms var(--ease-out) backwards;
     }
 
-    .account__menu {
+    .header-menu {
         position: fixed;
         top: auto;
         right: 0;
@@ -169,7 +184,7 @@
 
     /* The strip across the top: the grip, the name, and Close at its end. All of it drags the
        sheet down (js/dismissSheet.js). */
-    .account__head {
+    .header-menu__head {
         position: relative;
         display: flex;
         align-items: center;
@@ -182,7 +197,7 @@
         -webkit-user-select: none;
     }
 
-    .account__head::before {
+    .header-menu__head::before {
         content: "";
         position: absolute;
         top: 0.6rem;
@@ -193,17 +208,17 @@
         background: var(--line-strong);
     }
 
-    .account__who {
+    .header-menu__title {
         flex: 1 1 auto;
         min-width: 0;
     }
 
-    .account__who strong {
+    .header-menu__title strong {
         font-size: 1.05rem;
         letter-spacing: -0.01em;
     }
 
-    .account__close {
+    .header-menu__close {
         display: grid;
         flex: none;
         place-items: center;
@@ -213,23 +228,23 @@
         border-radius: 50%;
     }
 
-    .account__close svg {
+    .header-menu__close svg {
         width: 0.95rem;
         height: 0.95rem;
     }
 
-    .account__group {
+    .header-menu__group {
         overflow: hidden;
         padding: 0;
         border-radius: var(--radius);
     }
 
-    .account__group + .account__group {
+    .header-menu__group + .header-menu__group {
         margin-top: 0.75rem;
     }
 
-    .account__row,
-    .account__theme {
+    .header-menu__row,
+    .header-menu__control {
         position: relative;
         gap: 0.85rem;
         min-height: 3.25rem;
@@ -239,8 +254,7 @@
     }
 
     /* A hairline between rows, from where the words start. */
-    .account__row + .account__row::before,
-    .account__out::before {
+    .header-menu__group > * + *::before {
         content: "";
         position: absolute;
         top: 0;
@@ -249,16 +263,12 @@
         border-top: 1px solid var(--line);
     }
 
-    .account__out {
-        position: relative;
-    }
-
-    .account__icon {
+    .header-menu__icon {
         width: 1.4rem;
         height: 1.4rem;
     }
 
-    .account__chevron {
+    .header-menu__chevron {
         display: block;
         width: 1rem;
         height: 1rem;
@@ -266,33 +276,33 @@
     }
 
     /* A thumb's room around the switch, which is drawn smaller than one. */
-    .account__theme .switch::after {
+    .header-menu__control .switch::after {
         content: "";
         position: absolute;
         inset: -0.65rem -0.5rem;
     }
 
-    .account__version {
+    .header-menu__version {
         padding: 0.75rem 0 0;
         text-align: center;
     }
 
     /* Nothing behind the sheet moves, and the search's + does not glow through it. */
-    html:has(.account__menu:not(.is-leaving)) {
+    html:has(.header-menu:not(.is-leaving)) {
         overflow: hidden;
     }
 
-    body:has(.account__menu) .search__fab {
+    body:has(.header-menu) .search__fab {
         visibility: hidden;
     }
 
-    .account__menu.is-leaving {
+    .header-menu.is-leaving {
         overflow: hidden;
         animation: undock 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
     }
 
-    .account > .account__scrim.is-leaving,
-    .account > .account__scrim.is-leaving:hover:not(:disabled) {
+    .header-menu__scrim.is-leaving,
+    .header-menu__scrim.is-leaving:hover:not(:disabled) {
         animation: clear 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
     }
 }

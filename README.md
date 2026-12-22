@@ -49,7 +49,7 @@ Finished books say when, and sit in that order; the year's goal opens from the h
 
 ![The Finished tab: cards each saying Read, with the day it was finished, newest first](docs/screenshots/finished.png)
 
-![The goal popover: books finished against the year's goal, how far ahead of or behind pace that is, and a field to change the goal](docs/screenshots/goal.png)
+![The reading goal menu: a ring filled by the books finished, the pace and what is left beside it, and the goal between a minus and a plus](docs/screenshots/goal.png)
 
 A device token puts an e-reader on the shelf without a Google sign-in:
 

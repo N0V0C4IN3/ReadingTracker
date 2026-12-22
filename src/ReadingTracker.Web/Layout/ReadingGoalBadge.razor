@@ -5,9 +5,9 @@
 
 @*
     The year's goal, in the header on every page: "14 / 24" and a short bar, like a step count on
-    a watch. Tapping it opens the one small form there is — how many books this year — with
-    where the reader stands against it today. With no goal set it says how many were finished
-    this year and offers to set one; the count is worth seeing either way.
+    a watch. Tapping it opens GoalMenu: where the reader stands against it today, and the goal
+    to change, which is saved here as they change it. With no goal set it says how many were
+    finished this year and offers to set one; the count is worth seeing either way.
 
     Fetched once when the header appears and again whenever the shelf says something changed
     (a status that took, an entry removed — the Library client says so, an import's books
@@ -17,14 +17,14 @@
 
 <AuthorizeView>
     <Authorized>
-        @if (_goal is { } goal)
+        @if (Shown is { } goal)
         {
-            <div class="goal" @onkeydown="CloseOnEscape">
+            <div class="goal">
                 <button type="button" class="goal__badge"
                         aria-haspopup="dialog" aria-expanded="@(_open ? "true" : "false")"
                         aria-label="@Said(goal)"
                         title="@Said(goal)"
-                        @onclick="Toggle">
+                        @onclick="Toggle" @ref="_badge">
                     @if (goal.Books is { } books)
                     {
                         <span class="goal__figure">@goal.Finished <span class="goal__of">/ @books</span></span>
@@ -38,37 +38,8 @@
 
                 @if (_open)
                 {
-                    <button type="button" class="account__scrim" tabindex="-1" aria-hidden="true" @onclick="Close"></button>
-                    <div class="goal__menu" role="dialog" aria-label="Reading goal">
-                        <p class="goal__heading">
-                            @if (goal.Books is { } target)
-                            {
-                                <strong>@goal.Finished of @target</strong> <text>books in @Year</text>
-                                <span class="goal__pace">@GoalPace.Of(goal.Finished, target, Today).Label</span>
-                            }
-                            else
-                            {
-                                <strong>@goal.Finished</strong> <text>@(goal.Finished == 1 ? "book" : "books") finished in @Year</text>
-                            }
-                        </p>
-
-                        <div class="goal__form">
-                            <label for="goal-books">Books this year</label>
-                            <input id="goal-books" type="number" inputmode="numeric" min="1" max="1000"
-                                   @bind="_books" @bind:event="oninput" @onkeydown="SetOnEnterAsync" disabled="@_working" />
-                            <button type="button" class="button--primary" @onclick="SetAsync" disabled="@(_working || !CanSet)">@(goal.Books is null ? "Set a goal" : "Set")</button>
-                        </div>
-
-                        @if (_problem is { } problem)
-                        {
-                            <p class="hint hint--bad" role="alert">@problem</p>
-                        }
-
-                        @if (goal.Books is not null)
-                        {
-                            <button type="button" class="link-button goal__clear" @onclick="ClearAsync" disabled="@_working">No goal this year</button>
-                        }
-                    </div>
+                    <GoalMenu Goal="goal" Today="Today" Problem="@_problem" Clearing="_clearing"
+                              OnChoose="ChooseAsync" OnClear="ClearAsync" OnClose="CloseAsync" />
                 }
             </div>
         }
@@ -78,15 +49,25 @@
 @code {
     private ReadingGoal? _goal;
     private bool _open;
-    private int? _books;
-    private bool _working;
+    private bool _saving;
+    private bool _clearing;
     private string? _problem;
+    private ElementReference _badge;
+
+    /// <summary>The goal just chosen and not saved yet, which is what the reader is shown.</summary>
+    private int? _chosen;
+
+    /// <summary>The number of the latest choice: only the last of several quick ones is saved.</summary>
+    private int _choice;
+
+    /// <summary>How long a choice stands before it is saved: a few presses of + are one change.</summary>
+    private static readonly TimeSpan Settled = TimeSpan.FromMilliseconds(600);
+
+    private ReadingGoal? Shown => _goal is { } goal && _chosen is { } books ? goal with { Books = books } : _goal;
 
     private static int Year => DateTime.Today.Year;
 
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
-
-    private bool CanSet => _books is >= 1 and <= 1000 && _books != _goal?.Books;
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
@@ -126,7 +107,6 @@
         {
             _showing = asking;
             _goal = answer.Value;
-            _books ??= _goal!.Books;
         }
     }
 
@@ -137,86 +117,131 @@
         StateHasChanged();
     });
 
-    private void Toggle()
+    private Task Toggle()
     {
-        _open = !_open;
-        _problem = null;
         if (_open)
         {
-            _books = _goal?.Books ?? _books;
+            return CloseAsync();
         }
+
+        // A problem still here is of a save that failed as the menu was closed: said now.
+        _open = true;
+        return Task.CompletedTask;
     }
 
-    private void Close() => _open = false;
-
-    private void CloseOnEscape(KeyboardEventArgs e)
+    /// <summary>Closed, with whatever was chosen a moment ago saved at once. The menu took focus as it opened, so it is given back.</summary>
+    private async Task CloseAsync()
     {
-        if (e.Key == "Escape")
+        (_open, _problem) = (false, null);
+        await _badge.FocusAsync(preventScroll: true);
+        await SaveAsync();
+    }
+
+    private async Task ChooseAsync(int books)
+    {
+        (_chosen, _problem) = (books, null);
+        var choice = ++_choice;
+
+        await Task.Delay(Settled);
+
+        if (choice == _choice)
         {
-            Close();
+            await SaveAsync();
         }
     }
 
-    private async Task SetOnEnterAsync(KeyboardEventArgs e)
+    /// <summary>
+    /// Saves what was chosen, and whatever is chosen while that is on its way, one at a time: two
+    /// at once could land the wrong way round. A save that fails puts back the goal as it is.
+    /// </summary>
+    private async Task SaveAsync()
     {
-        if (e.Key == "Enter" && CanSet && !_working)
-        {
-            await SetAsync();
-        }
-    }
-
-    private async Task SetAsync()
-    {
-        if (_books is not { } books)
+        if (_saving)
         {
             return;
         }
 
-        _working = true;
-        _problem = null;
+        _saving = true;
 
-        var answer = await Library.SetGoalAsync(Year, books, CancellationToken.None);
-
-        if (answer.Ok)
+        try
         {
-            // The goal as it was just set outranks any ask made before it, still on its way with
-            // the old one; one made after it is newer, and is kept.
-            _showing = ++_asking;
-            _goal = answer.Value;
-            _open = false;
-        }
-        else
-        {
-            _problem = answer.Problem switch
+            while (_chosen is { } books)
             {
-                LibraryChangeProblem.Refused => answer.Reasons.Count > 0 ? string.Join(" ", answer.Reasons) : "A goal is between 1 and 1000 books.",
-                LibraryChangeProblem.NotSignedIn => "Your session has ended. Sign in again.",
-                _ => "ReadingTracker could not be reached just now.",
-            };
-        }
+                if (books == _goal?.Books)
+                {
+                    _chosen = null;
+                    break;
+                }
 
-        _working = false;
+                var answer = await AskAsync(() => Library.SetGoalAsync(Year, books, CancellationToken.None));
+
+                if (answer is { Ok: true })
+                {
+                    // The goal as it was just set outranks any ask made before it, still on its way
+                    // with the old one; one made after it is newer, and is kept.
+                    _showing = ++_asking;
+                    _goal = answer.Value;
+                    _chosen = _chosen == books ? null : _chosen;
+                }
+                else
+                {
+                    _chosen = null;
+                    _problem = answer?.Problem switch
+                    {
+                        LibraryChangeProblem.Refused => answer.Reasons.Count > 0 ? string.Join(" ", answer.Reasons) : $"A goal is between 1 and {GoalPace.MostBooks} books.",
+                        LibraryChangeProblem.NotSignedIn => "Your session has ended. Sign in again.",
+                        _ => Unreachable,
+                    };
+                }
+            }
+        }
+        finally
+        {
+            _saving = false;
+        }
     }
 
     private async Task ClearAsync()
     {
-        _working = true;
-        _problem = null;
+        // A choice not saved yet is dropped; one on its way is waited for, or it would land after.
+        ++_choice;
+        (_clearing, _problem) = (true, null);
 
-        var answer = await Library.ClearGoalAsync(Year, CancellationToken.None);
-
-        if (answer.Ok)
+        while (_saving)
         {
-            await LoadAsync();
-            _books = null;
-            _open = false;
+            _chosen = null;
+            await Task.Delay(50);
+        }
+
+        _chosen = null;
+        var answer = await AskAsync(() => Library.ClearGoalAsync(Year, CancellationToken.None));
+
+        if (answer is { Ok: true })
+        {
+            _showing = ++_asking;
+            _goal = _goal! with { Books = null };
         }
         else
         {
-            _problem = "ReadingTracker could not be reached just now.";
+            _problem = Unreachable;
         }
 
-        _working = false;
+        _clearing = false;
+    }
+
+    private const string Unreachable = "ReadingTracker could not be reached just now.";
+
+    /// <summary>Null when Library answered with an error of its own, which is said as not reached.</summary>
+    private static async Task<T?> AskAsync<T>(Func<Task<T>> ask) where T : class
+    {
+        try
+        {
+            return await ask();
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
+        {
+            return null;
+        }
     }
 
     private static int Percent(ReadingGoal goal) =>

@@ -526,8 +526,8 @@ header > a:first-child:hover {
 
 /*
     The year's goal, in the bar's free middle: the figure and a short bar, quiet as the brand
-    beside it until the cursor asks. A button, so it can be tapped for the form; the menu that
-    opens is the account menu's, anchored under the badge.
+    beside it until the cursor asks. A button, so it can be tapped for the menu
+    (css/goal.css), anchored under the badge.
 */
 .goal {
     position: relative;
@@ -574,62 +574,6 @@ header > a:first-child:hover {
     border-radius: 999px;
     background: var(--accent);
     transition: width 560ms var(--ease-out);
-}
-
-.goal__menu {
-    position: absolute;
-    top: calc(100% + 0.5rem);
-    right: 0;
-    z-index: 2;
-    width: 16rem;
-    padding: 0.9rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-    background: var(--card);
-    box-shadow: var(--shadow-lifted);
-    animation: unfold 240ms var(--ease-out) backwards;
-}
-
-.goal__heading {
-    margin: 0 0 0.7rem;
-    font-size: 0.9rem;
-    color: var(--ink-soft);
-}
-
-.goal__heading strong {
-    color: var(--ink);
-    font-weight: 650;
-}
-
-.goal__pace {
-    display: block;
-    margin-top: 0.15rem;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--accent);
-}
-
-.goal__form {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.3rem 0.5rem;
-    align-items: center;
-}
-
-.goal__form label {
-    grid-column: 1 / -1;
-    font-size: 0.8rem;
-    color: var(--ink-soft);
-}
-
-.goal__form input {
-    width: 100%;
-}
-
-.goal__clear {
-    margin-top: 0.5rem;
-    padding-inline: 0;
-    font-size: 0.85rem;
 }
 
 /* An import under way, as a small live pill in the bar: a pulse and the count. */
@@ -1284,21 +1228,6 @@ a.entry__cover {
 .account__monogram[aria-expanded="true"] {
     background: var(--accent);
     color: var(--accent-ink);
-}
-
-/* Catches the tap that closes the menu. Below the menu, above everything else. */
-.account__scrim {
-    position: fixed;
-    inset: 0;
-    z-index: 1;
-    padding: 0;
-    border-radius: 0;
-    background: transparent;
-    cursor: default;
-}
-
-.account__scrim:hover:not(:disabled) {
-    background: transparent;
 }
 
 /* The menu it opens: css/menu.css. */
@@ -3283,13 +3212,11 @@ button.danger:hover:not(:disabled) {
     animation: fold 200ms var(--ease) forwards;
 }
 
-.status__menu.is-leaving,
-.goal__menu.is-leaving {
+.status__menu.is-leaving {
     animation: lift 160ms var(--ease) forwards;
 }
 
-.status__scrim.is-leaving,
-.account__scrim.is-leaving {
+.status__scrim.is-leaving {
     animation: clear 160ms var(--ease) forwards;
 }
 
@@ -5610,7 +5537,6 @@ main:has(.stats) {
 
     /* The header's menus and the status list are frosted glass over the shelf: sheerer than the
        header and blurred less, so the shelf shows through as shapes that cannot be read. */
-    .goal__menu,
     .status__menu {
         background: var(--card-frosted);
         -webkit-backdrop-filter: var(--blur-soft);

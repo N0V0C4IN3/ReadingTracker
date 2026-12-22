@@ -1,39 +1,27 @@
 @using ReadingTracker.Web.Services
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
-@implements IAsyncDisposable
 
 @*
-    LoginDisplay's menu, there only while it is open: a dropdown under the monogram, and on a phone
-    a sheet from the foot of the screen (css/menu.css). Both are the same rows with icons, in two
-    panels under the name; the sheet has a Close as well. Which of the two is the stylesheet's to say, so it stays right
-    when the phone is turned with it open. Either way it is a dialog, as Share's panel is: it takes
-    the focus as it opens, and LoginDisplay gives it back to the monogram.
+    LoginDisplay's menu, there only while it is open: the pages in one panel, the app's own rows in
+    the other, under the reader's name. HeaderMenu is the dropdown and the phone's sheet round it.
 *@
 
-@* A tap anywhere else closes the menu; the scrim is what catches that tap. *@
-<button type="button" class="account__scrim" tabindex="-1" aria-hidden="true" @onclick="OnClose" @ref="_scrim"></button>
-<div class="account__menu" role="dialog" aria-modal="true" aria-labelledby="account-who" tabindex="-1" @ref="_menu">
-    <div class="account__head" @ref="_head">
-        <p class="account__who" id="account-who"><strong>@Name</strong> Signed in</p>
-        <button type="button" class="account__close" aria-label="Close" @onclick="OnClose" @ref="_close">
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
-        </button>
-    </div>
-    <div class="account__group">
-        <a class="account__row" href="" aria-current="@Here("")" @onclick="OnClose">
-            <svg class="account__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M5.5 20V5h3.5v15M9 20V8h3.5v12M12.5 9.2l3.3-.9L19 20" /></svg>
-            <span class="account__label">Your shelf</span>
+<HeaderMenu Title="@Name" Under="Signed in" Arrows OnClose="OnClose">
+    <div class="header-menu__group">
+        <a class="header-menu__row" href="" aria-current="@Here("")" @onclick="OnClose">
+            <svg class="header-menu__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M5.5 20V5h3.5v15M9 20V8h3.5v12M12.5 9.2l3.3-.9L19 20" /></svg>
+            <span class="header-menu__label">Your shelf</span>
             @Chevron
         </a>
-        <a class="account__row" href="reading" aria-current="@Here("reading")" @onclick="OnClose">
-            <svg class="account__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10" /></svg>
-            <span class="account__label">Your stats</span>
+        <a class="header-menu__row" href="reading" aria-current="@Here("reading")" @onclick="OnClose">
+            <svg class="header-menu__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10" /></svg>
+            <span class="header-menu__label">Your stats</span>
             @Chevron
         </a>
-        <a class="account__row" href="devices" aria-current="@Here("devices")" @onclick="OnClose">
-            <svg class="account__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2" /><path d="M9 7h6M9 10.5h6M9 14h3.5" /></svg>
-            <span class="account__label">Devices</span>
+        <a class="header-menu__row" href="devices" aria-current="@Here("devices")" @onclick="OnClose">
+            <svg class="header-menu__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2" /><path d="M9 7h6M9 10.5h6M9 14h3.5" /></svg>
+            <span class="header-menu__label">Devices</span>
             @if (Devices is { } summary)
             {
                 <span class="pill pill--@summary.Kind.ToString().ToLowerInvariant()">
@@ -46,31 +34,29 @@
             }
             @Chevron
         </a>
-        <a class="account__row" href="import" aria-current="@Here("import")" @onclick="OnClose">
-            <svg class="account__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v14M4.5 14.5 8 18l3.5-3.5M16 20V6M12.5 9.5 16 6l3.5 3.5" /></svg>
-            <span class="account__label">Import and export</span>
+        <a class="header-menu__row" href="import" aria-current="@Here("import")" @onclick="OnClose">
+            <svg class="header-menu__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v14M4.5 14.5 8 18l3.5-3.5M16 20V6M12.5 9.5 16 6l3.5 3.5" /></svg>
+            <span class="header-menu__label">Import and export</span>
             @Chevron
         </a>
     </div>
-    <div class="account__group">
-        <div class="account__theme">
-            <svg class="account__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>
-            <span class="account__label" id="dark-mode-label">Dark mode</span>
+    <div class="header-menu__group">
+        <div class="header-menu__control">
+            <svg class="header-menu__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>
+            <span class="header-menu__label" id="dark-mode-label">Dark mode</span>
             <button type="button" class="switch" role="switch" aria-checked="@(_dark ? "true" : "false")"
                     aria-labelledby="dark-mode-label" @onclick="ToggleDarkAsync">
                 <span class="switch__knob" aria-hidden="true"></span>
             </button>
         </div>
-        <div class="account__out">
-            <button type="button" class="account__row" @onclick="OnSignOut">
-                <svg class="account__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H10M14.5 8l4 4-4 4M18.5 12H10" /></svg>
-                <span class="account__label">Sign out</span>
-            </button>
-        </div>
+        <button type="button" class="header-menu__row" @onclick="OnSignOut">
+            <svg class="header-menu__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H10M14.5 8l4 4-4 4M18.5 12H10" /></svg>
+            <span class="header-menu__label">Sign out</span>
+        </button>
     </div>
     @* Which build this is, so the one a phone is running can be told at a glance. *@
-    <p class="account__version">@BuildVersion.Current</p>
-</div>
+    <p class="header-menu__version">@BuildVersion.Current</p>
+</HeaderMenu>
 
 @code {
     [Parameter]
@@ -86,13 +72,6 @@
     [Parameter, EditorRequired]
     public EventCallback OnSignOut { get; set; }
 
-    private ElementReference _menu;
-    private ElementReference _head;
-    private ElementReference _scrim;
-    private ElementReference _close;
-    private IJSObjectReference? _dismiss;
-    private bool _gone;
-
     /// <summary>
     /// Whether the page is dark, as this browser has it. index.html stamps the choice before
     /// first paint and keeps it; this only reads it as the menu opens and writes it when the
@@ -101,7 +80,7 @@
     private bool _dark;
 
     private static readonly RenderFragment Chevron =
-        @<svg class="account__chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>;
+        @<svg class="header-menu__chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>;
 
     /// <summary>Marks the row of the page the reader is on. The menu closes as they leave it.</summary>
     private string? Here(string page) =>
@@ -111,51 +90,9 @@
     protected override void OnInitialized() =>
         _dark = ((IJSInProcessRuntime)JS).Invoke<bool>("readingTracker.isDark");
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (!firstRender)
-        {
-            return;
-        }
-
-        // Close, as every sheet does; in the dropdown it is not shown and cannot take focus, which
-        // then stays on the menu itself.
-        await _menu.FocusAsync(preventScroll: true);
-        await _close.FocusAsync(preventScroll: true);
-
-        try
-        {
-            var dismiss = await JS.InvokeAsync<IJSObjectReference>("import", "./js/dismissSheet.js");
-
-            if (_gone)
-            {
-                await dismiss.DisposeAsync();
-                return;
-            }
-
-            _dismiss = dismiss;
-            await _dismiss.InvokeVoidAsync("attach", _menu, _head, _scrim);
-            await _dismiss.InvokeVoidAsync("arrows", _menu);
-        }
-        catch (JSException)
-        {
-            // Without it there are no arrow keys and the sheet cannot be dragged; Close, the scrim and Escape still close it.
-        }
-    }
-
     private async Task ToggleDarkAsync()
     {
         _dark = !_dark;
         await JS.InvokeVoidAsync("readingTracker.setDark", _dark);
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        _gone = true;
-
-        if (_dismiss is not null)
-        {
-            await _dismiss.DisposeAsync();
-        }
     }
 }

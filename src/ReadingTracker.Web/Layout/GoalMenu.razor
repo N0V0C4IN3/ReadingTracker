@@ -1,0 +1,137 @@
+@using ReadingTracker.Web.Services
+
+@*
+    ReadingGoalBadge's menu, there only while it is open: a ring filled by the books finished, with
+    the pace beside it, and the goal to change under it. There is no Set button; each change is
+    handed to the badge, which saves the last of them. HeaderMenu is the dropdown and the phone's
+    sheet round it; css/goal.css draws what is only the goal's.
+*@
+
+<HeaderMenu Title="Reading goal" Under="@Goal.Year.ToString()" Typed OnClose="OnClose" @ref="_menu">
+    @if (Goal.Books is { } books)
+    {
+        var pace = GoalPace.Of(Goal.Finished, books, Today);
+
+        <div class="header-menu__group goal__now">
+            <div class="goal__ring">
+                <svg viewBox="0 0 110 110" aria-hidden="true">
+                    <circle cx="55" cy="55" r="48" />
+                    @if (Goal.Finished > 0)
+                    {
+                        <circle class="goal__done" cx="55" cy="55" r="48" pathLength="100" stroke-dasharray="100" stroke-dashoffset="@(100 - Math.Min(100, Goal.Finished * 100 / books))" />
+                    }
+                </svg>
+                <p><strong>@Goal.Finished</strong> of @books</p>
+            </div>
+            <div aria-live="polite">
+                <span class="pill @(pace.Behind ? "pill--quiet" : "pill--syncing")">@pace.Label</span>
+                <p class="goal__left">@pace.Left</p>
+            </div>
+        </div>
+        <div class="header-menu__group">
+            <div class="header-menu__control">
+                <svg class="header-menu__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3.5" /></svg>
+                <label class="header-menu__label" for="goal-books">Goal</label>
+                <span class="goal__step">
+                    <button type="button" aria-label="One book fewer" disabled="@(Clearing || books <= 1)" @onclick="() => StepAsync(books - 1)">
+                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9" /></svg>
+                    </button>
+                    <input id="goal-books" type="number" inputmode="numeric" min="1" max="@GoalPace.MostBooks" disabled="@Clearing"
+                           value="@_typed" @oninput="TypedAsync" @onblur="() => _typed = books.ToString()" />
+                    <button type="button" aria-label="One book more" disabled="@(Clearing || books >= GoalPace.MostBooks)" @onclick="() => StepAsync(books + 1)">
+                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" /></svg>
+                    </button>
+                </span>
+            </div>
+            <button type="button" class="header-menu__row" disabled="@Clearing" @onclick="OnClear">
+                <svg class="header-menu__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M6.5 6.5l11 11" /></svg>
+                <span class="header-menu__label">No goal this year</span>
+            </button>
+        </div>
+    }
+    else
+    {
+        <p class="goal__unset"><strong>@Goal.Finished @(Goal.Finished == 1 ? "book" : "books")</strong> finished so far. Set a goal to see your pace.</p>
+        <button type="button" class="button--primary goal__set" disabled="@Clearing" @onclick="() => OnChoose.InvokeAsync(GoalPace.FirstGoal(Goal.Finished))">Set a goal</button>
+    }
+
+    @if (Problem is not null)
+    {
+        <p class="hint hint--bad goal__problem" role="alert">@Problem</p>
+    }
+</HeaderMenu>
+
+@code {
+    /// <summary>The goal as the reader has it on the screen: what they just chose, saved yet or not.</summary>
+    [Parameter, EditorRequired]
+    public ReadingGoal Goal { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public DateOnly Today { get; set; }
+
+    [Parameter]
+    public string? Problem { get; set; }
+
+    [Parameter]
+    public bool Clearing { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback<int> OnChoose { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnClear { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    private HeaderMenu? _menu;
+
+    /// <summary>What the box says, which while it is typed in may be no goal at all.</summary>
+    private string _typed = "";
+
+    private int? _shown;
+    private bool _refocus;
+
+    protected override void OnParametersSet()
+    {
+        if (Goal.Books == _shown)
+        {
+            return;
+        }
+
+        // Setting or clearing the goal takes away the very button that was pressed for it.
+        _refocus = _menu is not null && (Goal.Books is null || _shown is null);
+        _shown = Goal.Books;
+
+        // Not over what is being typed: "012" is twelve already.
+        if (!(int.TryParse(_typed, out var typed) && typed == _shown))
+        {
+            _typed = _shown?.ToString() ?? "";
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_refocus && _menu is not null)
+        {
+            _refocus = false;
+            await _menu.FocusAsync();
+        }
+    }
+
+    private Task StepAsync(int books)
+    {
+        _typed = books.ToString();
+        return OnChoose.InvokeAsync(books);
+    }
+
+    /// <summary>A box left empty, or a number no goal can be, is not a choice; leaving it puts the goal back.</summary>
+    private Task TypedAsync(ChangeEventArgs e)
+    {
+        _typed = e.Value?.ToString() ?? "";
+
+        return int.TryParse(_typed, out var books) && books is >= 1 and <= GoalPace.MostBooks
+            ? OnChoose.InvokeAsync(books)
+            : Task.CompletedTask;
+    }
+}

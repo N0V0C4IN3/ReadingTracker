@@ -4,8 +4,8 @@ Every surface that opens over the page (a menu, a sheet, a panel, a dialog) is t
 
 | Kind | Reference in `wwwroot/css/app.css` |
 | --- | --- |
-| Dropdown menu | `.status__menu`, `.account__menu` |
-| Bottom sheet | `.sheet` (log reading, history, settings), `.search` (the phone dock), `.account__menu` on a phone (`css/menu.css`: one height, dragged down to close) |
+| Dropdown menu | `.status__menu`, `.header-menu` |
+| Bottom sheet | `.sheet` (log reading, history, settings), `.search` (the phone dock), `.header-menu` on a phone (`css/menu.css`: one height, dragged down to close) |
 | Side sheet | `.preview` (a search result opened) |
 
 All the values below are tokens that already exist on `:root`. Never hard-code a colour, blur, radius, shadow or curve that a token already names. Keep both themes working: every token has a dark value.
@@ -41,7 +41,7 @@ All the values below are tokens that already exist on `:root`. Never hard-code a
   - Set `--sheet-peek` to what should stay visible when peeked. Add the height `attach` opens it at, so the first paint agrees with the script (`55dvh` for the half, `92dvh` for nearly full, `var(--sheet-peek)` for the peek), and `transition: height 260ms var(--ease-out)`.
   - A sheet below the header in the layers (the search dock) sets `--sheet-below: header`, so nearly full stops under the header rather than putting its grip beneath it when the keyboard is up.
   - Hide what a peek would cut off, for example `[data-sheet="peek"] … { visibility: hidden; }`.
-- **Grip.** A short list, like the status menu, stays a fixed sheet with a grip pill drawn by `::before`: `2.25rem × 4px`, `var(--line-strong)`. The account menu is short too but is dragged down to close (`js/dismissSheet.js`), so its pill is the draggable sheets' `2.5rem`.
+- **Grip.** A short list, like the status menu, stays a fixed sheet with a grip pill drawn by `::before`: `2.25rem × 4px`, `var(--line-strong)`. The header's menus are short too but are dragged down to close (`js/dismissSheet.js`), so their pill is the draggable sheets' `2.5rem`.
 
 ## Motion
 
