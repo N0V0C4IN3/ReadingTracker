@@ -73,11 +73,12 @@ public sealed class LibraryBookDetailsTests(LibraryApiFixture fixture)
             titles[Guid.NewGuid()] = $"Book {i}";
         }
 
-        // Catalog as it is: it answers the ids asked for, and refuses more than 200 at once.
+        // Catalog as it is: it answers the ids asked for, and refuses more than 200 at once, or a
+        // request line past Kestrel's 8 KB, which a full 200 of them are.
         fixture.Catalog.Respond = request =>
         {
             var asked = System.Web.HttpUtility.ParseQueryString(request.RequestUri!.Query).GetValues("ids") ?? [];
-            return asked.Length > 200
+            return asked.Length > 200 || $"GET {request.RequestUri.PathAndQuery} HTTP/1.1\r\n".Length > 8192
                 ? new HttpResponseMessage(HttpStatusCode.BadRequest)
                 : StubHttpMessageHandler.Json($"[{string.Join(",", asked.Select(Guid.Parse).Select(id => BookJson(id, titles[id])))}]");
         };

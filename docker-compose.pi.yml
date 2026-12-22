@@ -27,6 +27,11 @@ services:
   # Both services share this instance and keep to their own schema (ADR-0004), so there is one
   # database here, not two. No published port: nothing outside this network has any business
   # reaching it, and the Pi sits on a home LAN shared with whatever else is on it.
+  #
+  # It takes 100 connections in all, and each service would open up to 100 by itself: under load
+  # the last to ask was refused, and the reader got a 500. So each connection string below holds
+  # its service to 25, and a request past that waits its turn. Far more than the Pi's four cores
+  # can keep busy, and room left for backups and psql.
   postgres:
     image: postgres:17-alpine
     restart: unless-stopped
@@ -54,7 +59,7 @@ services:
       # Gss Encryption Mode=Disable for the same reason as in docker-compose.yml: Npgsql tries
       # GSSAPI first, and the runtime images have shipped without Kerberos since .NET 8, so
       # leaving it on puts a scary and harmless error in the logs of every single boot.
-      ConnectionStrings__CatalogDb: "Host=postgres;Port=5432;Database=readingtracker;Username=readingtracker;Password=${POSTGRES_PASSWORD};Gss Encryption Mode=Disable"
+      ConnectionStrings__CatalogDb: "Host=postgres;Port=5432;Database=readingtracker;Username=readingtracker;Password=${POSTGRES_PASSWORD};Gss Encryption Mode=Disable;Maximum Pool Size=25"
       GOOGLE_BOOKS_API_KEY: ${GOOGLE_BOOKS_API_KEY:-}
     depends_on:
       postgres:
@@ -69,7 +74,7 @@ services:
     restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      ConnectionStrings__LibraryDb: "Host=postgres;Port=5432;Database=readingtracker;Username=readingtracker;Password=${POSTGRES_PASSWORD};Gss Encryption Mode=Disable"
+      ConnectionStrings__LibraryDb: "Host=postgres;Port=5432;Database=readingtracker;Username=readingtracker;Password=${POSTGRES_PASSWORD};Gss Encryption Mode=Disable;Maximum Pool Size=25"
       # A container name on this network, not a public address: Library reaches Catalog directly
       # and never through the Gateway. This is the hop that used to cross two clouds.
       Catalog__BaseAddress: "http://catalog:8080/"
@@ -104,7 +109,7 @@ services:
       ReverseProxy__Clusters__catalog__Destinations__primary__Address: "http://catalog:8080/"
       ReverseProxy__Clusters__library__Destinations__primary__Address: "http://library:8080/"
       # The Gateway's own schema, for DeviceTokens (ADR-0014) and WidgetTokens (ADR-0018).
-      ConnectionStrings__GatewayDb: "Host=postgres;Port=5432;Database=readingtracker;Username=readingtracker;Password=${POSTGRES_PASSWORD};Gss Encryption Mode=Disable"
+      ConnectionStrings__GatewayDb: "Host=postgres;Port=5432;Database=readingtracker;Username=readingtracker;Password=${POSTGRES_PASSWORD};Gss Encryption Mode=Disable;Maximum Pool Size=25"
     # Loopback only. The internet reaches the Gateway through the tailscale sidecar and web below, never
     # through a published port; this one exists so a human on the Pi can curl /health.
     ports:

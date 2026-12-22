@@ -29,8 +29,11 @@ public sealed class CatalogClient(HttpClient httpClient, ILogger<CatalogClient> 
     public async Task<CatalogBook?> FindBookAsync(Guid bookId, CancellationToken cancellationToken) =>
         (await FindChunkAsync([bookId], cancellationToken)).SingleOrDefault();
 
-    /// <summary>The most Books Catalog describes in one request; it refuses more.</summary>
-    private const int BooksPerLookup = 200;
+    /// <summary>
+    /// Half of what Catalog answers in one request. The ids go in the address, and 200 of them are
+    /// longer than the 8 KB a server reads of one: it refuses the request before Catalog sees it.
+    /// </summary>
+    private const int BooksPerLookup = 100;
 
     /// <summary>
     /// Looks up many Books, in as few requests as Catalog allows: one for a shelf of up to

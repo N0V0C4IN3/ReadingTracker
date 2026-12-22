@@ -10,6 +10,8 @@ services:
       POSTGRES_DB: readingtracker
       POSTGRES_USER: readingtracker
       POSTGRES_PASSWORD: readingtracker
+    # It takes 100 connections, which the services share: Maximum Pool Size below, as on the Pi
+    # (docker-compose.pi.yml says why).
     # Deliberately off the default Postgres range so it never clashes with a
     # locally-installed Postgres on the developer's machine.
     ports:
@@ -49,7 +51,7 @@ services:
       # since .NET 8. Left at the default, every startup logs a scary but harmless
       # "libgssapi_krb5.so.2: cannot open shared object file" before falling back — this skips
       # the attempt outright instead of leaving that in the logs of a supposedly clean setup.
-      ConnectionStrings__CatalogDb: "Host=postgres;Port=5432;Database=readingtracker;Username=readingtracker;Password=readingtracker;Gss Encryption Mode=Disable"
+      ConnectionStrings__CatalogDb: "Host=postgres;Port=5432;Database=readingtracker;Username=readingtracker;Password=readingtracker;Gss Encryption Mode=Disable;Maximum Pool Size=25"
       # Read as a flat key rather than nested config — see Catalog's Program.cs.
       GOOGLE_BOOKS_API_KEY: ${GOOGLE_BOOKS_API_KEY}
     depends_on:
@@ -68,7 +70,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       # See the same setting on catalog above for why Gss Encryption Mode=Disable is here.
-      ConnectionStrings__LibraryDb: "Host=postgres;Port=5432;Database=readingtracker;Username=readingtracker;Password=readingtracker;Gss Encryption Mode=Disable"
+      ConnectionStrings__LibraryDb: "Host=postgres;Port=5432;Database=readingtracker;Username=readingtracker;Password=readingtracker;Gss Encryption Mode=Disable;Maximum Pool Size=25"
       # The container-network name, not localhost: this is a server-to-server call inside
       # compose's own network, unlike anything the browser reaches directly.
       Catalog__BaseAddress: "http://catalog:8080/"
@@ -97,7 +99,7 @@ services:
       ReverseProxy__Clusters__library__Destinations__primary__Address: "http://library:8080/"
       # The Gateway's own schema, for DeviceTokens (ADR-0014). See catalog above for why Gss
       # Encryption Mode=Disable is here.
-      ConnectionStrings__GatewayDb: "Host=postgres;Port=5432;Database=readingtracker;Username=readingtracker;Password=readingtracker;Gss Encryption Mode=Disable"
+      ConnectionStrings__GatewayDb: "Host=postgres;Port=5432;Database=readingtracker;Username=readingtracker;Password=readingtracker;Gss Encryption Mode=Disable;Maximum Pool Size=25"
       # Lets anyone testing locally get a valid reader identity via POST /dev/sign-in, without a
       # real Google account. Only ever active alongside ASPNETCORE_ENVIRONMENT=Development above —
       # see ADR-0008 for why that combination can never happen in a deployed environment.

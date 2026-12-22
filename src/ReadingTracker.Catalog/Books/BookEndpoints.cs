@@ -58,7 +58,7 @@ public static class BookEndpoints
 
             // Ids matching nothing are simply absent: a caller rendering a list should not
             // lose every Book because one id went stale.
-            return Results.Ok(books.Select(book => ListedBookResponse.From(book, catalog.PageFor(book))));
+            return Results.Ok(books.Select(book => ListedBookResponse.From(book, catalog.PageFor(book.Source, book.ExternalId))));
         })
         .WithName("GetBooks");
 
@@ -320,7 +320,7 @@ public static class BookEndpoints
         string Source,
         Uri? ProviderUrl)
     {
-        public static ListedBookResponse From(Book book, Uri? providerUrl) =>
+        public static ListedBookResponse From(ListedBook book, Uri? providerUrl) =>
             new(book.Id, book.Title, book.Authors, book.Isbn, book.CoverUrl, book.TotalPages, book.Source.ToString(), providerUrl);
     }
 

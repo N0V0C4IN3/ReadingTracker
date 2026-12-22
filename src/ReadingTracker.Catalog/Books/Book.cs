@@ -59,7 +59,10 @@ public sealed class Book
 
     /// <summary>There is a provider to ask for the longer details, and it has not answered yet.</summary>
     [MemberNotNullWhen(true, nameof(ExternalId))]
-    public bool AwaitsDetails => DetailsLookedAt is null && Source != BookSource.Manual && ExternalId is not null;
+    public bool AwaitsDetails => Awaits(DetailsLookedAt, Source, ExternalId);
+
+    internal static bool Awaits(DateTimeOffset? lookedAt, BookSource source, [NotNullWhen(true)] string? externalId) =>
+        lookedAt is null && source != BookSource.Manual && externalId is not null;
 
     public void Fill(BookDetails details, DateTimeOffset lookedAt)
     {
@@ -69,4 +72,23 @@ public sealed class Book
         Categories = [.. details.Categories];
         DetailsLookedAt = lookedAt;
     }
+}
+
+/// <summary>
+/// A Book among many: all of it but the longer details, which a list does not show and which are
+/// most of what a Book weighs, so they are not read from the database to be dropped.
+/// </summary>
+public sealed record ListedBook(
+    Guid Id,
+    string Title,
+    List<string> Authors,
+    string? Isbn,
+    string? CoverUrl,
+    int? TotalPages,
+    BookSource Source,
+    string? ExternalId,
+    DateTimeOffset? DetailsLookedAt)
+{
+    /// <inheritdoc cref="Book.AwaitsDetails"/>
+    public bool AwaitsDetails => Book.Awaits(DetailsLookedAt, Source, ExternalId);
 }

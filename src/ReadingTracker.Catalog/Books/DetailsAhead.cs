@@ -37,7 +37,7 @@ public sealed class DetailsAhead(
     private readonly ConcurrentDictionary<Guid, byte> _waiting = new();
 
     /// <summary>Queues those of the Books still without their details. Never waits, and never fails the request it is part of.</summary>
-    public void LookUp(IEnumerable<Book> books)
+    public void LookUp(IEnumerable<ListedBook> books)
     {
         foreach (var book in books.Where(book => book.AwaitsDetails))
         {

@@ -111,11 +111,21 @@ public sealed class BookCatalog(
     /// Looks up many Books at once. Ids matching nothing are left out rather than reported,
     /// so one stale id doesn't spoil a whole page of results.
     /// </summary>
-    public async Task<IReadOnlyList<Book>> FindAllAsync(
+    public async Task<IReadOnlyList<ListedBook>> FindAllAsync(
         IReadOnlyList<Guid> bookIds,
         CancellationToken cancellationToken) =>
         await database.Books
             .Where(book => bookIds.Contains(book.Id))
+            .Select(book => new ListedBook(
+                book.Id,
+                book.Title,
+                book.Authors,
+                book.Isbn,
+                book.CoverUrl,
+                book.TotalPages,
+                book.Source,
+                book.ExternalId,
+                book.DetailsLookedAt))
             .ToListAsync(cancellationToken);
 
     /// <summary>
@@ -163,8 +173,10 @@ public sealed class BookCatalog(
     }
 
     /// <summary>The Book's page at its provider, worked out without asking it. None for a Book entered by hand.</summary>
-    public Uri? PageFor(Book book) =>
-        book.ExternalId is null ? null : providers.PageFor(book.Source, book.ExternalId);
+    public Uri? PageFor(BookSource source, string? externalId) =>
+        externalId is null ? null : providers.PageFor(source, externalId);
+
+    private Uri? PageFor(Book book) => PageFor(book.Source, book.ExternalId);
 
     /// <summary>
     /// Turns provider results into stored Books, reusing any that are already known so the
