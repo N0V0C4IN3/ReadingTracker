@@ -1,4 +1,6 @@
 @using ReadingTracker.Web.Services
+@implements IAsyncDisposable
+@inject IJSRuntime JS
 
 @*
     What a book is about, and the edition line under it: the part of a book shown in full that
@@ -14,14 +16,16 @@
     ellipsis wherever the cut falls (the stylesheet does both, and ends the box with the text when
     it is shorter). Read more unfolds the whole of it, and it folds back. Nothing is folded
     without a Read more: text cut off with no way to open it would be text nobody can read.
-    Where there is room to scroll, as in a sheet, it is shown whole.
+    Where there is room to scroll, as in a sheet, it is shown whole. A Read more that would
+    unfold nothing, because the text already ends inside the fold on this screen, is hidden:
+    js/fold.js measures the folded box.
 *@
 
 <div class="book__reveal @(Answered ? "book__reveal--open" : null)">
     <div class="book__reveal-inner">
         @if (Book is { Paragraphs.Count: > 0 } described)
         {
-            <div class="book__about @(Folds(described) && !_readingMore ? "book__about--folded" : null)">
+            <div class="book__about @(Folds(described) && !_readingMore ? "book__about--folded" : null)" @ref="_about">
                 <div class="book__text">
                     @foreach (var paragraph in described.Paragraphs)
                     {
@@ -80,6 +84,47 @@
     public bool Foldable { get; set; }
 
     private bool _readingMore;
+
+    /// <summary>The description's box, once drawn; js/fold.js watches it while it folds.</summary>
+    private ElementReference _about;
+
+    /// <summary>The box being watched, so it is watched once, and again only if it is drawn anew.</summary>
+    private string? _watching;
+
+    private Task<IJSObjectReference>? _fold;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Book is not { Paragraphs.Count: > 0 } described || !Folds(described) || _about.Id == _watching)
+        {
+            return;
+        }
+
+        _watching = _about.Id;
+        _fold ??= JS.InvokeAsync<IJSObjectReference>("import", "./js/fold.js").AsTask();
+        await (await _fold).InvokeVoidAsync("watch", _about);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_fold is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var fold = await _fold;
+            await fold.InvokeVoidAsync("unwatch", _about);
+            await fold.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (JSException)
+        {
+        }
+    }
 
     private bool Answered => Book is not null || Problem is not null;
 

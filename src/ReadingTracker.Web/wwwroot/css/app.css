@@ -957,6 +957,11 @@ header > a:first-child:hover {
     font-weight: 600;
 }
 
+/* Folded, but the whole description is already there to read on this screen (js/fold.js). */
+.book__about[data-fits] .book__more {
+    display: none;
+}
+
 .book__more:hover:not(:disabled) {
     background: var(--fill-hover);
     border-color: var(--ink-faint);
