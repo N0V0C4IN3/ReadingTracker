@@ -18,7 +18,7 @@ public enum AddToLibraryFailure
 /// One reader's collection of books. Holds the reader's relationship to a Book — status and
 /// tracking method — and never a copy of the Book itself, which stays Catalog's to own.
 /// </summary>
-public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEvents events, TimeProvider clock)
+public sealed partial class ReadingLibrary(LibraryDbContext database, TimeProvider clock)
 {
     public Task<List<LibraryEntry>> ListAsync(
         string readerId,
@@ -56,9 +56,7 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEv
             return null;
         }
 
-        var previous = entry.Status;
-
-        if (previous == status)
+        if (entry.Status == status)
         {
             // Saying nothing about a finished book leaves its day as it is; saying anything corrects it.
             if (status == ReadingStatus.Finished && finishedOn is not FinishedDay.NotSaid && DayOf(finishedOn) != entry.FinishedOn)
@@ -67,23 +65,12 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEv
                 await database.SaveChangesAsync(cancellationToken);
             }
 
-            // Nothing else changed, so there is nothing to announce.
             return entry;
         }
 
         entry.Status = status;
         entry.FinishedOn = status == ReadingStatus.Finished ? DayOf(finishedOn) : null;
         await database.SaveChangesAsync(cancellationToken);
-
-        await events.PublishAsync(
-            new ReadingStatusChanged(
-                entry.Id,
-                entry.ReaderId,
-                entry.BookId,
-                previous.ToString(),
-                status.ToString(),
-                clock.GetUtcNow()),
-            cancellationToken);
 
         return entry;
     }
@@ -343,15 +330,12 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEv
 
         database.ReadingSessions.Add(session);
 
-        var previousStatus = entry.Status;
-
         if (entry.Status is ReadingStatus.WantToRead)
         {
             entry.Status = ReadingStatus.Reading;
         }
 
         await database.SaveChangesAsync(cancellationToken);
-        await AnnounceIfChangedAsync(entry, previousStatus, now, cancellationToken);
 
         return (session, null);
     }
@@ -477,8 +461,6 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEv
         entry.BookmarkPercent = percent;
         entry.BookmarkReportedAt = reportedAt;
 
-        var previousStatus = entry.Status;
-
         if (entry.Status is ReadingStatus.WantToRead or ReadingStatus.OnHold or ReadingStatus.Dropped)
         {
             entry.Status = ReadingStatus.Reading;
@@ -486,7 +468,6 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEv
 
         await database.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        await AnnounceIfChangedAsync(entry, previousStatus, now, cancellationToken);
 
         return (session, null);
     }
@@ -510,23 +491,6 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEv
     /// <summary>Everything logged against one entry, by unit.</summary>
     private async Task<ReadingTotals> TotalsOfAsync(LibraryEntry entry, CancellationToken cancellationToken) =>
         (await TotalsAsync([entry.Id], cancellationToken)).GetValueOrDefault(entry.Id, ReadingTotals.Nothing);
-
-    private Task AnnounceIfChangedAsync(
-        LibraryEntry entry,
-        ReadingStatus previousStatus,
-        DateTimeOffset now,
-        CancellationToken cancellationToken) =>
-        previousStatus == entry.Status
-            ? Task.CompletedTask
-            : events.PublishAsync(
-                new ReadingStatusChanged(
-                    entry.Id,
-                    entry.ReaderId,
-                    entry.BookId,
-                    previousStatus.ToString(),
-                    entry.Status.ToString(),
-                    now),
-                cancellationToken);
 
     /// <summary>
     /// Changes a session the reader already logged. The correction is stated in

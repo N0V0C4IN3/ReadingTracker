@@ -55,6 +55,9 @@ public sealed class Book
     /// </summary>
     public DateTimeOffset? DetailsLookedAt { get; set; }
 
+    /// <summary>There is a provider to ask for the longer details, and it has not answered yet.</summary>
+    public bool AwaitsDetails => DetailsLookedAt is null && Source != BookSource.Manual && ExternalId is not null;
+
     public void Fill(BookDetails details, DateTimeOffset lookedAt)
     {
         Description = details.Description;

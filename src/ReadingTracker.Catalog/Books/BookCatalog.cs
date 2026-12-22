@@ -11,7 +11,7 @@ namespace ReadingTracker.Catalog.Books;
 public sealed class BookCatalog(
     CatalogDbContext database,
     BookProviderChain providers,
-    IBookEvents events,
+    DetailsAhead ahead,
     TimeProvider clock)
 {
     public async Task<CatalogSearch> SearchByIsbnAsync(string isbn, CancellationToken cancellationToken)
@@ -105,21 +105,27 @@ public sealed class BookCatalog(
             return null;
         }
 
-        await AnnounceAsync([book], cancellationToken);
-
         return book;
     }
 
     /// <summary>
     /// Looks up many Books at once. Ids matching nothing are left out rather than reported,
-    /// so one stale id doesn't spoil a whole page of results.
+    /// so one stale id doesn't spoil a whole page of results. Asks no provider anything, but the
+    /// ones still without their longer details are looked up afterwards: a Book asked for by id
+    /// is one on somebody's shelf, and likely to be opened.
     /// </summary>
     public async Task<IReadOnlyList<Book>> FindAllAsync(
         IReadOnlyList<Guid> bookIds,
-        CancellationToken cancellationToken) =>
-        await database.Books
+        CancellationToken cancellationToken)
+    {
+        var books = await database.Books
             .Where(book => bookIds.Contains(book.Id))
             .ToListAsync(cancellationToken);
+
+        ahead.LookUp(books.Where(book => book.AwaitsDetails).Select(book => book.Id));
+
+        return books;
+    }
 
     /// <summary>
     /// One Book in full. A Book that came from a provider without its longer details is asked
@@ -137,12 +143,12 @@ public sealed class BookCatalog(
             return null;
         }
 
-        if (book.DetailsLookedAt is not null || book.Source == BookSource.Manual || book.ExternalId is null)
+        if (!book.AwaitsDetails)
         {
             return new BookLookup(book, PageFor(book), DetailsUnavailable: false);
         }
 
-        var answer = await providers.FindDetailsAsync(book.Source, book.ExternalId, cancellationToken);
+        var answer = await providers.FindDetailsAsync(book.Source, book.ExternalId!, cancellationToken);
 
         if (answer.Unreachable)
         {
@@ -235,20 +241,7 @@ public sealed class BookCatalog(
             return await FindKnownAsync(isbns, externalIds, cancellationToken);
         }
 
-        // Only the newly stored ones: re-referencing a Book we already had is not news.
-        await AnnounceAsync(toInsert, cancellationToken);
-
         return books;
-    }
-
-    private async Task AnnounceAsync(IReadOnlyList<Book> newlyStored, CancellationToken cancellationToken)
-    {
-        foreach (var book in newlyStored)
-        {
-            await events.PublishAsync(
-                new BookCached(book.Id, book.Title, book.Isbn, book.Source.ToString(), book.CreatedAt),
-                cancellationToken);
-        }
     }
 
     private Task<List<Book>> FindKnownAsync(

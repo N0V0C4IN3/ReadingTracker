@@ -1,7 +1,7 @@
 # The deployed stack, for the Raspberry Pi (ADR-0012).
 #
 # Deliberately a whole file rather than an override of docker-compose.yml. That one exists to
-# give a developer a database and a broker to run against: fixed throwaway passwords, host ports
+# give a developer a database to run against: fixed throwaway passwords, host ports
 # published for tooling to reach, Development everywhere. Every one of those is wrong here, and
 # a compose override cannot take a published port back off again -- lists merge, they do not
 # subtract -- so the two are kept apart and each says plainly what it is for.
@@ -42,23 +42,6 @@ services:
       timeout: 5s
       retries: 5
 
-  # ADR-0011 put the broker on a managed instance because it had nowhere else to live. ADR-0012
-  # gives it somewhere. The management plugin is dropped: it exists to be browsed, and nothing
-  # here publishes a port to browse it from.
-  rabbitmq:
-    image: rabbitmq:3.13-alpine
-    restart: unless-stopped
-    environment:
-      RABBITMQ_DEFAULT_USER: readingtracker
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD in .env}
-    volumes:
-      - rabbitmq-data:/var/lib/rabbitmq
-    healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
-      interval: 15s
-      timeout: 10s
-      retries: 5
-
   catalog:
     build:
       context: .
@@ -72,12 +55,9 @@ services:
       # GSSAPI first, and the runtime images have shipped without Kerberos since .NET 8, so
       # leaving it on puts a scary and harmless error in the logs of every single boot.
       ConnectionStrings__CatalogDb: "Host=postgres;Port=5432;Database=readingtracker;Username=readingtracker;Password=${POSTGRES_PASSWORD};Gss Encryption Mode=Disable"
-      RabbitMq__ConnectionString: "amqp://readingtracker:${RABBITMQ_PASSWORD}@rabbitmq:5672/"
       GOOGLE_BOOKS_API_KEY: ${GOOGLE_BOOKS_API_KEY:-}
     depends_on:
       postgres:
-        condition: service_healthy
-      rabbitmq:
         condition: service_healthy
 
   library:
@@ -90,14 +70,11 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__LibraryDb: "Host=postgres;Port=5432;Database=readingtracker;Username=readingtracker;Password=${POSTGRES_PASSWORD};Gss Encryption Mode=Disable"
-      RabbitMq__ConnectionString: "amqp://readingtracker:${RABBITMQ_PASSWORD}@rabbitmq:5672/"
       # A container name on this network, not a public address: Library reaches Catalog directly
       # and never through the Gateway. This is the hop that used to cross two clouds.
       Catalog__BaseAddress: "http://catalog:8080/"
     depends_on:
       postgres:
-        condition: service_healthy
-      rabbitmq:
         condition: service_healthy
       catalog:
         condition: service_started
@@ -203,5 +180,4 @@ services:
 
 volumes:
   postgres-data:
-  rabbitmq-data:
   tailscale-state:

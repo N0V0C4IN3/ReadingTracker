@@ -295,6 +295,87 @@ public sealed class BookDetailsTests(CatalogApiFixture fixture)
         Assert.False(book.TryGetProperty("categories", out _));
         // Its page at the provider needs no looking up, so it is there.
         Assert.Equal("https://books.google.com/books?id=redrising-2", book.GetProperty("providerUrl").GetString());
+
+        await UntilLookedUpAsync(found.Id); // before the next test counts requests
+    }
+
+    [Fact]
+    public async Task Looks_up_a_listed_book_before_it_is_opened_and_the_list_does_not_wait_for_it()
+    {
+        const string isbn = "9780345539816";
+        using var googleAnswers = new ManualResetEventSlim();
+        fixture.GoogleBooks.Respond = request =>
+        {
+            if (!request.RequestUri!.AbsolutePath.EndsWith("/volumes/redrising-3", StringComparison.Ordinal))
+            {
+                return StubHttpMessageHandler.Json(GoogleVolumes(isbn, "redrising-3"));
+            }
+
+            googleAnswers.Wait(TimeSpan.FromSeconds(20));
+            return StubHttpMessageHandler.Json(GoogleVolume(isbn, "redrising-3"));
+        };
+        var client = fixture.CreateClient();
+        var found = Assert.Single((await client.GetFromJsonAsync<SearchResponse>($"/api/books/search?isbn={isbn}"))!.Results);
+        var callsAfterSearch = fixture.GoogleBooks.RequestCount;
+
+        // Twice, as a shelf is: answered both times while Google has yet to.
+        await client.GetStringAsync($"/api/books?ids={found.Id}").WaitAsync(TimeSpan.FromSeconds(10));
+        await client.GetStringAsync($"/api/books?ids={found.Id}").WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.False(await IsLookedUpAsync(found.Id));
+        googleAnswers.Set();
+        await UntilLookedUpAsync(found.Id);
+
+        var book = await client.GetFromJsonAsync<BookDetail>($"/api/books/{found.Id}");
+        await client.GetStringAsync($"/api/books?ids={found.Id}");
+
+        Assert.Equal("Del Rey", book!.Publisher);
+        Assert.Equal(callsAfterSearch + 1, fixture.GoogleBooks.RequestCount);
+    }
+
+    [Fact]
+    public async Task Looks_up_a_listed_book_after_a_later_listing_when_its_provider_could_not_be_reached()
+    {
+        const string isbn = "9780345539823";
+        var asked = new TaskCompletionSource();
+        var reachable = false;
+        fixture.GoogleBooks.Respond = request =>
+        {
+            if (!request.RequestUri!.AbsolutePath.EndsWith("/volumes/redrising-4", StringComparison.Ordinal))
+            {
+                return StubHttpMessageHandler.Json(GoogleVolumes(isbn, "redrising-4"));
+            }
+
+            asked.TrySetResult();
+            return reachable
+                ? StubHttpMessageHandler.Json(GoogleVolume(isbn, "redrising-4"))
+                : new HttpResponseMessage(HttpStatusCode.BadGateway);
+        };
+        var client = fixture.CreateClient();
+        var found = Assert.Single((await client.GetFromJsonAsync<SearchResponse>($"/api/books/search?isbn={isbn}"))!.Results);
+
+        await client.GetStringAsync($"/api/books?ids={found.Id}");
+        await asked.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.False(await IsLookedUpAsync(found.Id));
+        reachable = true;
+
+        await UntilLookedUpAsync(found.Id, () => client.GetStringAsync($"/api/books?ids={found.Id}"));
+    }
+
+    private async Task UntilLookedUpAsync(Guid bookId, Func<Task>? meanwhile = null)
+    {
+        for (var tries = 0; !await IsLookedUpAsync(bookId); tries++)
+        {
+            Assert.True(tries < 200, "The book was not looked up within ten seconds.");
+            await (meanwhile?.Invoke() ?? Task.CompletedTask);
+            await Task.Delay(50);
+        }
+    }
+
+    private async Task<bool> IsLookedUpAsync(Guid bookId)
+    {
+        using var scope = fixture.Services.CreateScope();
+        var database = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
+        return await database.Books.AnyAsync(book => book.Id == bookId && book.DetailsLookedAt != null);
     }
 
     private sealed record SearchResponse(IReadOnlyList<BookDetail> Results);
