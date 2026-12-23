@@ -16,6 +16,10 @@ public enum StoryCard
     AllInOne,
 }
 
+/// <summary>The book most of a year's pages were of.</summary>
+/// <param name="Length">How many pages it has; null when unknown.</param>
+public sealed record MostReadBook(string Title, string? Cover, int? Length, decimal Pages, int DaysRead);
+
 /// <summary>
 /// A year as Your stats tells it: the year's reading, the books finished in it, the reader's goal,
 /// and which cards there is something to say on. A card with nothing to say is left out rather
@@ -24,6 +28,7 @@ public enum StoryCard
 public sealed class YearStory
 {
     private readonly IReadOnlyDictionary<Guid, LibraryEntry> _shelf;
+    private string? _marks;
 
     /// <param name="goal">The year's ReadingGoal, or null when there is none or it could not be fetched.</param>
     public YearStory(ReadingYear year, IReadOnlyList<LibraryEntry> shelf, int? goal)
@@ -43,7 +48,12 @@ public sealed class YearStory
             .OrderByDescending(genre => genre.Count())
             .Select(genre => new GenreOfYear(genre.Key!, [.. genre]))];
         Kind = ReaderKind.Of(year);
+        // Under half a page there is no figure to show.
+        MostRead = year.Books is [{ Pages: >= 0.5m } top, ..]
+            ? new(year.TitleOf(top.EntryId), CoverOf(top.EntryId), _shelf.GetValueOrDefault(top.EntryId)?.EffectivePageCount, top.Pages, top.DaysRead)
+            : null;
         Cards = [.. CardsOf()];
+        Sums = [.. SumsOf()];
     }
 
     public ReadingYear Year { get; }
@@ -75,14 +85,20 @@ public sealed class YearStory
     /// <summary>Whether the year's known pages come to a whole one: under that there is no figure to show.</summary>
     public bool HasPages => Year.Pages >= 0.5m;
 
-    /// <summary>The same of the book read most.</summary>
-    public bool HasMostRead => Year.Books[0].Pages >= 0.5m;
+    /// <summary>Null when no pages of any book are known.</summary>
+    public MostReadBook? MostRead { get; }
+
+    /// <summary>What All in one, and its poster, sum the year up by: each a card whose figure there is.</summary>
+    public IReadOnlyList<StoryCard> Sums { get; }
+
+    /// <summary>The year's days for the burst, as <see cref="StoryMarks"/> has them. Made once: it is slow on a phone.</summary>
+    public string Marks => _marks ??= StoryMarks.Of(Year, Kind);
+
+    /// <summary>The pages of the burst's longest ray.</summary>
+    public int Biggest => (int)Math.Ceiling(Year.BigDay);
 
     /// <summary>The cover of a book read in the year; null when it has none.</summary>
     public string? CoverOf(Guid entryId) => _shelf.GetValueOrDefault(entryId)?.Book?.CoverUrl;
-
-    /// <summary>How many pages a book read in the year has; null when unknown.</summary>
-    public int? LengthOf(Guid entryId) => _shelf.GetValueOrDefault(entryId)?.EffectivePageCount;
 
     /// <summary>What the goal says of the books finished, or null with no goal.</summary>
     public string? GoalSaid => Goal is not { } goal ? null
@@ -93,6 +109,39 @@ public sealed class YearStory
             var left when Year.IsCurrent => $"{left} to go for your goal of {goal}.",
             _ => $"Your goal was {goal}.",
         };
+
+    private IEnumerable<StoryCard> SumsOf()
+    {
+        if (HasPages)
+        {
+            yield return StoryCard.Pages;
+        }
+
+        if (Finished.Count > 0)
+        {
+            yield return StoryCard.Finished;
+        }
+
+        if (Favourite is not null)
+        {
+            yield return StoryCard.Genres;
+        }
+
+        if (Year.DaysRead > 0)
+        {
+            yield return StoryCard.Streak;
+        }
+
+        if (MostRead is not null)
+        {
+            yield return StoryCard.MostRead;
+        }
+
+        if (Kind is not null)
+        {
+            yield return StoryCard.Kind;
+        }
+    }
 
     private IEnumerable<StoryCard> CardsOf()
     {
@@ -119,7 +168,7 @@ public sealed class YearStory
                 yield return StoryCard.When;
             }
 
-            if (HasMostRead)
+            if (MostRead is not null)
             {
                 yield return StoryCard.MostRead;
             }

@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace ReadingTracker.Web.Services;
 
 /// <summary>The books of a year in one genre, the latest first.</summary>
@@ -19,8 +21,13 @@ public static class Genre
 {
     private sealed record Rule(string Name, int Rank, bool OfFiction, params string[] Words);
 
+    private static readonly Regex NonFiction = new("non[- ]fiction", RegexOptions.IgnoreCase);
+
     private static readonly Rule[] Rules =
     [
+        // Before Crime & thrillers, which "True Crime" would pass for.
+        new("Society", 1, false, "True Crime"),
+
         new("Science fiction", 1, true, "Science Fiction", "Sci-Fi", "Dystopia", "Apocalyptic", "Time Travel", "Space Opera", "Cyberpunk"),
         new("Fantasy", 1, true, "Fantasy", "Dragons"),
         new("Horror", 1, true, "Horror", "Ghost"),
@@ -47,7 +54,7 @@ public static class Genre
         new("Health", 1, false, "Health", "Medical"),
         new("Art", 1, false, "Art", "Performing Arts", "Fine Arts", "Music", "Photography", "Architecture", "Design"),
         new("Travel", 1, false, "Travel"),
-        new("Society", 1, false, "Social Science", "Political", "Politics", "True Crime", "Law"),
+        new("Society", 1, false, "Social Science", "Political", "Politics", "Law"),
         new("Science", 1, false, "Science", "Mathematics", "Physics", "Nature", "Biology", "Technology"),
         new("History", 2, false, "History"),
         new("Essays & criticism", 3, false, "Criticism", "Essays"),
@@ -61,13 +68,16 @@ public static class Genre
             return null;
         }
 
-        // A novel's "Psychological" or "Art" is what it is about, not what it is.
-        var isFiction = categories.Any(category => Has(category, "Fiction") && !Has(category, "Nonfiction"));
+        // Spelled as one word, it is not a category with the word "Fiction" in it.
+        var names = categories.Select(category => NonFiction.Replace(category, "Nonfiction")).ToList();
 
-        return categories
+        // A novel's "Psychological" or "Art" is what it is about, not what it is.
+        var isFiction = names.Any(category => Has(category, "Fiction"));
+
+        return names
             .Select(category => Rules.FirstOrDefault(rule => (rule.OfFiction || !isFiction) && rule.Words.Any(word => Has(category, word))))
             .OfType<Rule>()
-            .GroupBy(rule => rule)
+            .GroupBy(rule => (rule.Name, rule.Rank))
             // Stable, so of two level the first named stays first.
             .OrderBy(genre => genre.Key.Rank)
             .ThenByDescending(genre => genre.Count())

@@ -38,8 +38,7 @@
             break;
 
         case StoryCard.MostRead:
-            var book = Story.Year.Books[0].EntryId;
-            <StoryJacket Title="@Story.Year.TitleOf(book)" Cover="@Story.CoverOf(book)" />
+            <StoryJacket Title="@Story.MostRead!.Title" Cover="@Story.MostRead.Cover" />
             break;
 
         case StoryCard.Genres:
@@ -55,7 +54,7 @@
             break;
 
         case StoryCard.Kind:
-            <span @ref="_burst" data-year="@Story.Year.Year" data-marks="@StoryMarks.Of(Story.Year, Story.Kind)" data-biggest="@((int)Math.Ceiling(Story.Year.BigDay))"></span>
+            <span @ref="_burst" data-year="@Story.Year.Year" data-marks="@Story.Marks" data-biggest="@Story.Biggest"></span>
             break;
     }
 </span>

@@ -149,9 +149,9 @@
             }
         }
 
-        if (Story.Cards.Contains(StoryCard.MostRead))
+        if (Story.MostRead is { } most)
         {
-            _mostRead = LargeCover.Of(Story.CoverOf(Story.Year.Books[0].EntryId), StoryCardView.MostReadWidth);
+            _mostRead = LargeCover.Of(most.Cover, StoryCardView.MostReadWidth);
         }
 
         Say();

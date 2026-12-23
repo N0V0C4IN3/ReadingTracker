@@ -65,9 +65,9 @@
                 <div class="stats__year" aria-hidden="true">
                     <span class="stats__play bone"></span>
                     <span class="stats__tiles">
-                        @for (var i = 0; i < 7; i++)
+                        @for (var i = 0; i < 8; i++)
                         {
-                            <span class="stats__tile bone @(i == 2 ? "stats__wide" : null)"></span>
+                            <span class="stats__tile bone @(i is 2 or > 4 ? "stats__wide" : null)"></span>
                         }
                     </span>
                 </div>
@@ -100,11 +100,12 @@
                         </span>
                     </a>
 
+                    var wides = StatsTiles.WideOf(story.Cards);
                     <ul class="stats__tiles">
                         @foreach (var (at, card) in story.Cards.Where(card => card != StoryCard.AllInOne).Index())
                         {
                             var (answer, unit) = Tile(card, story);
-                            var wide = IsWide(card, story);
+                            var wide = wides.Contains(card);
                             <li class="@(wide ? "stats__wide" : null)" style="--o: @(at + 1)">
                                 <a class="stats__tile field--@StoryCardView.ColourOf(card)" href="@AddressOf(story, card)" data-card="@card">
                                     <span class="stats__name">@StoryWords.NameOf(card)</span>
@@ -293,10 +294,6 @@
             Navigation.NavigateTo($"reading?year={Year}", replace: true);
         }
     }
-
-    /// <summary>The tiles two wide: with Genres among them, the last two are as well, which fills the last row.</summary>
-    private static bool IsWide(StoryCard card, YearStory story) => card is StoryCard.EveryDay or StoryCard.Genres
-        || (card is StoryCard.Finished or StoryCard.Kind && story.Cards.Contains(StoryCard.Genres));
 
     /// <summary>What a tile says: its card's answer, shorter where the card's is a picture.</summary>
     private static (string Answer, string? Unit) Tile(StoryCard card, YearStory story)

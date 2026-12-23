@@ -338,6 +338,10 @@ export async function draw(canvas, said) {
         if (made.get(canvas) !== turn) {
             return null;
         }
+        // What the browser hands over when it could not, short of memory say.
+        if (!blob) {
+            return 'failed';
+        }
         turn.file = new File([blob], poster.fileName, { type: 'image/png' });
     } catch {
         return 'failed';

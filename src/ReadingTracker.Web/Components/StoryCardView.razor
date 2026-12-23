@@ -92,7 +92,7 @@
 
         case StoryCard.MostRead:
             <div class="one-jacket">
-                <StoryBook Title="@words.Answer" Cover="@Story.CoverOf(year.Books[0].EntryId)" Width="MostReadWidth" Pages="@Story.LengthOf(year.Books[0].EntryId)" />
+                <StoryBook Title="@words.Answer" Cover="@Story.MostRead!.Cover" Width="MostReadWidth" Pages="@Story.MostRead.Length" />
             </div>
             break;
 
@@ -133,7 +133,7 @@
 
         case StoryCard.Kind:
             <div class="burst" role="img" aria-label="@($"A ray for each day read, longer for more pages. The amber ones are {Story.Kind!.Rays}.")">
-                <div @ref="_burst" data-year="@year.Year" data-marks="@StoryMarks.Of(year, Story.Kind)" data-biggest="@((int)Math.Ceiling(year.BigDay))"></div>
+                <div @ref="_burst" data-year="@year.Year" data-marks="@Story.Marks" data-biggest="@Story.Biggest"></div>
                 <span aria-hidden="true">@year.Year</span>
             </div>
             break;
@@ -178,7 +178,8 @@
         StoryCard.Genres => "rose",
         StoryCard.Kind => "deep",
         StoryCard.Finished => "blue",
-        _ => "amber",
+        StoryCard.Nothing or StoryCard.Streak or StoryCard.MostRead or StoryCard.AllInOne => "amber",
+        _ => throw new ArgumentOutOfRangeException(nameof(card), card, null),
     };
 
     /// <summary>js/story.js, already loaded by the page: it draws the burst (StoryMarks says why).</summary>
@@ -211,37 +212,17 @@
         ? day is DayOfWeek.Saturday or DayOfWeek.Sunday
         : day == story.Year.BestWeekday.Day;
 
-    private IEnumerable<(string Name, string Figure)> Sums()
+    /// <summary>The year's figures, the kind of reader first.</summary>
+    private IEnumerable<(string Name, string Figure)> Sums() => Story.Sums.OrderByDescending(card => card == StoryCard.Kind).Select(card => card switch
     {
-        var year = Story.Year;
-
-        if (Story.Kind is { } kind)
-        {
-            yield return (year.IsCurrent ? "You are a" : "You were a", kind.Name);
-        }
-
-        if (Story.HasPages)
-        {
-            yield return ("Pages", Figures.Whole(year.Pages));
-        }
-
-        if (Story.Finished.Count > 0)
-        {
-            yield return ("Books finished", $"{Story.Finished.Count}");
-        }
-
-        if (Story.Favourite is { } genre)
-        {
-            yield return ("Favourite genre", genre);
-        }
-
-        yield return ("Longest streak", $"{StoryWords.RunOf(year).Days}");
-
-        if (Story.HasMostRead)
-        {
-            yield return ("Most read", year.TitleOf(year.Books[0].EntryId));
-        }
-    }
+        StoryCard.Kind => (Story.Year.IsCurrent ? "You are a" : "You were a", Story.Kind!.Name),
+        StoryCard.Pages => ("Pages", Figures.Whole(Story.Year.Pages)),
+        StoryCard.Finished => ("Books finished", $"{Story.Finished.Count}"),
+        StoryCard.Genres => ("Favourite genre", Story.Favourite!),
+        StoryCard.Streak => ("Longest streak", $"{StoryWords.RunOf(Story.Year).Days}"),
+        StoryCard.MostRead => ("Most read", Story.MostRead!.Title),
+        _ => throw new ArgumentOutOfRangeException(nameof(card), card, "Not a figure of the year."),
+    });
 
     /// <summary>
     /// How many jackets to a row and how many rows, the ones that draw them largest in a space

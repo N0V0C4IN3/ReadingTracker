@@ -67,7 +67,11 @@ public sealed class ReaderKind
     /// <summary>What the picked-out rays of the burst are: "weekends".</summary>
     public string Rays { get; }
 
+    /// <summary>The first is the share that makes them the kind, but for a Steady Hand, whom none does.</summary>
     public IReadOnlyList<KindReason> Reasons { get; }
+
+    /// <summary>That share: "45%".</summary>
+    public string Share => Reasons[0].Figure;
 
     /// <summary>Whether a day is one of those that make the reader this kind.</summary>
     public bool ShowsIn(ReadingDay day) => _shows(day);
@@ -80,11 +84,11 @@ public sealed class ReaderKind
             return null;
         }
 
-        var weekend = Share(year.Days.Values.Where(IsWeekend).Sum(day => day.Pages), year.Pages);
-        var daily = Share(year.DaysRead, year.DaysSoFar);
-        var many = Share(year.Days.Values.Count(ManyBooks), year.DaysRead);
+        var weekend = ShareOf(year.Days.Values.Where(IsWeekend).Sum(day => day.Pages), year.Pages);
+        var daily = ShareOf(year.DaysRead, year.DaysSoFar);
+        var many = ShareOf(year.Days.Values.Count(ManyBooks), year.DaysRead);
         var top = year.Books[0];
-        var one = Share(top.Pages, year.Pages);
+        var one = ShareOf(top.Pages, year.Pages);
 
         var (type, past) = new[]
         {
@@ -140,7 +144,7 @@ public sealed class ReaderKind
 
     private static bool ManyBooks(ReadingDay day) => day.Books.Count > 1;
 
-    private static decimal Share(decimal part, decimal whole) => whole == 0m ? 0m : part / whole;
+    private static decimal ShareOf(decimal part, decimal whole) => whole == 0m ? 0m : part / whole;
 
     /// <summary>Rounded down, so a share short of all of it never says 100%.</summary>
     private static string Percent(decimal share) => $"{(int)(share * 100m)}%";

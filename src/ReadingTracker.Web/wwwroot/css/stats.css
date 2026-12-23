@@ -290,12 +290,9 @@
 /* Two wide: its words on the left, its picture over the height of the tile. */
 .stats__wide .stats__tile {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: 1fr auto;
-}
-
-.stats__wide .stats__answer {
-    white-space: nowrap;
+    column-gap: 0.75rem;
 }
 
 .stats__wide .stats__picture {
@@ -305,7 +302,13 @@
     height: 7.25rem;
 }
 
-.stats__wide .stats__picture--genres { width: 9.5rem; height: 5.7rem; }
+.stats__wide .stats__name { white-space: nowrap; }
+.stats__wide .stats__picture:is(.stats__picture--streak, .stats__picture--when) { width: 8.5rem; height: 5.7rem; }
+.stats__wide .stats__picture--mostread { --jacket: 4.2rem; width: auto; padding-right: 0.25rem; }
+/* No wider than its dots, which leaves the rest to the name. */
+.stats__picture--genres { width: auto; max-width: 100%; align-self: start; }
+.stats__picture--genres svg { width: auto; min-width: 0; max-width: 9.5rem; }
+.stats__wide .stats__picture--genres { width: auto; height: 5.7rem; }
 .stats__wide .stats__picture--kind { width: 7rem; height: 7rem; }
 .stats__wide .stats__picture--finished { --jacket: 3.4rem; width: auto; gap: 0; align-items: center; padding-right: 0.25rem; }
 .stats__wide .stats__picture--finished .jacket + .jacket { margin-left: -1rem; }
@@ -313,15 +316,17 @@
 @media (max-width: 40rem) {
     .stats { gap: 1rem; }
     .stats__play { min-height: 11rem; padding: 1.25rem; }
-    .stats__fan { --jacket: 4.6rem; padding-right: 0.25rem; }
-    .stats__fan .jacket + .jacket { margin-left: -2.9rem; }
+    /* Smaller on the narrowest, where they would lie over the words. */
+    .stats__fan { --jacket: min(4.6rem, 4.6rem - (390px - 100vw) * 0.55); padding-right: 0.25rem; }
+    .stats__fan .jacket + .jacket { margin-left: calc(var(--jacket) * -0.63); }
     .stats__tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
     .stats__tile { min-height: 11rem; padding: 0.9rem; }
     .stats__answer strong { font-size: 2rem; }
     .stats__answer .is-words { font-size: 1.3rem; }
     /* Nine weeks, whole ones. */
     .stats__wide .stats__picture--everyday { width: calc(7.25rem / 7 * 9); }
-    .stats__wide .stats__picture--genres { width: 8.5rem; height: 5.1rem; }
+    .stats__wide .stats__picture--genres { height: 5.1rem; }
+    .stats__picture--genres svg { max-width: 8.5rem; }
     .stats__wide .stats__picture--finished { --jacket: 3.1rem; }
     .stats__wide .stats__picture--finished .jacket + .jacket { margin-left: -1.2rem; }
 }

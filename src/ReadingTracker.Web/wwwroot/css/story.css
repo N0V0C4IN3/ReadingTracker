@@ -151,20 +151,15 @@ html:has(.story:not(.is-leaving)) {
     display: grid;
     place-items: center;
     width: 2.75rem;
-    height: 2.4rem;
-    border-radius: 9px;
+    height: 2.8rem;
+    border-radius: 12px;
+    background: var(--faint);
     color: inherit;
 }
 
 .story__top svg {
     width: 1rem;
     height: 1rem;
-}
-
-.story__close {
-    height: 2.8rem;
-    border-radius: 12px;
-    background: var(--faint);
 }
 
 /* The card's own two halves: what it says, and a picture of it -------------- */

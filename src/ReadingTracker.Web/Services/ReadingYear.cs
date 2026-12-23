@@ -3,7 +3,7 @@ namespace ReadingTracker.Web.Services;
 /// <summary>What was read of one book on one day, all its sittings added up.</summary>
 /// <param name="Pages">The pages that are known; null when none are, all of it logged in percent of a book of unknown length.</param>
 /// <param name="SomeUnknown">Some of it was logged so, or all of it.</param>
-public sealed record BookOnDay(Guid EntryId, decimal? Pages, int Minutes, bool FromDevice, bool SomeUnknown);
+public sealed record BookOnDay(Guid EntryId, decimal? Pages, int Minutes, bool SomeUnknown);
 
 /// <summary>One day the reader read on, and what.</summary>
 public sealed record ReadingDay(DateOnly Date, IReadOnlyList<BookOnDay> Books)
@@ -155,7 +155,7 @@ public sealed class ReadingYear
             }
 
             var at = books.FindIndex(book => book.EntryId == session.EntryId);
-            var sitting = new BookOnDay(session.EntryId, session.Pages, session.DurationMinutes ?? 0, session.FromDevice, session.Pages is null);
+            var sitting = new BookOnDay(session.EntryId, session.Pages, session.DurationMinutes ?? 0, session.Pages is null);
             if (at < 0)
             {
                 books.Add(sitting);
@@ -167,7 +167,6 @@ public sealed class ReadingYear
                     so.EntryId,
                     so.Pages is null ? sitting.Pages : so.Pages + (sitting.Pages ?? 0m),
                     so.Minutes + sitting.Minutes,
-                    so.FromDevice || sitting.FromDevice,
                     so.SomeUnknown || sitting.SomeUnknown);
             }
         }

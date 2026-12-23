@@ -80,8 +80,8 @@ public sealed record Poster
                 Period = period,
                 Figure = story.Kind!.Name,
                 Says = RaysSaid(story),
-                Marks = StoryMarks.Of(year, story.Kind),
-                Biggest = (int)Math.Ceiling(year.BigDay),
+                Marks = story.Marks,
+                Biggest = story.Biggest,
             },
             StoryCard.AllInOne => new()
             {
@@ -150,9 +150,9 @@ public sealed record Poster
         // A title may be a line long, and the share after it is what the sentence is for.
         const int LongestTitle = 42;
         const string Rays = "A ray for every day of reading, longer for more pages";
-        var share = story.Kind!.Reasons[0].Figure;
+        var share = story.Kind!.Share;
 
-        var title = story.Year.TitleOf(story.Year.Books[0].EntryId);
+        var title = story.MostRead?.Title ?? "one book";
 
         if (title.Length > LongestTitle)
         {
@@ -168,37 +168,14 @@ public sealed record Poster
         };
     }
 
-    private static IEnumerable<PosterBand> BandsOf(YearStory story, string isA)
+    private static IEnumerable<PosterBand> BandsOf(YearStory story, string isA) => story.Sums.Select(card => card switch
     {
-        var year = story.Year;
-
-        if (story.HasPages)
-        {
-            var pages = Figures.Whole(year.Pages);
-            yield return new("mint", "Read", pages == "1" ? "1 page" : $"{pages} pages");
-        }
-
-        if (story.Finished.Count > 0)
-        {
-            yield return new("blue", "Finished", $"{story.Finished.Count} {(story.Finished.Count == 1 ? "book" : "books")}");
-        }
-
-        if (story.Favourite is { } genre)
-        {
-            yield return new("rose", "Favourite genre", genre);
-        }
-
-        yield return new("amber", "Longest streak", Figures.Days(StoryWords.RunOf(year).Days));
-
-        if (story.HasMostRead)
-        {
-            var title = year.TitleOf(year.Books[0].EntryId);
-            yield return new("coral", "Most read", title, new(title, story.CoverOf(year.Books[0].EntryId)));
-        }
-
-        if (story.Kind is { } kind)
-        {
-            yield return new("deep", isA, kind.Name);
-        }
-    }
+        StoryCard.Pages => new PosterBand("mint", "Read", Figures.Pages(story.Year.Pages)),
+        StoryCard.Finished => new("blue", "Finished", $"{story.Finished.Count} {(story.Finished.Count == 1 ? "book" : "books")}"),
+        StoryCard.Genres => new("rose", "Favourite genre", story.Favourite!),
+        StoryCard.Streak => new("amber", "Longest streak", Figures.Days(StoryWords.RunOf(story.Year).Days)),
+        StoryCard.MostRead => new("coral", "Most read", story.MostRead!.Title, new(story.MostRead.Title, story.MostRead.Cover)),
+        StoryCard.Kind => new("deep", isA, story.Kind!.Name),
+        _ => throw new ArgumentOutOfRangeException(nameof(story), card, "Not a figure of the year."),
+    });
 }

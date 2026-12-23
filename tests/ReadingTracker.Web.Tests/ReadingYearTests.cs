@@ -34,7 +34,6 @@ public class ReadingYearTests
         Assert.Equal(64m, day.Pages);
         Assert.Equal(55, day.Minutes);
         Assert.Equal([Dune, Piranesi], day.Books.Select(book => book.EntryId));
-        Assert.True(day.Books[0].FromDevice);
     }
 
     [Fact]

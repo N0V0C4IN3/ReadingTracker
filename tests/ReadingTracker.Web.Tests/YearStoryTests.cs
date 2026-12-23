@@ -82,6 +82,6 @@ public class YearStoryTests
 
         Assert.Equal("cover", story.CoverOf(Dune));
         Assert.Null(story.CoverOf(Guid.NewGuid()));
-        Assert.Null(story.LengthOf(Guid.NewGuid()));
+        Assert.Equal(("cover", (int?)null), (story.MostRead?.Cover, story.MostRead?.Length));
     }
 }

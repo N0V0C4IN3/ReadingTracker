@@ -23,7 +23,8 @@ public static class StoryWords
         StoryCard.Genres => "Genres",
         StoryCard.Finished => "Books finished",
         StoryCard.Kind => "Your kind of reader",
-        _ => "All in one",
+        StoryCard.AllInOne => "All in one",
+        _ => throw new ArgumentOutOfRangeException(nameof(card), card, null),
     };
 
     public static CardWords Of(StoryCard card, YearStory story)
@@ -50,8 +51,8 @@ public static class StoryWords
                 Says: $"{year.BestWeekday.Day}s {(now ? "are" : "were")} your best day, with {Figures.Pages(year.BestWeekday.Pages)} on average."),
             StoryCard.MostRead => new(
                 "Which book took most of you?",
-                year.TitleOf(year.Books[0].EntryId),
-                Says: $"{Counted(year.Books[0].Pages)} over {Figures.Days(year.Books[0].DaysRead)} of reading."),
+                story.MostRead!.Title,
+                Says: $"{Figures.Pages(story.MostRead.Pages)} over {Figures.Days(story.MostRead.DaysRead)} of reading."),
             StoryCard.Genres => new(now ? "What do you like to read?" : "What did you like to read?", story.Genres[0].Name, Says: GenresSaid(story)),
             StoryCard.Finished => new(
                 now ? "What have you finished?" : "What did you finish?",
@@ -60,9 +61,10 @@ public static class StoryWords
                 FinishedSaid(story),
                 Count: true),
             StoryCard.Kind => new(now ? "This year you are a" : $"In {year.Year} you were a", story.Kind!.Name, Says: story.Kind.Meaning),
-            _ => new(
+            StoryCard.AllInOne => new(
                 now ? $"Your {year.Year} so far" : $"Your {year.Year}",
                 story.Kind?.YearTitle ?? $"{Figures.Days(year.DaysRead)} of reading"),
+            _ => throw new ArgumentOutOfRangeException(nameof(card), card, "Every day says what the picked day does."),
         };
     }
 
@@ -143,8 +145,6 @@ public static class StoryWords
 
         return said.Length > 0 ? said : latest is null ? "" : $"The last one was {latest}.";
     }
-
-    private static string Counted(decimal pages) => Whole(pages) == 1 ? "1 page" : $"{Figures.Whole(pages)} pages";
 
     private static decimal Whole(decimal pages) => Math.Round(pages, MidpointRounding.AwayFromZero);
 }
