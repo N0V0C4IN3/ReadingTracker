@@ -4,7 +4,7 @@ The rules, commands and places shared by the QA skills (`/qa-backlog`, `/bug-fix
 
 ## Rules
 
-- **The owner's alone:** merging, deploying, and approving a `found-by-qa` issue as `ready-for-agent`. `.claude/hooks/guard-git.sh` stops the git and gh commands for the first.
+- **The owner's alone:** merging, deploying, and approving a `found-by-qa` issue as `ready-for-agent`. `.claude/hooks/guard-git.mjs` stops the git and gh commands for the first.
 - **One bug, one branch, one pull request**, one at a time.
 - **A bug has a failing test or an exact repro.** Without one it is a question: `needs-info`.
 - **Expected results come from** an ADR, `CONTEXT.md`, the checklist or the issue. What the code does now is the thing under test, never the source. When none of them says, use `needs-info`.
@@ -20,6 +20,18 @@ The rules, commands and places shared by the QA skills (`/qa-backlog`, `/bug-fix
 
   The triage skill is for the owner to invoke. Its formats are files to read: `~/.claude/skills/triage/AGENT-BRIEF.md` for a brief, and "Needs-info template" in the `SKILL.md` beside it for triage notes.
 
+## Findings
+
+A finding has been red twice for the reason predicted, its expected result and source written down before the run. It is reported as:
+
+- a title in `CONTEXT.md`'s words
+- expected, with its source
+- actual, with the output, and the commit it was run on
+- the repro: the full test code and the command that runs it, or numbered steps from sign-in with the width and theme
+- a suggested severity and area
+
+An agent's report ends with what it covered that held, what needs a real device, and what no source decides.
+
 ## Worktrees
 
 QA work happens in a worktree, so the owner's checkout keeps its branch and its changes:
@@ -30,7 +42,7 @@ git worktree add --detach .claude/worktrees/qa-<job> origin/develop             
 git worktree add --no-track -b fix/<issue>-<slug> .claude/worktrees/fix-<issue> origin/develop
 ```
 
-Run them from the main checkout, and give agents the worktree's absolute path. Remove the worktree when the job ends (`git worktree remove`): git will not switch the owner's checkout to a branch another worktree holds. It refuses while there are changes; look at what they are before forcing it.
+Run them from the main checkout, and give agents the worktree's absolute path. Remove the worktree when the job ends (`git worktree remove`): git will not switch the owner's checkout to a branch another worktree holds. It refuses while there are changes; look at what they are before forcing it. Ignored files go without a word, so first copy screenshots worth showing to the main checkout's `artifacts/qa-shots/<job>/`, and report them from there.
 
 ## Running the tests
 

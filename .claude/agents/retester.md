@@ -13,6 +13,6 @@ Read the issue with its comments and `docs/agents/qa.md`. Then, in the worktree:
 3. **Try the nearby edges:** at least three the issue does not mention (either side of a boundary, the other TrackingMethod, another reader, the order reversed, twice at once). For throwaway test code, write it in your own worktree with the shell.
 4. **Read the diff of the tests** (`git diff origin/develop...HEAD -- tests readingtracker.koplugin/spec`). A test deleted, skipped or loosened is a FAIL.
 
-The fix's worktree is evidence: leave its files exactly as you found them. The screen is for `qa-ui`; when the issue needs looking at, do the rest and say so.
+The fix's worktree is evidence: leave its files exactly as you found them. The screen is for `qa-ui`.
 
-Your report starts with one line, `PASS` or `FAIL`. Then, for each of the four, the command and the output that decided it. A step you could not do is a FAIL that says why.
+Your report starts with one line: `PASS`, `FAIL`, or `PASS, SCREEN UNCHECKED` when the symptom shows only on screen and everything else held. Then, for each of the four, the command and the output that decided it. Any other step you could not do is a FAIL that says why.

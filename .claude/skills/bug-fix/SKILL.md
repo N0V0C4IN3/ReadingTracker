@@ -12,8 +12,8 @@ One bug, one branch, one pull request. Read `docs/agents/qa.md` first.
 
 1. **Branch.** Make the worktree `.claude/worktrees/fix-<issue>` on `fix/<issue>-<slug>`, from the latest `origin/develop`.
 2. **Fix.** Send `fixer` the issue number and the worktree's path.
-3. **Test.** Run the tests of every part the diff touches yourself. If it touches `src/ReadingTracker.Web`, get the owner's agreement to use the local stack, then send `qa-ui` to run `/verify` on the fix.
-4. **Retest.** Send `retester` the issue number and the worktree's path, and nothing about the fix. Afterwards `git status --short` in the worktree is empty and `HEAD` has not moved.
+3. **Test.** Run the tests of every part the diff touches yourself. If it touches `src/ReadingTracker.Web`, or the symptom is something seen on screen, get the owner's agreement to use the local stack, then send `qa-ui` to run `/verify` on the fix.
+4. **Retest.** Send `retester` the issue number and the worktree's path, and nothing about the fix. `PASS, SCREEN UNCHECKED` counts as a pass only beside a `PASS` from `qa-ui` on the same commit. Afterwards `git status --short` in the worktree is empty and `HEAD` has not moved.
 5. **Review.** Invoke `code-review` against `origin/develop`, from the worktree. Send real problems back to `fixer`; if any code changed, repeat steps 3 and 4.
 6. **Pull request.** Push the branch and open a pull request to `develop`. Invoke `pr` for its body, then add `Fixes #<issue>` and **How to check it locally**: `git switch <branch>`, `bash tools/dev/up.sh`, and the steps to follow. Label the issue `in-review`. Remove the worktree, so the owner can switch to the branch.
 7. **Report** the pull request, the cause in a sentence, the retester's verdict, and what only the owner can check.

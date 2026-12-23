@@ -14,10 +14,10 @@ Read `docs/agents/qa.md` first.
    | Outcome | On the issue |
    | --- | --- |
    | Works | Comment the evidence and the commit. Add `verified`, remove `in-review` |
-   | Broken | Comment the repro and its output. Reopen, remove `in-review`, add `regression` and `ready-for-agent` |
-   | Can't be checked here (a Kindle, a real phone) | Comment what to try. Labels stay |
+   | Broken | Comment the repro and its output. Reopen, remove `in-review`, `verified` and any other state, add `regression` and `ready-for-agent` |
+   | Can't be checked here (a Kindle, a real phone) | Comment what to try, unless an earlier comment already says. Labels stay |
 
 4. **Regression tests.** Fixed bugs with no test at an agreed seam get one, together, on `test/recheck-<date>` in a pull request of its own to `develop`, with their checklist rows. See each test fail with the fix undone before it counts.
 5. **Remove the worktree and report** a table of every bug listed, with what the owner has to check by hand.
 
-Done when every bug from step 2 has a row and a comment.
+Done when every bug from step 2 has a row, and its issue says how it was judged or what to try.

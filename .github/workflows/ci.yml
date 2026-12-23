@@ -21,6 +21,10 @@ jobs:
       - name: Check web frontend
         run: bash tools/check-web.sh
 
+      # What agents may not do with git (docs/agents/qa.md).
+      - name: Check the git guard
+        run: bash .claude/hooks/guard-git.test.sh
+
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
