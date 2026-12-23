@@ -605,7 +605,7 @@ html:has(.story:not(.is-leaving)) {
 
 .sums dd {
     min-width: 0;
-    font-size: min(3.4rem, 6.2cqh);
+    font-size: min(3.4rem, 6.2cqh, 4cqw);
     font-weight: 900;
     line-height: 1.05;
     letter-spacing: -0.04em;
@@ -614,11 +614,17 @@ html:has(.story:not(.is-leaving)) {
 }
 
 .sums .is-long {
-    display: block;
-    font-size: min(1.9rem, 4.2cqh);
+    /* StoryWords shortens the title; this is for one that takes more lines all the same. */
+    display: -webkit-box;
+    overflow: hidden;
+    /* The clip is at the box's foot: room for the tail of a y. */
+    padding-bottom: 0.12em;
+    font-size: min(1.9rem, 4.2cqh, 2.7cqw);
     line-height: 1.2;
     letter-spacing: -0.03em;
     text-wrap: balance;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
 }
 
 /* Every day ------------------------------------------------------------------- */

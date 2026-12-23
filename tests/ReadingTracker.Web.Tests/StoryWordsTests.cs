@@ -114,4 +114,14 @@ public class StoryWordsTests
         Assert.Equal(ReaderType.Weekender, story.Kind!.Type);
         Assert.Equal(["200*", "200*", "", "", "200"], StoryMarks.Of(story.Year, story.Kind).Split(',')[2..7]);
     }
+
+    [Theory]
+    [InlineData("Dune", "Dune")]
+    [InlineData("Exactly forty-two characters in this title", "Exactly forty-two characters in this title")]
+    [InlineData("The Strange and Surprising Adventures of a Mariner", "The Strange and Surprising Adventures of a…")]
+    [InlineData("A Donaudampfschifffahrtselektrizitätenhauptbetriebswerk", "A Donaudampfschifffahrtselektrizitätenhaup…")]
+    [InlineData("吾輩は猫である名前はまだ無いどこで生れたかとんと見当がつかぬ何でも薄暗いじめじめした所でニャーニャー", "吾輩は猫である名前はまだ無いどこで生れたかとんと見当がつかぬ何でも薄暗いじめじめした…")]
+    [InlineData("12345678901234567890123456789012345678901👩‍🚀 and more", "12345678901234567890123456789012345678901…")]
+    public void Shortens_a_title_without_breaking_a_word_or_a_character(string title, string shown) =>
+        Assert.Equal(shown, StoryWords.Shortened(title));
 }

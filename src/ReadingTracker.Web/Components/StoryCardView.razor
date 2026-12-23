@@ -140,11 +140,17 @@
 
         case StoryCard.AllInOne:
             <dl class="sums pop">
-                @foreach (var (name, figure) in Sums())
+                @foreach (var (name, figure, whole) in Sums())
                 {
                     <div>
                         <dt>@name</dt>
-                        <dd><span class="@(figure.Length > 18 ? "is-long" : null)">@figure</span></dd>
+                        <dd>
+                            <span class="@(figure.Length > 18 ? "is-long" : null)" aria-hidden="@(whole is null ? null : "true")">@figure</span>
+                            @if (whole is not null)
+                            {
+                                <span class="visually-hidden">@whole</span>
+                            }
+                        </dd>
                     </div>
                 }
             </dl>
@@ -212,15 +218,15 @@
         ? day is DayOfWeek.Saturday or DayOfWeek.Sunday
         : day == story.Year.BestWeekday.Day;
 
-    /// <summary>The year's figures, the kind of reader first.</summary>
-    private IEnumerable<(string Name, string Figure)> Sums() => Story.Sums.OrderByDescending(card => card == StoryCard.Kind).Select(card => card switch
+    /// <summary>The year's figures, the kind of reader first; and the whole of one that is shortened, for a screen reader.</summary>
+    private IEnumerable<(string Name, string Figure, string? Whole)> Sums() => Story.Sums.OrderByDescending(card => card == StoryCard.Kind).Select(card => card switch
     {
-        StoryCard.Kind => (Story.Year.IsCurrent ? "You are a" : "You were a", Story.Kind!.Name),
-        StoryCard.Pages => ("Pages", Figures.Whole(Story.Year.Pages)),
-        StoryCard.Finished => ("Books finished", $"{Story.Finished.Count}"),
-        StoryCard.Genres => ("Favourite genre", Story.Favourite!),
-        StoryCard.Streak => ("Longest streak", $"{StoryWords.RunOf(Story.Year).Days}"),
-        StoryCard.MostRead => ("Most read", StoryWords.Shortened(Story.MostRead!.Title)),
+        StoryCard.Kind => (Story.Year.IsCurrent ? "You are a" : "You were a", Story.Kind!.Name, null),
+        StoryCard.Pages => ("Pages", Figures.Whole(Story.Year.Pages), null),
+        StoryCard.Finished => ("Books finished", $"{Story.Finished.Count}", null),
+        StoryCard.Genres => ("Favourite genre", Story.Favourite!, null),
+        StoryCard.Streak => ("Longest streak", $"{StoryWords.RunOf(Story.Year).Days}", null),
+        StoryCard.MostRead when Story.MostRead!.Title is var title && StoryWords.Shortened(title) is var shown => ("Most read", shown, shown == title ? null : title),
         _ => throw new ArgumentOutOfRangeException(nameof(card), card, "Not a figure of the year."),
     });
 
