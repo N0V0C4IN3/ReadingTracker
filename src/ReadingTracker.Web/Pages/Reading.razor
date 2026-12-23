@@ -100,13 +100,13 @@
                         </span>
                     </a>
 
-                    var wides = StatsTiles.WideOf(story.Cards);
+                    var widths = StatsTiles.WidthsOf(story.Cards);
                     <ul class="stats__tiles">
                         @foreach (var (at, card) in story.Cards.Where(card => card != StoryCard.AllInOne).Index())
                         {
                             var (answer, unit) = Tile(card, story);
-                            var wide = wides.Contains(card);
-                            <li class="@(wide ? "stats__wide" : null)" style="--o: @(at + 1)">
+                            var wide = widths[card] > 1;
+                            <li class="@(wide ? "stats__wide" : null) @(widths[card] == StatsTiles.Columns ? "stats__whole" : null)" style="--o: @(at + 1)">
                                 <a class="stats__tile field--@StoryCardView.ColourOf(card)" href="@AddressOf(story, card)" data-card="@card">
                                     <span class="stats__name">@StoryWords.NameOf(card)</span>
                                     <StatsPicture Story="story" Card="card" Wide="wide" Module="_module" />

@@ -4,27 +4,45 @@ namespace ReadingTracker.Web.Tests;
 
 public class StatsTilesTests
 {
-    public static TheoryData<StoryCard[], StoryCard[]> Years => new()
-    {
-        // Everything there is to say.
-        { [StoryCard.Streak, StoryCard.Pages, StoryCard.EveryDay, StoryCard.When, StoryCard.MostRead, StoryCard.Genres, StoryCard.Finished, StoryCard.Kind, StoryCard.AllInOne], [StoryCard.EveryDay, StoryCard.Genres, StoryCard.Finished, StoryCard.Kind] },
-        { [StoryCard.Streak, StoryCard.Pages, StoryCard.EveryDay, StoryCard.When, StoryCard.MostRead, StoryCard.Finished, StoryCard.Kind, StoryCard.AllInOne], [StoryCard.EveryDay] },
-        // Under ten days read: no kind.
-        { [StoryCard.Streak, StoryCard.Pages, StoryCard.EveryDay, StoryCard.When, StoryCard.MostRead, StoryCard.Genres, StoryCard.Finished, StoryCard.AllInOne], [StoryCard.EveryDay] },
-        { [StoryCard.Streak, StoryCard.Pages, StoryCard.EveryDay, StoryCard.When, StoryCard.MostRead, StoryCard.Finished, StoryCard.AllInOne], [StoryCard.EveryDay, StoryCard.Finished] },
-        { [StoryCard.Streak, StoryCard.Pages, StoryCard.EveryDay, StoryCard.When, StoryCard.MostRead, StoryCard.AllInOne], [StoryCard.EveryDay, StoryCard.When, StoryCard.MostRead] },
-        // No pages known, and no sessions at all.
-        { [StoryCard.Streak, StoryCard.EveryDay, StoryCard.Finished, StoryCard.Kind, StoryCard.AllInOne], [StoryCard.Streak, StoryCard.EveryDay, StoryCard.Finished, StoryCard.Kind] },
-        { [StoryCard.Genres, StoryCard.Finished], [StoryCard.EveryDay, StoryCard.Genres, StoryCard.Finished] },
-    };
-
     [Theory]
-    [MemberData(nameof(Years))]
-    public void Every_row_of_four_is_full(StoryCard[] cards, StoryCard[] wide)
+    [InlineData("Streak Pages EveryDay:2 When MostRead Genres:2 Finished:2 Kind:2")] // everything there is to say
+    [InlineData("Streak Pages EveryDay:2 When MostRead Finished Kind")]
+    [InlineData("Streak Pages EveryDay:2 When MostRead Genres Finished")] // under ten days read
+    [InlineData("Streak Pages EveryDay:2 When MostRead Finished:2")]
+    [InlineData("Streak Pages EveryDay:2 When:2 MostRead:2")]
+    [InlineData("Streak:2 EveryDay:2 Finished:2 Kind:2")] // no pages known
+    [InlineData("Streak:2 EveryDay:2 Finished:4")]
+    [InlineData("Streak:2 EveryDay:2")]
+    [InlineData("Genres:2 Finished:2")] // no sessions, as after an import
+    [InlineData("Finished:4")]
+    public void Gives_each_tile_its_width(string tiles)
     {
-        var found = StatsTiles.WideOf(cards);
+        var expected = tiles.Split(' ').Select(tile => tile.Split(':')).ToDictionary(tile => Enum.Parse<StoryCard>(tile[0]), tile => tile.Length > 1 ? int.Parse(tile[1]) : 1);
 
-        Assert.Equal(wide, found);
-        Assert.Equal(0, cards.Where(card => card != StoryCard.AllInOne).Sum(card => found.Contains(card) ? 2 : 1) % 4);
+        Assert.Equal(expected, StatsTiles.WidthsOf([.. expected.Keys, StoryCard.AllInOne]));
+    }
+
+    [Fact]
+    public void Every_row_is_full_whatever_the_year_has()
+    {
+        StoryCard[] optional = [StoryCard.When, StoryCard.MostRead, StoryCard.Genres, StoryCard.Finished, StoryCard.Kind];
+
+        foreach (var head in new StoryCard[][] { [], [StoryCard.Streak, StoryCard.EveryDay], [StoryCard.Streak, StoryCard.Pages, StoryCard.EveryDay] })
+        {
+            for (var some = 0; some < 1 << optional.Length; some++)
+            {
+                var cards = head.Concat(optional.Where((_, n) => (some >> n & 1) == 1)).ToList();
+                var filled = 0;
+
+                foreach (var card in cards)
+                {
+                    var width = StatsTiles.WidthsOf(cards)[card];
+                    Assert.True(filled % StatsTiles.Columns + width <= StatsTiles.Columns, $"{card} does not fit its row in {string.Join(' ', cards)}");
+                    filled += width;
+                }
+
+                Assert.True(filled % StatsTiles.Columns == 0, string.Join(' ', cards));
+            }
+        }
     }
 }

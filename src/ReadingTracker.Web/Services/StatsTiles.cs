@@ -1,23 +1,28 @@
 namespace ReadingTracker.Web.Services;
 
-/// <summary>Which tiles of Your stats are two columns wide, so that its rows come out full: four columns, or two on a phone.</summary>
+/// <summary>How many columns wide each tile of Your stats is, so that its rows come out full: of four columns, or of two on a phone.</summary>
 public static class StatsTiles
 {
-    private const int Columns = 4;
+    public const int Columns = 4;
 
-    public static IReadOnlyList<StoryCard> WideOf(IReadOnlyList<StoryCard> cards)
+    public static IReadOnlyDictionary<StoryCard, int> WidthsOf(IReadOnlyList<StoryCard> cards)
     {
-        // Streak, Pages and Every day are the first row, and Every day's dots are always wide.
-        var head = cards.Where(card => card is StoryCard.Streak or StoryCard.Pages).ToList();
-        var tail = cards.Where(card => card > StoryCard.EveryDay && card != StoryCard.AllInOne).ToList();
+        var widths = cards.Where(card => card != StoryCard.AllInOne).ToDictionary(card => card, _ => 1);
+        var tail = widths.Keys.Where(card => card > StoryCard.EveryDay).ToList();
 
-        return
-        [
-            // With no pages known there is no tile for them, and Streak takes its place.
-            .. head.Count == 1 ? head : [],
-            StoryCard.EveryDay,
-            // After that as many of the last as fill the row that is not full.
-            .. tail.TakeLast((Columns - tail.Count % Columns) % Columns),
-        ];
+        // Every day's dots are always wide. With no pages known there is no tile for them, and Streak takes its place.
+        if (widths.ContainsKey(StoryCard.EveryDay))
+        {
+            widths[StoryCard.EveryDay] = 2;
+            widths[StoryCard.Streak] = widths.ContainsKey(StoryCard.Pages) ? 1 : 2;
+        }
+
+        // After that, as many of the last as fill the row that is not full: one alone has it all.
+        foreach (var card in tail.TakeLast((Columns - tail.Count % Columns) % Columns))
+        {
+            widths[card] = tail.Count == 1 ? Columns : 2;
+        }
+
+        return widths;
     }
 }
