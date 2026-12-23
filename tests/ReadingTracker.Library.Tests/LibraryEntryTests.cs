@@ -50,10 +50,40 @@ public sealed class LibraryEntryTests(LibraryApiFixture fixture)
     }
 
     [Fact]
+    public async Task Adding_asks_the_catalog_only_for_what_it_has_stored()
+    {
+        // Catalog's page for one Book may wait for a provider; its list never does.
+        var asked = new List<string>();
+        var bookId = Guid.NewGuid();
+        CatalogKnows(bookId, "The Telling");
+        var answer = fixture.Catalog.Respond;
+        fixture.Catalog.Respond = request =>
+        {
+            asked.Add(request.RequestUri!.PathAndQuery);
+            return answer(request);
+        };
+
+        await fixture.ClientFor("reader-in-a-hurry").PostAsJsonAsync("/api/library", new { bookId });
+
+        Assert.Equal([$"/api/books?ids={bookId}"], asked);
+    }
+
+    [Fact]
+    public async Task Says_so_when_the_catalog_cannot_be_reached_while_adding()
+    {
+        fixture.Catalog.Respond = _ => new HttpResponseMessage(HttpStatusCode.BadGateway);
+
+        var response = await fixture.ClientFor("reader-outage").PostAsJsonAsync("/api/library", new { bookId = Guid.NewGuid() });
+
+        // Not "no such book": Library cannot tell.
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Refuses_a_book_the_catalog_has_never_heard_of()
     {
-        // The stub's default is "no such book".
-        fixture.Catalog.Respond = _ => new HttpResponseMessage(HttpStatusCode.NotFound);
+        // Catalog leaves out an id it does not know.
+        fixture.Catalog.Respond = _ => StubHttpMessageHandler.Json("[]");
 
         var response = await fixture.ClientFor("reader-unknown").PostAsJsonAsync("/api/library", new { bookId = Guid.NewGuid() });
 
@@ -100,14 +130,14 @@ public sealed class LibraryEntryTests(LibraryApiFixture fixture)
 
     private void CatalogKnows(Guid bookId, string title) =>
         fixture.Catalog.Respond = _ => StubHttpMessageHandler.Json($$"""
-            {
+            [{
               "id": "{{bookId}}",
               "title": "{{title}}",
               "authors": ["Ursula K. Le Guin"],
               "isbn": "9780441478125",
               "coverUrl": "https://example.test/cover.jpg",
               "totalPages": 304
-            }
+            }]
             """);
 
     private sealed record Entry(Guid Id, Guid BookId, string Status, string TrackingMethod);

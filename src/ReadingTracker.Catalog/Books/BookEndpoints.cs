@@ -32,6 +32,7 @@ public static class BookEndpoints
         endpoints.MapGet("/api/books", async (
             [FromQuery] Guid[]? ids,
             BookCatalog catalog,
+            DetailsAhead ahead,
             CancellationToken cancellationToken) =>
         {
             if (ids is null || ids.Length == 0)
@@ -51,6 +52,9 @@ public static class BookEndpoints
             }
 
             var books = await catalog.FindAllAsync(ids, cancellationToken);
+
+            // Books asked for by id are on somebody's shelf, and likely to be opened.
+            ahead.LookUp(books);
 
             // Ids matching nothing are simply absent: a caller rendering a list should not
             // lose every Book because one id went stale.

@@ -77,12 +77,6 @@ public sealed class LibraryBookDetailsTests(LibraryApiFixture fixture)
         fixture.Catalog.Respond = request =>
         {
             var asked = System.Web.HttpUtility.ParseQueryString(request.RequestUri!.Query).GetValues("ids") ?? [];
-            if (asked.Length == 0)
-            {
-                var id = Guid.Parse(request.RequestUri.Segments[^1]);
-                return StubHttpMessageHandler.Json(BookJson(id, titles[id]));
-            }
-
             return asked.Length > 200
                 ? new HttpResponseMessage(HttpStatusCode.BadRequest)
                 : StubHttpMessageHandler.Json($"[{string.Join(",", asked.Select(Guid.Parse).Select(id => BookJson(id, titles[id])))}]");
@@ -152,19 +146,14 @@ public sealed class LibraryBookDetailsTests(LibraryApiFixture fixture)
         Assert.Null(entry.Book);
     }
 
-    /// <summary>
-    /// Answers both the single-book lookup used when adding and the batch lookup used when listing.
-    /// </summary>
+    /// <summary>Answers with those of these books that were asked for, as Catalog does.</summary>
     private void CatalogHas(params (Guid Id, string Title)[] books) =>
         fixture.Catalog.Respond = request =>
         {
-            var single = books.FirstOrDefault(book =>
-                request.RequestUri!.AbsolutePath.EndsWith(book.Id.ToString(), StringComparison.OrdinalIgnoreCase));
+            var asked = System.Web.HttpUtility.ParseQueryString(request.RequestUri!.Query).GetValues("ids") ?? [];
 
             return StubHttpMessageHandler.Json(
-                single.Id == Guid.Empty
-                    ? $"[{string.Join(",", books.Select(book => BookJson(book.Id, book.Title)))}]"
-                    : BookJson(single.Id, single.Title));
+                $"[{string.Join(",", books.Where(book => asked.Contains(book.Id.ToString())).Select(book => BookJson(book.Id, book.Title)))}]");
         };
 
     private static string BookJson(Guid id, string title) => $$"""

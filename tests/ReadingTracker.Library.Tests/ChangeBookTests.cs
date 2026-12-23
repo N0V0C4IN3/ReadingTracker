@@ -51,7 +51,7 @@ public sealed class ChangeBookTests(LibraryApiFixture fixture)
         var client = fixture.ClientFor("phantom-edition-reader");
         var entryId = await fixture.AddBookAsync(client, 300);
         var before = (await EntryAsync(client, entryId)).BookId;
-        fixture.Catalog.Respond = _ => new HttpResponseMessage(HttpStatusCode.NotFound);
+        fixture.Catalog.Respond = _ => StubHttpMessageHandler.Json("[]");
 
         var response = await ChangeBookAsync(client, entryId, Guid.NewGuid());
 

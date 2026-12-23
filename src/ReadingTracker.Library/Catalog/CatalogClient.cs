@@ -1,5 +1,3 @@
-using System.Net;
-
 namespace ReadingTracker.Library.Catalog;
 
 /// <summary>
@@ -24,20 +22,12 @@ public sealed class CatalogClient(HttpClient httpClient, ILogger<CatalogClient> 
     /// <summary>
     /// Returns null when Catalog has no such Book. Throws when Catalog cannot be reached,
     /// because a caller checking whether a Book exists must not read "unreachable" as "no".
+    ///
+    /// Asked as a list of one: Catalog answers that from what it has stored, where its page for a
+    /// single Book may wait for a provider to describe it, which nobody here needs.
     /// </summary>
-    public async Task<CatalogBook?> FindBookAsync(Guid bookId, CancellationToken cancellationToken)
-    {
-        var response = await httpClient.GetAsync($"api/books/{bookId}", cancellationToken);
-
-        if (response.StatusCode is HttpStatusCode.NotFound)
-        {
-            return null;
-        }
-
-        response.EnsureSuccessStatusCode();
-
-        return await response.Content.ReadFromJsonAsync<CatalogBook>(cancellationToken);
-    }
+    public async Task<CatalogBook?> FindBookAsync(Guid bookId, CancellationToken cancellationToken) =>
+        (await FindChunkAsync([bookId], cancellationToken)).SingleOrDefault();
 
     /// <summary>The most Books Catalog describes in one request; it refuses more.</summary>
     private const int BooksPerLookup = 200;

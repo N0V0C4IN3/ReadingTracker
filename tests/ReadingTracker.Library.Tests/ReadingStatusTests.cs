@@ -76,27 +76,6 @@ public sealed class ReadingStatusTests(LibraryApiFixture fixture)
     }
 
     [Fact]
-    public async Task Announces_a_status_change_but_says_nothing_when_nothing_changed()
-    {
-        var client = fixture.ClientFor("announce-reader");
-        var entryId = await fixture.AddBookAsync(client);
-        await using var listener = await LibraryEventListener.StartAsync(fixture.RabbitMqConnectionString);
-
-        await client.PutAsJsonAsync($"/api/library/{entryId}/status", new { status = "Reading" });
-
-        var announced = await listener.NextAsync();
-        Assert.Equal(entryId, announced.LibraryEntryId);
-        Assert.Equal("announce-reader", announced.ReaderId);
-        Assert.Equal("WantToRead", announced.PreviousStatus);
-        Assert.Equal("Reading", announced.NewStatus);
-
-        // Setting the status it already has is not a change, so there is nothing to announce.
-        await client.PutAsJsonAsync($"/api/library/{entryId}/status", new { status = "Reading" });
-
-        Assert.Null(await listener.NextOrNullAsync(TimeSpan.FromSeconds(2)));
-    }
-
-    [Fact]
     public async Task Refuses_to_change_a_status_on_someone_elses_shelf()
     {
         var mine = await fixture.AddBookAsync(fixture.ClientFor("owner-reader"));

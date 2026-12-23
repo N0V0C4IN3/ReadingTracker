@@ -3,7 +3,7 @@
 ## What is deployed today
 
 Everything runs on a Raspberry Pi, reached through Tailscale Funnel at
-**https://readingtracker.tail03af11.ts.net**: the frontend, the services, Postgres and the broker
+**https://readingtracker.tail03af11.ts.net**: the frontend, the services and Postgres
 ([ADR-0012](adr/0012-self-host-on-a-raspberry-pi-behind-tailscale-funnel.md),
 [ADR-0016](adr/0016-the-pi-serves-the-frontend-too.md)). It ships by hand. Secrets are in an
 untracked `.env` beside `docker-compose.pi.yml` on the Pi.
@@ -14,7 +14,7 @@ To deploy, on the Pi, in the repository's checkout there (`master`, or a branch 
 git pull
 RT_VERSION=$(bash tools/version.sh) && export RT_VERSION && echo "building $RT_VERSION"
 docker compose -f docker-compose.pi.yml build --pull
-docker compose -f docker-compose.pi.yml up -d
+docker compose -f docker-compose.pi.yml up -d --remove-orphans
 curl -s https://readingtracker.tail03af11.ts.net/health   # through the Funnel; says the version
 ```
 
@@ -25,7 +25,8 @@ version". It is not in `.env`, because it changes with every commit.
 Microsoft moves to each 10.0.x release, and Dependabot never offers a patch for a tag like that.
 `up --build` alone builds on the copy already on the Pi, so the runtime stays at whatever patch
 was there first. `build --pull` refreshes only the base images of the services the stack builds.
-Postgres, RabbitMQ and the Tailscale sidecar stay at the image they already have.
+Postgres and the Tailscale sidecar stay at the image they already have. `--remove-orphans` takes away
+the container of a service the file no longer has.
 
 Funnel sends every request to the `web` service. That is nginx: it serves the published frontend
 and passes `/api/` and `/health` on to the Gateway, so the app and the API share one origin. Its
@@ -148,13 +149,6 @@ ReadingTracker could not be reached. `docker compose -f docker-compose.pi.yml re
 fixed it in seconds. The `funnel-watch` service in the compose file now does that unattended: it
 probes `/health` through public DNS (so through the ingress) once a minute and restarts the sidecar
 after three misses; `docker compose logs funnel-watch` shows every miss and restart.
-
-**A silent broker.** `/health` does not cover RabbitMQ, deliberately: a service that cannot reach
-the broker is still able to serve every request a reader makes, so reporting it unhealthy would
-take a working service out of rotation over a degraded feature. The cost is that a broken
-broker connection is invisible to every automated check there is. Adding a book and watching it
-reach the shelf is the manual test; a `degraded` health status that nothing acts
-on is the fix, if this ever bites.
 
 ## Google sign-in
 

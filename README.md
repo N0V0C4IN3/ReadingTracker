@@ -81,7 +81,7 @@ The pictures are of a local run with the dev sign-in and a made-up shelf; the to
 **Prerequisites:** [.NET 10 SDK](https://dotnet.microsoft.com/download) and Docker.
 
 ```bash
-# 1. Start Postgres and RabbitMQ
+# 1. Start Postgres
 docker compose up -d
 
 # 2. Configure the Google Books API key (see below)
@@ -102,7 +102,7 @@ dotnet run --project src/ReadingTracker.Web       # http://localhost:5200
 docker compose --profile services up --build
 ```
 
-This still starts Postgres and RabbitMQ — `--profile services` adds the four .NET services on top, each in its own container, each still on the ports above. `--build` picks up code changes; drop it once the images already reflect what you're running. Plain `docker compose up` (no profile) stays exactly what it has always been — Postgres and RabbitMQ only — because container rebuilds are slower than `dotnet run`'s edit/rebuild loop, and the four containers would just be in the way while actively changing one service's code.
+This still starts Postgres — `--profile services` adds the four .NET services on top, each in its own container, each still on the ports above. `--build` picks up code changes; drop it once the images already reflect what you're running. Plain `docker compose up` (no profile) starts Postgres only, because container rebuilds are slower than `dotnet run`'s edit/rebuild loop, and the four containers would just be in the way while actively changing one service's code.
 
 ### Signing in locally, without a Google account
 
@@ -147,7 +147,7 @@ The two services can still be called directly on their own ports, which is how y
 
 Each service exposes `/health`, and each answers `{"status":"Healthy","version":"1.2.0+2a90984"}` (its build, docs/releasing.md) only when it can actually reach its own database. Catalog, Library and the Gateway share one Postgres instance but own separate schemas and never read each other's tables; the Gateway's holds DeviceTokens and WidgetTokens and nothing else (ADR-0014, ADR-0018).
 
-> **Ports.** Postgres is on **55432** and RabbitMQ on **55672** (management UI on **55673**), deliberately off the default ports so they don't collide with anything already installed locally.
+> **Ports.** Postgres is on **55432**, deliberately off the default port so it doesn't collide with anything already installed locally.
 
 ### The Google Books API key
 
@@ -187,7 +187,7 @@ Search consults Google Books first, then Open Library. Three outcomes are delibe
 - **`200` with an empty list** — the providers answered, and nobody has this book.
 - **`503`** — no provider could be reached, so we genuinely don't know. Reporting "no results" here would tell you a book doesn't exist when we simply couldn't ask.
 
-Books are cached the first time they're referenced, so repeat lookups don't hit a provider again, and every book gets a stable id that other services can point at. Storing a new book publishes a `BookCached` event to RabbitMQ.
+Books are cached the first time they're referenced, so repeat lookups don't hit a provider again, and every book gets a stable id that other services can point at. The longer details of a book on somebody's shelf (description, publisher, categories) are looked up in the background, before it is opened (ADR-0022).
 
 ## Tests
 
@@ -195,7 +195,7 @@ Books are cached the first time they're referenced, so repeat lookups don't hit 
 dotnet test
 ```
 
-Integration tests boot the real application in-process against a throwaway Postgres and RabbitMQ (via Testcontainers), and drive it over HTTP rather than reaching into internals. External book providers are stubbed at the network boundary, so the real provider code — including how it parses each provider's JSON — runs under test while no test ever touches the live APIs.
+Integration tests boot the real application in-process against a throwaway Postgres (via Testcontainers), and drive it over HTTP rather than reaching into internals. External book providers are stubbed at the network boundary, so the real provider code — including how it parses each provider's JSON — runs under test while no test ever touches the live APIs.
 
 Docker must be running.
 

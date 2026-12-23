@@ -11,7 +11,6 @@ namespace ReadingTracker.Catalog.Books;
 public sealed class BookCatalog(
     CatalogDbContext database,
     BookProviderChain providers,
-    IBookEvents events,
     TimeProvider clock)
 {
     public async Task<CatalogSearch> SearchByIsbnAsync(string isbn, CancellationToken cancellationToken)
@@ -105,8 +104,6 @@ public sealed class BookCatalog(
             return null;
         }
 
-        await AnnounceAsync([book], cancellationToken);
-
         return book;
     }
 
@@ -137,7 +134,7 @@ public sealed class BookCatalog(
             return null;
         }
 
-        if (book.DetailsLookedAt is not null || book.Source == BookSource.Manual || book.ExternalId is null)
+        if (!book.AwaitsDetails)
         {
             return new BookLookup(book, PageFor(book), DetailsUnavailable: false);
         }
@@ -235,20 +232,7 @@ public sealed class BookCatalog(
             return await FindKnownAsync(isbns, externalIds, cancellationToken);
         }
 
-        // Only the newly stored ones: re-referencing a Book we already had is not news.
-        await AnnounceAsync(toInsert, cancellationToken);
-
         return books;
-    }
-
-    private async Task AnnounceAsync(IReadOnlyList<Book> newlyStored, CancellationToken cancellationToken)
-    {
-        foreach (var book in newlyStored)
-        {
-            await events.PublishAsync(
-                new BookCached(book.Id, book.Title, book.Isbn, book.Source.ToString(), book.CreatedAt),
-                cancellationToken);
-        }
     }
 
     private Task<List<Book>> FindKnownAsync(
