@@ -220,7 +220,7 @@
         StoryCard.Finished => ("Books finished", $"{Story.Finished.Count}"),
         StoryCard.Genres => ("Favourite genre", Story.Favourite!),
         StoryCard.Streak => ("Longest streak", $"{StoryWords.RunOf(Story.Year).Days}"),
-        StoryCard.MostRead => ("Most read", Story.MostRead!.Title),
+        StoryCard.MostRead => ("Most read", StoryWords.Shortened(Story.MostRead!.Title)),
         _ => throw new ArgumentOutOfRangeException(nameof(card), card, "Not a figure of the year."),
     });
 

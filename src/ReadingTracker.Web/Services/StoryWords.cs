@@ -74,6 +74,14 @@ public static class StoryWords
     /// </summary>
     public static string On(DateOnly date, string format) => date.ToString(format, CultureInfo.InvariantCulture);
 
+    /// <summary>A title of two lines at most, cut after a word where it is longer.</summary>
+    public static string Shortened(string title)
+    {
+        const int Longest = 42;
+
+        return title.Length <= Longest ? title : $"{title[..(title.LastIndexOf(' ', Longest) is > 0 and var space ? space : Longest)]}…";
+    }
+
     /// <summary>The run a card shows: the longest of the year, and of two as long the one still going.</summary>
     public static Streak RunOf(ReadingYear year) => year.Current?.Days == year.Longest!.Days ? year.Current : year.Longest;
 

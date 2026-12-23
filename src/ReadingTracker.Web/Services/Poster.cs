@@ -147,17 +147,11 @@ public sealed record Poster
     /// <summary>What the rays are, and which are amber: nothing of that where all of them are.</summary>
     private static string RaysSaid(YearStory story)
     {
-        // A title may be a line long, and the share after it is what the sentence is for.
-        const int LongestTitle = 42;
         const string Rays = "A ray for every day of reading, longer for more pages";
         var share = story.Kind!.Share;
 
-        var title = story.MostRead?.Title ?? "one book";
-
-        if (title.Length > LongestTitle)
-        {
-            title = $"{title[..(title.LastIndexOf(' ', LongestTitle) is > 0 and var space ? space : LongestTitle)]}…";
-        }
+        // A title may be a line long, and the share after it is what the sentence is for.
+        var title = StoryWords.Shortened(story.MostRead?.Title ?? "one book");
 
         return story.Kind.Type switch
         {

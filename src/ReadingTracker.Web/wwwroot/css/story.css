@@ -614,17 +614,11 @@ html:has(.story:not(.is-leaving)) {
 }
 
 .sums .is-long {
-    /* Chrome leaves the "…" off a line that is not set from the left. */
-    text-align: left;
-    display: -webkit-box;
-    overflow: hidden;
-    /* The clip is at the box's foot: room for the tail of a y. */
-    padding-bottom: 0.12em;
+    display: block;
     font-size: min(1.9rem, 4.2cqh);
     line-height: 1.2;
     letter-spacing: -0.03em;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
+    text-wrap: balance;
 }
 
 /* Every day ------------------------------------------------------------------- */
@@ -848,9 +842,10 @@ html:has(.story:not(.is-leaving)) {
     .story__art > .burst { --burst: min(82cqw, 98cqh, 32.5vh); }
     .story__art:has(> .jackets) { flex: 1; min-height: 0; }
     .reasons { font-size: 0.96rem; }
-    .sums { gap: 0.8rem; }
-    .sums div { padding-top: 0.7rem; font-size: 1rem; }
-    .sums dd { font-size: 1.7rem; }
+    .story__body:has(.sums) .story__title { font-size: min(var(--phone), 8cqh); }
+    .sums { gap: min(0.8rem, 1.25cqh); }
+    .sums div { padding-top: min(0.7rem, 1cqh); font-size: 1rem; }
+    .sums dd { font-size: min(1.7rem, 3.4cqh); }
     .sums .is-long { font-size: 1.15rem; }
 
     .story__body--days {
@@ -920,6 +915,7 @@ html:has(.story:not(.is-leaving)) {
     .sums { gap: 0.25rem; }
     .sums div { padding-top: 0.25rem; }
     .sums dd { font-size: 1.25rem; }
+    .sums .is-long { font-size: 1rem; }
     .story__body--days .story__text { gap: 0.4rem; }
     .month { gap: 0.2rem; }
     .month__days { grid-template-rows: repeat(6, 4.9cqh); grid-template-columns: repeat(7, 4.9cqh); }
