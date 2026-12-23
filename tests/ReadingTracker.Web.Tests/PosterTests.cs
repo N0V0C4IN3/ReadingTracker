@@ -10,7 +10,7 @@ public class PosterTests
     private static readonly Guid Emma = Guid.NewGuid();
 
     /// <summary>Days read in a row from 1 March 2026, a Sunday.</summary>
-    private static YearStory Story(int daysRead, decimal? pages = 100, int finished = 0, DateOnly? today = null, bool twoBooks = false)
+    private static YearStory Story(int daysRead, decimal? pages = 100, int finished = 0, DateOnly? today = null, bool twoBooks = false, string? category = null)
     {
         var days = Enumerable.Range(0, daysRead).Select(n => new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero).AddDays(n)).ToList();
         IEnumerable<SessionInPages> sessions = days.Select(at => new SessionInPages(Dune, at, pages, null, false));
@@ -24,7 +24,7 @@ public class PosterTests
 
         return new YearStory(year, [.. Enumerable.Range(0, finished).Select(n => new LibraryEntry(
             Guid.NewGuid(), Guid.NewGuid(), "Finished", "Pages", DateTimeOffset.UnixEpoch, new DateOnly(2026, 2, 1), null, null,
-            new BookDetails($"Book {n}", [], null, n == 0 ? null : $"https://covers.example/{n}", null), null, null))], null);
+            new BookDetails($"Book {n}", [], null, n == 0 ? null : $"https://covers.example/{n}", null, category is null ? null : [category]), null, null))], null);
     }
 
     [Theory]
@@ -75,6 +75,15 @@ public class PosterTests
     {
         Assert.EndsWith("The amber ones are days with Dune: 100% of the pages.", Poster.Of(StoryCard.Kind, Story(20), null).Says);
         Assert.EndsWith("The amber ones are days with two books or more: 100% of them.", Poster.Of(StoryCard.Kind, Story(20, twoBooks: true), null).Says);
+    }
+
+    [Fact]
+    public void Names_the_favourite_genre_among_the_figures()
+    {
+        var bands = Poster.Of(StoryCard.AllInOne, Story(20, finished: 2, category: "Fantasy"), null).Bands;
+
+        Assert.Equal(["Read", "Finished", "Favourite genre", "Longest streak", "Most read", "I am a"], bands.Select(band => band.Name));
+        Assert.Equal(("rose", "Fantasy"), (bands[2].Colour, bands[2].Figure));
     }
 
     [Fact]

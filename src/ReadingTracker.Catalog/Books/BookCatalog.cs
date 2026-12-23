@@ -125,7 +125,8 @@ public sealed class BookCatalog(
                 book.TotalPages,
                 book.Source,
                 book.ExternalId,
-                book.DetailsLookedAt))
+                book.DetailsLookedAt,
+                book.Categories))
             .ToListAsync(cancellationToken);
 
     /// <summary>

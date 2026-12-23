@@ -11,7 +11,8 @@ public sealed record CatalogBook(
     string? Isbn,
     string? CoverUrl,
     int? TotalPages,
-    string? ProviderUrl);
+    string? ProviderUrl,
+    IReadOnlyList<string>? Categories = null);
 
 /// <summary>
 /// Library's window onto Catalog. Per ADR-0004 this goes over HTTP; Library never reads

@@ -42,8 +42,13 @@
             <StoryJacket Title="@Story.Year.TitleOf(book)" Cover="@Story.CoverOf(book)" />
             break;
 
+        case StoryCard.Genres:
+            var shelves = Story.Genres.Take(Shelves).ToList();
+            <svg viewBox="0 0 @Math.Min(OnShelf, shelves[0].Books.Count) @shelves.Count" preserveAspectRatio="xMaxYMid"><path d="@string.Concat(shelves.Select((genre, down) => string.Concat(Enumerable.Range(0, Math.Min(OnShelf, genre.Books.Count)).Select(across => $"M{across}.5 {down}.5h0"))))" /></svg>
+            break;
+
         case StoryCard.Finished:
-            @foreach (var entry in Story.Finished.Take(3))
+            @foreach (var entry in Story.Finished.Take(Wide ? 5 : 3))
             {
                 <StoryJacket Title="@entry.Book?.Title" Cover="@entry.Book?.CoverUrl" />
             }
@@ -68,6 +73,14 @@
 
     /// <summary>The weeks of Every day; a phone's tile shows the last of them that fit.</summary>
     private const int Weeks = 12;
+
+    /// <summary>The genres, and the books of each, there is room to count.</summary>
+    private const int Shelves = 6;
+    private const int OnShelf = 10;
+
+    /// <summary>The tile is two wide (Pages/Reading).</summary>
+    [Parameter]
+    public bool Wide { get; set; }
 
     private ElementReference _burst;
     private bool _drawn;

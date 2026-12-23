@@ -96,6 +96,24 @@
             </div>
             break;
 
+        case StoryCard.Genres:
+            <ul class="genres" aria-label="Books by genre">
+                @foreach (var (at, shelf) in Story.Genres.Take(MostShelves).Index())
+                {
+                    <li class="pop" style="--o: @(at * 2)">
+                        <span>@shelf.Name</span>
+                        <b>@shelf.Books.Count</b>
+                        <span class="genres__shelf">
+                            @foreach (var book in shelf.Books.Take(OnShelf))
+                            {
+                                <StoryJacket Title="@book.Book?.Title" Cover="@book.Book?.CoverUrl" />
+                            }
+                        </span>
+                    </li>
+                }
+            </ul>
+            break;
+
         case StoryCard.Finished:
             var shown = Story.Finished.Count > MostJackets ? MostJackets - 1 : Story.Finished.Count;
             var (across, rows) = Across(Story.Finished.Count);
@@ -126,7 +144,7 @@
                 {
                     <div>
                         <dt>@name</dt>
-                        <dd><span class="@(figure.Length > 22 ? "is-long" : null)">@figure</span></dd>
+                        <dd><span class="@(figure.Length > 18 ? "is-long" : null)">@figure</span></dd>
                     </div>
                 }
             </dl>
@@ -144,6 +162,10 @@
     /// <summary>Jackets that fit the card, the last a count of the others when there are more.</summary>
     private const int MostJackets = 15;
 
+    /// <summary>The shelves of Genres, and the jackets on each: the count beside them says how many there are.</summary>
+    private const int MostShelves = 6;
+    private const int OnShelf = 4;
+
     /// <summary>The most read book's cover, in pixels: enough for a large screen, and for a phone's fine one.</summary>
     public const int MostReadWidth = 800;
 
@@ -153,6 +175,7 @@
         StoryCard.Pages => "mint",
         StoryCard.EveryDay => "lilac",
         StoryCard.When => "coral",
+        StoryCard.Genres => "rose",
         StoryCard.Kind => "deep",
         StoryCard.Finished => "blue",
         _ => "amber",
@@ -205,6 +228,11 @@
         if (Story.Finished.Count > 0)
         {
             yield return ("Books finished", $"{Story.Finished.Count}");
+        }
+
+        if (Story.Favourite is { } genre)
+        {
+            yield return ("Favourite genre", genre);
         }
 
         yield return ("Longest streak", $"{StoryWords.RunOf(year).Days}");

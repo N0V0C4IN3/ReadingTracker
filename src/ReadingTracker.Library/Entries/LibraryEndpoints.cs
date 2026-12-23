@@ -836,9 +836,10 @@ public static class LibraryEndpoints
         IReadOnlyList<string> Authors,
         string? Isbn,
         string? CoverUrl,
-        int? TotalPages)
+        int? TotalPages,
+        IReadOnlyList<string> Categories)
     {
         public static BookDetailsResponse From(CatalogBook book) =>
-            new(book.Title, book.Authors, book.Isbn, book.CoverUrl, book.TotalPages);
+            new(book.Title, book.Authors, book.Isbn, book.CoverUrl, book.TotalPages, book.Categories ?? []);
     }
 }

@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using ReadingTracker.Catalog.Persistence;
@@ -293,7 +292,8 @@ public sealed class BookDetailsTests(CatalogApiFixture fixture)
         var book = Assert.Single(listed.EnumerateArray());
         Assert.Equal("Red Rising", book.GetProperty("title").GetString());
         Assert.False(book.TryGetProperty("description", out _));
-        Assert.False(book.TryGetProperty("categories", out _));
+        // What it is about is a few words, and a shelf is summed up by it.
+        Assert.Equal(JsonValueKind.Array, book.GetProperty("categories").ValueKind);
         // Its page at the provider needs no looking up, so it is there.
         Assert.Equal("https://books.google.com/books?id=redrising-2", book.GetProperty("providerUrl").GetString());
 

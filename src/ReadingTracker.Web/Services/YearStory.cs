@@ -10,6 +10,7 @@ public enum StoryCard
     EveryDay,
     When,
     MostRead,
+    Genres,
     Finished,
     Kind,
     AllInOne,
@@ -34,6 +35,13 @@ public sealed class YearStory
             .Where(entry => ShelfOrder.FinishedOn(entry)?.Year == year.Year)
             .OrderByDescending(ShelfOrder.FinishedOn)];
         ReadingNow = shelf.Count(entry => entry.Status == "Reading");
+        Books = [.. Finished.Concat(year.Books.Select(book => _shelf.GetValueOrDefault(book.EntryId)).OfType<LibraryEntry>()).DistinctBy(entry => entry.Id)];
+        Genres = [.. Books
+            .GroupBy(entry => Genre.Of(entry.Book?.Categories))
+            .Where(genre => genre.Key is not null)
+            // Stable, so of two level the one finished last comes first.
+            .OrderByDescending(genre => genre.Count())
+            .Select(genre => new GenreOfYear(genre.Key!, [.. genre]))];
         Kind = ReaderKind.Of(year);
         Cards = [.. CardsOf()];
     }
@@ -42,6 +50,17 @@ public sealed class YearStory
 
     /// <summary>The books finished in the year, the latest first: the ones the ReadingGoal counts.</summary>
     public IReadOnlyList<LibraryEntry> Finished { get; }
+
+    /// <summary>The books finished in the year, and then the others read from in it: put aside, or still open.</summary>
+    public IReadOnlyList<LibraryEntry> Books { get; }
+
+    /// <summary>Those books by genre, the one with the most first. A book whose categories say nothing is in none.</summary>
+    public IReadOnlyList<GenreOfYear> Genres { get; }
+
+    /// <summary>The genre with more books than any other, or null when two are level or none has more than one.</summary>
+    public string? Favourite => Genres.Count > 0 && Genres[0].Books.Count > (Genres.Count > 1 ? Genres[1].Books.Count : 1)
+        ? Genres[0].Name
+        : null;
 
     /// <summary>How many books are being read now, whatever the year.</summary>
     public int ReadingNow { get; }
@@ -104,6 +123,12 @@ public sealed class YearStory
             {
                 yield return StoryCard.MostRead;
             }
+        }
+
+        // One book of each genre is no liking for any.
+        if (Genres.Count > 0 && Genres[0].Books.Count > 1)
+        {
+            yield return StoryCard.Genres;
         }
 
         if (Finished.Count > 0)

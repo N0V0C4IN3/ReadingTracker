@@ -17,6 +17,7 @@ const COLOURS = {
     mint: ['#8ec5a4', '#0f2318'],
     blue: ['#8db4ee', '#0b1c38'],
     coral: ['#f0876f', '#2d0d06'],
+    rose: ['#eda9c2', '#310a1e'],
     deep: ['#14402f', '#d9f2e2'],
 };
 const AMBER = COLOURS.amber[0], MINT = COLOURS.mint[0];

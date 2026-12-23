@@ -104,10 +104,11 @@
                         @foreach (var (at, card) in story.Cards.Where(card => card != StoryCard.AllInOne).Index())
                         {
                             var (answer, unit) = Tile(card, story);
-                            <li class="@(card == StoryCard.EveryDay ? "stats__wide" : null)" style="--o: @(at + 1)">
+                            var wide = IsWide(card, story);
+                            <li class="@(wide ? "stats__wide" : null)" style="--o: @(at + 1)">
                                 <a class="stats__tile field--@StoryCardView.ColourOf(card)" href="@AddressOf(story, card)" data-card="@card">
                                     <span class="stats__name">@StoryWords.NameOf(card)</span>
-                                    <StatsPicture Story="story" Card="card" Module="_module" />
+                                    <StatsPicture Story="story" Card="card" Wide="wide" Module="_module" />
                                     <span class="stats__answer">
                                         @if (unit is null)
                                         {
@@ -292,6 +293,10 @@
             Navigation.NavigateTo($"reading?year={Year}", replace: true);
         }
     }
+
+    /// <summary>The tiles two wide: with Genres among them, the last two are as well, which fills the last row.</summary>
+    private static bool IsWide(StoryCard card, YearStory story) => card is StoryCard.EveryDay or StoryCard.Genres
+        || (card is StoryCard.Finished or StoryCard.Kind && story.Cards.Contains(StoryCard.Genres));
 
     /// <summary>What a tile says: its card's answer, shorter where the card's is a picture.</summary>
     private static (string Answer, string? Unit) Tile(StoryCard card, YearStory story)

@@ -43,7 +43,7 @@ A Quote is a passage highlighted on the e-reader and sent from KOReader's highli
 
 The year of reading at a glance, a tile for each answer:
 
-![Your stats: a yellow banner to play the year as a story, and under it tiles for the longest streak, pages by month, the days read, the days of the week read most, the most read book, the books finished and the kind of reader, each with a small picture](docs/screenshots/reading.png)
+![Your stats: a yellow banner to play the year as a story, and under it tiles for the longest streak, pages by month, the days read, the days of the week read most, the most read book, the genres, the books finished and the kind of reader, each with a small picture](docs/screenshots/reading.png)
 
 The same year plays as a story, a card at a time over the whole window, and its last three cards can be shared as pictures:
 

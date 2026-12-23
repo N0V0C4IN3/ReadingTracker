@@ -20,6 +20,7 @@ public static class StoryWords
         StoryCard.EveryDay => "Every day",
         StoryCard.When => "When you read",
         StoryCard.MostRead => "Most read",
+        StoryCard.Genres => "Genres",
         StoryCard.Finished => "Books finished",
         StoryCard.Kind => "Your kind of reader",
         _ => "All in one",
@@ -51,6 +52,7 @@ public static class StoryWords
                 "Which book took most of you?",
                 year.TitleOf(year.Books[0].EntryId),
                 Says: $"{Counted(year.Books[0].Pages)} over {Figures.Days(year.Books[0].DaysRead)} of reading."),
+            StoryCard.Genres => new(now ? "What do you like to read?" : "What did you like to read?", story.Genres[0].Name, Says: GenresSaid(story)),
             StoryCard.Finished => new(
                 now ? "What have you finished?" : "What did you finish?",
                 $"{story.Finished.Count}",
@@ -102,6 +104,29 @@ public static class StoryWords
                 : now == run ? $"Since {On(run.From, "d MMM")}, and still going."
                 : $"{DatesOf(run)}. You are on {Figures.Days(now.Days)} now.",
             Count: true);
+    }
+
+    /// <summary>"4 of your 15 books. Classics and programming come next, with 3 each."</summary>
+    private static string GenresSaid(YearStory story)
+    {
+        var (first, total) = (story.Genres[0].Books.Count, story.Books.Count);
+        var said = first == total ? $"Every one of your {total} books." : $"{first} of your {total} books.";
+
+        if (story.Genres.Count == 1)
+        {
+            return said;
+        }
+
+        var next = story.Genres[1].Books.Count;
+        var names = story.Genres.Skip(1).Where(genre => genre.Books.Count == next).Select(genre => genre.Name.ToLowerInvariant()).ToList();
+        var who = names.Count > 2 ? $"{names.Count} others" : string.Join(" and ", names);
+
+        if (next == first)
+        {
+            return names.Count > 2 ? $"{said} {who} have as many." : $"{said} As many were {string.Join(", and as many ", names)}.";
+        }
+
+        return $"{said} {char.ToUpperInvariant(who[0])}{who[1..]} {(names.Count == 1 ? "comes" : "come")} next, with {next}{(names.Count == 1 ? null : " each")}.";
     }
 
     private static string FinishedSaid(YearStory story)
