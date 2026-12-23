@@ -51,10 +51,10 @@
     {
         case StoryCard.Streak:
             var days = DaysToRun(year, 28);
-            <div class="run-dots" role="img" aria-label="@RunSaid(days)">
+            <div class="run-dots" role="img" aria-label="@($"The longest run: {StoryWords.DatesOf(StoryWords.RunOf(year))}")">
                 @for (var i = 0; i < days.Count; i++)
                 {
-                    <i class="@(year.Days.ContainsKey(days[i]) ? "is-on" : null)" style="--o: @i"></i>
+                    <i class="@(InRun(year, days[i]) ? "is-on" : null)" style="--o: @i"></i>
                 }
             </div>
             break;
@@ -172,16 +172,16 @@
         }
     }
 
-    /// <summary>The last <paramref name="count"/> days up to today; with no run going, up to the end of the run the card is about.</summary>
+    /// <summary>The <paramref name="count"/> days up to the end of the longest run.</summary>
     public static List<DateOnly> DaysToRun(ReadingYear year, int count)
     {
-        var to = year.Current is null ? StoryWords.RunOf(year).To : year.LastDay;
+        var to = StoryWords.RunOf(year).To;
 
         return [.. Enumerable.Range(1 - count, count).Select(n => to.AddDays(n)).Where(day => day.Year == year.Year)];
     }
 
-    private string RunSaid(List<DateOnly> days) =>
-        $"Read on {days.Count(Story.Year.Days.ContainsKey)} of the {days.Count} days up to {StoryWords.On(days[^1], "d MMMM")}";
+    /// <summary>Whether a day is one of the longest run: only its days are lit, so that the dots are the figure's, not an earlier run's as well.</summary>
+    public static bool InRun(ReadingYear year, DateOnly day) => StoryWords.RunOf(year) is var run && day >= run.From && day <= run.To;
 
     /// <summary>The bars in full ink: the weekend for a Weekender, else the best day.</summary>
     public static bool Picked(YearStory story, DayOfWeek day) => story.Kind?.Type == ReaderType.Weekender
@@ -207,7 +207,7 @@
             yield return ("Books finished", $"{Story.Finished.Count}");
         }
 
-        yield return (year.Current is null ? "Longest streak" : "Days in a row", $"{StoryWords.RunOf(year).Days}");
+        yield return ("Longest streak", $"{StoryWords.RunOf(year).Days}");
 
         if (year.Books[0].Pages > 0)
         {

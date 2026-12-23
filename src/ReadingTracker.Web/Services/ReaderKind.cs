@@ -48,6 +48,19 @@ public sealed class ReaderKind
     /// <summary>What to call them: "Weekender". Goes after "a".</summary>
     public string Name { get; }
 
+    /// <summary>
+    /// What the name means, and the mark that earns it. Of anybody of the kind, not of this reader,
+    /// whose own figures are the <see cref="Reasons"/>.
+    /// </summary>
+    public string Meaning => Type switch
+    {
+        ReaderType.Weekender => $"Somebody whose reading waits for the weekend: at least {Percent(WeekendPages)} of their pages are read on a Saturday or Sunday.",
+        ReaderType.DailyReader => $"Somebody who reads nearly every day: on at least {Percent(DaysOfTheYear)} of the days in the year.",
+        ReaderType.Juggler => $"Somebody with several books going at once: two or more on at least {Percent(DaysOfManyBooks)} of the days they read.",
+        ReaderType.DeepDiver => $"Somebody who sinks into one book: at least {Percent(PagesOfOneBook)} of their pages come from it.",
+        _ => "Somebody who reads a bit of everything: no one habit, such as weekends or a single book, stands out.",
+    };
+
     /// <summary>The year in a few words: "A year of weekends".</summary>
     public string YearTitle { get; }
 

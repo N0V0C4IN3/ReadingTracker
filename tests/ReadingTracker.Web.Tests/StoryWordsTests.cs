@@ -23,27 +23,32 @@ public class StoryWordsTests
         new BookDetails(title, [], null, null, null), null, null);
 
     [Fact]
-    public void The_run_going_now_is_measured_against_the_longest()
+    public void The_longest_run_is_told_and_not_the_one_going_now()
     {
-        var words = StoryWords.Of(StoryCard.Streak, Story(2026, [("2026-03-01", 5), ("2026-03-02", 5), ("2026-03-03", 5), ("2026-09-28", 5)]));
+        var story = Story(2026, [("2026-03-01", 5), ("2026-03-02", 5), ("2026-03-03", 5), ("2026-09-28", 5)]);
+        var words = StoryWords.Of(StoryCard.Streak, story);
 
-        Assert.Equal(("1", "day in a row"), (words.Answer, words.Unit));
-        Assert.EndsWith("2 more ties your longest this year.", words.Says);
+        Assert.Equal(("3", "days in a row, at best", "1 – 3 Mar. You are on 1 day now."), (words.Answer, words.Unit, words.Says));
+        Assert.Contains(Poster.Of(StoryCard.AllInOne, story, null).Bands, band => (band.Name, band.Figure) == ("Longest streak", "3 days"));
+    }
+
+    [Theory]
+    [InlineData("2026-03-01")]
+    [InlineData("2026-09-27")]
+    public void Of_two_runs_as_long_the_one_going_now_is_told(string earlier)
+    {
+        var from = DateOnly.Parse(earlier);
+        var words = StoryWords.Of(StoryCard.Streak, Story(2026, new[] { from, from.AddDays(1), new(2026, 9, 27), new(2026, 9, 28) }.Distinct().Select(day => ($"{day:yyyy-MM-dd}", (decimal?)5))));
+
+        Assert.Equal(("2", "Since 27 Sep, and still going."), (words.Answer, words.Says));
     }
 
     [Fact]
-    public void The_run_going_now_can_be_the_longest()
-    {
-        Assert.EndsWith("your longest this year.", StoryWords.Of(StoryCard.Streak, Story(2026, [("2026-09-27", 5), ("2026-09-28", 5)])).Says);
-    }
-
-    [Fact]
-    public void With_no_run_going_the_longest_is_told()
+    public void With_no_run_going_the_reader_is_asked_to_start_one()
     {
         var words = StoryWords.Of(StoryCard.Streak, Story(2026, [("2026-03-01", 5), ("2026-03-02", 5), ("2026-05-01", 5)]));
 
-        Assert.Equal(("2", "days in a row, at best"), (words.Answer, words.Unit));
-        Assert.EndsWith("Read today to start a new streak.", words.Says);
+        Assert.Equal(("2", "days in a row, at best", "1 – 2 Mar. Read today to start a new streak."), (words.Answer, words.Unit, words.Says));
     }
 
     [Fact]

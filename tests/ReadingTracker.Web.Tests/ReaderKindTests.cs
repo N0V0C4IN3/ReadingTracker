@@ -34,6 +34,7 @@ public class ReaderKindTests
 
         Assert.Equal(ReaderType.Weekender, kind.Type);
         Assert.EndsWith("Saturday or Sunday", kind.Reasons[0].Of);
+        Assert.Contains("at least 40% of their pages", kind.Meaning);
         Assert.True(kind.ShowsIn(year.Days.Values.First(day => Weekend(day.Date))));
         Assert.False(kind.ShowsIn(year.Days.Values.First(day => !Weekend(day.Date))));
     }
@@ -45,6 +46,7 @@ public class ReaderKindTests
 
         Assert.Equal(ReaderType.DailyReader, kind.Type);
         Assert.Equal(new KindReason("80%", "of days with some reading, 80 of 100"), kind.Reasons[0]);
+        Assert.Equal("Somebody who reads nearly every day: on at least 80% of the days in the year.", kind.Meaning);
     }
 
     [Fact]

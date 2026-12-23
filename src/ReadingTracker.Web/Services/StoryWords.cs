@@ -57,7 +57,7 @@ public static class StoryWords
                 story.Finished.Count == 1 ? "book" : "books",
                 FinishedSaid(story),
                 Count: true),
-            StoryCard.Kind => new(now ? "This year you are a" : $"In {year.Year} you were a", story.Kind!.Name),
+            StoryCard.Kind => new(now ? "This year you are a" : $"In {year.Year} you were a", story.Kind!.Name, Says: story.Kind.Meaning),
             _ => new(
                 now ? $"Your {year.Year} so far" : $"Your {year.Year}",
                 story.Kind?.YearTitle ?? $"{Figures.Days(year.DaysRead)} of reading"),
@@ -70,8 +70,8 @@ public static class StoryWords
     /// </summary>
     public static string On(DateOnly date, string format) => date.ToString(format, CultureInfo.InvariantCulture);
 
-    /// <summary>The run a card shows: the one going now, else the longest of the year.</summary>
-    public static Streak RunOf(ReadingYear year) => year.Current ?? year.Longest!;
+    /// <summary>The run a card shows: the longest of the year, and of two as long the one still going.</summary>
+    public static Streak RunOf(ReadingYear year) => year.Current?.Days == year.Longest!.Days ? year.Current : year.Longest;
 
     /// <summary>The dates of a run: "4 – 28 Mar", "28 Feb – 3 Mar", "4 Mar".</summary>
     public static string DatesOf(Streak run) =>
@@ -90,27 +90,15 @@ public static class StoryWords
     private static CardWords StreakOf(ReadingYear year)
     {
         var run = RunOf(year);
-        var days = run.Days == 1 ? "day in a row" : "days in a row";
-
-        if (year.Current is null)
-        {
-            return new(
-                "Did you keep it up?",
-                $"{run.Days}",
-                $"{days}, at best",
-                year.IsCurrent
-                    ? $"{DatesOf(run)}. Read today to start a new streak."
-                    : $"{DatesOf(run)}. You read on {Figures.Days(year.DaysRead)} that year.",
-                Count: true);
-        }
-
-        var behind = year.Longest!.Days - run.Days;
 
         return new(
-            "Are you keeping it up?",
+            year.IsCurrent ? "What is your longest streak?" : "What was your longest streak?",
             $"{run.Days}",
-            days,
-            behind == 0 ? $"Since {On(run.From, "d MMM")}, your longest this year." : $"Since {On(run.From, "d MMM")}. {behind} more ties your longest this year.",
+            run.Days == 1 ? "day in a row, at best" : "days in a row, at best",
+            !year.IsCurrent ? $"{DatesOf(run)}. You read on {Figures.Days(year.DaysRead)} that year."
+                : year.Current is not { } now ? $"{DatesOf(run)}. Read today to start a new streak."
+                : now == run ? $"Since {On(run.From, "d MMM")}, and still going."
+                : $"{DatesOf(run)}. You are on {Figures.Days(now.Days)} now.",
             Count: true);
     }
 

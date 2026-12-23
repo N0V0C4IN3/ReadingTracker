@@ -183,7 +183,7 @@ public sealed record Poster
             yield return new("blue", "Finished", $"{story.Finished.Count} {(story.Finished.Count == 1 ? "book" : "books")}");
         }
 
-        yield return new("amber", year.Current is null ? "Longest streak" : "Reading streak", Figures.Days(StoryWords.RunOf(year).Days));
+        yield return new("amber", "Longest streak", Figures.Days(StoryWords.RunOf(year).Days));
 
         if (year.Books[0].Pages > 0)
         {

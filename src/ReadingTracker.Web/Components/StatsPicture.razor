@@ -13,12 +13,12 @@
     @switch (Card)
     {
         case StoryCard.Streak:
-            var (run, missed) = Dots(StoryCardView.DaysToRun(Story.Year, 14), day => (day % 7, day / 7));
+            var (run, missed) = Dots(StoryCardView.DaysToRun(Story.Year, 14), day => StoryCardView.InRun(Story.Year, day), at => (at % 7, at / 7));
             <svg viewBox="0 0 7 2"><path class="is-off" d="@missed" /><path d="@run" /></svg>
             break;
 
         case StoryCard.EveryDay:
-            var (read, unread) = Dots(LastWeeks(), day => (day / 7, day % 7));
+            var (read, unread) = Dots(LastWeeks(), Story.Year.Days.ContainsKey, at => (at / 7, at % 7));
             <svg viewBox="0 0 @Weeks 7" preserveAspectRatio="xMaxYMid slice"><path class="is-off" d="@unread" /><path d="@read" /></svg>
             break;
 
@@ -84,17 +84,17 @@
     private List<DateOnly> LastWeeks() =>
         [.. Enumerable.Range(1 - Weeks * 7, Weeks * 7).Select(n => Story.Year.LastDay.AddDays(n)).Where(day => day.Year == Story.Year.Year)];
 
-    /// <summary>The days read, and the days not, as paths of dots a unit apart.</summary>
-    private (string Read, string Unread) Dots(List<DateOnly> days, Func<int, (int Across, int Down)> place)
+    /// <summary>The days to light, and the rest, as paths of dots a unit apart.</summary>
+    private static (string Lit, string Unlit) Dots(List<DateOnly> days, Func<DateOnly, bool> isLit, Func<int, (int Across, int Down)> place)
     {
-        var (read, unread) = (new System.Text.StringBuilder(), new System.Text.StringBuilder());
+        var (lit, unlit) = (new System.Text.StringBuilder(), new System.Text.StringBuilder());
 
         for (var i = 0; i < days.Count; i++)
         {
             var (across, down) = place(i);
-            (Story.Year.Days.ContainsKey(days[i]) ? read : unread).Append(CultureInfo.InvariantCulture, $"M{across}.5 {down}.5h0");
+            (isLit(days[i]) ? lit : unlit).Append(CultureInfo.InvariantCulture, $"M{across}.5 {down}.5h0");
         }
 
-        return (read.ToString(), unread.ToString());
+        return (lit.ToString(), unlit.ToString());
     }
 }

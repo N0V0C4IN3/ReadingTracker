@@ -10,16 +10,43 @@ let page = null;
 let landing = null;
 let landingFor = null;
 
-/** Points the story at a tile, brought into view behind it, for css/story.css to open from and close to. */
+/** The one it was opened from: the page is already where the reader had it, and closing there leaves it so. */
+let opener = null;
+
+/**
+ * Points the story at a tile, for css/story.css to open from and close to. A tile out of view is
+ * reckoned where show will bring it as the story closes. The page behind is not scrolled before
+ * then: a phone's browser answers that with its address bar, and moves what is fixed over the page.
+ */
 function aim(story, tile) {
     landingFor = story.dataset.card;
     landing = tile ?? document.querySelector(`.stats__tile[data-card="${landingFor}"]`) ?? document.querySelector('.stats__play');
     if (!landing) {
         return;
     }
-    landing.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     const { top, right, bottom, left } = landing.getBoundingClientRect();
-    story.style.setProperty('--from', `${top}px ${innerWidth - right}px ${innerHeight - bottom}px ${left}px`);
+    const { scrollMarginTop, scrollMarginBottom } = getComputedStyle(landing);
+    const above = top - parseFloat(scrollMarginTop), below = bottom + parseFloat(scrollMarginBottom) - innerHeight;
+    const by = landing === opener ? 0 : above < 0 ? above : Math.max(0, Math.min(below, above));
+    story.style.setProperty('--from', `${top - by}px ${innerWidth - right}px ${innerHeight - bottom + by}px ${left}px`);
+}
+
+/** Brings the tile into view, under the closing story, and gives it the focus. */
+function show(tile) {
+    tile?.focus({ preventScroll: true });
+    if (!tile || tile === opener) {
+        return;
+    }
+    const intoView = () => tile.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    intoView();
+    // Closing goes back in the history, and the browser then puts the page where it was before:
+    // for a second it is brought back into view, unless the reader scrolls it themselves.
+    const over = new AbortController();
+    addEventListener('scroll', intoView, { signal: over.signal });
+    for (const theirs of ['touchstart', 'wheel', 'keydown', 'mousedown']) {
+        addEventListener(theirs, () => over.abort(), { signal: over.signal, passive: true });
+    }
+    setTimeout(() => over.abort(), 1000);
 }
 
 /**
@@ -33,7 +60,8 @@ function aim(story, tile) {
 export function listen(told, story) {
     page = told;
     const behind = [...document.querySelectorAll('body header, .stats')];
-    aim(story, document.activeElement?.closest('.stats__play, .stats__tile'));
+    opener = document.activeElement?.closest('.stats__play, .stats__tile') ?? null;
+    aim(story, opener);
     behind.forEach(part => part.inert = true);
     story.focus({ preventScroll: true });
     // Seen before anything has answered the key: a sheet over the story that Escape closes is gone
@@ -77,7 +105,7 @@ export function listen(told, story) {
             document.removeEventListener('visibilitychange', away);
             page = page === told ? null : page;
             behind.forEach(part => part.inert = false);
-            landing?.focus({ preventScroll: true });
+            show(landing);
         },
     };
 }
