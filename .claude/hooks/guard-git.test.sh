@@ -14,6 +14,7 @@ for at in fix develop tracking; do
 done
 git -C "$tmp/develop" branch other
 git -C "$tmp/develop" branch away
+git -C "$tmp/fix" branch feat
 git -C "$tmp/fix" switch -q -c fix/1-x
 git -C "$tmp/tracking" remote add origin "$tmp/develop"
 git -C "$tmp/tracking" fetch -q origin
@@ -116,8 +117,30 @@ blocked fix 'git config --unset core.hooksPath'
 blocked fix 'gh api -X POST repos/o/r/git/refs -f ref=refs/heads/develop -f sha=abc'
 blocked fix 'gh api -X PUT repos/o/r/contents/README.md -f branch=develop'
 blocked fix 'gh api --method=PUT repos/o/r/pulls/12/merge'
+# several checkouts in one command
+blocked develop "git -C $tmp/fix switch -c fix/9 && git push"
+blocked develop "git -C $tmp/fix switch feat && git push"
+blocked fix "git switch -c fix/9 && cd $tmp/develop && git push"
+blocked develop "(cd $tmp/fix && git status); git push"
+blocked develop "cd $tmp/fix && git status && cd - && git push"
+blocked develop "pushd $tmp/fix; git status; popd; git push"
+blocked fix 'git switch develop && git switch -c fix/9 && git switch - && git push'
+blocked fix 'git config unset core.hooksPath'
+blocked fix 'gh issue comment 5 --body "try `git push origin develop` now"'
+blocked fix 'gh api -X PUT repos/o/r/contents/README.md -f message=x -f content=eA=='
+blocked fix 'gh api -X PATCH repos/o/r/git/refs/heads/master -F force=true -f sha=abc'
 
 # branches and tags
+allowed fix "(cd $tmp/develop && git pull); git push"
+allowed fix "cd $tmp/develop && git pull && cd - && git push"
+allowed fix "pushd $tmp/develop; git pull; popd; git push"
+allowed fix "git -C $tmp/develop switch develop && git push"
+allowed fix "cd $tmp/develop && git switch develop && git pull && cd $tmp/fix && git push"
+allowed fix 'git switch develop && git pull && git switch - && git push'
+allowed fix 'git checkout develop && git checkout - && git push'
+allowed develop 'git switch --create fix/9 && git push -u origin HEAD'
+allowed develop 'git switch --create=fix/9 && git push -u origin HEAD'
+allowed fix 'git push --follow-tags origin fix/1-x'
 allowed fix 'git push'
 allowed fix 'git push -u origin fix/1-x'
 allowed fix 'git push -u origin HEAD'
@@ -140,6 +163,11 @@ allowed fix 'git checkout develop -- src/a.cs && git push'
 allowed tracking 'git fetch && git switch away && git push'
 allowed fix 'git push origin fix/1-x *> log.txt'
 # everyday commands
+allowed fix 'gh api -X GET repos/o/r/actions/runs -f branch=develop'
+allowed fix 'gh api graphql -f query="{ repository(owner:\"o\",name:\"r\") { ref(qualifiedName:\"refs/heads/develop\") { name } } }"'
+allowed fix 'gh api repos/o/r/issues/5/comments -f body="it moved refs/heads/develop, then pulls/5/merge"'
+allowed fix 'gh api -X PUT repos/o/r/contents/README.md -f message=x -f branch=fix/1-x'
+allowed fix 'gh issue comment 5 --body "try \`git push origin develop\` now"'
 allowed fix 'gh api repos/o/r/git/refs/heads/develop --jq .object.sha'
 allowed fix 'gh api repos/o/r/pulls/12/merge'
 allowed fix 'gh api -X DELETE repos/o/r/git/refs/heads/develop-x'
