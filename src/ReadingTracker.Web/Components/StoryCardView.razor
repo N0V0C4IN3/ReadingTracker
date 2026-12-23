@@ -1,0 +1,259 @@
+@using System.Globalization
+@using ReadingTracker.Web.Services
+
+@*
+    One card of Your stats but Every day (StoryEveryDay): a question, its answer in the largest
+    type that fits, and a picture of it drawn in the card's own ink. What it says is StoryWords';
+    how it is laid out and how it arrives, css/story.css.
+
+    A figure that counts up is counted by js/story.js in the element marked data-count, which a
+    screen reader does not see: it reads the finished figure beside it.
+*@
+
+@{
+    var words = StoryWords.Of(Card, Story);
+    var year = Story.Year;
+}
+
+<div class="story__text">
+    <p class="story__question pop">@words.Question</p>
+    @if (words.Count)
+    {
+        <p class="story__figure pop" style="@FigureSize(words.Answer)">
+            <span data-count aria-hidden="true">@words.Answer</span><span class="visually-hidden">@words.Answer</span>
+        </p>
+    }
+    else
+    {
+        <p class="story__title pop @(Card == StoryCard.Kind ? "story__title--kind" : null)" style="@TitleSize(words.Answer)">@words.Answer</p>
+    }
+    @if (words.Unit is { } unit)
+    {
+        <p class="story__unit pop">@unit</p>
+    }
+    @if (words.Says is { Length: > 0 } says)
+    {
+        <p class="story__says pop">@says</p>
+    }
+    @if (Card == StoryCard.Kind)
+    {
+        <ul class="reasons pop">
+            @foreach (var reason in Story.Kind!.Reasons)
+            {
+                <li><b>@reason.Figure</b><span>@reason.Of</span></li>
+            }
+        </ul>
+    }
+</div>
+
+<div class="story__art">
+    @switch (Card)
+    {
+        case StoryCard.Streak:
+            var days = DaysToRun(year, 28);
+            <div class="run-dots" role="img" aria-label="@RunSaid(days)">
+                @for (var i = 0; i < days.Count; i++)
+                {
+                    <i class="@(year.Days.ContainsKey(days[i]) ? "is-on" : null)" style="--o: @i"></i>
+                }
+            </div>
+            break;
+
+        case StoryCard.Pages:
+            var most = year.Months.Max(month => month.Pages);
+            <div class="months" role="img" aria-label="@($"Pages by month: {string.Join(", ", year.Months.Where(month => !month.Ahead).Select(month => $"{MonthName(month)} {Figures.Whole(month.Pages)}"))}")">
+                @foreach (var month in year.Months)
+                {
+                    <div title="@(month.Ahead ? null : $"{MonthName(month)}: {Figures.Pages(month.Pages)}")">
+                        <i class="@(month.Pages == most ? "is-on" : null)" style="--o: @month.Month; height: @Percent(month.Pages, most)"></i>
+                    </div>
+                }
+            </div>
+            <div class="months__names" aria-hidden="true">
+                @foreach (var month in year.Months)
+                {
+                    <span>@MonthName(month)[..1]</span>
+                }
+            </div>
+            break;
+
+        case StoryCard.When:
+            <div class="weekdays" role="img" aria-label="@($"Pages on average: {string.Join(", ", year.ByWeekday.Select(day => $"{day.Day} {Figures.Whole(day.Pages)}"))}")">
+                @for (var i = 0; i < year.ByWeekday.Count; i++)
+                {
+                    var day = year.ByWeekday[i];
+                    <div>
+                        <span>@day.Day.ToString()[..3]</span>
+                        <i class="@(Picked(Story, day.Day) ? "is-on" : null)" style="--o: @i; width: max(2.6em, @Percent(day.Pages, year.BestWeekday.Pages))"><span>@Figures.Whole(day.Pages)</span></i>
+                    </div>
+                }
+            </div>
+            break;
+
+        case StoryCard.MostRead:
+            <div class="one-jacket">
+                <StoryBook Title="@words.Answer" Cover="@Story.CoverOf(year.Books[0].EntryId)" Width="MostReadWidth" Pages="@Story.LengthOf(year.Books[0].EntryId)" />
+            </div>
+            break;
+
+        case StoryCard.Finished:
+            var shown = Story.Finished.Count > MostJackets ? MostJackets - 1 : Story.Finished.Count;
+            var (across, rows) = Across(Story.Finished.Count);
+            var width = shown > 4 ? 400 : 800;
+            <ul class="jackets" style="--across: @across; --rows: @rows" aria-label="Books finished">
+                @for (var i = 0; i < shown; i++)
+                {
+                    var book = Story.Finished[i];
+                    <li class="pop" style="--o: @i"><StoryJacket Title="@book.Book?.Title" Cover="@book.Book?.CoverUrl" Width="width" /><span class="visually-hidden">@book.Book?.Title</span></li>
+                }
+                @if (Story.Finished.Count > shown)
+                {
+                    <li class="pop jackets__more" style="--o: @shown">+@(Story.Finished.Count - shown)</li>
+                }
+            </ul>
+            break;
+
+        case StoryCard.Kind:
+            <div class="burst" role="img" aria-label="@($"A ray for each day read, longer for more pages. The amber ones are {Story.Kind!.Rays}.")">
+                <div @ref="_burst" data-year="@year.Year" data-marks="@StoryMarks.Of(year, Story.Kind)" data-biggest="@((int)Math.Ceiling(year.BigDay))"></div>
+                <span aria-hidden="true">@year.Year</span>
+            </div>
+            break;
+
+        case StoryCard.AllInOne:
+            <dl class="sums pop">
+                @foreach (var (name, figure) in Sums())
+                {
+                    <div>
+                        <dt>@name</dt>
+                        <dd><span class="@(figure.Length > 22 ? "is-long" : null)">@figure</span></dd>
+                    </div>
+                }
+            </dl>
+            break;
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public YearStory Story { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public StoryCard Card { get; set; }
+
+    /// <summary>Jackets that fit the card, the last a count of the others when there are more.</summary>
+    private const int MostJackets = 15;
+
+    /// <summary>The most read book's cover, in pixels: enough for a large screen, and for a phone's fine one.</summary>
+    public const int MostReadWidth = 800;
+
+    /// <summary>The colour a card is painted in, and its picture on Your stats drawn in: a .field--… of css/story.css.</summary>
+    public static string ColourOf(StoryCard card) => card switch
+    {
+        StoryCard.Pages => "mint",
+        StoryCard.EveryDay => "lilac",
+        StoryCard.When => "coral",
+        StoryCard.Kind => "deep",
+        StoryCard.Finished => "blue",
+        _ => "amber",
+    };
+
+    /// <summary>js/story.js, already loaded by the page: it draws the burst (StoryMarks says why).</summary>
+    [Parameter, EditorRequired]
+    public IJSObjectReference Module { get; set; } = default!;
+
+    private ElementReference _burst;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && Card == StoryCard.Kind)
+        {
+            await Module.InvokeVoidAsync("burst", _burst);
+        }
+    }
+
+    /// <summary>The last <paramref name="count"/> days up to today; with no run going, up to the end of the run the card is about.</summary>
+    public static List<DateOnly> DaysToRun(ReadingYear year, int count)
+    {
+        var to = year.Current is null ? StoryWords.RunOf(year).To : year.LastDay;
+
+        return [.. Enumerable.Range(1 - count, count).Select(n => to.AddDays(n)).Where(day => day.Year == year.Year)];
+    }
+
+    private string RunSaid(List<DateOnly> days) =>
+        $"Read on {days.Count(Story.Year.Days.ContainsKey)} of the {days.Count} days up to {StoryWords.On(days[^1], "d MMMM")}";
+
+    /// <summary>The bars in full ink: the weekend for a Weekender, else the best day.</summary>
+    public static bool Picked(YearStory story, DayOfWeek day) => story.Kind?.Type == ReaderType.Weekender
+        ? day is DayOfWeek.Saturday or DayOfWeek.Sunday
+        : day == story.Year.BestWeekday.Day;
+
+    private IEnumerable<(string Name, string Figure)> Sums()
+    {
+        var year = Story.Year;
+
+        if (Story.Kind is { } kind)
+        {
+            yield return (year.IsCurrent ? "You are a" : "You were a", kind.Name);
+        }
+
+        if (year.Pages > 0)
+        {
+            yield return ("Pages", Figures.Whole(year.Pages));
+        }
+
+        if (Story.Finished.Count > 0)
+        {
+            yield return ("Books finished", $"{Story.Finished.Count}");
+        }
+
+        yield return (year.Current is null ? "Longest streak" : "Days in a row", $"{StoryWords.RunOf(year).Days}");
+
+        if (year.Books[0].Pages > 0)
+        {
+            yield return ("Most read", year.TitleOf(year.Books[0].EntryId));
+        }
+    }
+
+    /// <summary>
+    /// How many jackets to a row and how many rows, the ones that draw them largest in a space
+    /// about as wide as it is high. css/story.css makes them as large as that many fit.
+    /// </summary>
+    private static (int Across, int Rows) Across(int books) => books switch
+    {
+        <= 3 => (books, 1),
+        4 => (2, 2),
+        <= 6 => (3, 2),
+        <= 8 => (4, 2),
+        9 => (3, 3),
+        <= 12 => (4, 3),
+        _ => (5, 3),
+    };
+
+    private string MonthName(MonthOfYear month) => StoryWords.On(new DateOnly(Story.Year.Year, month.Month, 1), "MMMM");
+
+    public static string Percent(decimal part, decimal whole) =>
+        string.Create(CultureInfo.InvariantCulture, $"{(whole == 0 ? 0 : part / whole * 100):0.#}%");
+
+    /// <summary>A figure as large as its digits leave room for, on a wide screen and on a phone.</summary>
+    private static string FigureSize(string figure) => figure.Length switch
+    {
+        <= 2 => "--desk: min(26cqw, 46cqh); --phone: min(50cqw, 24cqh)",
+        3 => "--desk: min(22cqw, 44cqh); --phone: min(44cqw, 22cqh)",
+        <= 5 => "--desk: min(17.5cqw, 40cqh); --phone: min(33cqw, 20cqh)",
+        _ => "--desk: min(13.5cqw, 36cqh); --phone: min(26cqw, 18cqh)",
+    };
+
+    /// <summary>
+    /// A title comes down in size until its longest word fits across, or until all of it takes
+    /// few enough lines, whichever asks for less. Letters past Latin run wider.
+    /// </summary>
+    private static string TitleSize(string title)
+    {
+        var longest = Math.Max(1, title.Split(' ', '-').Max(word => word.Length));
+        var room = title.Any(letter => letter > 'ɏ') ? 6.4 : 7.4;
+        var scale = Math.Min(1, Math.Min(room / longest, Math.Sqrt(26.0 / Math.Max(1, title.Length))));
+
+        return string.Create(CultureInfo.InvariantCulture, $"--desk: min({10 * scale:0.#}cqw, {(title.Contains(' ') ? 19 : 26)}cqh); --phone: min({17.5 * scale:0.#}cqw, 11cqh)");
+    }
+}

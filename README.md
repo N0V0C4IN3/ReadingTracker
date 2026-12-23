@@ -41,9 +41,13 @@ A Quote is a passage highlighted on the e-reader and sent from KOReader's highli
   <img src="docs/screenshots/quotes-phone.png" width="300" alt="The same Quotes as a sheet from the foot of a phone, one Quote opened: its passage, the reader's note under it, its chapter and the day it was saved, and Copy, Edit note and Delete" />
 </p>
 
-The year of reading, a square a day, with the runs and the reader's day of the week:
+The year of reading at a glance, a tile for each answer:
 
-![Your stats: a year of squares, greener for more pages; a picked day with the books read on it; which day of the week the reader reads most; the current run, the longest run, how many days had any reading, and the biggest day](docs/screenshots/reading.png)
+![Your stats: a yellow banner to play the year as a story, and under it tiles for the longest streak, pages by month, the days read, the days of the week read most, the most read book, the books finished and the kind of reader, each with a small picture](docs/screenshots/reading.png)
+
+The same year plays as a story, a card at a time over the whole window, and its last three cards can be shared as pictures:
+
+![A card of the story: "This year you are a Weekender", with three reasons, a ray for every day of the year, and Share at the foot](docs/screenshots/story.png)
 
 Finished books say when, and sit in that order; the year's goal opens from the header:
 

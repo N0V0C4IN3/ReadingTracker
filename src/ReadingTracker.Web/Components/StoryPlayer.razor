@@ -1,0 +1,289 @@
+@using ReadingTracker.Web.Services
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+@*
+    The reader's year told as a story, a card at a time over the whole window, each one colour and
+    one answer (#316). Opened from Your stats (Pages/Reading), which it grows out of and closes back
+    into: css/story.css moves it, js/story.js tells it where the tile is. Which cards there are is
+    YearStory's to say; this turns them.
+
+    A card gives way to the next after ten seconds, which its bar at the top fills up over, and
+    the last one stays. The bar's animation is the clock (css/story.css; js/story.js says when it
+    has run out), so the two cannot disagree. A click on the card, the space bar or the button at
+    the foot stops it there, and again lets it run on; the next card has its own ten seconds.
+    Nothing turns by itself for a reader who asked for stillness.
+
+    The edges of the card turn it, the right on and the left back, as do the round buttons at the
+    foot, the bars and the arrow keys. The edges, and the click that stops it, are for a finger and
+    a mouse only: to a keyboard and a screen reader the buttons are the way.
+*@
+
+<div class="story" role="dialog" aria-modal="true" aria-label="Your @Story.Year.Year as a story" tabindex="-1" inert="@_sharing" data-card="@Card" @ref="_root">
+    <section class="story__card field--@StoryCardView.ColourOf(Card)">
+        <div class="story__head">
+            <div class="story__bars">
+                @for (var i = 0; i < Story.Cards.Count; i++)
+                {
+                    var at = i;
+                    <button type="button" class="@BarOf(i)" aria-label="@StoryWords.NameOf(Story.Cards[i])" aria-current="@(i == _at ? "step" : null)" @onclick="() => GoTo(at)"><i></i></button>
+                }
+            </div>
+            <div class="story__top">
+                <p class="story__name">Your @Story.Year.Year</p>
+                <button type="button" class="story__close" aria-label="Close, back to your stats" @onclick="OnClose">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
+                </button>
+            </div>
+        </div>
+
+        <button type="button" class="story__tap story__tap--back" tabindex="-1" aria-hidden="true" disabled="@(_at == 0)" @onclick="() => GoTo(_at - 1)"></button>
+        <button type="button" class="story__tap story__tap--on" tabindex="-1" aria-hidden="true" disabled="@(_at == Last)" @onclick="() => GoTo(_at + 1)"></button>
+
+        <div class="story__body @(Card == StoryCard.EveryDay ? "story__body--days" : null)" @onclick="StopOrRun" @key="Card" @ref="_body">
+            @if (Card == StoryCard.EveryDay)
+            {
+                <StoryEveryDay Story="Story" Module="Module" Touched="Stop" @ref="_days" />
+            }
+            else
+            {
+                <StoryCardView Story="Story" Card="Card" Module="Module" />
+            }
+        </div>
+
+        @if (_mostRead is { } jacket)
+        {
+            @* Fetched while the first cards are up, so it is there when its card is. *@
+            <img src="@jacket" alt="" hidden />
+        }
+
+        <div class="story__foot">
+            @if (Poster.Has(Card))
+            {
+                <button type="button" class="story__share" @onclick="() => _sharing = true" @ref="_share">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2M5 4.8 8 1.8l3 3M3.5 8v5a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V8" /></svg>
+                    Share
+                </button>
+            }
+            <div class="story__turn">
+                @if (_at < Last)
+                {
+                    <button type="button" class="story__stop" aria-label="@(_stopped ? "Play" : "Pause")" @onclick="StopOrRun">
+                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="@(_stopped ? "M5.5 3.5v9L12.5 8z" : "M5.5 3.5v9M10.5 3.5v9")" /></svg>
+                    </button>
+                }
+                <button type="button" aria-label="Previous card" disabled="@(_at == 0)" @onclick="() => GoTo(_at - 1)">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
+                </button>
+                @if (_at < Last)
+                {
+                    <button type="button" aria-label="Next card" @onclick="() => GoTo(_at + 1)">
+                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
+                    </button>
+                }
+                else
+                {
+                    <button type="button" class="story__done" @onclick="OnClose">Done</button>
+                }
+            </div>
+        </div>
+
+        @* What a screen reader is told as a card arrives. *@
+        <p class="visually-hidden" aria-live="polite">@_said</p>
+    </section>
+</div>
+
+@if (_sharing)
+{
+    <StoryShare Story="Story" Card="Card" Name="@_name" OnClose="StopSharing" />
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    [Parameter, EditorRequired]
+    public YearStory Story { get; set; } = default!;
+
+    /// <summary>The card to open at.</summary>
+    [Parameter, EditorRequired]
+    public StoryCard First { get; set; }
+
+    /// <summary>js/story.js, already loaded by the page, so the first card arrives moving.</summary>
+    [Parameter, EditorRequired]
+    public IJSObjectReference Module { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    private int _at;
+    private bool _stopped;
+
+    /// <summary>The share sheet is open: the card waits under it.</summary>
+    private bool _sharing;
+    private bool _toShare;
+    private string _name = "";
+    private string? _said;
+    private string? _mostRead;
+    private int _played = -1;
+    private bool _gone;
+
+    private ElementReference _root;
+    private ElementReference _body;
+    private ElementReference _share;
+    private StoryEveryDay? _days;
+    private IJSObjectReference? _keys;
+    private DotNetObjectReference<StoryPlayer>? _self;
+
+    private int Last => Story.Cards.Count - 1;
+
+    private StoryCard Card => Story.Cards[_at];
+
+    protected override void OnInitialized()
+    {
+        for (var i = 0; i <= Last; i++)
+        {
+            if (Story.Cards[i] == First)
+            {
+                _at = i;
+            }
+        }
+
+        if (Story.Cards.Contains(StoryCard.MostRead))
+        {
+            _mostRead = LargeCover.Of(Story.CoverOf(Story.Year.Books[0].EntryId), StoryCardView.MostReadWidth);
+        }
+
+        Say();
+    }
+
+    /// <summary>A card's bar: full once it has been, filling while it is up. The last one's has nothing to fill for.</summary>
+    private string? BarOf(int card) =>
+        card == _at && card < Last ? $"is-now{(_stopped || _sharing ? " is-stopped" : null)}"
+        : card <= _at ? "is-on"
+        : null;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (AuthState is { } pending)
+        {
+            _name = ShareLinks.NameFrom((await pending).User);
+        }
+    }
+
+    private void Stop() => _stopped = true;
+
+    private void StopSharing() => (_sharing, _toShare) = (false, true);
+
+    private void StopOrRun() => _stopped = !_stopped;
+
+    private void GoTo(int card)
+    {
+        if (card < 0 || card > Last || card == _at)
+        {
+            return;
+        }
+
+        (_at, _stopped) = (card, false);
+        Say();
+    }
+
+    private void Say()
+    {
+        var place = $"{StoryWords.NameOf(Card)}, card {_at + 1} of {Last + 1}.";
+
+        if (Card == StoryCard.EveryDay)
+        {
+            _said = place;
+            return;
+        }
+
+        var words = StoryWords.Of(Card, Story);
+        _said = $"{place} {words.Question} {words.Answer} {words.Unit}. {words.Says}";
+    }
+
+    /// <summary>An arrow key, from js/story.js: 1 for the next card, -1 for the one before.</summary>
+    [JSInvokable]
+    public void Step(int by)
+    {
+        GoTo(_at + by);
+        StateHasChanged();
+    }
+
+    /// <summary>A card's ten seconds are over, from js/story.js. Not heeded if it was turned or stopped meanwhile.</summary>
+    [JSInvokable]
+    public void TimeUp(int card)
+    {
+        if (card == _at && !_stopped && !_sharing)
+        {
+            Step(1);
+        }
+    }
+
+    /// <summary>The space bar, from js/story.js.</summary>
+    [JSInvokable]
+    public void Space()
+    {
+        StopOrRun();
+        StateHasChanged();
+    }
+
+    /// <summary>The Escape key, from js/story.js.</summary>
+    [JSInvokable]
+    public Task Close() => OnClose.InvokeAsync();
+
+    /// <summary>A day picked on the Every day card, from js/story.js.</summary>
+    [JSInvokable]
+    public void Pick(int day, bool byKey)
+    {
+        Stop();
+        _days?.Pick(day, byKey);
+        StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            _keys = await Module.InvokeAsync<IJSObjectReference>("listen", _self, _root);
+
+            if (_gone)
+            {
+                await LetGoAsync();
+                return;
+            }
+        }
+
+        if (_toShare)
+        {
+            _toShare = false;
+            await _share.FocusAsync(preventScroll: true);
+        }
+
+        if (_played != _at)
+        {
+            _played = _at;
+            await Module.InvokeVoidAsync("count", _body);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _gone = true;
+        await LetGoAsync();
+    }
+
+    private async Task LetGoAsync()
+    {
+        if (_keys is not null)
+        {
+            var keys = _keys;
+            _keys = null;
+            await keys.InvokeVoidAsync("stop");
+            await keys.DisposeAsync();
+        }
+
+        _self?.Dispose();
+    }
+}

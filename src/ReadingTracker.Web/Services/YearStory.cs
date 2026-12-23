@@ -1,0 +1,118 @@
+namespace ReadingTracker.Web.Services;
+
+/// <summary>The cards of Your stats, in the order they are told.</summary>
+public enum StoryCard
+{
+    /// <summary>The only card of a year with nothing logged.</summary>
+    Nothing,
+    Streak,
+    Pages,
+    EveryDay,
+    When,
+    MostRead,
+    Finished,
+    Kind,
+    AllInOne,
+}
+
+/// <summary>
+/// A year as Your stats tells it: the year's reading, the books finished in it, the reader's goal,
+/// and which cards there is something to say on. A card with nothing to say is left out rather
+/// than shown empty.
+/// </summary>
+public sealed class YearStory
+{
+    private readonly IReadOnlyDictionary<Guid, LibraryEntry> _shelf;
+
+    /// <param name="goal">The year's ReadingGoal, or null when there is none or it could not be fetched.</param>
+    public YearStory(ReadingYear year, IReadOnlyList<LibraryEntry> shelf, int? goal)
+    {
+        Year = year;
+        Goal = goal;
+        _shelf = shelf.ToDictionary(entry => entry.Id);
+        Finished = [.. shelf
+            .Where(entry => ShelfOrder.FinishedOn(entry)?.Year == year.Year)
+            .OrderByDescending(ShelfOrder.FinishedOn)];
+        ReadingNow = shelf.Count(entry => entry.Status == "Reading");
+        Kind = ReaderKind.Of(year);
+        Cards = [.. CardsOf()];
+    }
+
+    public ReadingYear Year { get; }
+
+    /// <summary>The books finished in the year, the latest first: the ones the ReadingGoal counts.</summary>
+    public IReadOnlyList<LibraryEntry> Finished { get; }
+
+    /// <summary>How many books are being read now, whatever the year.</summary>
+    public int ReadingNow { get; }
+
+    public int? Goal { get; }
+
+    /// <summary>Null when too little was read to say.</summary>
+    public ReaderKind? Kind { get; }
+
+    public IReadOnlyList<StoryCard> Cards { get; }
+
+    /// <summary>The cover of a book read in the year; null when it has none.</summary>
+    public string? CoverOf(Guid entryId) => _shelf.GetValueOrDefault(entryId)?.Book?.CoverUrl;
+
+    /// <summary>How many pages a book read in the year has; null when unknown.</summary>
+    public int? LengthOf(Guid entryId) => _shelf.GetValueOrDefault(entryId)?.EffectivePageCount;
+
+    /// <summary>What the goal says of the books finished, or null with no goal.</summary>
+    public string? GoalSaid => Goal is not { } goal ? null
+        : (goal - Finished.Count) switch
+        {
+            0 => $"That is your goal of {goal}, done.",
+            < 0 and var past => $"{-past} past your goal of {goal}.",
+            var left when Year.IsCurrent => $"{left} to go for your goal of {goal}.",
+            _ => $"Your goal was {goal}.",
+        };
+
+    private IEnumerable<StoryCard> CardsOf()
+    {
+        if (Year.DaysRead == 0 && Finished.Count == 0)
+        {
+            yield return StoryCard.Nothing;
+            yield break;
+        }
+
+        // Books can be finished in a year with no session logged in it: an import says so.
+        if (Year.DaysRead > 0)
+        {
+            yield return StoryCard.Streak;
+
+            if (Year.Pages > 0)
+            {
+                yield return StoryCard.Pages;
+            }
+
+            yield return StoryCard.EveryDay;
+
+            if (Year.BestWeekday.Pages > 0)
+            {
+                yield return StoryCard.When;
+            }
+
+            if (Year.Books[0].Pages > 0)
+            {
+                yield return StoryCard.MostRead;
+            }
+        }
+
+        if (Finished.Count > 0)
+        {
+            yield return StoryCard.Finished;
+        }
+
+        if (Kind is not null)
+        {
+            yield return StoryCard.Kind;
+        }
+
+        if (Year.DaysRead > 0)
+        {
+            yield return StoryCard.AllInOne;
+        }
+    }
+}

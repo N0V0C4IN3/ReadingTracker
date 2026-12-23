@@ -1,0 +1,144 @@
+@using ReadingTracker.Web.Services
+@using System.Globalization
+
+@*
+    Every day of the year as a dot, the bigger the more pages, and the picked day in words above.
+    A wide screen shows the year at once; a phone one month as a calendar, with the months in a
+    row over it (css/story.css shows the one that fits).
+
+    js/story.js draws the dots (StoryMarks says why it does), tells this which was picked, by a tap
+    or by the arrow keys, which walk the days, and marks it. Only the picked day is a stop for
+    Tab, so the next control is one press away rather than 365.
+*@
+
+<div class="story__text">
+    <div class="day-words" aria-live="polite">
+        <p class="story__question">What did you read on @StoryWords.On(_picked, "dddd")</p>
+        <p class="story__title day-words__date" style="--desk: 8.6cqw; --phone: @(Math.Min(15.5, 148.0 / Math.Max(1, Date.Length)).ToString("0.#", CultureInfo.InvariantCulture))cqw">@Date</p>
+        <p class="story__unit">
+            @if (Read is { } read)
+            {
+                @(read.Pages == 0 ? "Read, pages unknown" : StoryWords.PagesOn(read))
+                @if (read.Minutes > 0)
+                {
+                    <small>in @Figures.Duration(read.Minutes)</small>
+                }
+            }
+            else
+            {
+                <text>Nothing that day</text>
+            }
+        </p>
+    </div>
+    <ul class="day-books @(Read?.Books.Count > 2 ? "day-books--many" : null)">
+        @if (Read is { } day)
+        {
+            @foreach (var book in day.Books.Take(Shown(day)))
+            {
+                <li @key="(_picked, book.EntryId)">
+                    <StoryJacket Title="@Story.Year.TitleOf(book.EntryId)" Cover="@Story.CoverOf(book.EntryId)" />
+                    <p><b>@Story.Year.TitleOf(book.EntryId)</b><span>@(book.Pages is { } pages ? Figures.Pages(pages) : "pages unknown")</span></p>
+                </li>
+            }
+            @if (day.Books.Count > Shown(day))
+            {
+                <li class="day-books__more"><p><b>And @(day.Books.Count - Shown(day)) more</b></p></li>
+            }
+        }
+    </ul>
+</div>
+
+<div class="story__art" @onclick="Touched" @onclick:stopPropagation @ref="_days" data-year="@Story.Year.Year" data-marks="@_marks" data-biggest="@((int)Math.Ceiling(Story.Year.BigDay))" data-picked="@_picked.DayOfYear">
+    <div class="year-dots" role="group" aria-label="Every day of @Story.Year.Year"></div>
+    <div class="month">
+        <div class="month__names" role="group" aria-label="Month">
+            @foreach (var month in Story.Year.Months)
+            {
+                var name = StoryWords.On(new DateOnly(Story.Year.Year, month.Month, 1), "MMMM");
+                <button type="button" aria-label="@name" aria-pressed="@(month.Month == _picked.Month ? "true" : "false")" disabled="@month.Ahead" @onclick="() => ToMonth(month.Month)">@name[..1]</button>
+            }
+        </div>
+        <div class="month__days" role="group" aria-label="@StoryWords.On(_picked, "MMMM")"></div>
+    </div>
+    <p class="story__key">The bigger the dot, the more you read.</p>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public YearStory Story { get; set; } = default!;
+
+    /// <summary>js/story.js, already loaded by the page.</summary>
+    [Parameter, EditorRequired]
+    public IJSObjectReference Module { get; set; } = default!;
+
+    /// <summary>The days or the months were clicked, a miss between two included: somebody is looking at them.</summary>
+    [Parameter]
+    public EventCallback Touched { get; set; }
+
+    private DateOnly _picked;
+    private bool _toFocus;
+    private bool _toMark = true;
+    private string _marks = "";
+    private ElementReference _days;
+
+    private string Date => StoryWords.On(_picked, "d MMMM");
+
+    private ReadingDay? Read => Story.Year.Days.GetValueOrDefault(_picked);
+
+    /// <summary>Three books fit; of more, two and how many others.</summary>
+    private static int Shown(ReadingDay day) => day.Books.Count > 3 ? 2 : 3;
+
+    protected override void OnInitialized()
+    {
+        _marks = StoryMarks.Of(Story.Year, null);
+        PickDay(Story.Year.FirstPicked);
+    }
+
+    /// <summary>
+    /// A day was picked, by its number in the year. The page hears of it from js/story.js and
+    /// passes it on: a second object for JavaScript to call cost a phone a second to set up.
+    /// </summary>
+    public void Pick(int day, bool byKey)
+    {
+        PickDay(new DateOnly(Story.Year.Year, 1, 1).AddDays(Math.Clamp(day, 1, Story.Year.DaysSoFar) - 1));
+        _toFocus = byKey;
+        StateHasChanged();
+    }
+
+    /// <summary>To the latest day read in the month, or its latest day so far.</summary>
+    private void ToMonth(int month)
+    {
+        var year = Story.Year;
+        var end = new DateOnly(year.Year, month, DateTime.DaysInMonth(year.Year, month));
+        var last = end > year.LastDay ? year.LastDay : end;
+        var day = last;
+
+        while (day.Day > 1 && !year.Days.ContainsKey(day))
+        {
+            day = day.AddDays(-1);
+        }
+
+        PickDay(year.Days.ContainsKey(day) ? day : last);
+    }
+
+    private void PickDay(DateOnly day)
+    {
+        _picked = day;
+        _toMark = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Module.InvokeVoidAsync("days", _days);
+        }
+
+        if (_toMark)
+        {
+            var how = _toFocus ? "markAndFocus" : "mark";
+            (_toMark, _toFocus) = (false, false);
+            await Module.InvokeVoidAsync(how, _days);
+        }
+    }
+}

@@ -1,0 +1,923 @@
+/*
+    The story of a year (Components/StoryPlayer.razor), opened from Your stats: cards of one solid colour over the whole window, each with
+    one answer in type as large as fits. The colours are the cards' own, the same in both themes:
+    --field is what a card is painted in and --ink-on everything drawn on it.
+
+    Sizes are in cqw and cqh, hundredths of the window, so a card fills a laptop and a large
+    screen alike. --desk and --phone, set on a title or a figure where its length is known, are
+    its size in the two layouts; the phone's is also an upright tablet's.
+*/
+
+.story {
+    position: fixed;
+    inset: 0;
+    /* Over the header and its menus. */
+    z-index: 30;
+    outline: none;
+    container-type: size;
+}
+
+html:has(.story:not(.is-leaving)) {
+    overflow: hidden;
+    /* No room kept for a scrollbar: the card would stop short of it. */
+    scrollbar-gutter: auto;
+}
+
+.story__card {
+    --bars: min(50cqh, 34cqw);
+    --burst: min(43cqw, 70cqh);
+    --faint: color-mix(in srgb, var(--ink-on) 12%, transparent);
+    --fainter: color-mix(in srgb, var(--ink-on) 22%, transparent);
+
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    padding: 1.5rem 3.5rem 2rem;
+    overflow: hidden;
+    background: var(--field);
+    color: var(--ink-on);
+}
+
+.field--amber { --field: #f2b84b; --ink-on: #2a1a02; }
+.field--mint { --field: #8ec5a4; --ink-on: #0f2318; }
+.field--lilac { --field: #b9a3e6; --ink-on: #1e1038; }
+.field--coral { --field: #f0876f; --ink-on: #2d0d06; }
+.field--deep { --field: #14402f; --ink-on: #d9f2e2; }
+.field--blue { --field: #8db4ee; --ink-on: #0b1c38; }
+
+.story :is(p, h1, ul, dl, dd) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.story button,
+.story button:hover:not(:disabled) {
+    padding: 0;
+    background: none;
+    color: inherit;
+}
+
+.story button:active:not(:disabled) {
+    transform: none;
+}
+
+.story :is(a, button):focus-visible {
+    outline: 2px solid var(--ink-on);
+    outline-offset: 2px;
+}
+
+.story svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* The top: a bar per card, the year, the way out ---------------------------- */
+
+.story__head {
+    position: relative;
+    z-index: 5;
+    display: grid;
+    gap: 0.8rem;
+}
+
+.story__bars {
+    display: flex;
+    gap: 0.3rem;
+}
+
+.story__bars > * {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    height: 1.1rem;
+}
+
+.story__bars i {
+    width: 100%;
+    height: 4px;
+    border-radius: 4px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--ink-on) 26%, transparent);
+}
+
+.story__bars .is-on i,
+.story__bars .is-now i::after {
+    background: var(--ink-on);
+}
+
+.story__bars .is-now i::after {
+    content: "";
+    display: block;
+    height: 100%;
+    transform-origin: left;
+}
+
+.story__top {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.story .story__name {
+    margin-right: auto;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+.story__close {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.4rem;
+    border-radius: 9px;
+    color: inherit;
+}
+
+.story__top svg {
+    width: 1rem;
+    height: 1rem;
+}
+
+.story__close {
+    height: 2.8rem;
+    border-radius: 12px;
+    background: var(--faint);
+}
+
+/* The card's own two halves: what it says, and a picture of it -------------- */
+
+.story__body {
+    display: grid;
+    grid-template-columns: 1.12fr 1fr;
+    gap: 3rem;
+    align-items: center;
+    min-height: 0;
+}
+
+.story__text {
+    display: grid;
+    gap: 1.1rem;
+    align-content: center;
+    min-width: 0;
+}
+
+.story__art {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    min-width: 0;
+}
+
+.story__art > * {
+    width: 100%;
+}
+
+.story__question {
+    font-size: max(1.35rem, 1.65cqw);
+    font-weight: 650;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+}
+
+.story__figure {
+    padding-bottom: 0.09em;
+    font-size: var(--desk);
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    line-height: 0.84;
+    letter-spacing: -0.055em;
+    white-space: nowrap;
+}
+
+.story__title {
+    font-size: var(--desk);
+    font-weight: 900;
+    line-height: 0.98;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+}
+
+.story__title--kind {
+    color: #f2b84b;
+}
+
+.story__unit {
+    font-size: max(2.2rem, 2.7cqw);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+}
+
+.story__unit small {
+    margin-left: 0.4rem;
+    font-size: 0.55em;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+}
+
+.story__says {
+    max-width: 34ch;
+    font-size: max(1.2rem, 1.4cqw);
+    font-weight: 550;
+    line-height: 1.4;
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+}
+
+/* Turning the cards ---------------------------------------------------------- */
+
+.story__foot {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 3.2rem;
+}
+
+.story__share {
+    display: flex;
+    gap: 0.55rem;
+    align-items: center;
+    min-height: 3.2rem;
+}
+
+.story .story__share,
+.story .story__share:hover:not(:disabled) {
+    padding: 0 1.4rem 0 1.15rem;
+    border-radius: 99px;
+    background: var(--ink-on);
+    color: var(--field);
+    font-weight: 700;
+}
+
+.story__share svg {
+    width: 1.15rem;
+    height: 1.15rem;
+    stroke-width: 1.7;
+}
+
+.story__turn {
+    display: flex;
+    gap: 0.6rem;
+    margin-left: auto;
+}
+
+.story__turn button {
+    display: grid;
+    place-items: center;
+    width: 3.2rem;
+    height: 3.2rem;
+    border-radius: 50%;
+}
+
+.story .story__close,
+.story .story__close:hover:not(:disabled),
+.story .story__turn button,
+.story .story__turn button:hover:not(:disabled) {
+    background: var(--faint);
+}
+
+.story .story__turn .story__done,
+.story .story__turn .story__done:hover:not(:disabled) {
+    width: auto;
+    padding: 0 1.4rem;
+    border-radius: 99px;
+    background: var(--ink-on);
+    color: var(--field);
+    font-weight: 700;
+}
+
+.story__turn button:disabled {
+    opacity: 0.3;
+}
+
+.story__turn svg {
+    width: 1.2rem;
+    height: 1.2rem;
+}
+
+.story__tap {
+    position: absolute;
+    top: 7.5rem;
+    bottom: 6rem;
+    z-index: 2;
+    width: min(22cqw, 9rem);
+    border-radius: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.story__tap--back { left: 0; }
+.story__tap--on { right: 0; }
+
+/* A click stops the card. Safari on a phone reports one only on what it takes for clickable. */
+@media (hover: none) {
+    .story__body {
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+}
+
+@media (hover: hover) {
+    .story .story__turn button:hover:not(:disabled),
+    .story .story__close:hover:not(:disabled) {
+        background: var(--fainter);
+    }
+
+    .story button.dot:hover:not(:disabled) {
+        background: color-mix(in srgb, var(--ink-on) 20%, transparent);
+    }
+}
+
+/* The pictures ---------------------------------------------------------------- */
+
+/* The last four weeks, filled for a day read. */
+.run-dots {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: min(0.7rem, 1.4cqh);
+    width: min(100%, 60cqh);
+}
+
+.run-dots i {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--ink-on) 14%, transparent);
+}
+
+.run-dots .is-on {
+    background: var(--ink-on);
+}
+
+/* Pages by month. */
+.months {
+    display: flex;
+    gap: 0.35rem;
+    height: var(--bars);
+}
+
+.months div {
+    position: relative;
+    z-index: 0;
+    display: flex;
+    flex: 1;
+    align-items: flex-end;
+}
+
+.months i {
+    flex: 1;
+    min-height: 3px;
+    border-radius: 6px 6px 0 0;
+    background: color-mix(in srgb, var(--ink-on) 34%, transparent);
+    transform-origin: bottom;
+}
+
+.months .is-on {
+    background: var(--ink-on);
+}
+
+.months__names {
+    display: flex;
+    gap: 0.35rem;
+    padding-top: 0.35rem;
+    font-size: 1rem;
+    font-weight: 650;
+}
+
+.months__names span {
+    flex: 1;
+    text-align: center;
+}
+
+/* Pages by day of the week. */
+.weekdays {
+    display: grid;
+    gap: 1.1cqh;
+}
+
+.weekdays div {
+    display: grid;
+    grid-template-columns: 3.2rem 1fr;
+    align-items: center;
+    font-size: 1.1rem;
+    font-weight: 650;
+}
+
+.weekdays i {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    height: 6.2cqh;
+    padding-right: 0.6rem;
+    box-sizing: border-box;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--ink-on) 18%, transparent);
+    font-size: 1rem;
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+    transform-origin: left;
+}
+
+.weekdays .is-on {
+    background: var(--ink-on);
+    color: var(--field);
+}
+
+/* Jackets. The title is under the cover, for as long as there is no cover. */
+.jacket {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: flex-end;
+    width: var(--jacket);
+    aspect-ratio: 2 / 3;
+    box-sizing: border-box;
+    padding: 0.4em 0.35em 0.4em 0.5em;
+    border-radius: 6px;
+    overflow: hidden;
+    background: linear-gradient(160deg, #54606e, #2d343d);
+    box-shadow: 0 6px 16px rgb(0 0 0 / 32%);
+    color: #ffffff;
+    font-size: calc(var(--jacket) * 0.135);
+    font-weight: 750;
+    line-height: 1.1;
+}
+
+.jacket > span {
+    max-height: 100%;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+
+.jacket img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.one-jacket {
+    --jacket: min(27cqw, 43cqh);
+
+    display: grid;
+    place-items: center;
+}
+
+/* As large as so many across and so many rows fit in the room the card has left for them, a
+   little of it kept for the corners of the tilted ones. */
+.story__art:has(> .jackets) {
+    align-self: stretch;
+    container-type: size;
+}
+
+.story__art > .jackets {
+    --gap: 2.4cqmin;
+    --jacket: min(
+        (96cqw - (var(--across) - 1) * var(--gap)) / var(--across),
+        (96cqh - (var(--rows) - 1) * var(--gap)) / var(--rows) / 1.5,
+        46vh);
+
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gap);
+    justify-content: center;
+    /* A pixel over, so rounding does not send the last of a row to the next. */
+    width: calc(var(--across) * var(--jacket) + (var(--across) - 1) * var(--gap) + 1px);
+}
+
+.jackets li:nth-child(3n) .jacket { transform: rotate(-3deg); }
+.jackets li:nth-child(3n + 1) .jacket { transform: rotate(2deg); }
+
+.jackets__more {
+    display: grid;
+    width: var(--jacket);
+    aspect-ratio: 2 / 3;
+    place-items: center;
+    font-size: calc(var(--jacket) * 0.36);
+    font-weight: 900;
+    letter-spacing: -0.04em;
+}
+
+/* The kind of reader: why, and the burst. */
+.reasons {
+    display: grid;
+    gap: 0.5rem;
+    font-size: max(1.1rem, 1.3cqw);
+    font-weight: 550;
+    line-height: 1.35;
+}
+
+.reasons li {
+    display: flex;
+    gap: 0.7rem;
+    align-items: baseline;
+}
+
+.reasons b {
+    flex: none;
+    min-width: 3.4em;
+    font-size: 1.25em;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+}
+
+.reasons span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.story__art > .burst {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--burst);
+}
+
+.burst > div {
+    width: 100%;
+}
+
+.story .burst svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+    stroke-width: 2.7;
+}
+
+.burst > span {
+    position: absolute;
+    font-size: calc(var(--burst) * 0.125);
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    letter-spacing: -0.05em;
+}
+
+.burst__shows { stroke: #f2b84b; }
+.burst__others { stroke: #8ec5a4; }
+.burst__unread { opacity: 0.2; }
+.burst__ahead { opacity: 0.08; }
+
+/* The year in five lines. */
+.sums {
+    display: grid;
+    gap: 1.1rem;
+}
+
+.sums div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-top: 1rem;
+    border-top: 2px solid color-mix(in srgb, var(--ink-on) 25%, transparent);
+    font-size: 1.15rem;
+    font-weight: 600;
+}
+
+.sums dt {
+    flex: none;
+}
+
+.sums dd {
+    min-width: 0;
+    font-size: min(3.4rem, 7cqh);
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.sums .is-long {
+    /* Chrome leaves the "…" off a line that is not set from the left. */
+    text-align: left;
+    display: -webkit-box;
+    overflow: hidden;
+    /* The clip is at the box's foot: room for the tail of a y. */
+    padding-bottom: 0.12em;
+    font-size: min(1.9rem, 4.2cqh);
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
+/* Every day ------------------------------------------------------------------- */
+
+.story__body--days {
+    --jacket: min(6.4cqw, 11cqh);
+
+    grid-template-rows: auto auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4.5cqh;
+    align-content: center;
+}
+
+.story__body--days .story__text {
+    display: flex;
+    gap: 2.5rem;
+    align-items: flex-end;
+    justify-content: space-between;
+}
+
+.day-words {
+    display: grid;
+    flex: none;
+    gap: 0.7rem;
+}
+
+.day-words__date {
+    white-space: nowrap;
+}
+
+.day-books {
+    display: flex;
+    gap: 1.6rem;
+    min-width: 0;
+}
+
+.day-books li {
+    display: flex;
+    gap: 0.8rem;
+    align-items: flex-end;
+    min-width: 0;
+}
+
+.day-books p {
+    min-width: 0;
+    max-width: 9.5rem;
+    font-size: 1rem;
+    font-weight: 550;
+    line-height: 1.3;
+}
+
+.day-books b {
+    display: -webkit-box;
+    overflow: hidden;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
+.day-books p span {
+    white-space: nowrap;
+}
+
+/* Over the halves that turn the cards: a miss between two dots is not a tap for the next card. */
+.story__body--days .story__art {
+    position: relative;
+    z-index: 3;
+}
+
+.story__key {
+    margin-top: 1.6cqh;
+    font-size: max(0.95rem, 1.1cqw);
+    font-weight: 600;
+    opacity: 0.8;
+}
+
+.year-dots {
+    display: flex;
+}
+
+.year-dots > div {
+    display: grid;
+    flex: 1 1 0;
+    grid-template-rows: 1.7em repeat(7, auto);
+    min-width: 0;
+}
+
+.year-dots em {
+    width: 0;
+    font-size: max(0.85rem, 0.95cqw);
+    font-style: normal;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.dot {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+}
+
+.story .dot {
+    transition: none;
+}
+
+.dot i {
+    position: absolute;
+    width: var(--r);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--ink-on);
+}
+
+.dot--none i,
+.year-dots .dot--ahead::before {
+    background: color-mix(in srgb, var(--ink-on) 30%, transparent);
+}
+
+.year-dots .dot--ahead::before {
+    content: "";
+    width: 12%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    opacity: 0.6;
+}
+
+.story .dot[aria-pressed="true"],
+.story button.dot[aria-pressed="true"]:hover:not(:disabled) {
+    z-index: 1;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px #ffffff, 0 0 0 5px var(--ink-on);
+}
+
+.month {
+    display: none;
+}
+
+/* A window too short for the figures above: a phone on its side --------------- */
+
+@container (max-height: 32rem) and (orientation: landscape) {
+    .story__card {
+        --bars: 40cqh;
+
+        padding: 0.7rem 1.75rem 0.8rem;
+    }
+
+    .story__head { gap: 0.2rem; }
+    .story__top { gap: 0.35rem; }
+    .story__body { gap: 2rem; }
+    .story__text { gap: 0.5rem; }
+    .story__question, .story__says { font-size: 1rem; }
+    .story__unit { font-size: 1.4rem; }
+    .story__figure { font-size: min(var(--desk), 34cqh); }
+    .story__foot { min-height: 0; height: 0; align-items: flex-end; }
+    .story__turn button { width: 2.75rem; height: 2.75rem; }
+    .story__tap { top: 5rem; bottom: 0; }
+    /* Beside the round buttons, which have no row of their own here. */
+    .story__art:has(> :is(.jackets, .one-jacket)) { margin-right: 9.5rem; }
+    .story__art:has(> .sums) { margin-bottom: 2.6rem; }
+    .story__share { min-height: 2.75rem; }
+    .run-dots { width: min(100%, 72cqh); }
+    .months__names { padding-bottom: 1.6rem; font-size: 0.85rem; }
+    .weekdays { gap: 0.8cqh; }
+    .weekdays div { font-size: 0.9rem; }
+    .weekdays i { font-size: 0.8rem; }
+    .reasons { gap: 0.2rem; font-size: 0.9rem; }
+    .sums { gap: 0.35rem; }
+    .sums div { padding-top: 0.35rem; font-size: 0.95rem; }
+    .story__body--days { gap: 1.5cqh; }
+    .story__body--days .story__question { display: none; }
+    .day-words { gap: 0.2rem; }
+    .day-words__date { font-size: 2rem; }
+    .day-books p { font-size: 0.85rem; }
+    .day-books b { -webkit-line-clamp: 2; }
+    .story__key { display: none; }
+}
+
+/* A phone, and a tablet held upright ------------------------------------------ */
+
+@container (max-width: 560px) or (orientation: portrait) {
+    .story__card {
+        --bars: 28cqh;
+        --burst: min(82cqw, 32.5cqh);
+
+        padding: 0.9rem 1.3rem 1.3rem;
+    }
+
+    .story__head { gap: 0.6rem; }
+    .story__top { gap: 0.35rem; }
+
+    .story__body {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        align-items: stretch;
+        padding-top: 1.3rem;
+    }
+
+    .story__text { flex: none; gap: 0.7rem; }
+    .story__art { flex: none; margin: auto 0; padding-bottom: 0.6rem; }
+    .story__question { font-size: 1.1rem; }
+    .story__says { font-size: 1.02rem; }
+    .story__unit { font-size: 1.7rem; }
+    .story__figure, .story__title { font-size: var(--phone); }
+
+    .run-dots { gap: 0.45rem; width: min(100%, 44cqh); }
+    .months__names { font-size: 0.85rem; }
+    .weekdays { gap: 0.4rem; }
+    .weekdays div { grid-template-columns: 2.6rem 1fr; font-size: 0.95rem; }
+    .weekdays i { height: 2.15rem; font-size: 0.9rem; }
+    .one-jacket { --jacket: min(52cqw, 28cqh); }
+    .story__art:has(> .jackets) { flex: 1; min-height: 0; }
+    .reasons { font-size: 0.96rem; }
+    .sums { gap: 0.8rem; }
+    .sums div { padding-top: 0.7rem; font-size: 1rem; }
+    .sums dd { font-size: 1.7rem; }
+    .sums .is-long { font-size: 1.15rem; }
+
+    .story__body--days {
+        --jacket: min(11cqw, 6cqh);
+
+        gap: 0.8rem;
+    }
+
+    .story__body--days .story__text { flex-direction: column; gap: 0.9rem; align-items: stretch; }
+    .day-words { gap: 0.45rem; }
+    /* The books' room is kept on a day without any, so the calendar does not move under the finger. */
+    .day-books { gap: 0.9rem; min-height: calc(var(--jacket) * 1.5); }
+    .day-books li { flex: 0 1 auto; gap: 0.55rem; align-items: center; }
+    .day-books p { font-size: 0.88rem; }
+    .day-books b { -webkit-line-clamp: 2; }
+    .day-books--many { flex-direction: column; gap: 0.2rem; justify-content: center; }
+    .day-books--many .jacket { display: none; }
+    .day-books--many p { display: flex; gap: 1rem; justify-content: space-between; width: 100%; max-width: none; font-size: 0.95rem; }
+    .day-books--many b { -webkit-line-clamp: 1; }
+    .story__key { margin-top: 0.5rem; font-size: 0.85rem; }
+
+    .year-dots { display: none; }
+    .month { display: grid; gap: 0.5rem; }
+    .month__names { display: flex; }
+    .month__names button { flex: 1; min-height: 2.75rem; border-radius: 10px; font-size: 0.95rem; font-weight: 750; }
+    .month__names button:disabled { opacity: 0.35; }
+    .story .month__names [aria-pressed="true"], .story .month__names button[aria-pressed="true"]:hover:not(:disabled) { background: var(--ink-on); color: var(--field); }
+
+    .month__days {
+        display: grid;
+        grid-template-columns: repeat(7, min(12.4cqw, 5.9cqh));
+        /* Six weeks' room, whatever the month has: the same card for every one. */
+        grid-template-rows: repeat(6, min(12.4cqw, 5.9cqh));
+        justify-content: space-between;
+    }
+
+    .month__days b { position: relative; font-size: 0.82rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .month__days i { opacity: 0.3; }
+    /* Room for the date, however few pages. */
+    .month__days .dot--solid i { width: max(var(--r), 58%); opacity: 1; }
+    .month__days .dot--solid b { color: var(--field); }
+    .month__days .dot--solid[aria-pressed="true"] b { color: #ffffff; }
+    .month__days .dot--none i { display: none; }
+    .month__days .dot--ahead b { opacity: 0.45; }
+}
+
+/* A small phone. */
+@container (max-width: 560px) and (max-height: 44rem) {
+    .story__card { --burst: 28cqh; }
+    .story__body { padding-top: 0.7rem; }
+    .month__days { grid-template-rows: repeat(6, 5.2cqh); grid-template-columns: repeat(7, 5.2cqh); }
+    .story__key { margin-top: 0; }
+}
+
+/* A card arriving -------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+    /* Out of the tile it was opened from, and back into its own: js/story.js says where that is. */
+    .story { animation: story-open 420ms var(--ease-out); }
+    .story.is-leaving { animation: story-close 320ms var(--ease) forwards; }
+    .story__bars .is-now i::after { animation: story-time 10s linear both; }
+    .story__bars .is-stopped.is-now i::after,
+    .story[data-away] .is-now i::after { animation-play-state: paused; }
+    .story .pop { animation: story-pop 700ms var(--ease-out) backwards; animation-delay: calc(var(--o, 0) * 45ms); }
+    .run-dots i { animation: story-pop 400ms var(--ease-out) backwards; animation-delay: calc(var(--o) * 22ms + 150ms); }
+    .months i { animation: story-rise 800ms var(--ease-out) backwards; animation-delay: calc(var(--o) * 45ms + 150ms); }
+    .weekdays i { animation: story-reach 800ms var(--ease-out) backwards; animation-delay: calc(var(--o) * 60ms + 150ms); }
+    .burst svg { animation: story-turn 1300ms var(--ease-out) backwards; }
+    .day-words, .day-books { animation: story-pop 600ms var(--ease-out) backwards; }
+    .year-dots > div { animation: story-pop 500ms var(--ease-out) backwards; animation-delay: calc(var(--o) * 12ms); }
+    .month { animation: story-pop 600ms var(--ease-out) 90ms backwards; }
+}
+
+@keyframes story-open {
+    from { clip-path: inset(var(--from, 40% 40% 40% 40%) round 16px); opacity: 0.4; }
+    to { clip-path: inset(0 round 0); }
+}
+@keyframes story-close {
+    from { clip-path: inset(0 round 0); }
+    70% { opacity: 1; }
+    to { clip-path: inset(var(--from, 40% 40% 40% 40%) round 16px); opacity: 0; }
+}
+@keyframes story-time { from { transform: scaleX(0); } }
+@keyframes story-pop { from { opacity: 0; transform: translateY(24px) scale(0.94); } }
+@keyframes story-rise { from { transform: scaleY(0); } }
+@keyframes story-reach { from { transform: scaleX(0); } }
+@keyframes story-turn { from { opacity: 0; transform: rotate(-70deg) scale(0.6); } }
+
+/* Nothing turns by itself, so there is nothing to stop. */
+@media (prefers-reduced-motion: reduce) {
+    .story .story__turn .story__stop { display: none; }
+}

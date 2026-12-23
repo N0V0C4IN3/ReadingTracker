@@ -79,3 +79,7 @@ _Avoid_: Challenge (Goodreads' word), Target, Quota
 **Streak**:
 A run of days one after another on each of which the Reader has a ReadingSession, the days being the Reader's own, midnight to midnight where they are. The one going now counts from today, or from yesterday while today has not been read yet, so a Reader who has not read by breakfast has not lost it. Counted from the ReadingSessions every time, never stored.
 _Avoid_: Run (fine in prose, as the page says it), Chain, Habit
+
+**Kind of reader**:
+What a year of a Reader's ReadingSessions shows about how they read: Weekender, Daily Reader, Juggler, Deep Diver, or Steady Hand when none of the others stands out. Worked out by a fixed rule each time it is shown, never stored or chosen, so it can change as the year goes on. A year with fewer than ten days read has none.
+_Avoid_: Role, Badge, Persona

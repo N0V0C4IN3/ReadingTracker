@@ -1,0 +1,135 @@
+using System.Globalization;
+
+namespace ReadingTracker.Web.Services;
+
+/// <summary>
+/// What a card of the story says: the question it answers, the answer in the largest type, and
+/// what goes under it. <paramref name="Count"/> is the answer when it is a number that counts up.
+/// </summary>
+public sealed record CardWords(string Question, string Answer, string? Unit = null, string? Says = null, bool Count = false);
+
+/// <summary>The words of each card of Your stats, but Every day's, which are the picked day's.</summary>
+public static class StoryWords
+{
+    /// <summary>What a card is called: on its bar at the top, and to a screen reader as it arrives.</summary>
+    public static string NameOf(StoryCard card) => card switch
+    {
+        StoryCard.Nothing => "Nothing logged",
+        StoryCard.Streak => "Streak",
+        StoryCard.Pages => "Pages",
+        StoryCard.EveryDay => "Every day",
+        StoryCard.When => "When you read",
+        StoryCard.MostRead => "Most read",
+        StoryCard.Finished => "Books finished",
+        StoryCard.Kind => "Your kind of reader",
+        _ => "All in one",
+    };
+
+    public static CardWords Of(StoryCard card, YearStory story)
+    {
+        var year = story.Year;
+        var now = year.IsCurrent;
+
+        return card switch
+        {
+            StoryCard.Nothing => new(
+                now ? "How is your year going?" : $"How did {year.Year} go?",
+                "Nothing logged",
+                Says: now ? "Log some reading on any book, and your year starts here." : "Another year may have more to say: the arrows at the top change it."),
+            StoryCard.Streak => StreakOf(year),
+            StoryCard.Pages => new(
+                now ? "How much have you read?" : "How much did you read?",
+                Figures.Whole(year.Pages),
+                Whole(year.Pages) == 1 ? "page" : "pages",
+                $"About {Figures.Whole(year.PagesPerDayRead)} on a day you read. The most was {Figures.Whole(year.BiggestDay!.Pages)}, on {On(year.BiggestDay.Date, "d MMMM")}.",
+                Count: true),
+            StoryCard.When => new(
+                now ? "When do you read?" : "When did you read?",
+                story.Kind?.Type == ReaderType.Weekender ? "Weekends" : $"{year.BestWeekday.Day}s",
+                Says: $"{year.BestWeekday.Day}s {(now ? "are" : "were")} your best day, with {Figures.Pages(year.BestWeekday.Pages)} on average."),
+            StoryCard.MostRead => new(
+                "Which book took most of you?",
+                year.TitleOf(year.Books[0].EntryId),
+                Says: $"{Counted(year.Books[0].Pages)} over {Figures.Days(year.Books[0].DaysRead)} of reading."),
+            StoryCard.Finished => new(
+                now ? "What have you finished?" : "What did you finish?",
+                $"{story.Finished.Count}",
+                story.Finished.Count == 1 ? "book" : "books",
+                FinishedSaid(story),
+                Count: true),
+            StoryCard.Kind => new(now ? "This year you are a" : $"In {year.Year} you were a", story.Kind!.Name),
+            _ => new(
+                now ? $"Your {year.Year} so far" : $"Your {year.Year}",
+                story.Kind?.YearTitle ?? $"{Figures.Days(year.DaysRead)} of reading"),
+        };
+    }
+
+    /// <summary>
+    /// A date in English, whatever the browser's language: it goes into English sentences, set in
+    /// the largest type on the page.
+    /// </summary>
+    public static string On(DateOnly date, string format) => date.ToString(format, CultureInfo.InvariantCulture);
+
+    /// <summary>The run a card shows: the one going now, else the longest of the year.</summary>
+    public static Streak RunOf(ReadingYear year) => year.Current ?? year.Longest!;
+
+    /// <summary>The dates of a run: "4 – 28 Mar", "28 Feb – 3 Mar", "4 Mar".</summary>
+    public static string DatesOf(Streak run) =>
+        run.From == run.To ? On(run.From, "d MMM")
+        : run.From.Month == run.To.Month ? $"{run.From.Day} – {On(run.To, "d MMM")}"
+        : $"{On(run.From, "d MMM")} – {On(run.To, "d MMM")}";
+
+    /// <summary>What was read on a day: "59 pages", "12 pages and some unknown", "pages unknown".</summary>
+    public static string PagesOn(ReadingDay day) => (day.Pages, day.SomePagesUnknown) switch
+    {
+        (0m, true) => "pages unknown",
+        (var pages, true) => $"{Figures.Pages(pages)} and some unknown",
+        (var pages, false) => Figures.Pages(pages),
+    };
+
+    private static CardWords StreakOf(ReadingYear year)
+    {
+        var run = RunOf(year);
+        var days = run.Days == 1 ? "day in a row" : "days in a row";
+
+        if (year.Current is null)
+        {
+            return new(
+                "Did you keep it up?",
+                $"{run.Days}",
+                $"{days}, at best",
+                year.IsCurrent
+                    ? $"{DatesOf(run)}. Read today to start a new streak."
+                    : $"{DatesOf(run)}. You read on {Figures.Days(year.DaysRead)} that year.",
+                Count: true);
+        }
+
+        var behind = year.Longest!.Days - run.Days;
+
+        return new(
+            "Are you keeping it up?",
+            $"{run.Days}",
+            days,
+            behind == 0 ? $"Since {On(run.From, "d MMM")}, your longest this year." : $"Since {On(run.From, "d MMM")}. {behind} more ties your longest this year.",
+            Count: true);
+    }
+
+    private static string FinishedSaid(YearStory story)
+    {
+        var open = story.ReadingNow switch
+        {
+            0 => null,
+            1 => "One is open right now.",
+            var books => $"{books} are open right now.",
+        };
+        var latest = story.Finished[0].Book?.Title;
+
+        var said = story.Year.IsCurrent ? $"{story.GoalSaid} {open}".Trim() : story.GoalSaid ?? "";
+
+        return said.Length > 0 ? said : latest is null ? "" : $"The last one was {latest}.";
+    }
+
+    private static string Counted(decimal pages) => Whole(pages) == 1 ? "1 page" : $"{Figures.Whole(pages)} pages";
+
+    private static decimal Whole(decimal pages) => Math.Round(pages, MidpointRounding.AwayFromZero);
+}

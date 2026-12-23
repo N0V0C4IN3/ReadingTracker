@@ -2,18 +2,21 @@
 @using ReadingTracker.Web.Services
 @inject GatewayLibraryClient Library
 @inject IJSRuntime JS
+@inject NavigationManager Navigation
+@implements IAsyncDisposable
 
 @*
-    The reader's year of reading, a square a day: the greener, the more pages. Picking a day
-    says what was read on it; below, the runs of days, how many days had any reading, the
-    biggest one, and which day of the week is the reader's.
+    Your stats: the reader's year at a glance, a tile for each answer, and the way into the same
+    year told as a story over the whole window (StoryPlayer, #316). The banner plays it from the
+    start; a tile opens it at that tile's card.
 
-    One request: the year's sessions and the titles of the books they were in. The days are
-    worked out here rather than by Library, because a day is midnight to midnight where the
-    reader is and only the browser knows where that is (see ReadingYear).
+    The story is the page's own address with a card in it (?card=Pages), so the browser's back
+    button, and a phone's back swipe, close it to this page.
 
-    A phone shows the last four months, which is what fits; the whole year is one tap away and
-    scrolls sideways.
+    Three requests at once: the year's sessions with their books' titles, the shelf for the covers
+    and the books finished, and the year's goal. The days are worked out here rather than by
+    Library, because a day is midnight to midnight where the reader is and only the browser knows
+    where that is (see ReadingYear).
 *@
 
 <PageTitle>Your stats · ReadingTracker</PageTitle>
@@ -30,176 +33,106 @@
             <div class="stats__heading">
                 <h1>Your stats</h1>
                 <nav class="stats__years" aria-label="Year">
-                    <a class="stats__step" href="reading?year=@(Year - 1)" aria-label="@(Year - 1)">
-                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                    <a href="reading?year=@(Year - 1)" aria-label="@(Year - 1)">
+                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
                     </a>
-                    <span class="stats__year">@Year</span>
+                    <span>@Year</span>
                     @if (Year < ThisYear)
                     {
-                        <a class="stats__step" href="reading?year=@(Year + 1)" aria-label="@(Year + 1)">
-                            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                        <a href="reading?year=@(Year + 1)" aria-label="@(Year + 1)">
+                            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
                         </a>
                     }
                     else
                     {
-                        <span class="stats__step stats__step--none" aria-hidden="true">
-                            <svg viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                        <span class="stats__year-none" aria-hidden="true">
+                            <svg viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
                         </span>
                     }
                 </nav>
             </div>
 
-            @if (_year is { } year)
+            @if (_failed)
             {
-                <p class="stats__lede">
-                    @(year.DaysRead switch
-                    {
-                        0 => $"Nothing logged in {year.Year}{(year.IsCurrent ? " yet" : "")}.",
-                        1 => "One day with a page read.",
-                        var days => $"{days} days with a page read.",
-                    })
-                </p>
-
-                <section class="calendar @(_wholeYear ? "calendar--whole" : null)" aria-label="Every day of @year.Year">
-                    <div class="calendar__bar">
-                        <span class="calendar__span">@(_wholeYear ? $"All of {year.Year}" : "The last four months")</span>
-                        <button type="button" class="link-button calendar__toggle" @onclick="ToggleWholeYear">
-                            @(_wholeYear ? "Just the last four months" : "The whole year")
-                        </button>
-                    </div>
-                    <div class="calendar__body">
-                        <div class="calendar__labels" aria-hidden="true">
-                            <span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span></span>
-                        </div>
-                        <div class="calendar__weeks" @ref="_weeks">
-                            @* A phone shows the recent weeks and hides the rest until asked; a wide screen shows every week, the ones still to come drawn empty. *@
-                            @foreach (var week in year.Weeks)
-                            {
-                                <div class="calendar__week @(week.Ahead ? "calendar__week--ahead" : week.Recent ? null : "calendar__week--early")">
-                                    <span class="calendar__month" aria-hidden="true">@week.Month</span>
-                                    @foreach (var square in week.Days)
-                                    {
-                                        if (square is null)
-                                        {
-                                            <span class="calendar__day calendar__day--out"></span>
-                                        }
-                                        else if (square.Ahead)
-                                        {
-                                            <span class="calendar__day calendar__day--ahead"></span>
-                                        }
-                                        else
-                                        {
-                                            var day = square.Date;
-                                            <button type="button"
-                                                    class="calendar__day calendar__day--@(square.Read?.Level ?? 0) @(day == _picked ? "calendar__day--on" : null)"
-                                                    aria-pressed="@(day == _picked ? "true" : "false")"
-                                                    aria-label="@SaidOf(square)"
-                                                    title="@SaidOf(square)"
-                                                    @onclick="() => _picked = day"></button>
-                                        }
-                                    }
-                                </div>
-                            }
-                        </div>
-                    </div>
-                    <div class="calendar__legend" aria-hidden="true">
-                        <span>Each square is a day; the greener, the more pages.</span>
-                        <span class="calendar__scale">None<i class="calendar__day--0"></i><i class="calendar__day--1"></i><i class="calendar__day--2"></i><i class="calendar__day--3"></i><i class="calendar__day--4"></i>@ReadingDay.LevelsFrom[^1]+ pages</span>
-                    </div>
-                </section>
-
-                <div class="stats__below">
-                    @if (_picked is { } picked)
-                    {
-                        var day = year.Days.GetValueOrDefault(picked);
-                        <section class="stats__day" aria-live="polite">
-                            <div class="stats__day-head">
-                                <h2>@picked.ToString("dddd d MMMM")</h2>
-                                @if (day is not null)
-                                {
-                                    <span>@PagesSaid(day)@(day.Minutes > 0 ? $" · {Figures.Duration(day.Minutes)}" : "")</span>
-                                }
-                            </div>
-                            @if (day is null)
-                            {
-                                <p class="muted">Nothing read that day.</p>
-                            }
-                            else
-                            {
-                                <ul class="stats__books">
-                                    @foreach (var book in day.Books)
-                                    {
-                                        <li>
-                                            <span class="stats__book">@year.TitleOf(book.EntryId)</span>
-                                            <span class="stats__book-pages">@(book.Pages is { } pages ? Figures.Pages(pages) : "read, pages unknown")</span>
-                                            <span class="stats__book-from">@(book.FromDevice ? "from your device" : "logged by hand")</span>
-                                        </li>
-                                    }
-                                </ul>
-                            }
-                        </section>
-                    }
-
-                    <section class="stats__weekdays">
-                        <h2>When you read</h2>
-                        @{
-                            var weekdays = year.ByWeekday;
-                            var most = weekdays.MaxBy(day => day.Pages)!;
-                        }
-                        <div class="stats__bars" aria-hidden="true">
-                            @foreach (var weekday in weekdays)
-                            {
-                                <div class="stats__bar">
-                                    <span style="height: @(most.Pages == 0 ? 0 : (int)(weekday.Pages * 100 / most.Pages))%"></span>
-                                    <em>@weekday.Day.ToString()[..1]</em>
-                                </div>
-                            }
-                        </div>
-                        <p class="muted">
-                            @if (most.Pages > 0)
-                            {
-                                <text>@(most.Day)s are your day: @Figures.Pages(most.Pages) on average.</text>
-                            }
-                            else
-                            {
-                                <text>Nothing to go on yet.</text>
-                            }
-                        </p>
-                    </section>
-                </div>
-
-                <div class="stats__tiles">
-                    <section class="stats__tile">
-                        <h2>Now</h2>
-                        <strong>@(year.Current is { } now ? Figures.Days(now.Days) : "—")</strong>
-                        <span>@(year.Current is { } run ? $"in a row, since {run.From:d MMM}" : year.IsCurrent ? "Read today to start a run." : $"{year.Year} is over.")</span>
-                    </section>
-                    <section class="stats__tile">
-                        <h2>Longest run</h2>
-                        <strong>@(year.Longest is { } longest ? Figures.Days(longest.Days) : "—")</strong>
-                        <span>@(year.Longest is { } best ? RangeSaid(best) : "No run yet.")</span>
-                    </section>
-                    <section class="stats__tile">
-                        <h2>Days read</h2>
-                        <strong>@year.DaysRead of @year.DaysSoFar</strong>
-                        <span>@(year.DaysRead * 100 / year.DaysSoFar)% of @(year.IsCurrent ? "the year so far" : "the year")</span>
-                    </section>
-                    <section class="stats__tile">
-                        <h2>Biggest day</h2>
-                        <strong>@(year.BiggestDay is { } biggest ? Figures.Pages(biggest.Pages) : "—")</strong>
-                        <span>@(year.BiggestDay is { } big ? $"{big.Date:ddd d MMM} · {year.TitleOf(big.Books[0].EntryId)}" : "No pages counted yet.")</span>
-                    </section>
+                <div class="notice notice--bad" role="alert">
+                    <p>Your stats could not be fetched just now. Try again shortly.</p>
+                    <button type="button" @onclick="FetchAsync">Try again</button>
                 </div>
             }
-            else if (_failed)
+            else if (_story is not { } story)
             {
-                <p class="notice">Your stats could not be fetched just now. Try again shortly.</p>
+                <p class="visually-hidden" role="status">Loading your @Year</p>
+                <div class="stats__year" aria-hidden="true">
+                    <span class="stats__play bone"></span>
+                    <span class="stats__tiles">
+                        @for (var i = 0; i < 7; i++)
+                        {
+                            <span class="stats__tile bone @(i == 2 ? "stats__wide" : null)"></span>
+                        }
+                    </span>
+                </div>
             }
             else
             {
-                <Settling />
+                @* The year that was here stays, on its way out, until the next one has come. *@
+                <div class="stats__year stats__year--@_cameBy @(_waiting ? "is-waiting" : null)" inert="@_waiting" @key="story" @ref="_year">
+                @if (story.Cards[0] == StoryCard.Nothing)
+                {
+                    var words = StoryWords.Of(StoryCard.Nothing, story);
+                    <p class="notice">@words.Answer in @story.Year.Year@(story.Year.IsCurrent ? " yet" : null). @words.Says</p>
+                }
+                else
+                {
+                    <a class="stats__play field--amber" href="@AddressOf(story, story.Cards[0])" aria-label="Play your @story.Year.Year as a story">
+                        <span class="stats__play-words">
+                            <span>@(story.Year.IsCurrent ? $"Your {story.Year.Year} so far" : $"Your {story.Year.Year}")</span>
+                            <strong>@(story.Year.DaysRead > 0 ? StoryWords.Of(StoryCard.AllInOne, story).Answer : $"{story.Finished.Count} finished")</strong>
+                            <span class="stats__play-button">
+                                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L13 8z" /></svg>
+                                Play the story
+                            </span>
+                        </span>
+                        <span class="stats__fan">
+                            @foreach (var book in story.Finished.Take(3))
+                            {
+                                <StoryJacket Title="@book.Book?.Title" Cover="@book.Book?.CoverUrl" Width="400" />
+                            }
+                        </span>
+                    </a>
+
+                    <ul class="stats__tiles">
+                        @foreach (var (at, card) in story.Cards.Where(card => card != StoryCard.AllInOne).Index())
+                        {
+                            var (answer, unit) = Tile(card, story);
+                            <li class="@(card == StoryCard.EveryDay ? "stats__wide" : null)" style="--o: @(at + 1)">
+                                <a class="stats__tile field--@StoryCardView.ColourOf(card)" href="@AddressOf(story, card)" data-card="@card">
+                                    <span class="stats__name">@StoryWords.NameOf(card)</span>
+                                    <StatsPicture Story="story" Card="card" Module="_module" />
+                                    <span class="stats__answer">
+                                        @if (unit is null)
+                                        {
+                                            <strong class="is-words">@answer</strong>
+                                        }
+                                        else
+                                        {
+                                            <strong><span data-count aria-hidden="true">@answer</span><span class="visually-hidden">@answer</span></strong>
+                                            <span>@unit</span>
+                                        }
+                                    </span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                }
+                </div>
+                <p class="visually-hidden" role="status">@(_waiting ? $"Loading your {Year}" : null)</p>
             }
         </section>
+
+        @if (Playing is { } first && _module is { } module)
+        {
+            <StoryPlayer Story="_story!" First="first" Module="module" OnClose="CloseAsync" @key="_story" />
+        }
     </Authorized>
 </AuthorizeView>
 
@@ -210,100 +143,183 @@
     [SupplyParameterFromQuery(Name = "year")]
     public int? AskedYear { get; set; }
 
+    /// <summary>The card the story is open at; none while it is closed.</summary>
+    [SupplyParameterFromQuery(Name = "card")]
+    public string? AskedCard { get; set; }
+
     private static int ThisYear => DateTime.Now.Year;
 
     private int Year => AskedYear is { } asked && asked <= ThisYear && asked > 1900 ? asked : ThisYear;
 
-    private ReadingYear? _year;
+    private YearStory? _story;
     private bool _failed;
-    private DateOnly? _picked;
-    private bool _wholeYear;
-    private bool _toLatest;
-    private ElementReference _weeks;
+
+    /// <summary>Another year is on its way, and the one before it still shows.</summary>
+    private bool _waiting;
+
+    /// <summary>Which way the year shown arrives, and the one before it leaves: an earlier year comes in from the left, a later one from the right (css/stats.css).</summary>
+    private string _cameBy = "first";
+
+    private ElementReference _year;
+    private YearStory? _counted;
     private int? _asked;
 
-    /// <summary>
-    /// Asked for once somebody is signed in, and again whenever the year in the address changes.
-    /// Stepping through years quickly can bring an older year's answer in after a newer one's;
-    /// only the answer for the year asked for last is shown.
-    /// </summary>
+    /// <summary>The page has been up without the story, so going back from the story comes to it.</summary>
+    private bool _beenHere;
+
+    /// <summary>The shelf, kept from one year to the next.</summary>
+    private IReadOnlyList<LibraryEntry>? _shelf;
+
+    private IJSObjectReference? _module;
+    private bool _gone;
+
+    /// <summary>Where to open the story, when the address says it is open and the year has one.</summary>
+    private StoryCard? Playing => AskedCard is null || _waiting || _story is not { } story || story.Cards[0] == StoryCard.Nothing ? null
+        : Enum.TryParse<StoryCard>(AskedCard, ignoreCase: true, out var card) && story.Cards.Contains(card) ? card
+        : story.Cards[0];
+
+    private static string AddressOf(YearStory story, StoryCard card) => $"reading?year={story.Year.Year}&card={card}";
+
+    /// <summary>Asked for once somebody is signed in, and again whenever the year in the address changes.</summary>
     protected override async Task OnParametersSetAsync()
     {
-        var year = Year;
-        if (_asked == year || AuthState is not { } pending || (await pending).User.Identity?.IsAuthenticated is not true)
+        _beenHere |= AskedCard is null;
+
+        if (_asked == Year || AuthState is not { } pending || (await pending).User.Identity?.IsAuthenticated is not true || _asked == Year)
         {
             return;
         }
 
+        await FetchAsync();
+    }
+
+    /// <summary>
+    /// Stepping through years quickly can bring an older year's answer in after a newer one's;
+    /// only the answer for the year asked for last is shown.
+    /// </summary>
+    private async Task FetchAsync()
+    {
+        var year = Year;
+
+        if (_story is { } shown)
+        {
+            _cameBy = year < shown.Year.Year ? "back" : "on";
+        }
+
         _asked = year;
-        _year = null;
-        _failed = false;
+        (_waiting, _failed) = (_story is not null, false);
 
         var zone = TimeZoneInfo.Local;
         var (from, to) = ReadingYear.Span(year, zone);
-        ReadingSpan? span;
+        ReadingSpan? span = null;
+        int? goal = null;
+
         try
         {
-            span = (await Library.GetReadingAsync(from, to, CancellationToken.None)).Value;
+            var reading = Library.GetReadingAsync(from, to, CancellationToken.None);
+            var shelf = _shelf is null ? ShelfAsync() : Task.CompletedTask;
+            var goals = GoalAsync(year);
+
+            await Task.WhenAll(reading, shelf, goals);
+            (span, goal) = ((await reading).Value, await goals);
         }
         catch (HttpRequestException)
         {
             // Library or the Gateway down: a 5xx, or no answer at all.
-            span = null;
         }
 
-        if (_asked != year)
+        if (_asked != year || _gone)
         {
             return;
         }
 
-        if (span is null)
+        if (span is null || _shelf is null)
         {
-            _failed = true;
+            (_story, _waiting, _failed) = (null, false, true);
             return;
         }
 
-        _year = ReadingYear.From(year, span, DateOnly.FromDateTime(DateTime.Now), zone);
-        _picked = _year.FirstPicked;
-        // The whole year left open while stepping to another: that one opens on its latest weeks too.
-        _toLatest = _wholeYear;
+        _waiting = false;
+        _story = new YearStory(ReadingYear.From(year, span, DateOnly.FromDateTime(DateTime.Now), zone), _shelf, goal);
+    }
+
+    private async Task ShelfAsync() => _shelf = (await Library.GetEntriesAsync(null, CancellationToken.None)).Entries;
+
+    /// <summary>The year's goal; none, too, when it could not be asked, which is not worth losing the story for.</summary>
+    private async Task<int?> GoalAsync(int year)
+    {
+        try
+        {
+            return (await Library.GetGoalAsync(year, CancellationToken.None)).Value?.Books;
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
     }
 
     /// <summary>
-    /// The whole year on a phone is wider than the screen; it opens on the latest weeks, where
-    /// the reader just was, and scrolls back from there.
+    /// Closes the story: back to the entry this page left in the browser's history, so back does
+    /// not open the story again. Opened from a link straight to a card, there is none.
     /// </summary>
-    private void ToggleWholeYear()
+    private async Task CloseAsync()
     {
-        _wholeYear = !_wholeYear;
-        _toLatest = _wholeYear;
+        if (_beenHere)
+        {
+            await JS.InvokeVoidAsync("history.back");
+        }
+        else
+        {
+            Navigation.NavigateTo($"reading?year={Year}", replace: true);
+        }
+    }
+
+    /// <summary>What a tile says: its card's answer, shorter where the card's is a picture.</summary>
+    private static (string Answer, string? Unit) Tile(StoryCard card, YearStory story)
+    {
+        if (card == StoryCard.EveryDay)
+        {
+            var days = story.Year.DaysRead;
+            return ($"{days}", $"{(days == 1 ? "day" : "days")} read out of {story.Year.DaysSoFar}");
+        }
+
+        var words = StoryWords.Of(card, story);
+        return (words.Answer, words.Unit);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!_toLatest || _year is null)
+        if (_module is not null && _story is not null && !_waiting && _counted != _story)
+        {
+            _counted = _story;
+            await _module.InvokeVoidAsync("countUp", _year);
+        }
+
+        if (!firstRender)
         {
             return;
         }
 
-        _toLatest = false;
-        await using var calendar = await JS.InvokeAsync<IJSObjectReference>("import", "./js/calendar.js");
-        await calendar.InvokeVoidAsync("showLatest", _weeks);
+        // While the year is on its way, so the story finds it there and opens at once.
+        var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/story.js");
+
+        if (_gone)
+        {
+            await module.DisposeAsync();
+            return;
+        }
+
+        _module = module;
+        StateHasChanged();
     }
 
-    private static string SaidOf(CalendarDay square) =>
-        $"{square.Date:ddd d MMM}: {(square.Read is { } read ? PagesSaid(read) : "nothing read")}";
+    public async ValueTask DisposeAsync()
+    {
+        _gone = true;
 
-    private static string PagesSaid(ReadingDay day) =>
-        (day.Pages, day.SomePagesUnknown) switch
+        if (_module is not null)
         {
-            (0m, true) => "read, pages unknown",
-            (var pages, true) => $"{Figures.Pages(pages)} and some unknown",
-            (var pages, false) => Figures.Pages(pages),
-        };
-
-    private static string RangeSaid(Streak run) =>
-        run.From == run.To ? $"{run.From:d MMM}"
-        : run.From.Month == run.To.Month ? $"{run.From.Day} – {run.To:d MMM}"
-        : $"{run.From:d MMM} – {run.To:d MMM}";
+            await _module.DisposeAsync();
+        }
+    }
 }

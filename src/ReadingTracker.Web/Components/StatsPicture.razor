@@ -1,0 +1,100 @@
+@using System.Globalization
+@using ReadingTracker.Web.Services
+
+@*
+    A tile's picture on Your stats: a small one of what its card draws large (StoryCardView), in the
+    card's colour. Decoration to a screen reader, which has the tile's words.
+
+    Dots are one path each for the days read and the days not, a stroke of no length with a round
+    end to it: an element a dot is slow for .NET to build in the browser (StoryMarks says how slow).
+*@
+
+<span class="stats__picture stats__picture--@Card.ToString().ToLowerInvariant()" aria-hidden="true">
+    @switch (Card)
+    {
+        case StoryCard.Streak:
+            var (run, missed) = Dots(StoryCardView.DaysToRun(Story.Year, 14), day => (day % 7, day / 7));
+            <svg viewBox="0 0 7 2"><path class="is-off" d="@missed" /><path d="@run" /></svg>
+            break;
+
+        case StoryCard.EveryDay:
+            var (read, unread) = Dots(LastWeeks(), day => (day / 7, day % 7));
+            <svg viewBox="0 0 @Weeks 7" preserveAspectRatio="xMaxYMid slice"><path class="is-off" d="@unread" /><path d="@read" /></svg>
+            break;
+
+        case StoryCard.Pages:
+            var most = Story.Year.Months.Max(month => month.Pages);
+            @foreach (var month in Story.Year.Months)
+            {
+                <i class="@(month.Pages == most ? "is-on" : null)" style="height: @StoryCardView.Percent(month.Pages, most)"></i>
+            }
+            break;
+
+        case StoryCard.When:
+            @foreach (var day in Story.Year.ByWeekday)
+            {
+                <i class="@(StoryCardView.Picked(Story, day.Day) ? "is-on" : null)" style="height: @StoryCardView.Percent(day.Pages, Story.Year.BestWeekday.Pages)"></i>
+            }
+            break;
+
+        case StoryCard.MostRead:
+            var book = Story.Year.Books[0].EntryId;
+            <StoryJacket Title="@Story.Year.TitleOf(book)" Cover="@Story.CoverOf(book)" />
+            break;
+
+        case StoryCard.Finished:
+            @foreach (var entry in Story.Finished.Take(3))
+            {
+                <StoryJacket Title="@entry.Book?.Title" Cover="@entry.Book?.CoverUrl" />
+            }
+            break;
+
+        case StoryCard.Kind:
+            <span @ref="_burst" data-year="@Story.Year.Year" data-marks="@StoryMarks.Of(Story.Year, Story.Kind)" data-biggest="@((int)Math.Ceiling(Story.Year.BigDay))"></span>
+            break;
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public YearStory Story { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public StoryCard Card { get; set; }
+
+    /// <summary>js/story.js, which draws the burst; null until the page has loaded it.</summary>
+    [Parameter]
+    public IJSObjectReference? Module { get; set; }
+
+    /// <summary>The weeks of Every day; a phone's tile shows the last of them that fit.</summary>
+    private const int Weeks = 12;
+
+    private ElementReference _burst;
+    private bool _drawn;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_drawn && Module is not null && Card == StoryCard.Kind)
+        {
+            _drawn = true;
+            await Module.InvokeVoidAsync("burst", _burst);
+        }
+    }
+
+    private List<DateOnly> LastWeeks() =>
+        [.. Enumerable.Range(1 - Weeks * 7, Weeks * 7).Select(n => Story.Year.LastDay.AddDays(n)).Where(day => day.Year == Story.Year.Year)];
+
+    /// <summary>The days read, and the days not, as paths of dots a unit apart.</summary>
+    private (string Read, string Unread) Dots(List<DateOnly> days, Func<int, (int Across, int Down)> place)
+    {
+        var (read, unread) = (new System.Text.StringBuilder(), new System.Text.StringBuilder());
+
+        for (var i = 0; i < days.Count; i++)
+        {
+            var (across, down) = place(i);
+            (Story.Year.Days.ContainsKey(days[i]) ? read : unread).Append(CultureInfo.InvariantCulture, $"M{across}.5 {down}.5h0");
+        }
+
+        return (read.ToString(), unread.ToString());
+    }
+}
