@@ -1,0 +1,104 @@
+# A stack of its own to put load on: never the local one in docker-compose.yml, whose database is
+# somebody's shelf, and never the Pi. Driven by tools/perf/run.sh.
+#
+# The services are the images the Pi runs, in Production, so what is measured is what is deployed.
+# Only the Gateway is in Development, for the dev sign-in (ADR-0008) the load signs in with. The
+# whole stack shares two cores and the load generator has others, so that the generator is not what
+# is being measured, and the Pi's four slower cores are nearer than a desktop's eight.
+name: readingtracker-perf
+
+x-stack: &stack
+  cpuset: "0,1"
+
+x-version: &version ${RT_VERSION:-0.0.0-perf}
+
+services:
+  postgres:
+    <<: *stack
+    image: postgres:17-alpine
+    # Counts what every statement costs, which run.sh prints after the load.
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements"]
+    environment:
+      POSTGRES_DB: readingtracker
+      POSTGRES_USER: readingtracker
+      POSTGRES_PASSWORD: readingtracker
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U readingtracker -d readingtracker"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  catalog:
+    <<: *stack
+    build:
+      context: ../..
+      dockerfile: src/ReadingTracker.Catalog/Dockerfile
+      args:
+        InformationalVersion: *version
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__CatalogDb: &database "Host=postgres;Port=5432;Database=readingtracker;Username=readingtracker;Password=readingtracker;Gss Encryption Mode=Disable;Maximum Pool Size=25"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  library:
+    <<: *stack
+    build:
+      context: ../..
+      dockerfile: src/ReadingTracker.Library/Dockerfile
+      args:
+        InformationalVersion: *version
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__LibraryDb: *database
+      Catalog__BaseAddress: "http://catalog:8080/"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  gateway:
+    <<: *stack
+    build:
+      context: ../..
+      dockerfile: src/ReadingTracker.Gateway/Dockerfile
+      args:
+        InformationalVersion: *version
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      DevSignIn__Enabled: "true"
+      ConnectionStrings__GatewayDb: *database
+      ReverseProxy__Clusters__catalog__Destinations__primary__Address: "http://catalog:8080/"
+      ReverseProxy__Clusters__library__Destinations__primary__Address: "http://library:8080/"
+      ForwardedHeaders__TrustedNetwork: "172.16.0.0/12"
+      # A handful of readers stand in for many here, so each goes faster than any person.
+      RateLimits__RequestsPerMinute: "10000000"
+      RateLimits__AnonymousRequestsPerMinute: "10000000"
+      RateLimits__WidgetRequestsPerHour: "10000000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # The Pi's own front door, so its compression and proxying are measured too.
+  web:
+    <<: *stack
+    build:
+      context: ../..
+      dockerfile: deploy/pi/web/Dockerfile
+      args:
+        InformationalVersion: *version
+        PUBLIC_ORIGIN: "http://localhost:5290"
+    ports:
+      - "127.0.0.1:5290:80"
+    depends_on:
+      - gateway
+
+  k6:
+    image: grafana/k6:2.4.0
+    profiles: [load]
+    cpuset: "4-7"
+    volumes:
+      - ./load.js:/load.js:ro
+    environment:
+      BASE: http://web
+      K6_SUMMARY_TREND_STATS: "med,p(95),p(99)"

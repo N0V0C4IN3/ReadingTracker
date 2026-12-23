@@ -20,12 +20,17 @@ public enum AddToLibraryFailure
 /// </summary>
 public sealed partial class ReadingLibrary(LibraryDbContext database, TimeProvider clock)
 {
+    /// <summary>
+    /// The shelf, to be shown: not tracked, here and in the other lists below, since following
+    /// changes to hundreds of rows nobody is going to change is most of what reading them costs.
+    /// </summary>
     public Task<List<LibraryEntry>> ListAsync(
         string readerId,
         ReadingStatus? withStatus,
         CancellationToken cancellationToken,
         Guid? ofBook = null) =>
         database.LibraryEntries
+            .AsNoTracking()
             .Where(entry => entry.ReaderId == readerId)
             .Where(entry => withStatus == null || entry.Status == withStatus)
             .Where(entry => ofBook == null || entry.BookId == ofBook)
@@ -264,6 +269,7 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, TimeProvid
         var (start, end) = (from.ToUniversalTime(), to.ToUniversalTime());
 
         return database.ReadingSessions
+            .AsNoTracking()
             .Where(session => session.OccurredAt >= start && session.OccurredAt < end)
             .Join(
                 database.LibraryEntries.Where(entry => entry.ReaderId == readerId),
@@ -277,6 +283,7 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, TimeProvid
 
     public Task<List<ReadingSession>> ListSessionsAsync(Guid entryId, CancellationToken cancellationToken) =>
         database.ReadingSessions
+            .AsNoTracking()
             .Where(session => session.LibraryEntryId == entryId)
             .OrderByDescending(session => session.OccurredAt)
             .ToListAsync(cancellationToken);

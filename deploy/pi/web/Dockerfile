@@ -28,6 +28,15 @@ RUN case "$PUBLIC_ORIGIN" in \
  && printf '{ "Gateway": { "BaseAddress": "%s/" } }\n' "${PUBLIC_ORIGIN%/}" \
       > src/ReadingTracker.Web/wwwroot/appsettings.Production.json
 
+# The stylesheets are asked for with their content's hash (css/app.css?v=…), so a browser can keep
+# them for good (nginx.conf) and still gets a changed one at once. A link this misses fails the
+# build: it would be a stylesheet asked about again on every visit, before anything is drawn.
+RUN cd src/ReadingTracker.Web/wwwroot \
+ && for sheet in css/*.css; do \
+      sed -i "s|href=\"$sheet\"|href=\"$sheet?v=$(sha256sum "$sheet" | cut -c1-10)\"|" index.html; \
+    done \
+ && ! grep -E 'href="css/[^"?]+"' index.html
+
 # The version (docs/releasing.md). MSBuild reads it from the environment as a property.
 ARG InformationalVersion
 # No version, no image: an image that says 0.0.0-dev or 1.0.0 on the pi would be a wrong answer

@@ -6,9 +6,10 @@ public static class BookEndpoints
 {
     /// <summary>
     /// Enough for any one page of a reader's library, while stopping a single request from
-    /// asking for the whole table.
+    /// asking for the whole table. The ids come in the address, of which a server reads 8 KB: 200
+    /// of them are longer than that, and are refused before they get here.
     /// </summary>
-    private const int MaxBooksPerLookup = 200;
+    private const int MaxBooksPerLookup = 100;
 
     /// <summary>
     /// What a Book typed in by hand may be made of. Anyone signed in can add one, and one with
@@ -320,7 +321,7 @@ public static class BookEndpoints
         string Source,
         Uri? ProviderUrl)
     {
-        public static ListedBookResponse From(Book book, Uri? providerUrl) =>
+        public static ListedBookResponse From(ListedBook book, Uri? providerUrl) =>
             new(book.Id, book.Title, book.Authors, book.Isbn, book.CoverUrl, book.TotalPages, book.Source.ToString(), providerUrl);
     }
 
