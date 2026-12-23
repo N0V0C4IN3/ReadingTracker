@@ -80,7 +80,9 @@ public static class StoryWords
         : $"{On(run.From, "d MMM")} – {On(run.To, "d MMM")}";
 
     /// <summary>What was read on a day: "59 pages", "12 pages and some unknown", "pages unknown".</summary>
-    public static string PagesOn(ReadingDay day) => (day.Pages, day.SomePagesUnknown) switch
+    public static string PagesOn(ReadingDay day) => PagesOf(day.Pages, day.SomePagesUnknown);
+
+    public static string PagesOf(decimal known, bool someUnknown) => (known, someUnknown) switch
     {
         (0m, true) => "pages unknown",
         (var pages, true) => $"{Figures.Pages(pages)} and some unknown",

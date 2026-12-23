@@ -52,6 +52,19 @@ public class StoryWordsTests
     }
 
     [Fact]
+    public void A_goal_met_in_a_year_gone_by_was_the_goal() =>
+        Assert.StartsWith("That was your goal of 1, done.", StoryWords.Of(StoryCard.Finished, Story(2025, [], 1, Book("Finished", "2025-02-02"))).Says);
+
+    [Fact]
+    public void Less_than_a_page_is_no_figure_to_show()
+    {
+        var story = Story(2026, [("2026-03-01", 0.3m)]);
+
+        Assert.Equal([StoryCard.Streak, StoryCard.EveryDay, StoryCard.AllInOne], story.Cards);
+        Assert.Equal(["amber"], Poster.Of(StoryCard.AllInOne, story, null).Bands.Select(band => band.Colour));
+    }
+
+    [Fact]
     public void A_year_gone_by_is_told_in_the_past()
     {
         var story = Story(2025, [("2025-12-30", 5), ("2025-12-31", 5)]);

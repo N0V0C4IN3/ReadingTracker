@@ -127,8 +127,8 @@ async function coverOf(book) {
         if (cover) {
             return cover;
         }
-        // It may be there next time.
-        covers.delete(address);
+        // It may be there later, but not in the moment it takes to switch the name on.
+        setTimeout(() => covers.delete(address), 30000);
     }
     return null;
 }

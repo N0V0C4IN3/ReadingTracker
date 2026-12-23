@@ -13,6 +13,10 @@ let landingFor = null;
 /** The one it was opened from: the page is already where the reader had it, and closing there leaves it so. */
 let opener = null;
 
+// What was clicked rather than what has the focus: an iPhone gives a tapped link none.
+let clicked = null;
+addEventListener('click', e => clicked = e.target.closest?.('.stats__play, .stats__tile') ?? null, true);
+
 /**
  * Points the story at a tile, for css/story.css to open from and close to. A tile out of view is
  * reckoned where show will bring it as the story closes. The page behind is not scrolled before
@@ -60,7 +64,9 @@ function show(tile) {
 export function listen(told, story) {
     page = told;
     const behind = [...document.querySelectorAll('body header, .stats')];
-    opener = document.activeElement?.closest('.stats__play, .stats__tile') ?? null;
+    // The click may have been before this script was here to see it.
+    opener = clicked?.isConnected ? clicked : document.activeElement?.closest('.stats__play, .stats__tile') ?? null;
+    clicked = null;
     aim(story, opener);
     behind.forEach(part => part.inert = true);
     story.focus({ preventScroll: true });
@@ -91,11 +97,22 @@ export function listen(told, story) {
             page.invokeMethodAsync('TimeUp', [...bar.parentNode.children].indexOf(bar));
         }
     };
+    // The page behind is back as soon as the story starts to leave, so the second half of a double
+    // tap on its way out would open the tile under it.
+    let closing = false;
+    const once = e => {
+        if (closing) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+        }
+        closing ||= !!e.target.closest?.('.story__close, .story__done');
+    };
     const away = () => story.toggleAttribute('data-away', document.hidden);
     document.addEventListener('keydown', look, true);
     document.addEventListener('keydown', turn);
     document.addEventListener('animationend', timeUp);
     document.addEventListener('visibilitychange', away);
+    addEventListener('click', once, true);
     away();
     return {
         stop: () => {
@@ -103,6 +120,9 @@ export function listen(told, story) {
             document.removeEventListener('keydown', turn);
             document.removeEventListener('animationend', timeUp);
             document.removeEventListener('visibilitychange', away);
+            // Until it has gone from sight, and as long as a double tap takes.
+            const over = () => document.querySelector('.story.is-leaving') ? requestAnimationFrame(over) : removeEventListener('click', once, true);
+            setTimeout(over, closing ? 260 : 0);
             page = page === told ? null : page;
             behind.forEach(part => part.inert = false);
             show(landing);

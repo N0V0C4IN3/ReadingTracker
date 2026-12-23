@@ -172,7 +172,7 @@ public sealed record Poster
     {
         var year = story.Year;
 
-        if (year.Pages > 0)
+        if (story.HasPages)
         {
             var pages = Figures.Whole(year.Pages);
             yield return new("mint", "Read", pages == "1" ? "1 page" : $"{pages} pages");
@@ -185,7 +185,7 @@ public sealed record Poster
 
         yield return new("amber", "Longest streak", Figures.Days(StoryWords.RunOf(year).Days));
 
-        if (year.Books[0].Pages > 0)
+        if (story.HasMostRead)
         {
             var title = year.TitleOf(year.Books[0].EntryId);
             yield return new("coral", "Most read", title, new(title, story.CoverOf(year.Books[0].EntryId)));

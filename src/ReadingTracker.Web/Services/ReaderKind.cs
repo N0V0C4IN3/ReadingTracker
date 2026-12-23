@@ -96,22 +96,24 @@ public sealed class ReaderKind
 
         var best = year.BestWeekday;
         var biggest = year.BiggestDay;
-        var perDay = new KindReason(Whole(year.PagesPerDayRead), "pages on a day you read");
-        var books = new KindReason($"{year.Books.Count}", year.Books.Count == 1 ? "book open this year" : "books open over the year");
+        // What there is to say instead in a year of pages nobody knows.
+        var perDay = year.PagesPerDayRead > 0 ? PagesReason(year.PagesPerDayRead, "on a day you read") : null;
+        var run = new KindReason($"{year.Longest!.Days}", year.Longest.Days == 1 ? "day in a row, your longest" : "days in a row, your longest");
+        var books = new KindReason($"{year.Books.Count}", year.Books.Count == 1 ? "book open over the year" : "books open over the year");
 
         return (past >= 1m ? type : ReaderType.SteadyHand) switch
         {
             ReaderType.Weekender => new(type, "Weekender", "A year of weekends", "weekends", IsWeekend,
             [
                 new(Percent(weekend), "of your pages on a Saturday or Sunday"),
-                new(Whole(best.Pages), $"pages on an average {best.Day}, your best day"),
-                new(Whole(biggest!.Pages), $"pages on your biggest day, {StoryWords.On(biggest.Date, "dddd d MMMM")}"),
+                PagesReason(best.Pages, $"on an average {best.Day}, your best day"),
+                PagesReason(biggest!.Pages, $"on your biggest day, {StoryWords.On(biggest.Date, "dddd d MMMM")}"),
             ]),
             ReaderType.DailyReader => new(type, "Daily Reader", "Hardly a day missed", "every day you read", _ => true,
             [
                 new(Percent(daily), $"of days with some reading, {year.DaysRead} of {year.DaysSoFar}"),
-                new($"{year.Longest!.Days}", "days in a row, your longest"),
-                perDay,
+                run,
+                perDay ?? books,
             ]),
             ReaderType.Juggler => new(type, "Juggler", "A year of many books", "days with two books or more", ManyBooks,
             [
@@ -123,13 +125,13 @@ public sealed class ReaderKind
             [
                 new(Percent(one), $"of your pages from {year.TitleOf(top.EntryId)}"),
                 new($"{top.DaysRead}", top.DaysRead == 1 ? "day spent with it" : "days spent with it"),
-                new(Whole(top.MostInADay), "pages of it in one day"),
+                PagesReason(top.MostInADay, "of it in one day"),
             ]),
             _ => new(ReaderType.SteadyHand, "Steady Hand", "A steady year", "every day you read", _ => true,
             [
                 new($"{year.DaysRead}", "days with some reading"),
                 books,
-                perDay,
+                perDay ?? run,
             ]),
         };
     }
@@ -143,5 +145,6 @@ public sealed class ReaderKind
     /// <summary>Rounded down, so a share short of all of it never says 100%.</summary>
     private static string Percent(decimal share) => $"{(int)(share * 100m)}%";
 
-    private static string Whole(decimal pages) => Figures.Whole(pages);
+    private static KindReason PagesReason(decimal pages, string of) =>
+        Figures.Whole(pages) is var figure && figure == "1" ? new(figure, $"page {of}") : new(figure, $"pages {of}");
 }

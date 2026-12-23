@@ -20,7 +20,7 @@ public static class Figures
         {
             0m when pages > 0m => "under a page",
             1m => "1 page",
-            _ => $"{whole} pages",
+            _ => $"{Whole(whole)} pages",
         };
     }
 

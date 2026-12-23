@@ -49,6 +49,16 @@ public class ReaderKindTests
         Assert.Equal("Somebody who reads nearly every day: on at least 80% of the days in the year.", kind.Meaning);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData(1.0)]
+    public void A_year_of_unknown_pages_or_single_ones_is_worded_as_one(double? pages)
+    {
+        var steady = ReaderKind.Of(Year(100, (_, n) => n % 4 == 0 ? [(Turn(n), (decimal?)pages)] : []))!;
+
+        Assert.Equal(pages is null ? new("1", "day in a row, your longest") : new KindReason("1", "page on a day you read"), steady.Reasons[2]);
+    }
+
     [Fact]
     public void Two_books_a_day_make_a_juggler()
     {

@@ -31,7 +31,7 @@
     <Authorized>
         <section class="stats">
             <div class="stats__heading">
-                <h1>Your stats</h1>
+                <h1 tabindex="-1" @ref="_heading">Your stats</h1>
                 <nav class="stats__years" aria-label="Year">
                     <a href="reading?year=@(Year - 1)" aria-label="@(Year - 1)">
                         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
@@ -56,7 +56,7 @@
             {
                 <div class="notice notice--bad" role="alert">
                     <p>Your stats could not be fetched just now. Try again shortly.</p>
-                    <button type="button" @onclick="FetchAsync">Try again</button>
+                    <button type="button" @onclick="TryAgainAsync">Try again</button>
                 </div>
             }
             else if (_story is not { } story)
@@ -141,7 +141,7 @@
     private Task<AuthenticationState>? AuthState { get; set; }
 
     [SupplyParameterFromQuery(Name = "year")]
-    public int? AskedYear { get; set; }
+    public string? AskedYear { get; set; }
 
     /// <summary>The card the story is open at; none while it is closed.</summary>
     [SupplyParameterFromQuery(Name = "card")]
@@ -149,7 +149,7 @@
 
     private static int ThisYear => DateTime.Now.Year;
 
-    private int Year => AskedYear is { } asked && asked <= ThisYear && asked > 1900 ? asked : ThisYear;
+    private int Year => int.TryParse(AskedYear, out var asked) && asked <= ThisYear && asked > 1900 ? asked : ThisYear;
 
     private YearStory? _story;
     private bool _failed;
@@ -161,11 +161,15 @@
     private string _cameBy = "first";
 
     private ElementReference _year;
+    private ElementReference _heading;
     private YearStory? _counted;
     private int? _asked;
 
     /// <summary>The page has been up without the story, so going back from the story comes to it.</summary>
     private bool _beenHere;
+
+    /// <summary>The story has been told to close and is not gone yet: once more would go back past this page.</summary>
+    private bool _closing;
 
     /// <summary>The shelf, kept from one year to the next.</summary>
     private IReadOnlyList<LibraryEntry>? _shelf;
@@ -184,6 +188,7 @@
     protected override async Task OnParametersSetAsync()
     {
         _beenHere |= AskedCard is null;
+        _closing &= AskedCard is not null;
 
         if (_asked == Year || AuthState is not { } pending || (await pending).User.Identity?.IsAuthenticated is not true || _asked == Year)
         {
@@ -243,6 +248,13 @@
         _story = new YearStory(ReadingYear.From(year, span, DateOnly.FromDateTime(DateTime.Now), zone), _shelf, goal);
     }
 
+    /// <summary>The button goes as soon as it is pressed, so the focus is given somewhere to be first.</summary>
+    private async Task TryAgainAsync()
+    {
+        await _heading.FocusAsync(preventScroll: true);
+        await FetchAsync();
+    }
+
     private async Task ShelfAsync() => _shelf = (await Library.GetEntriesAsync(null, CancellationToken.None)).Entries;
 
     /// <summary>The year's goal; none, too, when it could not be asked, which is not worth losing the story for.</summary>
@@ -264,6 +276,13 @@
     /// </summary>
     private async Task CloseAsync()
     {
+        if (_closing)
+        {
+            return;
+        }
+
+        _closing = true;
+
         if (_beenHere)
         {
             await JS.InvokeVoidAsync("history.back");

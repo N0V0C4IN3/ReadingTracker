@@ -197,7 +197,7 @@
             yield return (year.IsCurrent ? "You are a" : "You were a", kind.Name);
         }
 
-        if (year.Pages > 0)
+        if (Story.HasPages)
         {
             yield return ("Pages", Figures.Whole(year.Pages));
         }
@@ -209,7 +209,7 @@
 
         yield return ("Longest streak", $"{StoryWords.RunOf(year).Days}");
 
-        if (year.Books[0].Pages > 0)
+        if (Story.HasMostRead)
         {
             yield return ("Most read", year.TitleOf(year.Books[0].EntryId));
         }

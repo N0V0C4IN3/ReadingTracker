@@ -111,7 +111,9 @@
 }
 
 .story-share__row {
+    position: relative;
     display: flex;
+    overflow: hidden;
     gap: 1rem;
     align-items: center;
     justify-content: space-between;
@@ -121,6 +123,13 @@
     background: var(--fill);
     font-size: 0.95rem;
     font-weight: 500;
+}
+
+/* The whole row turns it. */
+.story-share__row .switch::after {
+    content: "";
+    position: absolute;
+    inset: -1rem -1rem -1rem -40rem;
 }
 
 .story-share__go {

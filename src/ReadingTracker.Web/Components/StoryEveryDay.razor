@@ -21,7 +21,7 @@
                 @(read.Pages == 0 ? "Read, pages unknown" : StoryWords.PagesOn(read))
                 @if (read.Minutes > 0)
                 {
-                    <small>in @Figures.Duration(read.Minutes)</small>
+                    @(" ")<small>in @Figures.Duration(read.Minutes)</small>
                 }
             }
             else
@@ -37,7 +37,7 @@
             {
                 <li @key="(_picked, book.EntryId)">
                     <StoryJacket Title="@Story.Year.TitleOf(book.EntryId)" Cover="@Story.CoverOf(book.EntryId)" />
-                    <p><b>@Story.Year.TitleOf(book.EntryId)</b><span>@(book.Pages is { } pages ? Figures.Pages(pages) : "pages unknown")</span></p>
+                    <p><b>@Story.Year.TitleOf(book.EntryId)</b><span>@StoryWords.PagesOf(book.Pages ?? 0m, book.SomeUnknown)</span></p>
                 </li>
             }
             @if (day.Books.Count > Shown(day))

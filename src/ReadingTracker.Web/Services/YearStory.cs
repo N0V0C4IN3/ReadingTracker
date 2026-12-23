@@ -53,6 +53,12 @@ public sealed class YearStory
 
     public IReadOnlyList<StoryCard> Cards { get; }
 
+    /// <summary>Whether the year's known pages come to a whole one: under that there is no figure to show.</summary>
+    public bool HasPages => Year.Pages >= 0.5m;
+
+    /// <summary>The same of the book read most.</summary>
+    public bool HasMostRead => Year.Books[0].Pages >= 0.5m;
+
     /// <summary>The cover of a book read in the year; null when it has none.</summary>
     public string? CoverOf(Guid entryId) => _shelf.GetValueOrDefault(entryId)?.Book?.CoverUrl;
 
@@ -63,7 +69,7 @@ public sealed class YearStory
     public string? GoalSaid => Goal is not { } goal ? null
         : (goal - Finished.Count) switch
         {
-            0 => $"That is your goal of {goal}, done.",
+            0 => $"That {(Year.IsCurrent ? "is" : "was")} your goal of {goal}, done.",
             < 0 and var past => $"{-past} past your goal of {goal}.",
             var left when Year.IsCurrent => $"{left} to go for your goal of {goal}.",
             _ => $"Your goal was {goal}.",
@@ -82,19 +88,19 @@ public sealed class YearStory
         {
             yield return StoryCard.Streak;
 
-            if (Year.Pages > 0)
+            if (HasPages)
             {
                 yield return StoryCard.Pages;
             }
 
             yield return StoryCard.EveryDay;
 
-            if (Year.BestWeekday.Pages > 0)
+            if (HasPages)
             {
                 yield return StoryCard.When;
             }
 
-            if (Year.Books[0].Pages > 0)
+            if (HasMostRead)
             {
                 yield return StoryCard.MostRead;
             }

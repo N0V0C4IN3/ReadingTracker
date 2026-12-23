@@ -15,6 +15,10 @@
     gap: inherit;
 }
 
+.stats__heading h1:focus {
+    outline: none;
+}
+
 .stats__heading {
     display: flex;
     gap: 1rem;

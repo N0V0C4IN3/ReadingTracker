@@ -118,6 +118,27 @@ public class ReadingYearTests
     }
 
     [Fact]
+    public void Known_pages_are_kept_beside_a_sitting_of_unknown_ones()
+    {
+        var day = Year(new DateOnly(2026, 9, 28),
+            Read(Dune, "2026-05-05T10:00:00Z", null),
+            Read(Dune, "2026-05-05T12:00:00Z", 30),
+            Read(Dune, "2026-05-05T14:00:00Z", null)).Days.Values.Single();
+
+        Assert.Equal((30m, true), (day.Pages, day.SomePagesUnknown));
+        Assert.Equal("30 pages and some unknown", StoryWords.PagesOn(day));
+    }
+
+    [Fact]
+    public void Two_weekdays_close_together_are_told_apart()
+    {
+        // The first Monday and the first Saturday of a week: 17.6 and 18.4 are both 18 when rounded.
+        var year = Year(new DateOnly(2026, 1, 11), Read(Dune, "2026-01-05T12:00:00Z", 17.6m), Read(Dune, "2026-01-10T12:00:00Z", 36.8m));
+
+        Assert.Equal(DayOfWeek.Saturday, year.BestWeekday.Day);
+    }
+
+    [Fact]
     public void Puts_the_book_with_the_most_pages_first()
     {
         var books = Year(new DateOnly(2026, 9, 28),

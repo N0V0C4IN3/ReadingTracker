@@ -1,8 +1,9 @@
 namespace ReadingTracker.Web.Services;
 
 /// <summary>What was read of one book on one day, all its sittings added up.</summary>
-/// <param name="Pages">Null when some of it was logged in percent of a book of unknown length.</param>
-public sealed record BookOnDay(Guid EntryId, decimal? Pages, int Minutes, bool FromDevice);
+/// <param name="Pages">The pages that are known; null when none are, all of it logged in percent of a book of unknown length.</param>
+/// <param name="SomeUnknown">Some of it was logged so, or all of it.</param>
+public sealed record BookOnDay(Guid EntryId, decimal? Pages, int Minutes, bool FromDevice, bool SomeUnknown);
 
 /// <summary>One day the reader read on, and what.</summary>
 public sealed record ReadingDay(DateOnly Date, IReadOnlyList<BookOnDay> Books)
@@ -13,7 +14,7 @@ public sealed record ReadingDay(DateOnly Date, IReadOnlyList<BookOnDay> Books)
     public int Minutes { get; } = Books.Sum(book => book.Minutes);
 
     /// <summary>Some of the day was logged in percent of a book nobody knows the length of.</summary>
-    public bool SomePagesUnknown { get; } = Books.Any(book => book.Pages is null);
+    public bool SomePagesUnknown { get; } = Books.Any(book => book.SomeUnknown);
 }
 
 /// <summary>A run of days read one after another.</summary>
@@ -22,7 +23,7 @@ public sealed record Streak(DateOnly From, DateOnly To)
     public int Days => To.DayNumber - From.DayNumber + 1;
 }
 
-/// <summary>Pages a day, on average, on one day of the week.</summary>
+/// <summary>Pages a day, on average, on one day of the week. Not rounded, or two days close together would tie.</summary>
 public sealed record WeekdayPages(DayOfWeek Day, decimal Pages);
 
 /// <summary>One month of the year: its known pages, and whether it is still wholly to come.</summary>
@@ -153,9 +154,8 @@ public sealed class ReadingYear
                 read[date] = books = [];
             }
 
-            // A sitting of unknown pages makes the book's whole day unknown, as a null added does.
             var at = books.FindIndex(book => book.EntryId == session.EntryId);
-            var sitting = new BookOnDay(session.EntryId, session.Pages, session.DurationMinutes ?? 0, session.FromDevice);
+            var sitting = new BookOnDay(session.EntryId, session.Pages, session.DurationMinutes ?? 0, session.FromDevice, session.Pages is null);
             if (at < 0)
             {
                 books.Add(sitting);
@@ -163,7 +163,12 @@ public sealed class ReadingYear
             else
             {
                 var so = books[at];
-                books[at] = new BookOnDay(so.EntryId, so.Pages + sitting.Pages, so.Minutes + sitting.Minutes, so.FromDevice || sitting.FromDevice);
+                books[at] = new BookOnDay(
+                    so.EntryId,
+                    so.Pages is null ? sitting.Pages : so.Pages + (sitting.Pages ?? 0m),
+                    so.Minutes + sitting.Minutes,
+                    so.FromDevice || sitting.FromDevice,
+                    so.SomeUnknown || sitting.SomeUnknown);
             }
         }
 
@@ -201,7 +206,7 @@ public sealed class ReadingYear
         return [.. MondayFirst.Select(weekday =>
         {
             var dates = (lastDay.DayOfYear + 6 - ((int)weekday - first + 7) % 7) / 7;
-            return new WeekdayPages(weekday, dates == 0 ? 0m : Math.Round(pages[(int)weekday] / dates));
+            return new WeekdayPages(weekday, dates == 0 ? 0m : pages[(int)weekday] / dates);
         })];
     }
 
