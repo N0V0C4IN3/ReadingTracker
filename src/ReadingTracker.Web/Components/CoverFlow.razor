@@ -1,5 +1,4 @@
 @implements IDisposable
-@using ReadingTracker.Web.Services
 @inject IJSRuntime JS
 
 @*
@@ -34,14 +33,7 @@
     private static readonly IReadOnlyList<FlowJacket> Wall =
     [
         .. Jackets.Wall.Select((book, at) =>
-            new FlowJacket(
-                book.Title,
-                book.Title,
-                book.Author,
-                $"covers/{book.CoverId}-M.jpg",
-                at % FlowJacket.Tones,
-                // Again, for the spine. From the root, because the stylesheet reads it from its own folder.
-                $"--art:{CoverCss.Url($"/covers/{book.CoverId}-M.jpg")}")),
+            new FlowJacket(book.Title, book.Title, book.Author, $"/covers/{book.CoverId}-M.jpg", at % FlowJacket.Tones)),
     ];
 
     /// <summary>
@@ -55,7 +47,7 @@
     private static readonly TimeSpan LongestWaitForJackets = TimeSpan.FromMilliseconds(500);
 
     /// <summary>
-    /// Raised once every jacket is in place. The welcome screen waits on this before showing
+    /// Raised once every jacket in sight is in place. The welcome screen waits on this before showing
     /// itself, so the deck is never seen being built.
     /// </summary>
     [Parameter]
@@ -78,12 +70,12 @@
 
         // index.html starts fetching the jackets while the runtime is still loading, which usually
         // has them here before this renders — but not always, and a deck that fills in one book at
-        // a time in front of the reader looks like it is still being built. Held back until they
-        // have all arrived, then shown as one picture. This comes before the stillness check
+        // a time in front of the reader looks like it is still being built. Held back until those
+        // in sight have all arrived, then shown as one picture; the rest have until the deck turns. This comes before the stillness check
         // because that one can return early, and a deck that never dresses is worse than one that
         // never turns.
         await JS.InvokeVoidAsync(
-            "readingTracker.coversSettled", ".flow__stage .cover__art", LongestWaitForJackets.TotalMilliseconds);
+            "readingTracker.coversSettled", ".flow__stage .flow__slot--lit .cover__art", LongestWaitForJackets.TotalMilliseconds);
 
         _dressed = true;
         StateHasChanged();

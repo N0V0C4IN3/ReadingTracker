@@ -6,7 +6,7 @@ namespace ReadingTracker.Web.Components;
 public static class Jackets
 {
     /// <summary>
-    /// The books in the deck, classics and modern novels turn about, with Open Library's cover for each.
+    /// The books in the deck, classics and modern novels mixed together, with Open Library's cover for each.
     ///
     /// The ids are written down rather than looked up. A welcome screen that has to search an API
     /// before it knows what to draw is a welcome screen that waits — and Open Library rate limits
@@ -54,7 +54,7 @@ public static class Jackets
         ("The Time Machine", "H. G. Wells", 6907719),
         ("Where the Crawdads Sing", "Delia Owens", 8362947),
         ("Wuthering Heights", "Emily Brontë", 12818862),
-        ("Piranesi", "Susanna Clarke", 10226290),
+        ("Piranesi", "Susanna Clarke", 15268930),
         ("Crime and Punishment", "F. Dostoevsky", 13116014),
         ("Life of Pi", "Yann Martel", 12840573),
         ("A Little Life", "Hanya Yanagihara", 12065783),

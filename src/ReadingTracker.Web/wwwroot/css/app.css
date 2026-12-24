@@ -2042,23 +2042,15 @@ button.danger:hover:not(:disabled) {
 
 /*
     The book's spine, down its left side, where the back cover wraps round to meet the front: the
-    colour of the cover, as a real book's is. It takes the place of the drawn jacket's dark strip.
-    It is the cover's first sliver drawn out across the spine (--art, from ShelfDeck and CoverFlow),
-    or a drawn jacket's own board, shaded round, as a spine is: lit along its middle and darker
-    where it turns into each cover.
+    colour of the cover, as a real book's is. It is the cover's first sliver drawn out across the
+    spine (--art, from FlowJacket), or a drawn jacket's own board, shaded round, as a spine is: lit
+    along its middle and darker where it turns into each cover. The photograph starts after it
+    (.cover__art, below), so it is never over a title's first letter.
 
     The photograph is drawn forty times the spine's width and anchored left, so the spine shows
     its first fortieth. That is the file's own edge: the jacket shows the cover cropped to fit
     (object-fit: cover), so on a cover of another shape it is a little way past the edge seen.
 */
-.flow .cover {
-    --spine-w: calc(var(--cover-w) * 0.06);
-
-    border-left-width: 0;
-    /* A drawn jacket's title and author clear the spine by as much as they cleared the strip. */
-    padding-left: calc(var(--spine-w) + 0.85rem);
-}
-
 .flow .cover::before {
     content: "";
     position: absolute;
@@ -2119,10 +2111,12 @@ button.danger:hover:not(:disabled) {
 
 /*
     A jacket, drawn rather than photographed: pale board, a serif title, a rule, the author in
-    small caps, and a darker strip down the spine edge. Set like a book because a coloured
+    small caps, and a spine (.flow .cover::before, above). Set like a book because a coloured
     rectangle with a name on it reads as a missing image.
 */
 .cover {
+    --spine-w: calc(var(--cover-w) * 0.06);
+
     position: relative;
     width: 100%;
     aspect-ratio: 2 / 3;
@@ -2133,8 +2127,7 @@ button.danger:hover:not(:disabled) {
         drop often enough that the deck turned up on a phone standing on nothing at all.
     */
     border-radius: 3px;
-    padding: 1rem 0.85rem;
-    border-left: 4px solid rgb(0 0 0 / 16%);
+    padding: 1rem 0.85rem 1rem calc(var(--spine-w) + 0.85rem);
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -2182,6 +2175,8 @@ button.danger:hover:not(:disabled) {
     shows meanwhile is the drawn jacket underneath, which is a book either way.
 */
 .flow .cover__art {
+    left: var(--spine-w);
+    width: calc(100% - var(--spine-w));
     opacity: 0;
     transition: opacity 600ms var(--ease-out);
 }
