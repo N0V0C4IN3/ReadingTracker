@@ -31,7 +31,7 @@
         <section class="shelf @(Searching ? "shelf--searching" : null)" data-returning="@(_returning is null ? null : "")">
             <CoverWarmer Shelf="_entries" />
             @* A phone on its side has the cover flow alone (ShelfDeck): the heading and the tabs are for upright. *@
-            @if (!Orientation.Sideways)
+            @if (!Flowing)
             {
                 <div class="shelf__heading">
                     <h1>Your shelf</h1>
@@ -63,7 +63,7 @@
                 a phone the field lives in the dock at the foot of the screen instead, and this is
                 hidden — see the .search section below.
             *@
-            @if (!Orientation.Sideways)
+            @if (!Flowing)
             {
                 <div class="search-row">
                     <label class="search__field">
@@ -89,15 +89,15 @@
             @if (_behind && _entries is not null)
             {
                 @* Over the deck's top edge on a phone on its side, where the deck has the screen. *@
-                <p class="notice @(Orientation.Sideways ? "notice--over" : null)" role="status">Your shelf could not be brought up to date just now, so it may be behind.</p>
+                <p class="notice @(Flowing ? "notice--over" : null)" role="status">Your shelf could not be brought up to date just now, so it may be behind.</p>
             }
 
-            @if (Orientation.Sideways && (_entries is not null || _problem is null))
+            @if (Flowing && (_entries is not null || _problem is null))
             {
                 @*
                     A phone on its side: the whole shelf as a cover flow (ShelfDeck), from the book
                     or the tab last left. Drawn while the shelf loads too, as ghosts. It has no
-                    search, and a search already on is let be: the phone turned upright has it.
+                    search of its own, and waits for one already open to be closed (Flowing).
                     One per reader, so the next reader's flow starts from their own shelf.
                 *@
                 <ShelfDeck @key="_shelfBelongsTo" Shelf="_entries" Start="@_filter">
@@ -864,6 +864,13 @@
     /// exists on a phone, so on a wider screen this stays false and the panel is simply there.
     /// </summary>
     private bool _searchOpen;
+
+    /// <summary>
+    /// Whether the shelf is the cover flow: a phone on its side, unless the reader is searching. The
+    /// search they turned the phone in the middle of stays, its cursor and keyboard with it, and the
+    /// flow comes when it is closed (#320).
+    /// </summary>
+    private bool Flowing => Orientation.Sideways && !_searchOpen;
     private bool _focusQuery;
 
     /// <summary>

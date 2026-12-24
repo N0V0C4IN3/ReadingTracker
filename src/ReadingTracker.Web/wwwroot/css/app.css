@@ -3661,8 +3661,61 @@ button.danger:hover:not(:disabled) {
 }
 
 /* The drag handle and the dock's own field belong to the phone sheet; a wide screen shows neither. */
+/*
+    The handle you drag the sheet by: the whole strip across its top, and the only surface that
+    resizes it, so a drag begun on the results scrolls them instead.
+
+    It is the strip and not the pill. The pill is 2.5rem wide and the drag target was the pill:
+    a finger that landed beside it — which is most of the top of the dock — was on the dock
+    itself, which scrolls nothing, and the shelf behind took the swipe. The pill still draws
+    where it did (::before, centred); what changed is how much of the top answers to it.
+*/
 .search__grip {
+    /* A flex row so the pill is centred by the box rather than by a button's own idea of how
+       to place what is inside it, now that the box is wider than the pill. */
     display: none;
+    justify-content: center;
+    align-items: flex-start;
+    flex: 0 0 auto;
+    align-self: stretch;
+    width: auto;
+    height: 1.5rem;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    /* Only the keyboard focus ring ever draws this box; it follows the dock's own top corners. */
+    border-radius: 22px 22px 0 0;
+    cursor: grab;
+    touch-action: none;
+    transition: none;
+}
+
+/*
+    It is a button, so every rule written for buttons reaches it: the hover fill, the pressed
+    squash, the fill a touch screen leaves behind after a tap. All of them turn the pill into
+    a lozenge the moment a finger lands on it. The pill is the whole of what a reader sees
+    of this control, so under a finger it looks exactly as it does at rest. The focus ring
+    stays, for whoever reaches it by keyboard: focus-visible is not set by a tap.
+*/
+.search__grip:hover:not(:disabled),
+.search__grip:active:not(:disabled) {
+    background: transparent;
+    transform: none;
+}
+
+.search__grip:active:not(:disabled) {
+    cursor: grabbing;
+}
+
+.search__grip::before {
+    content: "";
+    display: block;
+    flex: 0 0 auto;
+    width: 2.5rem;
+    height: 4px;
+    margin-top: 0.6rem;
+    border-radius: 999px;
+    background: var(--line-strong);
 }
 
 .search__inputs {
@@ -5598,6 +5651,21 @@ main:has(.import) {
         display: none;
     }
 
+    /* Every sheet's grip: the search's, a book's details, an edition's, the Quotes'. */
+    .search__grip {
+        display: flex;
+    }
+}
+
+/*
+    The search dock, on a phone either way up: turned on its side while searching, the phone keeps
+    the search (Home.razor), and this is the same phone index.html's isSideways knows.
+*/
+@media (max-width: 40rem), (orientation: landscape) and (hover: none) and (pointer: coarse) and (max-height: 32rem) {
+    .search > .search__grip {
+        display: flex;
+    }
+
     /*
         Search is docked to the foot of the screen: the field and its button stay in reach under
         the thumb while the shelf scrolls behind, and whatever the search has to say — results,
@@ -5658,63 +5726,6 @@ main:has(.import) {
             -webkit-backdrop-filter: var(--blur-soft);
             backdrop-filter: var(--blur-soft);
         }
-    }
-
-    /*
-        The handle you drag the sheet by: the whole strip across its top, and the only surface that
-        resizes it, so a drag begun on the results scrolls them instead.
-
-        It is the strip and not the pill. The pill is 2.5rem wide and the drag target was the pill:
-        a finger that landed beside it — which is most of the top of the dock — was on the dock
-        itself, which scrolls nothing, and the shelf behind took the swipe. The pill still draws
-        where it did (::before, centred); what changed is how much of the top answers to it.
-    */
-    .search__grip {
-        /* A flex row so the pill is centred by the box rather than by a button's own idea of how
-           to place what is inside it, now that the box is wider than the pill. */
-        display: flex;
-        justify-content: center;
-        align-items: flex-start;
-        flex: 0 0 auto;
-        align-self: stretch;
-        width: auto;
-        height: 1.5rem;
-        margin: 0;
-        padding: 0;
-        background: transparent;
-        /* Only the keyboard focus ring ever draws this box; it follows the dock's own top corners. */
-        border-radius: 22px 22px 0 0;
-        cursor: grab;
-        touch-action: none;
-        transition: none;
-    }
-
-    /*
-        It is a button, so every rule written for buttons reaches it: the hover fill, the pressed
-        squash, the fill a touch screen leaves behind after a tap. All of them turn the pill into
-        a lozenge the moment a finger lands on it. The pill is the whole of what a reader sees
-        of this control, so under a finger it looks exactly as it does at rest. The focus ring
-        stays, for whoever reaches it by keyboard: focus-visible is not set by a tap.
-    */
-    .search__grip:hover:not(:disabled),
-    .search__grip:active:not(:disabled) {
-        background: transparent;
-        transform: none;
-    }
-
-    .search__grip:active:not(:disabled) {
-        cursor: grabbing;
-    }
-
-    .search__grip::before {
-        content: "";
-        display: block;
-        flex: 0 0 auto;
-        width: 2.5rem;
-        height: 4px;
-        margin-top: 0.6rem;
-        border-radius: 999px;
-        background: var(--line-strong);
     }
 
     /*
@@ -5826,7 +5837,9 @@ main:has(.import) {
         /* The dock's gutters again — see .search__found. */
         padding-inline: 1rem;
     }
+}
 
+@media (max-width: 40rem) {
     /* Two-up is one-up in a dock this narrow. */
     .lib-grid {
         grid-template-columns: 1fr;
