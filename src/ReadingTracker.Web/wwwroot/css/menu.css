@@ -287,7 +287,7 @@
         text-align: center;
     }
 
-    /* Nothing behind the sheet moves, and the search's + does not glow through it. */
+    /* Nothing behind the sheet moves, and the search button does not glow through it. */
     html:has(.header-menu:not(.is-leaving)) {
         overflow: hidden;
     }

@@ -107,12 +107,7 @@
     /// </summary>
     protected override void OnInitialized()
     {
-        var bare = Searched.Replace("-", "").Replace(" ", "");
-        var looksLikeIsbn = bare is { Length: 10 or 13 }
-            && bare[..^1].All(char.IsAsciiDigit)
-            && (char.IsAsciiDigit(bare[^1]) || bare.Length == 10 && char.ToUpperInvariant(bare[^1]) == 'X');
-
-        (_title, _isbn) = looksLikeIsbn ? ("", bare) : (Searched, "");
+        (_title, _isbn) = Isbn.Normalise(Searched) is { } isbn ? ("", isbn) : (Searched, "");
     }
 
     /// <summary>What Catalog said about one of the form's fields when it last refused.</summary>

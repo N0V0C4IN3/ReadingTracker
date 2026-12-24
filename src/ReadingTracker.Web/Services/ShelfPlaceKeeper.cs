@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.JSInterop;
 
 namespace ReadingTracker.Web.Services;
@@ -8,8 +6,8 @@ namespace ReadingTracker.Web.Services;
 /// Keeps the reader's place on the shelf across a visit to another page, and across the cover flow
 /// of a phone on its side (<see cref="StandUpAsync"/>). When the shelf is left
 /// — for a book's page, most often — it asks the shelf what its search is (<paramref name="search"/>)
-/// and measures where the screen is (js/shelfPlace.js), and puts both in ShelfMemory while the
-/// shelf is still on screen to be measured. The shelf that comes back takes the place (Take) and,
+/// and where the screen was (js/shelfPlace.js, which notes it as the shelf scrolls), and puts both
+/// in ShelfMemory. The shelf that comes back takes the place (Take) and,
 /// once it has rendered, has the screen put back (PutBackAsync).
 ///
 /// A place is the reader's who left it: one taken by anybody else is let go, so a reader signing
@@ -17,40 +15,34 @@ namespace ReadingTracker.Web.Services;
 /// </summary>
 public sealed class ShelfPlaceKeeper : IAsyncDisposable
 {
-    private readonly NavigationManager _navigation;
     private readonly ShelfMemory _memory;
     private readonly IJSRuntime _js;
     private readonly Func<ShelfSearch?> _search;
-    private IDisposable? _leaving;
     private IJSObjectReference? _module;
 
-    /// <param name="search">The shelf's search as it stands, and whose shelf it is; null when nobody's shelf is showing.</param>
+    /// <param name="search">The shelf's search as it stands, and whose shelf it is; null when nobody's shelf is there.</param>
     public ShelfPlaceKeeper(
-        NavigationManager navigation,
         ShelfMemory memory,
         IJSRuntime js,
         Func<ShelfSearch?> search)
     {
-        _navigation = navigation;
         _memory = memory;
         _js = js;
         _search = search;
-        Listen();
     }
 
     /// <summary>
-    /// Listens for the shelf being left: from when it shows until it is gone from the screen. Only
-    /// then: Blazor walks every move through history back and forth again while anything listens
-    /// (to let it object), which a kept, hidden shelf has no business doing on other pages, and
-    /// which would tell js/coverFlight.js of the browser's back twice.
+    /// The shelf is being left for another page: keeps where it was. Told by the shelf, and not
+    /// by a location-changing handler. While one of those is registered Blazor answers every step in
+    /// the browser's history by stepping back, asking, and stepping again, counting only entries of
+    /// its own: it lost its way among those of the phone's search window (js/findWindow.js).
     /// </summary>
-    public void Listen() => _leaving ??= _navigation.RegisterLocationChangingHandler(LeavingAsync);
-
-    /// <summary>The shelf is off the screen: nothing to keep a place on until it shows again.</summary>
-    public void StopListening()
+    public async Task LeaveAsync()
     {
-        _leaving?.Dispose();
-        _leaving = null;
+        if (_search() is { } search)
+        {
+            _memory.Leave(new ShelfPlace(search, await (await ModuleAsync()).InvokeAsync<ShelfScroll>("where")));
+        }
     }
 
     /// <summary>The place <paramref name="reader"/> left the shelf at, taken once; null if there is none of theirs.</summary>
@@ -73,28 +65,11 @@ public sealed class ShelfPlaceKeeper : IAsyncDisposable
     public async Task StandUpAsync() =>
         await (await ModuleAsync()).InvokeVoidAsync("standUp", _memory.TakeTurnedTo());
 
-    private async ValueTask LeavingAsync(LocationChangingContext leaving)
-    {
-        // Going to the shelf is not leaving it.
-        if (IsShelf(leaving.TargetLocation) || _search() is not { } search)
-        {
-            return;
-        }
-
-        var scroll = await (await ModuleAsync()).InvokeAsync<ShelfScroll>("where");
-        _memory.Leave(new ShelfPlace(search, scroll));
-    }
-
-    private bool IsShelf(string location) =>
-        _navigation.ToBaseRelativePath(_navigation.ToAbsoluteUri(location).ToString()).Length == 0;
-
     private async Task<IJSObjectReference> ModuleAsync() =>
         _module ??= await _js.InvokeAsync<IJSObjectReference>("import", "./js/shelfPlace.js");
 
     public async ValueTask DisposeAsync()
     {
-        StopListening();
-
         if (_module is null)
         {
             return;

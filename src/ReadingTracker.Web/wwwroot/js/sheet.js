@@ -55,8 +55,6 @@ export function attach(el, startState = 'default') {
         return;
     }
 
-    const opened = startState === 'peek' ? 'default' : startState;
-
     const grip = el.querySelector('.search__grip');
     if (!grip || getComputedStyle(grip).display === 'none') {
         return;
@@ -122,7 +120,7 @@ export function attach(el, startState = 'default') {
         const state = moved
             ? nearest(el, el.getBoundingClientRect().height)
             : held !== grip ? el.dataset.sheet
-            : (el.dataset.sheet === 'peek' ? opened : 'peek');
+            : (el.dataset.sheet === 'peek' ? startState : 'peek');
         setState(state);
     };
 
@@ -180,19 +178,12 @@ export function attach(el, startState = 'default') {
 }
 
 /**
- * Start a new page of results from its first result. On a phone the results scroll inside the
- * sheet, so that is what goes back to the top; on a wide screen they are part of the page, and
- * the page is brought back to them only if it has been scrolled past them — results that are
- * already in view are left alone rather than nudged.
+ * Start a new page of a wide screen's results from its first result. The page is brought back to
+ * them only if it has been scrolled past them: results already in view are left alone rather than nudged.
  */
 export function showTop(el) {
     const found = el?.querySelector('.search__found');
     if (!found) {
-        return;
-    }
-
-    if (controllers.has(el)) {
-        found.scrollTop = 0;
         return;
     }
 

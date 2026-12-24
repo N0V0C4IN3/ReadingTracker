@@ -232,8 +232,8 @@
                                     <button type="button"
                                             class="button--add"
                                             @onclick="() => AddToLibraryAsync(book.Id, ReadingStatuses.OnAdding)"
-                                            disabled="@(_adding == book.Id)">
-                                        @(_adding == book.Id ? "Adding…" : "Add to shelf")
+                                            disabled="@_adding.Contains(book.Id)">
+                                        @(_adding.Contains(book.Id) ? "Adding…" : "Add to shelf")
                                     </button>
                                 }
                             </div>
@@ -302,7 +302,7 @@
         {
             <BookPreview @key="previewing.Id" Book="previewing" OnClose="ClosePreview">
                 <Foot>
-                    <AddToShelfFoot Adding="@(_adding == previewing.Id)"
+                    <AddToShelfFoot Adding="@_adding.Contains(previewing.Id)"
                                     Problem="@(_addProblemFor == previewing.Id ? _addProblem : null)"
                                     OnAdd="status => AddToLibraryAsync(previewing.Id, status)" />
                 </Foot>
@@ -472,7 +472,7 @@
     private SearchUnavailable? _searchProblem;
     private AddToLibraryProblem? _addProblem;
     private bool _searching;
-    private Guid? _adding;
+    private readonly HashSet<Guid> _adding = [];
 
     private bool _addingByHand;
     /// <summary>Whose shelf is on screen, so a re-render is not mistaken for a change of reader.</summary>
@@ -496,8 +496,9 @@
         // coming back. The shelf itself is kept as it was; a sheet is not part of where it was.
         if (!Showing && _showing)
         {
-            _place?.StopListening();
+            _showing = false;
             _previewing = null;
+            await Place.LeaveAsync();
         }
 
         _showing = Showing;
@@ -591,7 +592,6 @@
     /// </summary>
     private async Task CameBackAsync(string reader)
     {
-        Place.Listen();
         _entries = Memory.ShelfOf(reader) ?? _entries;
 
         if (_entries is null)
@@ -782,10 +782,9 @@
 
     /// <summary>Keeps the reader's place across a visit to another page; see ShelfPlaceKeeper.</summary>
     private ShelfPlaceKeeper Place => _place ??= new ShelfPlaceKeeper(
-        Navigation,
         Memory,
         JS,
-        () => Showing && _shelfBelongsTo is { } reader && _entries is not null
+        () => _shelfBelongsTo is { } reader && _entries is not null
             ? new ShelfSearch(reader, _query, _searched, _results)
             : null);
 
@@ -945,10 +944,14 @@
     /// </summary>
     private async Task AddToLibraryAsync(Guid bookId, string status)
     {
+        if (!_adding.Add(bookId))
+        {
+            return;
+        }
+
         _addProblem = null;
         _addProblemFor = null;
         _addedNote = null;
-        _adding = bookId;
 
         try
         {
@@ -971,7 +974,7 @@
         }
         finally
         {
-            _adding = null;
+            _adding.Remove(bookId);
         }
     }
 

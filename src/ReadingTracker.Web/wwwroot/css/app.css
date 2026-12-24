@@ -135,6 +135,7 @@
 @property --wash-cool { syntax: "<color>"; inherits: true; initial-value: rgb(86 132 176 / 7%); }
 @property --mesh-hue { syntax: "<number>"; inherits: false; initial-value: 0; }
 @property --mesh-glow { syntax: "<number>"; inherits: false; initial-value: 1; }
+@property --foot { syntax: "<color>"; inherits: false; initial-value: transparent; }
 
 /*
     The mesh takes a shade of its own on each of the shelf's tabs. Its four fields of colour (on
@@ -6000,7 +6001,7 @@ main:has(.import) {
     }
 
     /*
-        Finding an edition is the shelf search's kind of sheet: its grip drags it between a peek
+        Finding an edition is a dragged sheet: its grip drags it between a peek
         (the field and no more), a half and nearly full, and taps between the peek and the half
         (js/sheet.js). The field is at its foot, under the thumb, and the results scroll above it.
         It opens at the half; sheet.js owns the height from then on, and the transition is what

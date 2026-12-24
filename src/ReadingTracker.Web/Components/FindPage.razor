@@ -24,7 +24,7 @@
         }
         @if ((Entry?.EffectivePageCount ?? Book.TotalPages) is { } pages)
         {
-            <span class="find__pill">@pages pages</span>
+            <span class="find__pill">@Figures.Pages(pages)</span>
         }
         @if (Entry is { } standing)
         {
@@ -52,7 +52,7 @@
     }
     @if (Entry is { } entry)
     {
-        <a class="find__page" href="@($"shelf/{entry.Id}")">Open its page</a>
+        <a class="find__page" @ref="_way" href="@($"shelf/{entry.Id}")">Open its page</a>
     }
     else
     {
@@ -87,6 +87,46 @@
     /// <summary>The edition line: the ISBN, when there is one. The page count is said above.</summary>
     private IReadOnlyList<string> Facts => _book?.Isbn is { Length: > 0 } isbn ? [$"ISBN {isbn}"] : [];
 
-    protected override async Task OnInitializedAsync() =>
+    private ElementReference _way;
+    private LibraryEntry? _had;
+    private bool _justAdded;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _had = Entry;
+        await AskAsync();
+    }
+
+    private async Task AskAsync() =>
         (_book, _bookProblem) = await Catalog.GetBookAsync(Book.Id, CancellationToken.None);
+
+    /// <summary>Opened again: what could not be fetched the last time is asked for once more.</summary>
+    public async Task AskAgainAsync()
+    {
+        if (_bookProblem is null)
+        {
+            return;
+        }
+
+        _bookProblem = null;
+        StateHasChanged();
+        await AskAsync();
+        StateHasChanged();
+    }
+
+    protected override void OnParametersSet()
+    {
+        _justAdded |= Entry is not null && _had is null;
+        _had = Entry;
+    }
+
+    // The button pressed to add it is gone, and the focus with it: it goes to what took its place.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_justAdded)
+        {
+            _justAdded = false;
+            await _way.FocusAsync(preventScroll: true);
+        }
+    }
 }

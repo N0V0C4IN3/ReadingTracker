@@ -3,8 +3,14 @@
 // (Services/ShelfPlaceKeeper.cs): how far the page is scrolled. A phone's search window left open
 // keeps its own place (js/findWindow.js).
 
+// Noted as the shelf scrolls and not measured when it is left: the browser going back or forward has
+// put the other page's scroll in by then.
+let last = window.scrollY;
+
+const shelfShows = () => !!document.querySelector('.shelf')?.getClientRects().length;
+
 export function where() {
-    return { page: window.scrollY };
+    return { page: last };
 }
 
 // Puts the reader back where where() found them. Called once the shelf is rendered again, so there
@@ -42,6 +48,9 @@ let settle = null;
 noteWidth();
 window.addEventListener('scroll', () => {
     noteWidth();
+    if (shelfShows()) {
+        last = window.scrollY;
+    }
     if (!settle && isUpright() && listShows()) {
         upright = window.scrollY;
     }

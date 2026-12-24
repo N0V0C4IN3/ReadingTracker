@@ -42,7 +42,7 @@ const isShelf = () => location.pathname === new URL(document.baseURI).pathname;
 
 /**
  * Takes charge of the window. root holds the scrim and the stage; opener is the round button that
- * opens it; dotnet hears Opened, Closed, TurnedBack, and Prepare (a row under a finger).
+ * opens it; dotnet hears Opened, Closed, and Prepare (a row under a finger).
  */
 export function attach(root, opener, dotnet) {
     const part = name => root.querySelector(`[data-find="${name}"]`);
@@ -349,6 +349,10 @@ export function attach(root, opener, dotnet) {
     let swiped = null;
     on(box, 'touchstart', e => {
         clearTimeout(finger?.timer);
+        // A second finger ends a drag, and the window goes back up.
+        if (finger?.mode === 'drag') {
+            drop(true);
+        }
         finger = null;
         const scroller = open && e.touches.length === 1 && e.target.closest('.find__scroll');
         if (!scroller) {
@@ -533,14 +537,16 @@ export function attach(root, opener, dotnet) {
         setTimeout(finish, ms + LATE_MS);
     }
 
-    // Until it has turned, both pages are there to be tapped, and neither is meant.
-    on(box, 'click', e => {
-        if (turning.length && e.target.closest('.find__pane') && !e.target.closest('[data-find="close"], [data-find="back"]')) {
+    // Until it has turned, both pages are there to be tapped, and neither is meant; nor is anything in a
+    // window on its way out. Heard on the window, before the document hears of a book to fly to (coverFlight.js).
+    on(window, 'click', e => {
+        if (box.contains(e.target) && (!open || (turning.length && !e.target.closest('[data-find="close"], [data-find="back"]')))) {
             e.preventDefault();
             e.stopImmediatePropagation();
         }
     }, { capture: true });
 
+    /** The row whose book is open. */
     let openedFrom = null;
 
     function back(instant = false) {
@@ -549,10 +555,10 @@ export function attach(root, opener, dotnet) {
         }
         letGo();
         turn(false, instant ? 0 : BACK_MS, () => {
-            openedFrom?.focus({ preventScroll: true });
+            // Its button is a link by now if the book was added.
+            openedFrom?.querySelector('.find__open').focus({ preventScroll: true });
             unwind(level - 1);
         });
-        dotnet.invokeMethodAsync('TurnedBack');
     }
 
     /* The phone's own back, a swipe from its edge included: the book turns back to the list, the list
@@ -587,9 +593,26 @@ export function attach(root, opener, dotnet) {
     function unwind(steps) {
         owed = 0;
         if (steps > 0) {
-            skipping++;
             level -= steps;
-            history.go(-steps);
+            // Gone to another page meanwhile: the steps are taken on coming back (leaveStale).
+            if (isShelf()) {
+                skip(steps);
+            }
+        }
+    }
+
+    /** Steps back unseen: nothing is to move for it. */
+    function skip(steps) {
+        skipping++;
+        history.go(-steps);
+    }
+
+    /** At an entry of a window that is no longer there, after a reload or on the way back from another page: steps out of it. */
+    function leaveStale() {
+        index = indexOf(history.state);
+        level = 0;
+        if (history.state?.find) {
+            skip(history.state.find);
         }
     }
 
@@ -598,9 +621,19 @@ export function attach(root, opener, dotnet) {
     window.readingTracker.onFindBack = e => {
         const to = e.state?.find ?? 0;
         // Whether the shelf shows, not the window: closed on a phone on its side, the window has given
-        // way to the cover flow by the time its last step is taken. One let through to Blazor, which
-        // finds itself where it was, reloads the app.
-        if (root.closest('[hidden]') || !isShelf() || indexOf(e.state) !== index || !(skipping || level || to)) {
+        // way to the cover flow by the time its last step is taken.
+        if (root.closest('[hidden]') || !isShelf()) {
+            return false;
+        }
+        // Straight from one visit to the shelf to another, over the pages between them: a window left
+        // open belongs to the visit that was left.
+        if (indexOf(e.state) !== index) {
+            level = 0;
+            close(0, true);
+            leaveStale();
+            return false;
+        }
+        if (!(skipping || level || to)) {
             return false;
         }
         if (skipping) {
@@ -619,18 +652,14 @@ export function attach(root, opener, dotnet) {
             }
         } else if (to > level) {
             // Forward, to a window since closed: there is nothing to go forward to.
-            skipping++;
-            history.go(level - to);
+            skip(to - level);
         }
         steppedOut();
         return true;
     };
 
     // A reload keeps the entry but not the window it was for.
-    if (history.state?.find) {
-        const { find, ...rest } = history.state;
-        history.replaceState(rest, '');
-    }
+    leaveStale();
 
     /* The keyboard. Nothing moves for it: it only makes room under the last row, and lifts a book's
        foot over itself. If Safari moves the page for it, the page is put back. */
@@ -697,7 +726,7 @@ export function attach(root, opener, dotnet) {
             if (!open || reading) {
                 return;
             }
-            openedFrom = document.activeElement?.closest('.find__open') ?? null;
+            openedFrom = document.activeElement?.closest('.find__row') ?? null;
             letGo();
             // Another book is another page (FindPage), at its top; the same one is put back there.
             if (kept.book) {
@@ -743,6 +772,7 @@ export function attach(root, opener, dotnet) {
          */
         cameBack() {
             if (!open) {
+                leaveStale();
                 wait();
                 return;
             }
@@ -752,7 +782,11 @@ export function attach(root, opener, dotnet) {
                 page.scrollTop = kept.book;
             }
             index = indexOf(history.state);
-            for (let at = history.state?.find ?? 0; at < level;) {
+            let at = history.state?.find ?? 0;
+            if (at > level) {
+                skip(at - level);
+            }
+            while (at < level) {
                 step(++at);
             }
             requestAnimationFrame(() => {

@@ -12,7 +12,7 @@
     was left. A wide screen has the field under the tabs instead (Home).
 
     js/findWindow.js moves all of it, and opens and closes it without waiting on .NET. This owns what
-    is in it, and only hears of the rest: Opened, Closed, TurnedBack. So the window's own classes and
+    is in it, and only hears of the rest: Opened and Closed. So the window's own classes and
     inert are the script's to change, and are written here once and never again.
 
     The typing is this window's own. The shelf behind is not narrowed with it: that drew full-size
@@ -100,7 +100,8 @@
                                 }
                                 @if (_byHand)
                                 {
-                                    <AddByHand Searched="@_searched" OnAdded="AddedByHandAsync" OnCancel="() => _byHand = false" />
+                                    var asked = _asking;
+                                    <AddByHand Searched="@_searched" OnAdded="added => AddedByHandAsync(added, asked)" OnCancel="() => _byHand = false" />
                                 }
                                 @if (_hasMore)
                                 {
@@ -124,10 +125,10 @@
                 </div>
                 @if (_opened is { } opened)
                 {
-                    <FindPage @key="opened.Id"
+                    <FindPage @key="opened.Id" @ref="_page"
                               Book="opened"
                               Entry="EntryOf(opened.Id)"
-                              Adding="_adding == opened.Id"
+                              Adding="_adding.Contains(opened.Id)"
                               Problem="@(_addProblemFor == opened.Id ? _addProblem : null)"
                               Note="@(_note?.BookId == opened.Id ? _note.Text : null)"
                               OnAdd="status => AddAsync(opened, status)" />
@@ -178,7 +179,7 @@
     /// <summary>What the library was asked for; null when what is in the box has not been.</summary>
     private string? _searched;
     private readonly List<BookSearchResult> _found = [];
-    private int _page;
+    private int _pageOfResults;
     private bool _hasMore;
     private bool _searching;
     private SearchUnavailable? _searchProblem;
@@ -186,8 +187,9 @@
 
     /// <summary>The book whose page is drawn: opened, or about to be, under a finger.</summary>
     private BookSearchResult? _opened;
+    private FindPage? _page;
 
-    private Guid? _adding;
+    private readonly HashSet<Guid> _adding = [];
     private AddToLibraryProblem? _addProblem;
     private Guid? _addProblemFor;
     private Added? _note;
@@ -218,7 +220,7 @@
     private RenderFragment AddButton(BookSearchResult book)
     {
         var there = EntryOf(book.Id) is not null;
-        var adding = _adding == book.Id;
+        var adding = _adding.Contains(book.Id);
 
         return @<button type="button"
                         class="find__add @(there ? "is-on" : adding ? "is-adding" : null)"
@@ -373,9 +375,6 @@
         OnOpen?.Invoke(false);
     }
 
-    [JSInvokable]
-    public void TurnedBack() => _note = null;
-
     /// <summary>
     /// A finger rests on a book: its page is drawn, and asked about, before the tap that turns to it,
     /// so the turn starts at once.
@@ -392,11 +391,18 @@
         }
     }
 
-    private void Open(BookSearchResult book)
+    private Task Open(BookSearchResult book)
     {
-        // The same book drawn under the finger is kept: its details may be here already.
-        _opened = _opened?.Id == book.Id ? _opened : book;
         _turnToBook = true;
+
+        // The same book drawn under the finger is kept: its details may be here already.
+        if (_opened?.Id == book.Id)
+        {
+            return _page?.AskAgainAsync() ?? Task.CompletedTask;
+        }
+
+        _opened = book;
+        return Task.CompletedTask;
     }
 
     /// <summary>What is typed narrows the shelf's books. The library's answer was to other words, so it goes.</summary>
@@ -410,6 +416,7 @@
 
     private void Forget()
     {
+        _asking = null;
         _searched = null;
         _found.Clear();
         _hasMore = _searching = _byHand = false;
@@ -432,7 +439,7 @@
         return AskForPageAsync(1);
     }
 
-    private Task MoreAsync() => AskForPageAsync(_page + 1);
+    private Task MoreAsync() => AskForPageAsync(_pageOfResults + 1);
 
     private object? _asking;
 
@@ -458,7 +465,7 @@
             return;
         }
 
-        (_page, _hasMore) = (page, results.HasMore);
+        (_pageOfResults, _hasMore) = (page, results.HasMore);
         _arrivedFrom = _found.Count;
         // The providers' pages can overlap, and a book is one row.
         _found.AddRange(results.Results.Where(book => _found.TrueForAll(found => found.Id != book.Id)).DistinctBy(book => book.Id));
@@ -470,7 +477,12 @@
     /// </summary>
     private async Task AddAsync(BookSearchResult book, string status)
     {
-        (_addProblem, _addProblemFor, _note, _adding) = (null, null, null, book.Id);
+        if (!_adding.Add(book.Id))
+        {
+            return;
+        }
+
+        (_addProblem, _addProblemFor, _note) = (null, null, null);
 
         try
         {
@@ -488,14 +500,23 @@
         }
         finally
         {
-            _adding = null;
+            _adding.Remove(book.Id);
         }
     }
 
-    /// <summary>It is on the shelf now, so the dead end that led here is over: the list shows it there.</summary>
-    private async Task AddedByHandAsync(LibraryEntry added)
+    /// <summary>
+    /// It is on the shelf now, so the dead end that led here is over: the list shows it there. Unless
+    /// the reader has gone on to something else than <paramref name="asked"/> while it was being added.
+    /// </summary>
+    private async Task AddedByHandAsync(LibraryEntry added, object? asked)
     {
         await OnAdded.InvokeAsync(added);
+
+        if (_asking != asked)
+        {
+            return;
+        }
+
         Forget();
         _query = added.Book?.Title ?? _query;
         Narrow();
