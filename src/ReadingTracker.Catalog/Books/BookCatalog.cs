@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using ReadingTracker.Catalog.Persistence;
 
 namespace ReadingTracker.Catalog.Books;
@@ -14,12 +13,6 @@ public sealed class BookCatalog(
     BookProviderChain providers,
     TimeProvider clock)
 {
-    /// <summary>
-    /// How often a page of new books is saved before settling for the ones already stored. A save
-    /// that met another usually goes through the second time; the rest is for a crowd of them.
-    /// </summary>
-    private const int SaveAttempts = 5;
-
     public async Task<CatalogSearch> SearchByIsbnAsync(string isbn, CancellationToken cancellationToken)
     {
         var alreadyCached = await database.Books
@@ -99,11 +92,14 @@ public sealed class BookCatalog(
             CreatedAt = clock.GetUtcNow(),
         };
 
+        await using var turn = await database.TakeTurnStoringBooksAsync(cancellationToken);
+
         database.Books.Add(book);
 
         try
         {
             await database.SaveChangesAsync(cancellationToken);
+            await turn.CommitAsync(cancellationToken);
         }
         catch (DbUpdateException)
         {
@@ -189,12 +185,8 @@ public sealed class BookCatalog(
         externalId is null ? null : providers.PageFor(source, externalId);
 
     /// <summary>
-    /// Turns provider results into stored Books, reusing any that are already known so the
-    /// same title never ends up with two BookIds.
-    ///
-    /// Another request may store some of the same books between the lookup and the save, and then
-    /// none of this one's are saved, the ones only it had included. Theirs are just as good, so it
-    /// looks again, finds those, and saves the rest.
+    /// Turns provider results into stored Books, in the provider's order, reusing any that are
+    /// already known so the same title never ends up with two BookIds.
     /// </summary>
     private async Task<IReadOnlyList<Book>> StoreAsync(
         IReadOnlyList<BookSearchResult> results,
@@ -215,81 +207,39 @@ public sealed class BookCatalog(
         var isbns = distinct.Where(result => result.Isbn is not null).Select(result => result.Isbn!).ToList();
         var externalIds = distinct.Where(result => result.ExternalId is not null).Select(result => result.ExternalId!).ToList();
 
-        for (var attempt = 1; ; attempt++)
+        var known = await FindKnownAsync(isbns, externalIds, cancellationToken);
+
+        // Most searches find nothing new, and have no need to wait for a turn.
+        if (distinct.All(result => known.Any(book => IsSameBook(book, result))))
         {
-            var known = await FindKnownAsync(isbns, externalIds, cancellationToken);
-
-            if (attempt > SaveAttempts)
-            {
-                return known;
-            }
-
-            if (await SaveNewAsync(distinct, known, cancellationToken) is { } books)
-            {
-                return books;
-            }
+            return [.. distinct.Select(result => known.First(book => IsSameBook(book, result)))];
         }
-    }
 
-    /// <summary>
-    /// The Books of these results, in their order, with the ones not yet <paramref name="known"/>
-    /// saved; null, with nothing saved, when the database turned the save down.
-    /// </summary>
-    private async Task<IReadOnlyList<Book>?> SaveNewAsync(
-        IReadOnlyList<BookSearchResult> results,
-        IReadOnlyList<Book> known,
-        CancellationToken cancellationToken)
-    {
-        var books = new List<Book>(results.Count);
-        var toInsert = new List<Book>();
+        await using var turn = await database.TakeTurnStoringBooksAsync(cancellationToken);
 
-        foreach (var result in results)
+        // Again, now that nobody else is storing: another request may have stored some meanwhile.
+        known = await FindKnownAsync(isbns, externalIds, cancellationToken);
+
+        var books = new List<Book>(distinct.Count);
+
+        foreach (var result in distinct)
         {
-            var alreadyKnown = known.FirstOrDefault(book => IsSameBook(book, result));
+            var book = known.FirstOrDefault(book => IsSameBook(book, result));
 
-            if (alreadyKnown is not null)
+            if (book is null)
             {
-                books.Add(alreadyKnown);
-                continue;
+                book = ToBook(result);
+                database.Books.Add(book);
             }
 
-            var book = ToBook(result);
-            toInsert.Add(book);
             books.Add(book);
         }
 
-        if (toInsert.Count == 0)
-        {
-            return books;
-        }
-
-        database.Books.AddRange(toInsert);
-
-        try
-        {
-            await database.SaveChangesAsync(cancellationToken);
-        }
-        catch (Exception exception) when (exception is DbUpdateException || IsDeadlock(exception))
-        {
-            // The unique index means only one request can store a book, and this one lost.
-            foreach (var entry in database.ChangeTracker.Entries<Book>().ToList())
-            {
-                entry.State = EntityState.Detached;
-            }
-
-            return null;
-        }
+        await database.SaveChangesAsync(cancellationToken);
+        await turn.CommitAsync(cancellationToken);
 
         return books;
     }
-
-    /// <summary>
-    /// Whether two saves were each waiting for a book the other had just stored, and Postgres ended
-    /// this one. Not a DbUpdateException like any other clash: Npgsql counts a deadlock among the
-    /// failures worth trying again, and wraps those in an InvalidOperationException that says so.
-    /// </summary>
-    private static bool IsDeadlock(Exception exception) =>
-        exception.GetBaseException() is PostgresException { SqlState: PostgresErrorCodes.DeadlockDetected };
 
     private Task<List<Book>> FindKnownAsync(
         List<string> isbns,
