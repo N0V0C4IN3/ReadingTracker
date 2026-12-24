@@ -164,7 +164,7 @@ public sealed record Poster
 
     private static IEnumerable<PosterBand> BandsOf(YearStory story, string isA) => story.Sums.Select(card => card switch
     {
-        StoryCard.Pages => new PosterBand("mint", "Read", Figures.Pages(story.Year.Pages)),
+        StoryCard.Pages => new PosterBand("mint", "Read", Figures.Pages(story.Pages)),
         StoryCard.Finished => new("blue", "Finished", $"{story.Finished.Count} {(story.Finished.Count == 1 ? "book" : "books")}"),
         StoryCard.Genres => new("rose", "Favourite genre", story.Favourite!),
         StoryCard.Streak => new("amber", "Longest streak", Figures.Days(StoryWords.RunOf(story.Year).Days)),

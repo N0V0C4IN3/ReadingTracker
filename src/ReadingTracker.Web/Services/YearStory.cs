@@ -39,6 +39,13 @@ public sealed class YearStory
         Finished = [.. shelf
             .Where(entry => ShelfOrder.FinishedOn(entry)?.Year == year.Year)
             .OrderByDescending(ShelfOrder.FinishedOn)];
+        Unlogged = [.. Finished.Where(entry => entry is { AmountRead: Services.AmountRead.NotStarted, EffectivePageCount: > 0 })];
+        UnloggedPages = Unlogged.Sum(entry => (decimal)entry.EffectivePageCount!.Value);
+        Pages = year.Pages + UnloggedPages;
+        Months = Unlogged.Count == 0 ? year.Months : [.. year.Months.Select(month => month with
+        {
+            Pages = month.Pages + Unlogged.Where(entry => ShelfOrder.FinishedOn(entry)!.Value.Month == month.Month).Sum(entry => entry.EffectivePageCount!.Value),
+        })];
         ReadingNow = shelf.Count(entry => entry.Status == "Reading");
         Books = [.. Finished.Concat(year.Books.Select(book => _shelf.GetValueOrDefault(book.EntryId)).OfType<LibraryEntry>()).DistinctBy(entry => entry.Id)];
         Genres = [.. Books
@@ -82,8 +89,29 @@ public sealed class YearStory
 
     public IReadOnlyList<StoryCard> Cards { get; }
 
+    /// <summary>
+    /// The books finished in the year with nothing ever logged on them, of those whose length is known:
+    /// finished before the reader kept a log, or marked so afterwards.
+    /// </summary>
+    public IReadOnlyList<LibraryEntry> Unlogged { get; }
+
+    public decimal UnloggedPages { get; }
+
+    /// <summary>
+    /// The pages read in the year, unrounded: those logged, and the whole of each book finished
+    /// without a log. What is said of days (an average, a streak, a kind of reader) is of the log
+    /// alone, <see cref="ReadingYear.Pages"/>, which is all that knows them.
+    /// </summary>
+    public decimal Pages { get; }
+
+    /// <summary>The same by month, a book without a log in the month it was finished.</summary>
+    public IReadOnlyList<MonthOfYear> Months { get; }
+
     /// <summary>Whether the year's known pages come to a whole one: under that there is no figure to show.</summary>
-    public bool HasPages => Year.Pages >= 0.5m;
+    public bool HasPages => Pages >= 0.5m;
+
+    /// <summary>The same of the pages logged, which are those with a day.</summary>
+    private bool HasLoggedPages => Year.Pages >= 0.5m;
 
     /// <summary>Null when no pages of any book are known.</summary>
     public MostReadBook? MostRead { get; }
@@ -155,15 +183,18 @@ public sealed class YearStory
         if (Year.DaysRead > 0)
         {
             yield return StoryCard.Streak;
+        }
 
-            if (HasPages)
-            {
-                yield return StoryCard.Pages;
-            }
+        if (HasPages)
+        {
+            yield return StoryCard.Pages;
+        }
 
+        if (Year.DaysRead > 0)
+        {
             yield return StoryCard.EveryDay;
 
-            if (HasPages)
+            if (HasLoggedPages)
             {
                 yield return StoryCard.When;
             }

@@ -1,6 +1,7 @@
 @using ReadingTracker.Web.Services
 @inject GatewayCatalogClient Catalog
 @inject IJSRuntime JS
+@inject ReaderToken Token
 @implements IAsyncDisposable
 
 @*
@@ -124,7 +125,7 @@
             return;
         }
 
-        var ready = await _draws.InvokeAsync<string?>("draw", _canvas, poster.ToJson(Addresses));
+        var ready = await _draws.InvokeAsync<string?>("draw", _canvas, poster.ToJson(Addresses), await Token.GetAsync());
 
         if (_gone || ready is null)
         {

@@ -14,6 +14,8 @@ public class StatsTilesTests
     [InlineData("Streak:2 EveryDay:2 Finished:4")]
     [InlineData("Streak:2 EveryDay:2")]
     [InlineData("Genres:2 Finished:2")] // no sessions, as after an import
+    [InlineData("Pages Genres Finished:2")]
+    [InlineData("Pages:2 Finished:2")]
     [InlineData("Finished:4")]
     public void Gives_each_tile_its_width(string tiles)
     {
@@ -27,7 +29,7 @@ public class StatsTilesTests
     {
         StoryCard[] optional = [StoryCard.When, StoryCard.MostRead, StoryCard.Genres, StoryCard.Finished, StoryCard.Kind];
 
-        foreach (var head in new StoryCard[][] { [], [StoryCard.Streak, StoryCard.EveryDay], [StoryCard.Streak, StoryCard.Pages, StoryCard.EveryDay] })
+        foreach (var head in new StoryCard[][] { [], [StoryCard.Pages], [StoryCard.Streak, StoryCard.EveryDay], [StoryCard.Streak, StoryCard.Pages, StoryCard.EveryDay] })
         {
             for (var some = 0; some < 1 << optional.Length; some++)
             {

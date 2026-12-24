@@ -23,8 +23,8 @@
             break;
 
         case StoryCard.Pages:
-            var most = Story.Year.Months.Max(month => month.Pages);
-            @foreach (var month in Story.Year.Months)
+            var most = Story.Months.Max(month => month.Pages);
+            @foreach (var month in Story.Months)
             {
                 <i class="@(month.Pages == most ? "is-on" : null)" style="height: @StoryCardView.Percent(month.Pages, most)"></i>
             }

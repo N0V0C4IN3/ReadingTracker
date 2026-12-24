@@ -106,9 +106,16 @@ function fitBox(g, text, width, height, most, leading = 1) {
 const covers = new Map();
 const PATIENCE_MS = 8000;
 
-async function fetchCover(address) {
+async function fetchCover(address, token) {
     const signal = AbortSignal.timeout(PATIENCE_MS);
-    const ask = cache => fetch(address, { signal, cache });
+    // As the reader, whose pace has room for a year of covers; the one for callers without a token
+    // is a fifth of it, and shared by everybody at the address (the Gateway's ReaderPace). A token
+    // that has run out is refused, and then a cover is still anybody's to ask for.
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    const ask = async cache => {
+        const answer = await fetch(address, { signal, cache, headers });
+        return answer.status === 401 ? await fetch(address, { signal, cache }) : answer;
+    };
     // The browser may hold the same cover from an <img>, kept without the header that lets a
     // script read it: refused, it is asked for afresh.
     const answer = await ask('default').catch(() => signal.aborted ? null : ask('reload'));
@@ -119,10 +126,10 @@ async function fetchCover(address) {
 }
 
 /** The first of a book's covers that comes: the large one, then the one the shelf has. */
-async function coverOf(book) {
+async function coverOf(book, token) {
     for (const address of book.covers) {
         if (!covers.has(address)) {
-            covers.set(address, fetchCover(address).catch(() => null));
+            covers.set(address, fetchCover(address, token).catch(() => null));
         }
         const cover = await covers.get(address);
         if (cover) {
@@ -314,15 +321,16 @@ const made = new WeakMap();
 /**
  * Draws a poster, as Services/Poster.cs says it, and makes its file. "share" when a tap can send
  * it through the phone's share menu, "save" when it can only be saved, "failed" when the browser
- * would not make it, and null when another was asked for meanwhile.
+ * would not make it, and null when another was asked for meanwhile. Covers are asked for with the
+ * reader's token, where there is one.
  */
-export async function draw(canvas, said) {
+export async function draw(canvas, said, token = null) {
     const poster = JSON.parse(said);
     const turn = { file: null };
     made.set(canvas, turn);
 
     const books = [...poster.books, ...poster.bands.map(band => band.book).filter(Boolean)];
-    await Promise.all(books.map(async book => book.cover = await coverOf(book)));
+    await Promise.all(books.map(async book => book.cover = await coverOf(book, token)));
     if (made.get(canvas) !== turn) {
         return null;
     }

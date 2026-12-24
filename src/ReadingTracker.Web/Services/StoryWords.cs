@@ -41,9 +41,9 @@ public static class StoryWords
             StoryCard.Streak => StreakOf(year),
             StoryCard.Pages => new(
                 now ? "How much have you read?" : "How much did you read?",
-                Figures.Whole(year.Pages),
-                Whole(year.Pages) == 1 ? "page" : "pages",
-                $"About {Figures.Whole(year.PagesPerDayRead)} on a day you read. The most was {Figures.Whole(year.BiggestDay!.Pages)}, on {On(year.BiggestDay.Date, "d MMMM")}.",
+                Figures.Whole(story.Pages),
+                Whole(story.Pages) == 1 ? "page" : "pages",
+                PagesSaid(story),
                 Count: true),
             StoryCard.When => new(
                 now ? "When do you read?" : "When did you read?",
@@ -134,6 +134,23 @@ public static class StoryWords
                 : now == run ? $"Since {On(run.From, "d MMM")}, and still going."
                 : $"{DatesOf(run)}. You are on {Figures.Days(now.Days)} now.",
             Count: true);
+    }
+
+    /// <summary>What a day's reading comes to; and what of the total no day has, being books finished without a log.</summary>
+    private static string PagesSaid(YearStory story)
+    {
+        var year = story.Year;
+        var perDay = Figures.Whole(year.PagesPerDayRead);
+        var books = story.Unlogged.Count;
+
+        if (books == 0)
+        {
+            return $"About {perDay} on a day you read. The most was {Figures.Whole(year.BiggestDay!.Pages)}, on {On(year.BiggestDay.Date, "d MMMM")}.";
+        }
+
+        var whole = $"{(year.Pages > 0 ? Figures.Whole(story.UnloggedPages) : "All")} of them are from {(books == 1 ? "a book" : $"{books} books")} you finished without logging.";
+
+        return year.PagesPerDayRead > 0 ? $"{whole} On a day you logged, about {perDay}." : whole;
     }
 
     /// <summary>"4 of your 15 books. Classics and programming come next, with 3 each."</summary>

@@ -8,10 +8,12 @@ public static class StatsTiles
     public static IReadOnlyDictionary<StoryCard, int> WidthsOf(IReadOnlyList<StoryCard> cards)
     {
         var widths = cards.Where(card => card != StoryCard.AllInOne).ToDictionary(card => card, _ => 1);
-        var tail = widths.Keys.Where(card => card > StoryCard.EveryDay).ToList();
+        // With no day read, Pages is the first of the others: a year of books finished without a log.
+        var logged = widths.ContainsKey(StoryCard.EveryDay);
+        var tail = widths.Keys.Where(card => card > StoryCard.EveryDay || (card == StoryCard.Pages && !logged)).ToList();
 
         // Every day's dots are always wide. With no pages known there is no tile for them, and Streak takes its place.
-        if (widths.ContainsKey(StoryCard.EveryDay))
+        if (logged)
         {
             widths[StoryCard.EveryDay] = 2;
             widths[StoryCard.Streak] = widths.ContainsKey(StoryCard.Pages) ? 1 : 2;

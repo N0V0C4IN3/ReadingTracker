@@ -84,4 +84,38 @@ public class YearStoryTests
         Assert.Null(story.CoverOf(Guid.NewGuid()));
         Assert.Equal(("cover", (int?)null), (story.MostRead?.Cover, story.MostRead?.Length));
     }
+
+    private static LibraryEntry Of(int? pages, string? finished, Progress? progress = null) =>
+        Book(finished is null ? "Reading" : "Finished", finished) with { EffectivePageCount = pages, Progress = progress };
+
+    [Fact]
+    public void A_book_finished_without_a_log_counts_in_full_in_the_month_it_was_finished()
+    {
+        var logged = Year(20);
+        var story = new YearStory(
+            logged,
+            [
+                Of(300, "2026-02-02"),
+                Of(200, "2026-02-20"),
+                Of(null, "2026-05-05"),
+                Of(400, "2026-03-20", new Progress(100m, "Percentage", 100)),
+                Of(500, "2025-12-31"),
+                Of(600, null),
+            ],
+            null);
+
+        Assert.Equal((2, 500m, logged.Pages + 500m), (story.Unlogged.Count, story.UnloggedPages, story.Pages));
+        Assert.Equal(logged.Months[1].Pages + 500m, story.Months[1].Pages);
+        Assert.Equal(logged.Months[2], story.Months[2]);
+        Assert.StartsWith("500 of them are from 2 books you finished without logging. On a day you logged, about ", StoryWords.Of(StoryCard.Pages, story).Says);
+    }
+
+    [Fact]
+    public void A_year_of_books_and_no_log_has_its_pages_told()
+    {
+        var story = new YearStory(Year(0), [Of(300, "2026-02-02")], null);
+
+        Assert.Equal([StoryCard.Pages, StoryCard.Finished], story.Cards);
+        Assert.Equal(("300", "All of them are from a book you finished without logging."), (StoryWords.Of(StoryCard.Pages, story).Answer, StoryWords.Of(StoryCard.Pages, story).Says));
+    }
 }

@@ -60,9 +60,9 @@
             break;
 
         case StoryCard.Pages:
-            var most = year.Months.Max(month => month.Pages);
-            <div class="months" role="img" aria-label="@($"Pages by month: {string.Join(", ", year.Months.Where(month => !month.Ahead).Select(month => $"{MonthName(month)} {Figures.Whole(month.Pages)}"))}")">
-                @foreach (var month in year.Months)
+            var most = Story.Months.Max(month => month.Pages);
+            <div class="months" role="img" aria-label="@($"Pages by month: {string.Join(", ", Story.Months.Where(month => !month.Ahead).Select(month => $"{MonthName(month)} {Figures.Whole(month.Pages)}"))}")">
+                @foreach (var month in Story.Months)
                 {
                     <div title="@(month.Ahead ? null : $"{MonthName(month)}: {Figures.Pages(month.Pages)}")">
                         <i class="@(month.Pages == most ? "is-on" : null)" style="--o: @month.Month; height: @Percent(month.Pages, most)"></i>
@@ -70,7 +70,7 @@
                 }
             </div>
             <div class="months__names" aria-hidden="true">
-                @foreach (var month in year.Months)
+                @foreach (var month in Story.Months)
                 {
                     <span>@MonthName(month)[..1]</span>
                 }
@@ -222,7 +222,7 @@
     private IEnumerable<(string Name, string Figure, string? Whole)> Sums() => Story.Sums.OrderByDescending(card => card == StoryCard.Kind).Select(card => card switch
     {
         StoryCard.Kind => (Story.Year.IsCurrent ? "You are a" : "You were a", Story.Kind!.Name, null),
-        StoryCard.Pages => ("Pages", Figures.Whole(Story.Year.Pages), null),
+        StoryCard.Pages => ("Pages", Figures.Whole(Story.Pages), null),
         StoryCard.Finished => ("Books finished", $"{Story.Finished.Count}", null),
         StoryCard.Genres => ("Favourite genre", Story.Favourite!, null),
         StoryCard.Streak => ("Longest streak", $"{StoryWords.RunOf(Story.Year).Days}", null),
