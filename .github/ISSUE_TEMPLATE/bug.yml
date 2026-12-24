@@ -1,0 +1,54 @@
+name: Bug
+description: Something is broken or shows the wrong thing
+labels: [bug, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: This repository is public. Leave out tokens, private addresses and anything from your shelf you would not share.
+  - type: textarea
+    id: happens
+    attributes:
+      label: What happens
+      description: What you see, with the exact words or numbers. A screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen
+      description: And where that comes from, if you know (CONTEXT.md, an ADR, another issue).
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: From opening the app. For a wrong number, the book's length, how it is tracked, and the sessions or reports behind it.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - Web, on a phone
+        - Web, on a desktop
+        - KOReader plugin
+        - Phone widget
+        - Somewhere else
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The foot of the account menu, or the plugin's Check for updates.
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Browser and phone, timezone, how often it happens, a failing test.

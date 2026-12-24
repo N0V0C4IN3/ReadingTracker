@@ -37,7 +37,7 @@ Where to read it:
    git push origin v1.2.0
    ```
 
-3. Bring `master` back into `develop`, so `develop` counts its versions from the new tag. If nothing has landed on `develop` since step 1 this is a fast-forward:
+3. The owner runs this one: `.claude/hooks/guard-git.mjs` stops an agent's push to `develop`. Bring `master` back into `develop`, so `develop` counts its versions from the new tag. If nothing has landed on `develop` since step 1 this is a fast-forward:
 
    ```bash
    git push origin origin/master:develop
