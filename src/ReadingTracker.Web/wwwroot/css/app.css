@@ -89,6 +89,8 @@
     --wash-accent: rgb(34 104 77 / 8%);
     --wash-warm: rgb(212 160 84 / 7%);
     --wash-cool: rgb(86 132 176 / 7%);
+    /* How much of them is left at the page's foot on an iPhone (see body). */
+    --foot-tint: 8%;
     --radius: 16px;
     --radius-sm: 10px;
     --blur: saturate(180%) blur(20px);
@@ -244,6 +246,8 @@ body {
         --wash-accent: rgb(142 197 164 / 17%);
         --wash-warm: rgb(230 178 96 / 13%);
         --wash-cool: rgb(120 160 210 / 13%);
+        /* How much of them is left at the page's foot on an iPhone (see body). */
+        --foot-tint: 15%;
         --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 10px 26px rgb(0 0 0 / 32%);
         --shadow-lifted: 0 1px 2px rgb(0 0 0 / 45%), 0 16px 36px rgb(0 0 0 / 42%);
     }
@@ -290,6 +294,8 @@ body {
     --wash-accent: rgb(142 197 164 / 17%);
     --wash-warm: rgb(230 178 96 / 13%);
     --wash-cool: rgb(120 160 210 / 13%);
+    /* How much of them is left at the page's foot on an iPhone (see body). */
+    --foot-tint: 15%;
     --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 10px 26px rgb(0 0 0 / 32%);
     --shadow-lifted: 0 1px 2px rgb(0 0 0 / 45%), 0 16px 36px rgb(0 0 0 / 42%);
 }
@@ -355,7 +361,8 @@ body {
         lies screens below the top, which was left all but bare.
 
         KEEP IN STEP with .splash--settling, which paints this same canvas over the page it is
-        covering so that covering the page does not cover the mesh.
+        covering so that covering the page does not cover the mesh, and with the iPhone's rule
+        for both of them, after it.
     */
     background-image:
         radial-gradient(56rem 40rem at 12% 6rem, oklch(from var(--wash-accent) l c calc(h + var(--mesh-hue)) / calc(alpha * var(--mesh-glow))), transparent 66%),
@@ -1811,6 +1818,34 @@ button.danger:hover:not(:disabled) {
         radial-gradient(56rem 40rem at 76% 96%, oklch(from var(--wash-cool) l c calc(h + var(--mesh-hue)) / calc(alpha * var(--mesh-glow))), transparent 66%),
         radial-gradient(48rem 34rem at 14% 100%, oklch(from var(--wash-accent) l c calc(h + var(--mesh-hue)) / calc(alpha * var(--mesh-glow))), transparent 66%);
     background-attachment: fixed;
+}
+
+/*
+    An iPhone, at the very end of a page. There Safari has no more page to show behind its address bar
+    and fills the space with the canvas's colour, leaving the mesh out: a dark slab with a hard edge.
+    So over the last stretch of the page the mesh melts into one tint of itself, and that tint is the
+    colour Safari is given. The page's own colour is painted over it, under the mesh, everywhere else.
+    The loading screen paints the same canvas over the page, so it ends the same way.
+    Only WebKit on iOS knows the property asked for; it scrolls the mesh whatever the attachment says.
+    One too old for the colours below keeps the plain page: they would leave it with no colour at all.
+*/
+@supports (-webkit-touch-callout: none) and (color: oklch(from red l c calc(h + 1) / 1)) {
+    body,
+    .splash--settling {
+        --foot: color-mix(in srgb, var(--page), color-mix(in oklab,
+            oklch(from var(--wash-accent) l c calc(h + var(--mesh-hue)) / 1),
+            oklch(from var(--wash-cool) l c calc(h + var(--mesh-hue)) / 1)) var(--foot-tint));
+
+        background-color: var(--foot);
+        background-image:
+            linear-gradient(to top, var(--foot) 1rem, transparent 18rem),
+            radial-gradient(56rem 40rem at 12% 6rem, oklch(from var(--wash-accent) l c calc(h + var(--mesh-hue)) / calc(alpha * var(--mesh-glow))), transparent 66%),
+            radial-gradient(52rem 38rem at 88% 2rem, oklch(from var(--wash-warm) l c calc(h + var(--mesh-hue)) / calc(alpha * var(--mesh-glow))), transparent 66%),
+            radial-gradient(56rem 40rem at 76% 96%, oklch(from var(--wash-cool) l c calc(h + var(--mesh-hue)) / calc(alpha * var(--mesh-glow))), transparent 66%),
+            radial-gradient(48rem 34rem at 14% 100%, oklch(from var(--wash-accent) l c calc(h + var(--mesh-hue)) / calc(alpha * var(--mesh-glow))), transparent 66%),
+            linear-gradient(var(--page), var(--page));
+        background-attachment: scroll;
+    }
 }
 
 /* The download is finished by the time this draws; the bar says so rather than restarting. */
