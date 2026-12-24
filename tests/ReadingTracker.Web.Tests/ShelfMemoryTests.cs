@@ -300,6 +300,21 @@ public class ShelfMemoryTests
     }
 
     [Fact]
+    public void A_book_opened_after_the_one_the_flow_was_turned_to_was_removed_is_where_the_flow_opens()
+    {
+        var removed = Entry();
+        var opened = Entry("Middlemarch");
+        var memory = Keeping(removed, opened);
+        memory.RememberFront(removed.Id);
+
+        memory.Drop(removed.Id);
+        memory.Opened(opened.Id);
+
+        Assert.Equal(opened.Id, memory.Front);
+        Assert.Null(memory.TakeTurnedTo());
+    }
+
+    [Fact]
     public void A_book_the_flow_was_turned_to_takes_the_tab_with_it_when_its_status_changes()
     {
         var dune = Entry();

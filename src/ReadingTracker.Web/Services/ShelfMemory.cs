@@ -68,6 +68,12 @@ public sealed class ShelfMemory
     {
         _changedAt[entryId] = ++_version;
         _entries = _entries?.Where(kept => kept.Id != entryId).ToArray();
+
+        // Nowhere to go to any more, so the next book opened is not kept from the flow by it.
+        if (entryId == _turnedTo)
+        {
+            _turnedTo = null;
+        }
     }
 
     /// <summary>
