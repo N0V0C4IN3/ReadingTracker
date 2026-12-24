@@ -44,7 +44,7 @@
     /// Whether the shelf is on screen. It is kept, hidden, while a book's page shows, and a phone
     /// turned on its side there has its flow made out of sight.
     /// </summary>
-    [CascadingParameter(Name = "ShelfShowing")]
+    [Parameter]
     public bool Showing { get; set; } = true;
 
     /// <summary>What an empty shelf says.</summary>
@@ -65,8 +65,8 @@
     /// Whether the jackets are being dealt out from the middle: for a moment when the flow arrives,
     /// on a phone turned on its side, and again when the loading ghosts give way to the shelf. Only
     /// for that moment, because a jacket that comes into the window later, as the flow turns, turns
-    /// in from the side rather than being dealt. And only in sight: come back to from a book, the
-    /// flow stands where it is, for the book's jacket to fly home to (#322).
+    /// in from the side rather than being dealt. And only in sight: one made, or left, while a
+    /// book's page shows stands where it is, for the book's jacket to fly home to (#322).
     /// </summary>
     private bool _dealing;
     private int _deals;
@@ -122,7 +122,7 @@
             // The photograph again, for the stylesheet: each book's spine is coloured from it.
             entry.Book?.CoverUrl is { } cover ? $"--art:{CoverCss.Url(cover)}" : null))];
 
-        if (!had && Showing)
+        if (!had)
         {
             _ = DealAsync();
         }
@@ -142,16 +142,15 @@
             : 0;
     }
 
-    protected override void OnInitialized()
-    {
-        if (Showing)
-        {
-            _ = DealAsync();
-        }
-    }
+    protected override void OnInitialized() => _ = DealAsync();
 
     private async Task DealAsync()
     {
+        if (!Showing)
+        {
+            return;
+        }
+
         var deal = ++_deals;
         _dealing = true;
         await Task.Delay(DealMs);

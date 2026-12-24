@@ -6327,9 +6327,8 @@ main:has(.flow--shelf:not(.shelf-kept[hidden] *)) {
 
 /*
     Dealt out from the middle as the flow arrives — the phone turned on its side, the ghosts giving
-    way to the shelf — the nearest first. Only while the
-    component says it is dealing: a jacket that comes into the window later, as the flow turns,
-    turns in from the side with the rest.
+    way to the shelf — the nearest first. Only while the component says it is dealing: a jacket that
+    comes into the window later, as the flow turns, turns in from the side with the rest.
 
     Done with the translate and scale properties, which sit on top of each jacket's own transform
     rather than replacing it: every jacket starts where the front one stands and slides out to its
