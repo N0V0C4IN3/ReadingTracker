@@ -145,6 +145,9 @@
         _asked = true;
         var reader = Readers.IdOf(user);
 
+        // A phone turned on its side here goes back to the cover flow at this book.
+        Memory.Opened(EntryId);
+
         // The shelf the reader just tapped knew the book already: the page is drawn from that at
         // once, its cover there for the shelf's jacket to fly into (js/coverFlight.js), and
         // Library's answer, which is the newer, takes its place when it comes.

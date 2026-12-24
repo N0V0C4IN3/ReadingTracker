@@ -167,6 +167,12 @@ public sealed class ShelfMemory
     public void RememberFront(Guid entryId) => Front = _turnedTo = entryId;
 
     /// <summary>
+    /// A book's page was opened, from the list or the flow: a phone turned on its side on that page
+    /// comes back to the flow at that book. The list is where the reader left it, and stays there.
+    /// </summary>
+    public void Opened(Guid entryId) => Front = entryId;
+
+    /// <summary>
     /// The book the reader has turned the cover flow to and the list has not been to yet, which is
     /// where the list opens when the phone is upright again. Kept until then however often the
     /// phone is turned meanwhile on another page; null once taken, so a flow left alone after that
