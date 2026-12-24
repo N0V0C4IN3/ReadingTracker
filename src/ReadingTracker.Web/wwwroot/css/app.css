@@ -3649,7 +3649,7 @@ button.danger:hover:not(:disabled) {
     On a wide screen the search is two quiet things: a field in a row under the tabs (.search-row),
     and — below the shelf — whatever the library found (.search). Neither is a card; a search is a
     different job from reading the shelf, but it does not need a surface of its own to say so. On a
-    phone the whole lot becomes a bottom sheet; see the media query below.
+    phone the whole lot becomes a bottom sheet while it is open; see .search--open below.
 */
 .search {
     margin-top: 0.5rem;
@@ -3660,11 +3660,64 @@ button.danger:hover:not(:disabled) {
     scroll-margin-top: var(--header-offset);
 }
 
-/* The drag handle and the dock's own field belong to the phone sheet; a wide screen shows neither. */
+/*
+    The handle you drag the sheet by, where there is a sheet to drag: the whole strip across its
+    top, and the only surface that resizes it, so a drag begun on the results scrolls them instead.
+
+    It is the strip and not the pill. The pill is 2.5rem wide and the drag target was the pill:
+    a finger that landed beside it — which is most of the top of the dock — was on the dock
+    itself, which scrolls nothing, and the shelf behind took the swipe. The pill still draws
+    where it did (::before, centred); what changed is how much of the top answers to it.
+*/
 .search__grip {
+    /* A flex row so the pill is centred by the box rather than by a button's own idea of how
+       to place what is inside it, now that the box is wider than the pill. */
     display: none;
+    justify-content: center;
+    align-items: flex-start;
+    flex: 0 0 auto;
+    align-self: stretch;
+    width: auto;
+    height: 1.5rem;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    /* Only the keyboard focus ring ever draws this box; it follows the dock's own top corners. */
+    border-radius: 22px 22px 0 0;
+    cursor: grab;
+    touch-action: none;
+    transition: none;
 }
 
+/*
+    It is a button, so every rule written for buttons reaches it: the hover fill, the pressed
+    squash, the fill a touch screen leaves behind after a tap. All of them turn the pill into
+    a lozenge the moment a finger lands on it. The pill is the whole of what a reader sees
+    of this control, so under a finger it looks exactly as it does at rest. The focus ring
+    stays, for whoever reaches it by keyboard: focus-visible is not set by a tap.
+*/
+.search__grip:hover:not(:disabled),
+.search__grip:active:not(:disabled) {
+    background: transparent;
+    transform: none;
+}
+
+.search__grip:active:not(:disabled) {
+    cursor: grabbing;
+}
+
+.search__grip::before {
+    content: "";
+    display: block;
+    flex: 0 0 auto;
+    width: 2.5rem;
+    height: 4px;
+    margin-top: 0.6rem;
+    border-radius: 999px;
+    background: var(--line-strong);
+}
+
+/* The dock's own field: only the open dock shows it. */
 .search__inputs {
     display: none;
     gap: 0.5rem;
@@ -4251,10 +4304,6 @@ body:has(.preview) .search__fab {
 
 /* The way into the phone's search dock. On a wider screen the panel is simply on the page. */
 .search__fab {
-    display: none;
-}
-
-.search__scrim {
     display: none;
 }
 
@@ -5598,125 +5647,157 @@ main:has(.import) {
         display: none;
     }
 
-    /*
-        Search is docked to the foot of the screen: the field and its button stay in reach under
-        the thumb while the shelf scrolls behind, and whatever the search has to say — results,
-        the by-hand form, a notice — rises above the field and scrolls within the dock. Its own
-        heading goes; the placeholder says what the box is for.
-    */
-    .search {
-        /* The peek: the grip and the field, and nothing else — exactly tall enough to type in,
-           whatever the screen. sheet.js reads this rather than carrying its own copy. */
-        --sheet-peek: 132px;
-        /* The header is drawn over the dock: nearly full stops under it (sheet.js). */
-        --sheet-below: header;
-
-        position: fixed;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        z-index: 10;
-        display: flex;
-        flex-direction: column;
-        /* The dock opens at its peek, and it is the stylesheet that puts it there: the sheet
-           script sets the same height a beat later, so the first paint and the first frame the
-           script owns are the same frame. (It used to open at half and drop to the peek once the
-           script arrived.) overflow is hidden so a peeked sheet clips its results rather than
-           spilling them up the screen. */
-        height: var(--sheet-peek);
-        overflow: hidden;
-        /* No side padding: every horizontal strip of the dock belongs to something that answers a
-           finger. The 1rem gutters used to be the dock's own, and a swipe begun in one of them —
-           a thumb's width from either edge — found nothing to scroll here and scrolled the shelf
-           behind instead. The gutters are the children's now. */
-        padding: 0 0 calc(0.9rem + env(safe-area-inset-bottom));
-        /* Nothing that starts inside the dock may end up moving the page under it. The results
-           carry this too; this one is for everything that is not them — the foot below the field,
-           the safe-area strip — where a scroll has nowhere of its own to go and would otherwise
-           be handed straight to the shelf. */
-        overscroll-behavior: contain;
-        border-width: 1px 0 0;
-        border-radius: 22px 22px 0 0;
-        /* The tint for browsers with no backdrop filter, where the dock cannot be glass and has to
-           be nearly paper: the shelf scrolls under it and results have to stay readable over it.
-           Where the filter works, the @supports below makes it the same glass as the menus. */
-        background-color: var(--card-raised);
-        box-shadow: 0 -10px 30px rgb(0 0 0 / 12%);
-        /* Only the height eases. bottom is how far the keyboard has lifted it (sheet.js), and
-           that has to move with the keyboard, not glide after it: eased, every correction to
-           it became a visible swoop. */
-        transition: height 260ms var(--ease-out);
-    }
-
-    /* The same frosted glass as the account menu and the status sheet — sheerer, and blurred less,
-       so the shelf under the dock stays there as shapes rather than dissolving into flat colour.
-       The dock was the one surface still on the heavier tint and the longer blur, and it read as
-       a panel where the other two read as glass. */
-    @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-        .search {
-            background-color: var(--card-frosted);
-            -webkit-backdrop-filter: var(--blur-soft);
-            backdrop-filter: var(--blur-soft);
-        }
-    }
-
-    /*
-        The handle you drag the sheet by: the whole strip across its top, and the only surface that
-        resizes it, so a drag begun on the results scrolls them instead.
-
-        It is the strip and not the pill. The pill is 2.5rem wide and the drag target was the pill:
-        a finger that landed beside it — which is most of the top of the dock — was on the dock
-        itself, which scrolls nothing, and the shelf behind took the swipe. The pill still draws
-        where it did (::before, centred); what changed is how much of the top answers to it.
-    */
+    /* Every sheet's grip: the search's, a book's details, an edition's, the Quotes'. */
     .search__grip {
-        /* A flex row so the pill is centred by the box rather than by a button's own idea of how
-           to place what is inside it, now that the box is wider than the pill. */
         display: flex;
-        justify-content: center;
-        align-items: flex-start;
-        flex: 0 0 auto;
-        align-self: stretch;
-        width: auto;
-        height: 1.5rem;
-        margin: 0;
-        padding: 0;
-        background: transparent;
-        /* Only the keyboard focus ring ever draws this box; it follows the dock's own top corners. */
-        border-radius: 22px 22px 0 0;
-        cursor: grab;
-        touch-action: none;
-        transition: none;
     }
+}
 
-    /*
-        It is a button, so every rule written for buttons reaches it: the hover fill, the pressed
-        squash, the fill a touch screen leaves behind after a tap. All of them turn the pill into
-        a lozenge the moment a finger lands on it. The pill is the whole of what a reader sees
-        of this control, so under a finger it looks exactly as it does at rest. The focus ring
-        stays, for whoever reaches it by keyboard: focus-visible is not set by a tap.
-    */
-    .search__grip:hover:not(:disabled),
-    .search__grip:active:not(:disabled) {
-        background: transparent;
-        transform: none;
+/*
+    The search dock. Drawn wherever the search is open, whatever the window's shape. The + button
+    opens it, only on a phone's width, and a phone turned on its side meanwhile keeps it (Home.razor),
+    as does a window made wider, until it is closed. A media query could not tell a phone on its
+    side from an upright one with its keyboard up.
+*/
+.search--open > .search__grip {
+    display: flex;
+}
+
+/*
+    Search is docked to the foot of the screen: the field and its button stay in reach under
+    the thumb while the shelf scrolls behind, and whatever the search has to say — results,
+    the by-hand form, a notice — rises above the field and scrolls within the dock. Its own
+    heading goes; the placeholder says what the box is for.
+*/
+.search--open {
+    /* The peek: the grip and the field, and nothing else — exactly tall enough to type in,
+       whatever the screen. sheet.js reads this rather than carrying its own copy. */
+    --sheet-peek: 132px;
+    /* The header is drawn over the dock: nearly full stops under it (sheet.js). */
+    --sheet-below: header;
+
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    /* The dock opens at its peek, and it is the stylesheet that puts it there: the sheet
+       script sets the same height a beat later, so the first paint and the first frame the
+       script owns are the same frame. (It used to open at half and drop to the peek once the
+       script arrived.) overflow is hidden so a peeked sheet clips its results rather than
+       spilling them up the screen. */
+    height: var(--sheet-peek);
+    overflow: hidden;
+    /* No side padding: every horizontal strip of the dock belongs to something that answers a
+       finger. The 1rem gutters used to be the dock's own, and a swipe begun in one of them —
+       a thumb's width from either edge — found nothing to scroll here and scrolled the shelf
+       behind instead. The gutters are the children's now. */
+    padding: 0 0 calc(0.9rem + env(safe-area-inset-bottom));
+    /* Nothing that starts inside the dock may end up moving the page under it. The results
+       carry this too; this one is for everything that is not them — the foot below the field,
+       the safe-area strip — where a scroll has nowhere of its own to go and would otherwise
+       be handed straight to the shelf. */
+    overscroll-behavior: contain;
+    border-width: 1px 0 0;
+    border-radius: 22px 22px 0 0;
+    /* The tint for browsers with no backdrop filter, where the dock cannot be glass and has to
+       be nearly paper: the shelf scrolls under it and results have to stay readable over it.
+       Where the filter works, the @supports below makes it the same glass as the menus. */
+    background-color: var(--card-raised);
+    box-shadow: 0 -10px 30px rgb(0 0 0 / 12%);
+    /* Only the height eases. bottom is how far the keyboard has lifted it (sheet.js), and
+       that has to move with the keyboard, not glide after it: eased, every correction to
+       it became a visible swoop. */
+    transition: height 260ms var(--ease-out);
+    animation: dock 320ms var(--ease-out) backwards;
+}
+
+/* The same frosted glass as the account menu and the status sheet — sheerer, and blurred less,
+   so the shelf under the dock stays there as shapes rather than dissolving into flat colour.
+   The dock was the one surface still on the heavier tint and the longer blur, and it read as
+   a panel where the other two read as glass. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .search--open {
+        background-color: var(--card-frosted);
+        -webkit-backdrop-filter: var(--blur-soft);
+        backdrop-filter: var(--blur-soft);
     }
+}
 
-    .search__grip:active:not(:disabled) {
-        cursor: grabbing;
-    }
+/* Closed, it drops back off the foot of the screen first (Home.razor, motion.js playOut). */
+.search--open.is-leaving {
+    animation: undock 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
 
-    .search__grip::before {
-        content: "";
-        display: block;
-        flex: 0 0 auto;
-        width: 2.5rem;
-        height: 4px;
-        margin-top: 0.6rem;
-        border-radius: 999px;
-        background: var(--line-strong);
-    }
+/* Everything off the open dock is a tap that closes it, the same as its ✕. Clear, not dimmed:
+   the shelf behind is narrowing as the reader types, and is worth seeing. */
+.search__scrim,
+.search__scrim:hover:not(:disabled) {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 9;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    cursor: default;
+}
 
+/* The dock's own Search button (and Enter) already ask the library; a second, larger button
+   saying so took the room above the field that the results come up into. */
+.search--open .library-offer .button--large {
+    display: none;
+}
+
+.search--open .library-offer:not(:has(p)) {
+    display: none;
+}
+
+/*
+    Five rows of results at a time, then it scrolls: a result row is 0.6rem of padding either
+    side of a 2.5rem-wide jacket at 2:3, so about 4.95rem, with 0.4rem between rows. More than
+    five and the dock is the screen; fewer and a page of ten is a lot of thumbing.
+*/
+.search--open .search__found {
+    order: 0;
+    flex: 1 1 auto;
+    overflow-y: auto;
+    min-height: 0;
+    /* The dock's side gutters, carried by the scroller rather than by the dock, so a swipe
+       that lands anywhere across the width of the results is a swipe on the results. */
+    padding-inline: 1rem;
+    overscroll-behavior: contain;
+    /* Panning is the only gesture the results owe a finger. Stated, because a list that has
+       not overflowed yet is a list with nothing to scroll, and the shelf behind is only too
+       happy to take the swipe instead. */
+    touch-action: pan-y;
+}
+
+/* A breath between the dock's top edge and the first result, and between the last and the box.
+   Both are the scroller's own padding: as a margin, the lower gap was a strip of dock between
+   the results and the field that scrolled the shelf behind when a thumb came down on it. */
+.search--open .search__found:not(:empty) {
+    padding-top: 0.5rem;
+    padding-bottom: 0.85rem;
+}
+
+.search--open .search__inputs {
+    display: flex;
+    order: 1;
+    flex: 0 0 auto;
+    margin: 0;
+    /* The dock's gutters again — see .search__found. */
+    padding-inline: 1rem;
+}
+
+/* A phone on its side is wide enough for the field under the tabs, and has the dock's already. */
+.shelf:has(~ .search--open) .search-row {
+    display: none;
+}
+
+@media (max-width: 40rem) {
     /*
         Behind a button until it is wanted. The shelf is what a phone opens to; the dock across
         the foot of it, always there, was a third of the screen given to a thing done now and
@@ -5724,39 +5805,6 @@ main:has(.import) {
         cursor in the box; the ✕ in the box clears the search and closes it again.
     */
     .search:not(.search--open) {
-        display: none;
-    }
-
-    .search--open {
-        animation: dock 320ms var(--ease-out) backwards;
-    }
-
-    /* Closed, it drops back off the foot of the screen first (Home.razor, motion.js playOut). */
-    .search--open.is-leaving {
-        animation: undock 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
-    }
-
-    /* Everything off the open dock is a tap that closes it, the same as its ✕. Clear, not dimmed:
-       the shelf behind is narrowing as the reader types, and is worth seeing. */
-    .search__scrim,
-    .search__scrim:hover:not(:disabled) {
-        display: block;
-        position: fixed;
-        inset: 0;
-        z-index: 9;
-        padding: 0;
-        border-radius: 0;
-        background: transparent;
-        cursor: default;
-    }
-
-    /* The dock's own Search button (and Enter) already ask the library; a second, larger button
-       saying so took the room above the field that the results come up into. */
-    .library-offer .button--large {
-        display: none;
-    }
-
-    .library-offer:not(:has(p)) {
         display: none;
     }
 
@@ -5786,45 +5834,8 @@ main:has(.import) {
         height: 1.4rem;
     }
 
-    /*
-        Five rows of results at a time, then it scrolls: a result row is 0.6rem of padding either
-        side of a 2.5rem-wide jacket at 2:3, so about 4.95rem, with 0.4rem between rows. More than
-        five and the dock is the screen; fewer and a page of ten is a lot of thumbing.
-    */
-    .search__found {
-        order: 0;
-        flex: 1 1 auto;
-        overflow-y: auto;
-        min-height: 0;
-        /* The dock's side gutters, carried by the scroller rather than by the dock, so a swipe
-           that lands anywhere across the width of the results is a swipe on the results. */
-        padding-inline: 1rem;
-        overscroll-behavior: contain;
-        /* Panning is the only gesture the results owe a finger. Stated, because a list that has
-           not overflowed yet is a list with nothing to scroll, and the shelf behind is only too
-           happy to take the swipe instead. */
-        touch-action: pan-y;
-    }
-
-    /* A breath between the dock's top edge and the first result, and between the last and the box.
-       Both are the scroller's own padding: as a margin, the lower gap was a strip of dock between
-       the results and the field that scrolled the shelf behind when a thumb came down on it. */
-    .search__found:not(:empty) {
-        padding-top: 0.5rem;
-        padding-bottom: 0.85rem;
-    }
-
     .search-row {
         display: none;
-    }
-
-    .search__inputs {
-        display: flex;
-        order: 1;
-        flex: 0 0 auto;
-        margin: 0;
-        /* The dock's gutters again — see .search__found. */
-        padding-inline: 1rem;
     }
 
     /* Two-up is one-up in a dock this narrow. */
@@ -6217,9 +6228,9 @@ main:has(.import) {
     is given one (readingTracker.isSideways), so none of this is behind a media query.
 */
 
-/* The screen to itself. The header and the heading are not drawn at all (MainLayout, Home); the
-   search dock is kept, out of sight, so that turned upright the phone has it as it was left. */
-main:has(.flow--shelf:not(.shelf-kept[hidden] *)) :is(.search, .search__fab, .search__scrim) {
+/* The screen to itself. The header and the heading are not drawn at all (MainLayout, Home), and the
+   search is closed: the flow waits for that. */
+main:has(.flow--shelf:not(.shelf-kept[hidden] *)) :is(.search, .search__fab) {
     display: none;
 }
 
