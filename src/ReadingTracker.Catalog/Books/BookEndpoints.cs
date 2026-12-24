@@ -319,10 +319,11 @@ public static class BookEndpoints
         string? CoverUrl,
         int? TotalPages,
         string Source,
+        IReadOnlyList<string> Categories,
         Uri? ProviderUrl)
     {
         public static ListedBookResponse From(ListedBook book, Uri? providerUrl) =>
-            new(book.Id, book.Title, book.Authors, book.Isbn, book.CoverUrl, book.TotalPages, book.Source.ToString(), providerUrl);
+            new(book.Id, book.Title, book.Authors, book.Isbn, book.CoverUrl, book.TotalPages, book.Source.ToString(), book.Categories, providerUrl);
     }
 
     /// <summary>

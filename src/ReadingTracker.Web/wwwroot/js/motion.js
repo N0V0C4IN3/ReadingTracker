@@ -34,6 +34,9 @@ const LEAVES = [
     '.quotes__row',
     '.share__panel',
     '.share__scrim',
+    '.story',
+    '.story-share',
+    '.story-share__scrim',
 ].join(',');
 
 const GROWS = '.panel, .sheet, .day--more';

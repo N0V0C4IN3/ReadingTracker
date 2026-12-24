@@ -1,0 +1,381 @@
+/*
+    Your stats (Pages/Reading.razor): the year at a glance, and the way into its story. The banner
+    that plays it is the one bright thing here, in a card's colour (.field--…, css/story.css), the
+    same in both themes. The tiles are cards like the rest of the site's, and only their pictures
+    (Components/StatsPicture.razor) are in the colour of the story card they open.
+*/
+
+.stats {
+    display: grid;
+    gap: 1.25rem;
+}
+
+.stats__year {
+    display: grid;
+    gap: inherit;
+}
+
+.stats__heading h1:focus {
+    outline: none;
+}
+
+.stats__heading {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.stats__heading h1 {
+    margin: 0;
+}
+
+.stats__years {
+    display: flex;
+    align-items: center;
+    padding: 0.25rem;
+    border-radius: 12px;
+    background: var(--fill);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.stats__years > :is(a, .stats__year-none) {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 9px;
+    color: var(--ink-soft);
+}
+
+.stats__years > a:hover {
+    background: var(--fill-hover);
+    color: var(--ink);
+}
+
+.stats__years > .stats__year-none {
+    color: var(--line-strong);
+}
+
+.stats__years svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+:is(.stats__play, .stats__tile) {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    /* Clear of the header when the story closes into it. */
+    scroll-margin: 5rem 0 1rem;
+    text-decoration: none;
+    transition: transform var(--quick) var(--ease), box-shadow var(--quick) var(--ease);
+}
+
+:is(.stats__play, .stats__tile):focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+}
+
+@media (hover: hover) {
+    :is(.stats__play, .stats__tile):hover {
+        box-shadow: var(--shadow-lifted);
+        transform: translateY(-2px);
+    }
+}
+
+/* The whole story --------------------------------------------------------------- */
+
+.stats__play {
+    display: flex;
+    gap: 1.5rem;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 13rem;
+    padding: 1.5rem 1.75rem;
+    background: var(--field);
+    color: var(--ink-on);
+}
+
+.stats__play-words {
+    display: grid;
+    gap: 0.5rem;
+    justify-items: start;
+    min-width: 0;
+    font-weight: 650;
+}
+
+.stats__play-words strong {
+    font-size: clamp(2rem, 6vw, 3.4rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+}
+
+.stats__play-button {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    min-height: 2.75rem;
+    margin-top: 0.6rem;
+    padding: 0 1.25rem 0 1rem;
+    white-space: nowrap;
+    border-radius: 99px;
+    background: var(--ink-on);
+    color: var(--field);
+}
+
+.stats__play-button svg {
+    width: 1rem;
+    height: 1rem;
+    fill: currentColor;
+}
+
+.stats__fan {
+    --jacket: 7rem;
+
+    display: flex;
+    flex: none;
+    padding-right: 0.75rem;
+}
+
+.stats__fan .jacket + .jacket { margin-left: -2.75rem; }
+.stats__fan .jacket:nth-child(1) { transform: rotate(-7deg); }
+.stats__fan .jacket:nth-child(2) { transform: translateY(-0.4rem); }
+.stats__fan .jacket:nth-child(3) { transform: rotate(7deg); }
+
+/* A tile for each card ------------------------------------------------------------ */
+
+.stats__tiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.stats__tiles li {
+    display: grid;
+}
+
+.stats__wide {
+    grid-column: span 2;
+}
+
+.stats__whole {
+    grid-column: 1 / -1;
+}
+
+/* The site's own card, but for the colour of its picture. On light that is a deeper shade of the
+   card's: the pastels would hardly show on so pale a ground. */
+.stats__tile {
+    --tint: light-dark(oklch(from var(--field) calc(l - 0.1) calc(c * 1.1) h), var(--field));
+    --jacket: 2.2rem;
+
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    justify-content: space-between;
+    min-height: 11.75rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--line);
+    background: var(--card-translucent);
+    color: var(--ink);
+}
+
+.stats__name {
+    color: var(--ink-soft);
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.stats__answer {
+    display: grid;
+    gap: 0.2rem;
+    color: var(--ink-soft);
+    font-size: 0.9rem;
+    line-height: 1.25;
+}
+
+.stats__answer strong {
+    color: var(--ink);
+    font-size: 2.25rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+}
+
+.stats__answer .is-words {
+    display: -webkit-box;
+    overflow: hidden;
+    padding-bottom: 0.1em;
+    font-size: 1.4rem;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+/* The pictures. A bar or a dot is full for what the card is about and faint for the rest. */
+.stats__picture {
+    display: flex;
+    gap: 3px;
+    align-items: flex-end;
+    width: 7.5rem;
+    max-width: 100%;
+    height: 3.4rem;
+}
+
+.stats__picture i {
+    flex: 1;
+    min-height: 2px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--tint) 38%, transparent);
+}
+
+.stats__picture .is-on {
+    background: var(--tint);
+}
+
+.stats__picture svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.stats__picture path {
+    stroke: var(--tint);
+    stroke-width: 0.68;
+    stroke-linecap: round;
+}
+
+.stats__picture path.is-off {
+    stroke: var(--fill-hover);
+}
+
+.stats__picture .jacket {
+    box-shadow: 0 3px 8px rgb(0 0 0 / 28%);
+    border-radius: 3px;
+}
+
+.stats__picture--mostread { --jacket: 2.4rem; }
+.stats__picture--mostread .jacket { transform: rotate(3deg); }
+.stats__picture--finished .jacket { flex: 0 1 auto; min-width: 0; }
+.stats__picture--finished .jacket:nth-child(1) { transform: rotate(-5deg); }
+.stats__picture--finished .jacket:nth-child(3) { transform: rotate(5deg); }
+.stats__picture--streak { align-items: center; }
+
+/* The days that make the reader their kind in amber, as on the card. */
+.stats__picture--kind {
+    --tint: light-dark(#d9982a, #f2b84b);
+
+    width: 4.6rem;
+    height: 4.6rem;
+}
+
+.stats__picture--kind > span {
+    width: 100%;
+    height: 100%;
+}
+
+.stats__picture--kind path { stroke-width: 3; opacity: 1; }
+.stats__picture--kind path:is(.burst__others) { stroke: color-mix(in srgb, var(--tint) 38%, transparent); }
+.stats__picture--kind path:is(.burst__unread, .burst__ahead) { stroke: var(--fill-hover); }
+
+/* Two wide: its words on the left, its picture over the height of the tile. */
+.stats__wide .stats__tile {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 1fr auto;
+    column-gap: 0.75rem;
+}
+
+.stats__wide .stats__picture {
+    grid-area: 1 / 2 / span 2;
+    align-self: center;
+    /* Eleven weeks, whole ones. */
+    width: calc(7.25rem / 7 * 11);
+    height: 7.25rem;
+}
+
+.stats__wide .stats__name { white-space: nowrap; }
+.stats__wide .stats__picture:is(.stats__picture--streak, .stats__picture--when) { width: 8.5rem; height: 5.7rem; }
+.stats__wide .stats__picture--mostread { --jacket: 4.2rem; width: auto; padding-right: 0.25rem; }
+/* No wider than its dots, which leaves the rest to the name. */
+.stats__picture--genres { width: auto; align-self: start; }
+.stats__picture--genres svg { width: auto; min-width: 0; max-width: 7rem; }
+.stats__wide .stats__picture--genres { width: auto; height: 5.7rem; }
+.stats__wide .stats__picture--kind { width: 7rem; height: 7rem; }
+.stats__wide .stats__picture--finished { --jacket: 3.2rem; width: auto; gap: 0; align-items: center; padding-right: 0.25rem; }
+.stats__wide .stats__picture--finished .jacket + .jacket { margin-left: -1rem; }
+
+@media (max-width: 40rem) {
+    .stats { gap: 1rem; }
+    .stats__play { min-height: 11rem; padding: 1.25rem; }
+    /* Smaller on the narrowest, where they would lie over the words. */
+    .stats__fan { --jacket: min(4.6rem, 4.6rem - (390px - 100vw) * 0.55); padding-right: 0.25rem; }
+    .stats__fan .jacket + .jacket { margin-left: calc(var(--jacket) * -0.63); }
+    .stats__tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+    .stats__tile { min-height: 11rem; padding: 0.9rem; }
+    .stats__answer strong { font-size: 2rem; }
+    .stats__answer .is-words { font-size: 1.3rem; }
+    /* Nine weeks, whole ones. */
+    .stats__wide .stats__picture--everyday { width: calc(7.25rem / 7 * 9); }
+    .stats__wide .stats__picture--genres { height: 5.1rem; }
+    .stats__wide .stats__picture--finished { --jacket: min(3.1rem, 3.1rem - (360px - 100vw) * 0.35); }
+    .stats__wide .stats__picture--finished .jacket + .jacket { margin-left: calc(var(--jacket) * -0.387); }
+}
+
+/* A tile's place, while the first year is on its way. */
+.stats .bone {
+    background: linear-gradient(100deg, var(--fill) 30%, var(--fill-hover) 50%, var(--fill) 70%) 0 0 / 250% 100%;
+    box-shadow: none;
+    transition: none;
+    border-radius: var(--radius);
+}
+
+/* Coming and going ------------------------------------------------------------------ */
+
+/*
+    A year's tiles come up one after another as the page opens. From one year to another they
+    travel, the way the arrow points: the old year steps aside while the new one is fetched, and
+    the new one follows it in.
+*/
+@media (prefers-reduced-motion: no-preference) {
+    .stats__year { --in: 0, 1.75rem; --out: 0; }
+    .stats__year--on { --in: 4.5rem, 0; --out: -2.5rem; }
+    .stats__year--back { --in: -4.5rem, 0; --out: 2.5rem; }
+
+    .stats__heading { animation: rise 420ms var(--ease-out) backwards; }
+
+    .stats__year:not([aria-hidden]) > *,
+    .stats__year .stats__tiles > li {
+        animation: stats-in 560ms var(--ease-out) backwards;
+        animation-delay: calc(var(--o, 0) * 45ms);
+    }
+
+    /* The list's tiles come one by one, so not the list as well. */
+    .stats__year:not([aria-hidden]) > .stats__tiles { animation: none; }
+
+    .stats__fan .jacket { animation: stats-fan 700ms 260ms var(--ease-out) backwards; }
+    .stats__year .stats__picture { animation: stats-picture 900ms calc(var(--o) * 45ms + 180ms) var(--ease-out) backwards; }
+
+    .stats__year { transition: opacity 180ms var(--ease), transform 220ms var(--ease); }
+    .stats__year.is-waiting { opacity: 0.25; transform: translateX(var(--out)); }
+}
+
+@keyframes stats-in { from { opacity: 0; transform: translate(var(--in)) scale(0.96); } }
+@keyframes stats-fan { from { opacity: 0; transform: translateY(1rem) rotate(0) scale(0.9); } }
+/* Drawn from left to right, with room round it for the jackets' tilt and shadow. */
+@keyframes stats-picture { from { clip-path: inset(-1rem 100% -1rem -1rem); } to { clip-path: inset(-1rem); } }

@@ -1,0 +1,209 @@
+/*
+    Share on the story's last three cards (Components/StoryShare.razor): the picture, and what to do
+    with it. It follows the theme, not the card behind it, with the glass, corners and motion of the
+    other sheets (docs/agents/ui-overlays.md). A panel in the middle of a wide screen, the picture on
+    its left; a sheet from the foot of a phone, the picture on top. Over the story, which is 30.
+*/
+
+.story-share__scrim,
+.story-share__scrim:hover:not(:disabled) {
+    position: fixed;
+    inset: 0;
+    z-index: 31;
+    padding: 0;
+    border-radius: 0;
+    background: rgb(0 0 0 / 40%);
+    cursor: default;
+    touch-action: none;
+    animation: fade 200ms var(--ease-out) backwards;
+}
+
+.story-share {
+    position: fixed;
+    inset: 0;
+    z-index: 32;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    grid-template-columns: auto 1fr;
+    column-gap: 1.75rem;
+    width: min(40rem, calc(100vw - 3rem));
+    height: fit-content;
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 1.4rem;
+    box-sizing: border-box;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--line-strong);
+    border-radius: 22px;
+    outline: none;
+    background-color: var(--card-raised);
+    box-shadow: var(--shadow-lifted);
+    animation: unfold 240ms var(--ease-out) backwards;
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .story-share {
+        background-color: var(--card-frosted);
+        -webkit-backdrop-filter: var(--blur-soft);
+        backdrop-filter: var(--blur-soft);
+    }
+}
+
+.story-share__head {
+    display: flex;
+    grid-column: 2;
+    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.story-share__head h2 {
+    margin: 0;
+}
+
+.story-share__close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border-radius: 50%;
+}
+
+.story-share__close svg {
+    width: 0.95rem;
+    height: 0.95rem;
+}
+
+.story-share__picture {
+    grid-row: 1 / span 2;
+    grid-column: 1;
+    height: min(32rem, calc(100dvh - 6rem));
+    aspect-ratio: 9 / 16;
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--fill);
+    box-shadow: var(--shadow-lifted);
+}
+
+.story-share__picture canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transition: opacity 260ms var(--ease-out);
+}
+
+.story-share__picture.is-coming {
+    background: linear-gradient(100deg, var(--fill) 30%, var(--fill-hover) 50%, var(--fill) 70%) 0 0 / 250% 100%;
+    animation: shimmer 1.8s linear infinite;
+}
+
+.story-share__picture.is-coming canvas {
+    opacity: 0;
+}
+
+.story-share__choices {
+    display: grid;
+    gap: 0.9rem;
+    align-content: end;
+}
+
+.story-share__row {
+    position: relative;
+    display: flex;
+    overflow: hidden;
+    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 2.75rem;
+    padding: 0.25rem 0.9rem;
+    border-radius: 12px;
+    background: var(--fill);
+    font-size: 0.95rem;
+    font-weight: 500;
+}
+
+/* The whole row turns it. */
+.story-share__row .switch::after {
+    content: "";
+    position: absolute;
+    inset: -1rem -1rem -1rem -40rem;
+}
+
+.story-share__go {
+    min-height: 2.9rem;
+}
+
+.story-share__said {
+    min-height: 1.4em;
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+.story-share.is-leaving {
+    animation: lift 160ms var(--ease) forwards;
+}
+
+.story-share__scrim.is-leaving,
+.story-share__scrim.is-leaving:hover:not(:disabled) {
+    animation: clear 160ms var(--ease) forwards;
+}
+
+@media (max-width: 560px) {
+    .story-share {
+        top: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 0.9rem;
+        width: auto;
+        max-height: calc(100dvh - 1rem);
+        margin: 0;
+        padding: 0 1.1rem calc(0.6rem + env(safe-area-inset-bottom));
+        border: 0;
+        border-top: 1px solid var(--line-strong);
+        border-radius: 22px 22px 0 0;
+        animation: dock 260ms var(--ease-out) backwards;
+    }
+
+    /* The strip across the top drags the sheet down. */
+    .story-share__head {
+        position: relative;
+        margin-inline: -1.1rem;
+        padding: 1.2rem 0.6rem 0 1.1rem;
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    .story-share__head::before {
+        content: "";
+        position: absolute;
+        top: 0.6rem;
+        left: 50%;
+        width: 2.5rem;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--line-strong);
+        transform: translateX(-50%);
+    }
+
+    .story-share__picture {
+        flex: none;
+        align-self: center;
+        height: min(58dvh, calc(100dvh - 18.5rem));
+    }
+
+    .story-share.is-leaving {
+        animation: undock 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    }
+
+    .story-share__scrim.is-leaving,
+    .story-share__scrim.is-leaving:hover:not(:disabled) {
+        animation: clear 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    }
+}

@@ -1,0 +1,73 @@
+/*
+    Genres in the story of a year (Components/StoryCardView.razor): a shelf for each, its name, how
+    many books, and their jackets, lined up from the left so that the shelves read as bars. Sizes
+    are the card's (css/story.css, which has the two layouts and their breakpoints).
+*/
+
+.genres {
+    --jacket: min(3.9cqw, 6cqh);
+    --shelf-gap: 0.7rem;
+
+    display: grid;
+}
+
+.genres > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 1.4em calc(var(--jacket) * 4 + var(--shelf-gap) * 3);
+    gap: 1.2rem;
+    align-items: center;
+    padding: min(0.4rem, 0.8cqh) 0;
+    font-size: max(1.15rem, 1.45cqw);
+    font-weight: 650;
+    line-height: 1.2;
+}
+
+.genres > li + li {
+    border-top: 1.5px solid color-mix(in srgb, var(--ink-on) 20%, transparent);
+}
+
+.genres > li:first-child {
+    font-weight: 850;
+}
+
+.genres b {
+    font-size: 1.35em;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+}
+
+.genres__shelf {
+    display: flex;
+    gap: var(--shelf-gap);
+}
+
+.genres .jacket {
+    border-radius: 4px;
+    box-shadow: 0 3px 8px rgb(0 0 0 / 26%);
+}
+
+.genres .jacket img {
+    border-radius: inherit;
+}
+
+@container (max-height: 32rem) and (orientation: landscape) {
+    .genres { --jacket: 6.6cqh; --shelf-gap: 0.4rem; }
+    .genres > li { padding: 0.2rem 0; font-size: 0.95rem; }
+}
+
+@container (max-width: 560px) or (orientation: portrait) {
+    .genres { --jacket: min(9.7cqw, 4.7cqh); --shelf-gap: 0.3rem; }
+    .genres > li { gap: 0.6rem; padding: 0.25rem 0; font-size: max(1rem, 2.2cqw); }
+}
+
+/* A small phone has room for the first few. */
+@container (max-width: 560px) and (max-height: 44rem) {
+    .genres { --jacket: 4.4cqh; }
+    .genres > li:nth-child(n + 6) { display: none; }
+}
+
+@container (max-width: 560px) and (max-height: 39rem) {
+    .genres > li { padding: 0.15rem 0; font-size: 0.95rem; }
+    .genres > li:nth-child(n + 5) { display: none; }
+}
