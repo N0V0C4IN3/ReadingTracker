@@ -77,7 +77,10 @@ export function standUp(entry) {
         const card = entry && document.querySelector(`.entry-slot:not([hidden]) > .entry:has(> .entry__cover[href="shelf/${entry}"])`);
         if (card) {
             card.scrollIntoView({ block: 'center', behavior: 'instant' });
-            upright = window.scrollY;
+            // Not in a window already wide, with the phone on its way back onto its side.
+            if (isUpright()) {
+                upright = window.scrollY;
+            }
         } else {
             window.scrollTo({ top: to, behavior: 'instant' });
         }
