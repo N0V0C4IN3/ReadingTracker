@@ -150,5 +150,5 @@ public sealed class ReaderKind
     private static string Percent(decimal share) => $"{(int)(share * 100m)}%";
 
     private static KindReason PagesReason(decimal pages, string of) =>
-        Figures.Whole(pages) is var figure && figure == "1" ? new(figure, $"page {of}") : new(figure, $"pages {of}");
+        pages < 0.5m ? new("<1", $"page {of}") : Figures.Whole(pages) is var figure && figure == "1" ? new(figure, $"page {of}") : new(figure, $"pages {of}");
 }

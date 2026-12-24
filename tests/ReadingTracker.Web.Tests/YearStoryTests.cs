@@ -126,4 +126,13 @@ public class YearStoryTests
 
         Assert.Equal("All of them are from a book you finished without logging.", StoryWords.Of(StoryCard.Pages, story).Says);
     }
+
+    [Fact]
+    public void Nor_is_it_where_every_book_has_a_log()
+    {
+        var story = new YearStory(Year(12, pages: 0.1m), [], null);
+
+        Assert.Equal("Under a page on a day you read, over 12 days.", StoryWords.Of(StoryCard.Pages, story).Says);
+        Assert.DoesNotContain(story.Kind!.Reasons, reason => reason.Figure == "0");
+    }
 }

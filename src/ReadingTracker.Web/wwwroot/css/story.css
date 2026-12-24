@@ -810,6 +810,13 @@ html:has(.story:not(.is-leaving)) {
     .story__key { display: none; }
 }
 
+/* The smallest phones on their side: 568 by 320. */
+@container (max-height: 21rem) and (max-width: 40rem) and (orientation: landscape) {
+    .story__text:has(.reasons) { gap: 0.2rem; }
+    .story__text:has(.reasons) .story__says { font-size: 0.8rem; line-height: 1.2; }
+    .reasons { gap: 0.1rem; font-size: 0.78rem; line-height: 1.2; }
+}
+
 /* A phone, and a tablet held upright ------------------------------------------ */
 
 @container (max-width: 560px) or (orientation: portrait) {

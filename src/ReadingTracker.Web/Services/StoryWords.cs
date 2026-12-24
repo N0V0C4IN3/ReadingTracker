@@ -140,18 +140,19 @@ public static class StoryWords
     private static string PagesSaid(YearStory story)
     {
         var year = story.Year;
-        var perDay = Figures.Whole(year.PagesPerDayRead);
         var books = story.Unlogged.Count;
 
         if (books == 0)
         {
-            return $"About {perDay} on a day you read. The most was {Figures.Whole(year.BiggestDay!.Pages)}, on {On(year.BiggestDay.Date, "d MMMM")}.";
+            return year.PagesPerDayRead < 0.5m
+                ? $"Under a page on a day you read, over {Figures.Days(year.DaysRead)}."
+                : $"About {Figures.Whole(year.PagesPerDayRead)} on a day you read. The most was {Figures.Whole(year.BiggestDay!.Pages)}, on {On(year.BiggestDay.Date, "d MMMM")}.";
         }
 
         var whole = $"{(story.HasLoggedPages ? Figures.Whole(story.UnloggedPages) : "All")} of them are from {(books == 1 ? "a book" : $"{books} books")} you finished without logging.";
 
         // Under half a page a day would be said as none.
-        return story.HasLoggedPages && year.PagesPerDayRead >= 0.5m ? $"{whole} On a day you logged, about {perDay}." : whole;
+        return story.HasLoggedPages && year.PagesPerDayRead >= 0.5m ? $"{whole} On a day you logged, about {Figures.Whole(year.PagesPerDayRead)}." : whole;
     }
 
     /// <summary>"4 of your 15 books. Classics and programming come next, with 3 each."</summary>
