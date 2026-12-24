@@ -12,3 +12,9 @@
 .is-flying::view-transition-new(root) {
     animation-duration: 220ms;
 }
+
+/* To or from the cover flow the page is left out of the transition, which would draw the leaning
+   jackets flat in Safari: only the flying jacket is in it (js/coverFlight.js). */
+.is-flying--deck {
+    view-transition-name: none;
+}

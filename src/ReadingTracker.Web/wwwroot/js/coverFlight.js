@@ -16,21 +16,28 @@
 //   the cover fades with the page, rather than flying off the edge of the screen.
 //
 // The screen holds still while the page underneath changes, so the wait is short.
+//
+// To or from the deck only the jacket is in the transition. The browser flies pictures, and Safari's
+// picture of a page has no perspective: with the page in it, the deck's leaning jackets were drawn
+// flat for the length of the flight and jerked back into their lean as it ended (#322). So the page
+// itself stays on screen, live, and fades in by an animation of its own.
 
 const NAME = 'book-cover';
 const LANDING_MS = 450;
+const FADE_MS = 220;
 
 const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const able = () => Boolean(document.startViewTransition) && !lessMotion.matches;
 
 // The flight: names the jacket it leaves from, changes the page (go), and names the jacket it
-// lands on (land, which resolves to it, or to null for a fade).
+// lands on (land, which resolves to it, or to null for a fade). deck: whether either end is the deck.
 let current = null;
 let currentFrom = null;
 
-function fly(from, go, land) {
+function fly(from, go, land, deck = false) {
     from?.style.setProperty('view-transition-name', NAME);
     document.documentElement.classList.add('is-flying');
+    document.documentElement.classList.toggle('is-flying--deck', deck);
     let to = null;
     currentFrom = from;
     const flight = current = document.startViewTransition(async () => {
@@ -40,6 +47,9 @@ function fly(from, go, land) {
         go();
         to = await landing;
         to?.style.setProperty('view-transition-name', NAME);
+        if (deck) {
+            fadeIn();
+        }
     });
     flight.ready.then(onlyMoves, () => {});
     // A flight cut short by the next one leaves the class to it, and its landing's name too when
@@ -53,8 +63,15 @@ function fly(from, go, land) {
         }
         current = null;
         to?.style.removeProperty('view-transition-name');
-        document.documentElement.classList.remove('is-flying');
+        document.documentElement.classList.remove('is-flying', 'is-flying--deck');
     });
+}
+
+// The page arrived at, header and all, where the transition does not fade it (is-flying--deck).
+function fadeIn() {
+    for (const part of document.querySelectorAll('#app header:not(main header), main')) {
+        part.animate({ opacity: [0, 1] }, { duration: FADE_MS, easing: 'ease' });
+    }
 }
 
 // The browser flies the jacket by changing its box's size as well as moving it, and a size is
@@ -148,6 +165,10 @@ function onBookPage() {
     return cover ? { cover, entry: cover.dataset.entry } : null;
 }
 
+// Whether the shelf come home to is the deck, or was: a search left open keeps it a list (Home), which
+// only goes without the page's cross-fade.
+const onItsSide = () => window.readingTracker.isSideways();
+
 const isShelf = url => new URL(url, document.baseURI).href === new URL('.', document.baseURI).href;
 
 // Opening, upright: a card's jacket or title, on the shelf (not in search's results from the
@@ -170,7 +191,7 @@ document.addEventListener('click', e => {
         return;
     }
     e.preventDefault();
-    fly(page.cover, () => Blazor.navigateTo(link.href), () => home(page.entry));
+    fly(page.cover, () => Blazor.navigateTo(link.href), () => home(page.entry), onItsSide());
 }, true);
 
 // Back, by the browser's button (or a phone's swipe back). The address has already changed when
@@ -205,7 +226,7 @@ window.readingTracker.onBack = e => {
         } finally {
             retelling = false;
         }
-    }, () => home(page.entry));
+    }, () => home(page.entry), onItsSide());
 };
 
 // Opening from the deck, with the phone on its side (ShelfDeck): its front jacket grows into the
@@ -216,5 +237,5 @@ window.readingTracker.openBook = url => {
         go();
         return;
     }
-    fly(document.querySelector('.flow--shelf .flow__slot--front > .cover:not(.cover--mirror)'), go, bookCover);
+    fly(document.querySelector('.flow--shelf .flow__slot--front > .cover:not(.cover--mirror)'), go, bookCover, true);
 };

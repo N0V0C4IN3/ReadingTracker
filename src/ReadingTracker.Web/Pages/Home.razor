@@ -100,7 +100,7 @@
                     search of its own, and waits for one already open to be closed (Flowing).
                     One per reader, so the next reader's flow starts from their own shelf.
                 *@
-                <ShelfDeck @key="_shelfBelongsTo" Shelf="_entries" Start="@_filter">
+                <ShelfDeck @key="_shelfBelongsTo" Shelf="_entries" Start="@_filter" Showing="Showing">
                     <Empty>Your shelf is empty. Turn your phone upright to search for your first book.</Empty>
                 </ShelfDeck>
                 @if (_entries is null)

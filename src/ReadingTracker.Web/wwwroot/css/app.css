@@ -1945,11 +1945,15 @@ button.danger:hover:not(:disabled) {
     Repeated for :active because the app's buttons shrink a little when pressed, and that rule sets
     `transform` outright — on this button it would throw away the whole deck geometry for as long
     as the mouse was down. The press is done with --lift instead, further down.
+
+    Moved along by a share of its own width, which is --cover-w, and not by --cover-w itself: said in
+    pixels, the place would change with the window's height, and the transition meant for a turn
+    would slide every jacket to it.
 */
 .flow__slot,
 .flow__slot:active:not(:disabled) {
     transform:
-        translateX(calc(-50% + var(--x) * var(--cover-w)))
+        translateX(calc(-50% + var(--x) * 100%))
         translateZ(calc(var(--depth) * -1rem))
         rotateY(calc(var(--turn) * 1deg))
         scale(calc(var(--scale) * var(--lift, 1)));
@@ -2037,6 +2041,33 @@ button.danger:hover:not(:disabled) {
 }
 
 /*
+    The book's spine, down its left side, where the back cover wraps round to meet the front: the
+    colour of the cover, as a real book's is. It is the cover's first sliver drawn out across the
+    spine (--art, from FlowJacket), or a drawn jacket's own board, shaded round, as a spine is: lit
+    along its middle and darker where it turns into each cover. The photograph starts after it
+    (.cover__art, below), so it is never over a title's first letter.
+
+    The photograph is drawn forty times the spine's width and anchored left, so the spine shows
+    its first fortieth. That is the file's own edge: the jacket shows the cover cropped to fit
+    (object-fit: cover), so on a cover of another shape it is a little way past the edge seen.
+*/
+.flow .cover::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1;
+    width: var(--spine-w);
+    background-color: inherit;
+    background-image:
+        linear-gradient(to right, rgb(0 0 0 / 34%), rgb(255 255 255 / 12%) 35%, rgb(0 0 0 / 8%) 70%, rgb(0 0 0 / 40%)),
+        var(--art, none);
+    background-size: 100% 100%, 4000% 100%;
+    background-position: 0 0, left center;
+}
+
+/*
     Sat in the last of the stage rather than under it. The reflection has faded to nothing well
     before the stage ends, so this costs no height at all and puts the title where iTunes put it:
     in the dark just below the book, over the tail of its own reflection.
@@ -2080,10 +2111,12 @@ button.danger:hover:not(:disabled) {
 
 /*
     A jacket, drawn rather than photographed: pale board, a serif title, a rule, the author in
-    small caps, and a darker strip down the spine edge. Set like a book because a coloured
+    small caps, and a spine (.flow .cover::before, above). Set like a book because a coloured
     rectangle with a name on it reads as a missing image.
 */
 .cover {
+    --spine-w: calc(var(--cover-w) * 0.06);
+
     position: relative;
     width: 100%;
     aspect-ratio: 2 / 3;
@@ -2094,8 +2127,7 @@ button.danger:hover:not(:disabled) {
         drop often enough that the deck turned up on a phone standing on nothing at all.
     */
     border-radius: 3px;
-    padding: 1rem 0.85rem;
-    border-left: 4px solid rgb(0 0 0 / 16%);
+    padding: 1rem 0.85rem 1rem calc(var(--spine-w) + 0.85rem);
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -2138,11 +2170,13 @@ button.danger:hover:not(:disabled) {
 
 /*
     In the deck the jackets are held back until every one of them has arrived, and then brought up
-    together — see CoverFlow.razor. Seventeen covers landing one by one in front of the reader is
-    the deck assembling itself on screen; the same seventeen arriving at once is a picture. What
+    together — see CoverFlow.razor. A wall of covers landing one by one in front of the reader is
+    the deck assembling itself on screen; the same wall arriving at once is a picture. What
     shows meanwhile is the drawn jacket underneath, which is a book either way.
 */
 .flow .cover__art {
+    left: var(--spine-w);
+    width: calc(100% - var(--spine-w));
     opacity: 0;
     transition: opacity 600ms var(--ease-out);
 }
@@ -6251,11 +6285,12 @@ main:has(.flow--shelf:not(.shelf-kept[hidden] *)) {
     /*
         As big as the height allows: the screen, less the page's padding above, the caption's room
         and a breath at the foot, is the stage, which is this many jacket widths tall (see
-        .flow__stage and --headroom above).
+        .flow__stage and --headroom above). The screen with the browser's toolbar showing (svh): it
+        comes and goes as a book's page scrolls and closes, and the jackets would change size with it.
     */
     --cover-w: clamp(
         4.5rem,
-        (100dvh - var(--page-top) - var(--caption-room) - 0.75rem) / (1.5 + var(--floor) + 1.5 * (var(--pickup) - 1) + 0.03),
+        (100svh - var(--page-top) - var(--caption-room) - 0.75rem) / (1.5 + var(--floor) + 1.5 * (var(--pickup) - 1) + 0.03),
         15rem);
 
     margin-top: 0;
@@ -6266,41 +6301,6 @@ main:has(.flow--shelf:not(.shelf-kept[hidden] *)) {
    make the page scroll. */
 .flow--shelf .flow__stage {
     overflow: clip;
-}
-
-/*
-    The book's spine, down its left side, where the back cover wraps round to meet the front: the
-    colour of the cover, as a real book's is, and thicker than the welcome's dark strip, which it
-    takes the place of. The open side keeps the welcome's page block. It is the cover's first
-    sliver drawn out across the spine (--art, from ShelfDeck), or a drawn jacket's own board,
-    shaded round, as a spine is: lit along its middle and darker where it turns into each cover.
-
-    The photograph is drawn forty times the spine's width and anchored left, so the spine shows
-    its first fortieth. That is the file's own edge: the jacket shows the cover cropped to fit
-    (object-fit: cover), so on a cover of another shape it is a little way past the edge seen.
-*/
-.flow--shelf .cover {
-    --spine-w: calc(var(--cover-w) * 0.06);
-
-    border-left-width: 0;
-    /* A drawn jacket's title and author clear the spine by as much as they cleared the strip. */
-    padding-left: calc(var(--spine-w) + 0.85rem);
-}
-
-.flow--shelf .cover::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 1;
-    width: var(--spine-w);
-    background-color: inherit;
-    background-image:
-        linear-gradient(to right, rgb(0 0 0 / 34%), rgb(255 255 255 / 12%) 35%, rgb(0 0 0 / 8%) 70%, rgb(0 0 0 / 40%)),
-        var(--art, none);
-    background-size: 100% 100%, 4000% 100%;
-    background-position: 0 0, left center;
 }
 
 .flow--shelf .flow__caption {
@@ -6321,10 +6321,9 @@ main:has(.flow--shelf:not(.shelf-kept[hidden] *)) {
 }
 
 /*
-    Dealt out from the middle as the flow arrives — the phone turned on its side, the shelf come
-    back to from a book, the ghosts giving way to the shelf — the nearest first. Only while the
-    component says it is dealing: a jacket that comes into the window later, as the flow turns,
-    turns in from the side with the rest.
+    Dealt out from the middle as the flow arrives — the phone turned on its side, the ghosts giving
+    way to the shelf — the nearest first. Only while the component says it is dealing: a jacket that
+    comes into the window later, as the flow turns, turns in from the side with the rest.
 
     Done with the translate and scale properties, which sit on top of each jacket's own transform
     rather than replacing it: every jacket starts where the front one stands and slides out to its
