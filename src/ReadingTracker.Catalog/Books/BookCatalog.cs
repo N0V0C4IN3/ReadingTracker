@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using ReadingTracker.Catalog.Persistence;
 
 namespace ReadingTracker.Catalog.Books;
@@ -13,6 +14,12 @@ public sealed class BookCatalog(
     BookProviderChain providers,
     TimeProvider clock)
 {
+    /// <summary>
+    /// How often a page of new books is saved before settling for the ones already stored. A save
+    /// that met another usually goes through the second time; the rest is for a crowd of them.
+    /// </summary>
+    private const int SaveAttempts = 5;
+
     public async Task<CatalogSearch> SearchByIsbnAsync(string isbn, CancellationToken cancellationToken)
     {
         var alreadyCached = await database.Books
@@ -184,6 +191,10 @@ public sealed class BookCatalog(
     /// <summary>
     /// Turns provider results into stored Books, reusing any that are already known so the
     /// same title never ends up with two BookIds.
+    ///
+    /// Another request may store some of the same books between the lookup and the save, and then
+    /// none of this one's are saved, the ones only it had included. Theirs are just as good, so it
+    /// looks again, finds those, and saves the rest.
     /// </summary>
     private async Task<IReadOnlyList<Book>> StoreAsync(
         IReadOnlyList<BookSearchResult> results,
@@ -204,12 +215,35 @@ public sealed class BookCatalog(
         var isbns = distinct.Where(result => result.Isbn is not null).Select(result => result.Isbn!).ToList();
         var externalIds = distinct.Where(result => result.ExternalId is not null).Select(result => result.ExternalId!).ToList();
 
-        var known = await FindKnownAsync(isbns, externalIds, cancellationToken);
+        for (var attempt = 1; ; attempt++)
+        {
+            var known = await FindKnownAsync(isbns, externalIds, cancellationToken);
 
-        var books = new List<Book>(distinct.Count);
+            if (attempt > SaveAttempts)
+            {
+                return known;
+            }
+
+            if (await SaveNewAsync(distinct, known, cancellationToken) is { } books)
+            {
+                return books;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The Books of these results, in their order, with the ones not yet <paramref name="known"/>
+    /// saved; null, with nothing saved, when the database turned the save down.
+    /// </summary>
+    private async Task<IReadOnlyList<Book>?> SaveNewAsync(
+        IReadOnlyList<BookSearchResult> results,
+        IReadOnlyList<Book> known,
+        CancellationToken cancellationToken)
+    {
+        var books = new List<Book>(results.Count);
         var toInsert = new List<Book>();
 
-        foreach (var result in distinct)
+        foreach (var result in results)
         {
             var alreadyKnown = known.FirstOrDefault(book => IsSameBook(book, result));
 
@@ -235,20 +269,27 @@ public sealed class BookCatalog(
         {
             await database.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException)
+        catch (Exception exception) when (exception is DbUpdateException || IsDeadlock(exception))
         {
-            // Another request stored one of these between our lookup and our insert. Theirs
-            // is just as good, and the unique index means only one of us can win.
+            // The unique index means only one request can store a book, and this one lost.
             foreach (var entry in database.ChangeTracker.Entries<Book>().ToList())
             {
                 entry.State = EntityState.Detached;
             }
 
-            return await FindKnownAsync(isbns, externalIds, cancellationToken);
+            return null;
         }
 
         return books;
     }
+
+    /// <summary>
+    /// Whether two saves were each waiting for a book the other had just stored, and Postgres ended
+    /// this one. Not a DbUpdateException like any other clash: Npgsql counts a deadlock among the
+    /// failures worth trying again, and wraps those in an InvalidOperationException that says so.
+    /// </summary>
+    private static bool IsDeadlock(Exception exception) =>
+        exception.GetBaseException() is PostgresException { SqlState: PostgresErrorCodes.DeadlockDetected };
 
     private Task<List<Book>> FindKnownAsync(
         List<string> isbns,
