@@ -756,6 +756,12 @@
             _returning = place.Scroll;
         }
 
+        // Turned upright on the book's page, where its status, and so its tab, may have changed since.
+        if (_stoodUp && Memory.Remembers)
+        {
+            _filter = Memory.Tab;
+        }
+
         await LoadShelfAsync(reader);
     }
 

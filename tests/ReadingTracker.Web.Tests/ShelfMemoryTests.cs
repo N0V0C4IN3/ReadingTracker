@@ -271,6 +271,27 @@ public class ShelfMemoryTests
     }
 
     [Fact]
+    public void A_book_the_flow_was_turned_to_takes_the_tab_with_it_when_its_status_changes()
+    {
+        var dune = Entry();
+        var other = Entry("Middlemarch");
+        var memory = Keeping(dune, other);
+        memory.Remember("Reading");
+        memory.RememberFront(dune.Id);
+
+        memory.Update(other with { Status = "Dropped" });
+        Assert.Equal("Reading", memory.Tab);
+
+        memory.Update(dune with { Status = "Finished" });
+        Assert.Equal("Finished", memory.Tab);
+        Assert.Equal(dune.Id, memory.TakeTurnedTo());
+
+        // The list has been to it: its status is no longer what decides the tab.
+        memory.Update(dune with { Status = "OnHold" });
+        Assert.Equal("Finished", memory.Tab);
+    }
+
+    [Fact]
     public void A_tab_chosen_or_a_shelf_forgotten_lets_go_of_the_book_the_flow_was_turned_to()
     {
         var chosen = new ShelfMemory();

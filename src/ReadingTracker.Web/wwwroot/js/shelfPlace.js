@@ -24,13 +24,25 @@ export function returnTo(dock, place) {
 }
 
 // How far down the list was while the phone was last upright. Kept as it scrolls, because by the
-// time the page hears the phone has been turned, the shorter page has already moved it. Told by the
-// window's width, nearer the screen's short side than its long one: a keyboard changes only the
-// height (index.html), and readingTracker.isSideways can still say upright halfway through a turn.
+// time the page hears the phone has been turned, the shorter page has already moved it.
 let upright = 0;
+let uprightWidth = 0;
+
+// A window taller than it is wide, or, on a phone that says it is upright, one that has only been
+// shortened, by a keyboard (index.html). readingTracker.isSideways is no use here: it can still say
+// upright halfway through a turn. The window is measured only against itself, since a zoomed page
+// or a desktop site has pixels of its own that the screen's do not match.
+function isUpright() {
+    if (window.innerHeight > window.innerWidth) {
+        uprightWidth = window.innerWidth;
+        return true;
+    }
+    return window.innerWidth === uprightWidth && !!window.screen.orientation?.type.startsWith('portrait');
+}
+
+isUpright();
 window.addEventListener('scroll', () => {
-    if (window.innerWidth * 2 < window.screen.width + window.screen.height
-        && document.querySelector('.entries:not(.entries--pending)')?.getClientRects().length) {
+    if (isUpright() && document.querySelector('.entries:not(.entries--pending)')?.getClientRects().length) {
         upright = window.scrollY;
     }
 }, { passive: true });

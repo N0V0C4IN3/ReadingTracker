@@ -55,6 +55,12 @@ public sealed class ShelfMemory
     {
         _changedAt[entry.Id] = ++_version;
         _entries = _entries?.Select(kept => kept.Id == entry.Id ? entry : kept).ToArray();
+
+        // The list is still to go to this book, so it opens on the tab the book is on now.
+        if (entry.Id == _turnedTo)
+        {
+            Tab = entry.Status;
+        }
     }
 
     /// <summary>The entry was taken off the shelf, on the shelf or on its page.</summary>
