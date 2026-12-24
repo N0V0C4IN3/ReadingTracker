@@ -55,6 +55,12 @@ public sealed class ShelfMemory
     {
         _changedAt[entry.Id] = ++_version;
         _entries = _entries?.Select(kept => kept.Id == entry.Id ? entry : kept).ToArray();
+
+        // The list is still to go to this book, so it opens on the tab the book is on now.
+        if (entry.Id == _turnedTo)
+        {
+            Tab = entry.Status;
+        }
     }
 
     /// <summary>The entry was taken off the shelf, on the shelf or on its page.</summary>
@@ -62,6 +68,12 @@ public sealed class ShelfMemory
     {
         _changedAt[entryId] = ++_version;
         _entries = _entries?.Where(kept => kept.Id != entryId).ToArray();
+
+        // Nowhere to go to any more, so the next book opened is not kept from the flow by it.
+        if (entryId == _turnedTo)
+        {
+            _turnedTo = null;
+        }
     }
 
     /// <summary>
@@ -145,7 +157,7 @@ public sealed class ShelfMemory
         // is somewhere else to open.
         if (tab != Tab)
         {
-            Front = null;
+            Front = _turnedTo = null;
         }
 
         Tab = tab;
@@ -153,12 +165,36 @@ public sealed class ShelfMemory
     }
 
     /// <summary>
-    /// The book at the front of the cover flow (a phone on its side), so coming back from its page,
-    /// or turning the phone back, finds the flow on the same book rather than its shelf's first.
+    /// The book the cover flow (a phone on its side) opens at: the one last at its front, or last
+    /// opened from the list. So coming back from its page, or turning the phone back, finds the flow
+    /// on the same book rather than its shelf's first.
     /// </summary>
     public Guid? Front { get; private set; }
 
-    public void RememberFront(Guid entryId) => Front = entryId;
+    public void RememberFront(Guid entryId) => Front = _turnedTo = entryId;
+
+    /// <summary>
+    /// A book's page was opened, from the list or the flow: a phone turned on its side on that page
+    /// comes back to the flow at that book. Where the list goes is not changed. Nor is the flow, while
+    /// the list still has to go to a book it was turned to: that one stays at the front of both, for
+    /// a page come to by the browser's forward button.
+    /// </summary>
+    public void Opened(Guid entryId) => Front = _turnedTo ?? entryId;
+
+    /// <summary>
+    /// The book the reader has turned the cover flow to and the list has not been to yet, which is
+    /// where the list opens when the phone is upright again. Kept until then however often the
+    /// phone is turned meanwhile on another page; null once taken, so a flow left alone after that
+    /// leaves the list where it was (#277).
+    /// </summary>
+    private Guid? _turnedTo;
+
+    public Guid? TakeTurnedTo()
+    {
+        var book = _turnedTo;
+        _turnedTo = null;
+        return book;
+    }
 
     /// <summary>
     /// Where the reader was when they left the shelf for another page — how far down it, and the
@@ -181,7 +217,7 @@ public sealed class ShelfMemory
     {
         Tab = null;
         Remembers = false;
-        Front = null;
+        Front = _turnedTo = null;
         _entries = null;
         _reader = null;
         _left = null;

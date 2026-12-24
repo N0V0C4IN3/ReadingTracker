@@ -250,4 +250,103 @@ public class ShelfMemoryTests
 
         Assert.Null(memory.Recall("someone-else", dune.Id));
     }
+
+    // The phone turned on its side and back (#277): the list goes to the book the flow was turned
+    // to, and stays where it was if the flow was left alone.
+
+    [Fact]
+    public void The_book_the_flow_was_turned_to_is_kept_until_the_list_goes_to_it_and_then_let_go()
+    {
+        var memory = new ShelfMemory();
+        var book = Guid.NewGuid();
+        memory.Remember("Finished");
+        memory.RememberFront(book);
+
+        Assert.Equal(book, memory.TakeTurnedTo());
+
+        // Turned on its side again and left alone: nowhere new for the list to go, and the flow
+        // still opens on the book.
+        Assert.Null(memory.TakeTurnedTo());
+        Assert.Equal(book, memory.Front);
+    }
+
+    [Fact]
+    public void A_book_opened_from_the_list_is_the_one_the_flow_opens_on_and_the_list_stays_where_it_was()
+    {
+        var memory = new ShelfMemory();
+        var opened = Guid.NewGuid();
+        memory.Remember("Reading");
+        memory.RememberFront(Guid.NewGuid());
+        memory.TakeTurnedTo();
+
+        memory.Opened(opened);
+
+        Assert.Equal(opened, memory.Front);
+        Assert.Null(memory.TakeTurnedTo());
+    }
+
+    [Fact]
+    public void Opening_a_page_leaves_the_flow_and_the_list_at_the_book_the_flow_was_turned_to()
+    {
+        var memory = new ShelfMemory();
+        var turnedTo = Guid.NewGuid();
+        memory.RememberFront(turnedTo);
+
+        memory.Opened(turnedTo);
+        memory.Opened(Guid.NewGuid());
+
+        Assert.Equal(turnedTo, memory.Front);
+        Assert.Equal(turnedTo, memory.TakeTurnedTo());
+    }
+
+    [Fact]
+    public void A_book_opened_after_the_one_the_flow_was_turned_to_was_removed_is_where_the_flow_opens()
+    {
+        var removed = Entry();
+        var opened = Entry("Middlemarch");
+        var memory = Keeping(removed, opened);
+        memory.RememberFront(removed.Id);
+
+        memory.Drop(removed.Id);
+        memory.Opened(opened.Id);
+
+        Assert.Equal(opened.Id, memory.Front);
+        Assert.Null(memory.TakeTurnedTo());
+    }
+
+    [Fact]
+    public void A_book_the_flow_was_turned_to_takes_the_tab_with_it_when_its_status_changes()
+    {
+        var dune = Entry();
+        var other = Entry("Middlemarch");
+        var memory = Keeping(dune, other);
+        memory.Remember("Reading");
+        memory.RememberFront(dune.Id);
+
+        memory.Update(other with { Status = "Dropped" });
+        Assert.Equal("Reading", memory.Tab);
+
+        memory.Update(dune with { Status = "Finished" });
+        Assert.Equal("Finished", memory.Tab);
+        Assert.Equal(dune.Id, memory.TakeTurnedTo());
+
+        // The list has been to it: its status is no longer what decides the tab.
+        memory.Update(dune with { Status = "OnHold" });
+        Assert.Equal("Finished", memory.Tab);
+    }
+
+    [Fact]
+    public void A_tab_chosen_or_a_shelf_forgotten_lets_go_of_the_book_the_flow_was_turned_to()
+    {
+        var chosen = new ShelfMemory();
+        chosen.Remember("Reading");
+        chosen.RememberFront(Guid.NewGuid());
+        chosen.Remember("Finished");
+        Assert.Null(chosen.TakeTurnedTo());
+
+        var forgotten = new ShelfMemory();
+        forgotten.RememberFront(Guid.NewGuid());
+        forgotten.Forget();
+        Assert.Null(forgotten.TakeTurnedTo());
+    }
 }

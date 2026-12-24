@@ -756,6 +756,12 @@
             _returning = place.Scroll;
         }
 
+        // Turned upright on the book's page, where its status, and so its tab, may have changed since.
+        if (_stoodUp && Memory.Remembers)
+        {
+            _filter = Memory.Tab;
+        }
+
         await LoadShelfAsync(reader);
     }
 
@@ -899,6 +905,7 @@
             await using var swipe = await JS.InvokeAsync<IJSObjectReference>("import", "./js/shelfSwipe.js");
             await swipe.InvokeVoidAsync("attach");
 
+            await Place.WatchAsync();
             await Orientation.WatchAsync();
         }
 
@@ -942,6 +949,14 @@
             _returning = null;
             await Place.PutBackAsync(scroll);
         }
+
+        // Last, after a place put back. A phone turned on another page waits here for the shelf to
+        // show, so that page is never scrolled.
+        if (_stoodUp && _returning is null && Showing && _entries is not null)
+        {
+            _stoodUp = false;
+            await Place.StandUpAsync();
+        }
     }
 
     /// <summary>Where the screen is to be put back to, once the shelf has rendered.</summary>
@@ -967,7 +982,7 @@
 
     /// <summary>
     /// The phone has been turned. Upright again, the list opens on the shelf the cover flow was
-    /// left on, which it has remembered (ShelfMemory) as it turned.
+    /// left on, which it has remembered (ShelfMemory) as it turned, and at its book.
     /// </summary>
     private void Turned()
     {
@@ -976,8 +991,12 @@
             _filter = Memory.Tab;
         }
 
+        _stoodUp = !Orientation.Sideways;
         StateHasChanged();
     }
+
+    /// <summary>The phone has been turned upright, and the list is still to be brought to its place.</summary>
+    private bool _stoodUp;
 
     public async ValueTask DisposeAsync()
     {
