@@ -5,8 +5,9 @@ Every surface that opens over the page (a menu, a sheet, a panel, a dialog) is t
 | Kind | Reference in `wwwroot/css/app.css` |
 | --- | --- |
 | Dropdown menu | `.status__menu`, `.header-menu` |
-| Bottom sheet | `.sheet` (log reading, history, settings), `.search` (the phone dock), `.header-menu` on a phone (`css/menu.css`: one height, dragged down to close) |
-| Side sheet | `.preview` (a search result opened) |
+| Bottom sheet | `.sheet` (log reading, history, settings), `.header-menu` on a phone (`css/menu.css`: one height, dragged down to close) |
+| Side sheet | `.preview` (a search result opened, on a wide screen) |
+| The search window | `.find` in `css/find.css` (a phone's search), a kind of its own: see below |
 
 All the values below are tokens that already exist on `:root`. Never hard-code a colour, blur, radius, shadow or curve that a token already names. Keep both themes working: every token has a dark value.
 
@@ -16,7 +17,7 @@ All the values below are tokens that already exist on `:root`. Never hard-code a
 - **Edge.** Use `1px solid var(--line-strong)` on the side facing the page, with `box-shadow: var(--shadow-lifted)`.
 - **Corners.**
   - Menus: `var(--radius-sm)`. The header's, which hold panels, use `var(--radius)`.
-  - Phone bottom sheets: `22px 22px 0 0` (the dock and the result sheet). The older sheets use `18px`.
+  - Phone bottom sheets: `22px 22px 0 0` (the search window and the result sheet). The older sheets use `18px`.
   - Menu rows: `8px`.
 
 ## Scrim and layering
@@ -28,21 +29,33 @@ All the values below are tokens that already exist on `:root`. Never hard-code a
   - A sheet's scrim is 21, the sheet 22.
   - A sheet opened over another sheet (a book's details from Settings' edition search) is one layer pair up: scrim 23, sheet 24 (`.preview--over`), so its scrim dims the sheet beneath.
   - The story of Your stats covers the page, header and all, at 30; its share sheet is 31 for the scrim and 32.
-  - The search dock and its `+` button are 10.
+  - The search button is 10. The search window is a sheet's pair, scrim 21 and stage 22.
   - Mount an overlay beside the panel that opens it, never inside a sheet or a card: a transform, a backdrop filter or opacity below 1 on an ancestor makes a `position: fixed` overlay lay out against that ancestor instead of the screen, and its layers count only inside it. A card with a change in flight fades (`.entry--working`), except while a sheet is open from it.
 - **Nothing behind scrolls.** Add `html:has(<surface>:not(.is-leaving, .shelf-kept[hidden] *)) { overflow: hidden; }` (the shelf is kept, hidden, while another page shows, and nothing in it may lock that page) and `touch-action: none` on the scrim. Give the surface's own scroll area `overscroll-behavior: contain`.
-- Hide the phone's `+` button while a sheet is up: `body:has(<surface>) .search__fab { visibility: hidden; }`.
+- Hide the phone's search button while a sheet is up: `body:has(<surface>) .search__fab { visibility: hidden; }`.
 
 ## Phone: a sheet from the foot
 
-- **Breakpoint.** At `@media (max-width: 560px)` a surface becomes a bottom sheet, pinned `left/right/bottom: 0`, with `env(safe-area-inset-bottom)` in its bottom padding. The shelf's search dock is the exception: it is a sheet whenever it is open (`.search--open`), so that turning the phone keeps it.
-- **Resizable.** A sheet that holds more than a short list is resizable like the search dock:
+- **Breakpoint.** At `@media (max-width: 560px)` a surface becomes a bottom sheet, pinned `left/right/bottom: 0`, with `env(safe-area-inset-bottom)` in its bottom padding. The search window is the exception: once open it stays open however the phone is turned.
+- **Resizable.** A sheet that holds more than a short list is resizable:
   - Put a `<button type="button" class="search__grip" aria-label="…">` first inside it.
-  - Call `js/sheet.js`: `attach(el, "default")` after the first render, and `detach(el, true)` on dispose. A sheet whose content is a long read opens nearly full, `attach(el, "full")`, as a book's details do. One that opens as its field and grows when it has something to show gives that height third: the shelf's search is `attach(dock, "peek", "full")`, and `grow(dock)` brings it up when results arrive.
+  - Call `js/sheet.js`: `attach(el, "default")` after the first render, and `detach(el, true)` on dispose. A sheet whose content is a long read opens nearly full, `attach(el, "full")`, as a book's details do.
   - Set `--sheet-peek` to what should stay visible when peeked. Add the height `attach` opens it at, so the first paint agrees with the script (`55dvh` for the half, `92dvh` for nearly full, `var(--sheet-peek)` for the peek), and `transition: height 260ms var(--ease-out)`.
-  - A sheet below the header in the layers (the search dock) sets `--sheet-below: header`, so nearly full stops under the header rather than putting its grip beneath it when the keyboard is up.
   - Hide what a peek would cut off, for example `[data-sheet="peek"] … { visibility: hidden; }`.
 - **Grip.** A short list, like the status menu, stays a fixed sheet with a grip pill drawn by `::before`: `2.25rem × 4px`, `var(--line-strong)`. The header's menus are short too but are dragged down to close (`js/dismissSheet.js`), so their pill is the draggable sheets' `2.5rem`.
+
+## Phone: the search window
+
+`FindBook.razor`, `js/findWindow.js` and `css/find.css`. It is opened with a keyboard, over a shelf of blurred jackets, so it is built to move without the page being laid out or blurred again. Keep to this when changing it, and take it as the pattern for another window that opens on a text field:
+
+- **Only `transform` and `opacity` animate**, through the Web Animations API. Never its height.
+- **One size.** Its foot runs under the keyboard and Safari's address bar. The keyboard only adds room under the last row (`--find-covered`) and lifts a book's foot (`--find-lift`).
+- **In the page, not `position: fixed`.** Safari on an iPhone cuts fixed content off at the top of its address bar and shows the page under it. The script lays the window at the reader's scroll position as it opens and holds the page there.
+- **Painted glass.** No `backdrop-filter`: the jackets behind are drawn small into a canvas and stretched, once.
+- **The script opens it, inside the tap**, and focuses the field before the slide starts. .NET is told afterwards.
+- **One window.** A book the reader does not have takes the list's place in it; one on their shelf goes to its own page. Going back from either finds the list as it was. Nothing opens over it.
+- **Where it differs from a sheet**, on purpose: its scrim is 45%, drawn by the script as the window moves; it closes by a `2.9rem` chevron pointing down, not a `×`; and the focus goes to the field, not to that button.
+- **The phone's back** steps back through it: each step is a history entry at the shelf's own address (`find` in its state), which `index.html` keeps from Blazor.
 
 ## Motion
 

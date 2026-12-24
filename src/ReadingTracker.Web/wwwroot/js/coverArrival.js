@@ -22,7 +22,8 @@
 //
 // The observer runs before the next paint, so no jacket is ever drawn unmarked and then hidden.
 
-const JACKET = '.entry__cover > img';
+// The search window's jackets come in the same way (css/find.css).
+const JACKET = '.entry__cover > img, .find__jacket > img';
 const READY_WITHIN_MS =
     parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cover-beat')) || 120;
 

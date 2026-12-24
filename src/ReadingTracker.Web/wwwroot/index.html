@@ -4,9 +4,18 @@
 <head>
     <meta charset="utf-8" />
     <!-- interactive-widget: when the keyboard comes up, shrink the page rather than lie over it,
-         so anything pinned to the page's foot (the search dock) is pinned above the keyboard.
-         Android Chrome honours this; iOS ignores it, and js/sheet.js covers that case itself. -->
+         so anything pinned to the page's foot (a sheet) is pinned above the keyboard.
+         That is Android's way. On iOS the keyboard lies over the page and js/sheet.js covers that
+         case itself, so an iPhone is asked for just that: Safari ignored the setting until 27.3, and
+         has since shrunk the page, which is laid out again as the keyboard moves. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+    <script>
+        // Only WebKit on iOS knows this property.
+        if (CSS.supports("-webkit-touch-callout", "none")) {
+            const viewport = document.querySelector("meta[name=viewport]");
+            viewport.content = viewport.content.replace("resizes-content", "resizes-visual");
+        }
+    </script>
     <title>ReadingTracker</title>
     <base href="/" />
 
@@ -83,6 +92,7 @@
     <link rel="stylesheet" href="css/quotes.css" />
     <link rel="stylesheet" href="css/covers.css" />
     <link rel="stylesheet" href="css/flight.css" />
+    <link rel="stylesheet" href="css/find.css" />
     <link rel="stylesheet" href="css/history.css" />
     <link rel="stylesheet" href="css/widget.css" />
     <link rel="stylesheet" href="css/public-book.css" />
@@ -327,9 +337,17 @@
 
     <!-- The browser's back button, heard before Blazor hears it: a window's listeners are called in
          the order they were added, and Blazor adds its own as it starts. js/coverFlight.js fills
-         in what to do (onBack), so a book's cover can fly home before the page changes. -->
+         in what to do (onBack), so a book's cover can fly home before the page changes. js/findWindow.js
+         is asked first (onFindBack): a step back inside the phone's search window changes no page, and
+         Blazor is not told of it. -->
     <script>
-        window.addEventListener("popstate", e => window.readingTracker.onBack?.(e));
+        window.addEventListener("popstate", e => {
+            if (window.readingTracker.onFindBack?.(e)) {
+                e.stopImmediatePropagation();
+                return;
+            }
+            window.readingTracker.onBack?.(e);
+        });
     </script>
 
     <!-- A shelf card's jacket holds its place, shimmers and fades in as it arrives (js/coverArrival.js). -->

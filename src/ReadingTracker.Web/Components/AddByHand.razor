@@ -1,0 +1,163 @@
+@using ReadingTracker.Web.Services
+@inject GatewayLibraryClient Gateway
+@inject GatewayCatalogClient Catalog
+
+@*
+    A book typed in by the reader, put in the Catalog and on their shelf. Offered only once a search
+    has come back empty, so a reader reaches for it having already established that the Catalog cannot
+    help, which is what keeps it from filling up with hand-typed duplicates of books it already
+    holds. What they searched for is what they were looking for, so the form opens with it rather than
+    asking them to type it twice.
+*@
+
+<div class="panel by-hand">
+    <h3>Add a book by hand</h3>
+    <p class="hint">Only the title and author are needed. The rest is whatever you know.</p>
+
+    <div class="field">
+        <label for="by-hand-title">Title</label>
+        <input id="by-hand-title" @bind="_title" @bind:event="oninput" />
+        @Rejected("Title")
+    </div>
+
+    <div class="field">
+        <label for="by-hand-authors">Author(s)</label>
+        <input id="by-hand-authors" @bind="_authors" @bind:event="oninput" />
+        <p class="hint">Separate more than one with a comma.</p>
+        @Rejected("Authors")
+    </div>
+
+    <div class="field">
+        <label for="by-hand-isbn">ISBN</label>
+        <input id="by-hand-isbn" @bind="_isbn" @bind:event="oninput" />
+        @Rejected("Isbn")
+    </div>
+
+    <div class="field">
+        <label for="by-hand-cover">Cover URL</label>
+        <input id="by-hand-cover" @bind="_coverUrl" @bind:event="oninput" />
+        @Rejected("CoverUrl")
+    </div>
+
+    <div class="field">
+        <label for="by-hand-pages">Pages</label>
+        <input id="by-hand-pages" type="number" min="1" @bind="_totalPages" />
+        @Rejected("TotalPages")
+    </div>
+
+    @if (_creation?.Problem == BookCreationProblem.IsbnAlreadyInCatalog)
+    {
+        <p class="notice notice--bad">
+            That ISBN is already in the catalog. Search for it by ISBN and add it from the results.
+        </p>
+    }
+    else if (_creation?.Problem == BookCreationProblem.NotSignedIn)
+    {
+        <p class="notice notice--bad">
+            Your session has ended. <a href="authentication/login">Sign in again</a> to add books.
+        </p>
+    }
+    else if (_creation?.Problem == BookCreationProblem.GatewayUnreachable)
+    {
+        <p class="notice notice--bad">ReadingTracker could not be reached just now. Try again shortly.</p>
+    }
+    else if (_creation?.Problem == BookCreationProblem.TooManyRequests)
+    {
+        <p class="notice notice--bad">That is a lot of books in a short time. Give it a minute, then add the next.</p>
+    }
+
+    <AddProblemNotice Problem="_addProblem" />
+
+    <div class="session-form__actions">
+        <button type="button" class="button--primary" @onclick="AddAsync" disabled="@_creating">
+            @(_creating ? "Adding…" : "Add to shelf")
+        </button>
+        <button type="button" class="link-button" @onclick="OnCancel" disabled="@_creating">
+            Cancel
+        </button>
+    </div>
+</div>
+
+@code {
+    /// <summary>What the search that found nothing was for.</summary>
+    [Parameter, EditorRequired]
+    public required string Searched { get; set; }
+
+    /// <summary>The book is on the shelf, as this entry.</summary>
+    [Parameter]
+    public EventCallback<LibraryEntry> OnAdded { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    private string _title = "";
+    private string _authors = "";
+    private string _isbn = "";
+    private string _coverUrl = "";
+    private int? _totalPages;
+    private bool _creating;
+    private AddToLibraryProblem? _addProblem;
+
+    /// <summary>What Catalog said the last time this form was submitted, field by field.</summary>
+    private BookCreation? _creation;
+
+    /// <summary>
+    /// The one box does not say which it held, so the same shape test Catalog applies is applied
+    /// here: digits in the shape of an ISBN go in the ISBN box, anything else was words.
+    /// </summary>
+    protected override void OnInitialized()
+    {
+        (_title, _isbn) = Isbn.Normalise(Searched) is { } isbn ? ("", isbn) : (Searched, "");
+    }
+
+    /// <summary>What Catalog said about one of the form's fields when it last refused.</summary>
+    private RenderFragment Rejected(string field) =>
+        @<text>
+            @foreach (var message in _creation?.For(field) ?? [])
+            {
+                <p class="hint hint--bad">@message</p>
+            }
+        </text>;
+
+    /// <summary>
+    /// Two calls, deliberately: the Book belongs to the shared Catalog and the entry belongs to
+    /// this reader, and they are different services' business. If the second fails the Book still
+    /// exists, which is correct — a Book is nobody's — so the failure is reported and nothing is
+    /// unwound.
+    /// </summary>
+    private async Task AddAsync()
+    {
+        _creating = true;
+        _creation = null;
+        _addProblem = null;
+
+        try
+        {
+            var authors = _authors
+                .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+            _creation = await Catalog.CreateAsync(
+                new NewBook(_title, authors, Blank(_isbn), Blank(_coverUrl), _totalPages),
+                CancellationToken.None);
+
+            if (!_creation.Ok || _creation.Book is not { } book)
+            {
+                return;
+            }
+
+            (var added, _addProblem) = await Gateway.AddAsync(book.Id, CancellationToken.None);
+
+            if (_addProblem is null)
+            {
+                await OnAdded.InvokeAsync(added);
+            }
+        }
+        finally
+        {
+            _creating = false;
+        }
+    }
+
+    /// <summary>Catalog trims and null-checks its optional fields; an empty box is not a value.</summary>
+    private static string? Blank(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+}

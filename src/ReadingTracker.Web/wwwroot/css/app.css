@@ -89,6 +89,8 @@
     --wash-accent: rgb(34 104 77 / 8%);
     --wash-warm: rgb(212 160 84 / 7%);
     --wash-cool: rgb(86 132 176 / 7%);
+    /* How much of them is left at the page's foot on an iPhone (see body). */
+    --foot-tint: 8%;
     --radius: 16px;
     --radius-sm: 10px;
     --blur: saturate(180%) blur(20px);
@@ -133,6 +135,7 @@
 @property --wash-cool { syntax: "<color>"; inherits: true; initial-value: rgb(86 132 176 / 7%); }
 @property --mesh-hue { syntax: "<number>"; inherits: false; initial-value: 0; }
 @property --mesh-glow { syntax: "<number>"; inherits: false; initial-value: 1; }
+@property --foot { syntax: "<color>"; inherits: false; initial-value: transparent; }
 
 /*
     The mesh takes a shade of its own on each of the shelf's tabs. Its four fields of colour (on
@@ -244,6 +247,8 @@ body {
         --wash-accent: rgb(142 197 164 / 17%);
         --wash-warm: rgb(230 178 96 / 13%);
         --wash-cool: rgb(120 160 210 / 13%);
+        /* How much of them is left at the page's foot on an iPhone (see body). */
+        --foot-tint: 15%;
         --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 10px 26px rgb(0 0 0 / 32%);
         --shadow-lifted: 0 1px 2px rgb(0 0 0 / 45%), 0 16px 36px rgb(0 0 0 / 42%);
     }
@@ -290,6 +295,8 @@ body {
     --wash-accent: rgb(142 197 164 / 17%);
     --wash-warm: rgb(230 178 96 / 13%);
     --wash-cool: rgb(120 160 210 / 13%);
+    /* How much of them is left at the page's foot on an iPhone (see body). */
+    --foot-tint: 15%;
     --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 10px 26px rgb(0 0 0 / 32%);
     --shadow-lifted: 0 1px 2px rgb(0 0 0 / 45%), 0 16px 36px rgb(0 0 0 / 42%);
 }
@@ -355,7 +362,8 @@ body {
         lies screens below the top, which was left all but bare.
 
         KEEP IN STEP with .splash--settling, which paints this same canvas over the page it is
-        covering so that covering the page does not cover the mesh.
+        covering so that covering the page does not cover the mesh, and with the iPhone's rule
+        for both of them, after it.
     */
     background-image:
         radial-gradient(56rem 40rem at 12% 6rem, oklch(from var(--wash-accent) l c calc(h + var(--mesh-hue)) / calc(alpha * var(--mesh-glow))), transparent 66%),
@@ -1813,6 +1821,34 @@ button.danger:hover:not(:disabled) {
     background-attachment: fixed;
 }
 
+/*
+    An iPhone, at the very end of a page. There Safari has no more page to show behind its address bar
+    and fills the space with the canvas's colour, leaving the mesh out: a dark slab with a hard edge.
+    So over the last stretch of the page the mesh melts into one tint of itself, and that tint is the
+    colour Safari is given. The page's own colour is painted over it, under the mesh, everywhere else.
+    The loading screen paints the same canvas over the page, so it ends the same way.
+    Only WebKit on iOS knows the property asked for; it scrolls the mesh whatever the attachment says.
+    One too old for the colours below keeps the plain page: they would leave it with no colour at all.
+*/
+@supports (-webkit-touch-callout: none) and (color: oklch(from red l c calc(h + 1) / 1)) {
+    body,
+    .splash--settling {
+        --foot: color-mix(in srgb, var(--page), color-mix(in oklab,
+            oklch(from var(--wash-accent) l c calc(h + var(--mesh-hue)) / 1),
+            oklch(from var(--wash-cool) l c calc(h + var(--mesh-hue)) / 1)) var(--foot-tint));
+
+        background-color: var(--foot);
+        background-image:
+            linear-gradient(to top, var(--foot) 1rem, transparent 18rem),
+            radial-gradient(56rem 40rem at 12% 6rem, oklch(from var(--wash-accent) l c calc(h + var(--mesh-hue)) / calc(alpha * var(--mesh-glow))), transparent 66%),
+            radial-gradient(52rem 38rem at 88% 2rem, oklch(from var(--wash-warm) l c calc(h + var(--mesh-hue)) / calc(alpha * var(--mesh-glow))), transparent 66%),
+            radial-gradient(56rem 40rem at 76% 96%, oklch(from var(--wash-cool) l c calc(h + var(--mesh-hue)) / calc(alpha * var(--mesh-glow))), transparent 66%),
+            radial-gradient(48rem 34rem at 14% 100%, oklch(from var(--wash-accent) l c calc(h + var(--mesh-hue)) / calc(alpha * var(--mesh-glow))), transparent 66%),
+            linear-gradient(var(--page), var(--page));
+        background-attachment: scroll;
+    }
+}
+
 /* The download is finished by the time this draws; the bar says so rather than restarting. */
 .splash__fill--settled {
     width: 100%;
@@ -2739,13 +2775,18 @@ button.danger:hover:not(:disabled) {
 .status__row--reading,
 .preview__status--wanttoread,
 .preview__status--reading,
+.find__status--wanttoread,
+.find__status--reading,
 .import__tone--wanttoread,
 .import__tone--reading { --dot: var(--status-alive); }
 .status__row--finished,
 .preview__status--finished,
+.find__status--finished,
 .import__tone--finished { --dot: var(--status-done); }
 .status__row--onhold,
 .status__row--dropped,
+.find__status--onhold,
+.find__status--dropped,
 .import__tone--onhold,
 .import__tone--dropped { --dot: var(--ink-faint); }
 
@@ -2753,9 +2794,11 @@ button.danger:hover:not(:disabled) {
 .status__trigger--wanttoread .status__dot,
 .status__row--wanttoread .status__dot,
 .preview__status--wanttoread .status__dot,
+.find__status--wanttoread .status__dot,
 .import__tone--wanttoread .status__dot,
 .status__trigger--dropped .status__dot,
 .status__row--dropped .status__dot,
+.find__status--dropped .status__dot,
 .import__tone--dropped .status__dot {
     background: transparent;
     box-shadow: inset 0 0 0 1.5px var(--dot);
@@ -3180,7 +3223,7 @@ button.danger:hover:not(:disabled) {
     animation: unfold 240ms var(--ease-out) backwards;
 }
 
-/* The phone's search dock, coming up from the foot of the screen it is docked to. */
+/* A phone's sheet, coming up from the foot of the screen. */
 @keyframes dock {
     from { opacity: 0; transform: translateY(1.5rem); }
     to { opacity: 1; transform: none; }
@@ -3682,8 +3725,8 @@ button.danger:hover:not(:disabled) {
 /*
     On a wide screen the search is two quiet things: a field in a row under the tabs (.search-row),
     and — below the shelf — whatever the library found (.search). Neither is a card; a search is a
-    different job from reading the shelf, but it does not need a surface of its own to say so. On a
-    phone the whole lot becomes a bottom sheet while it is open; see .search--open below.
+    different job from reading the shelf, but it does not need a surface of its own to say so. A
+    phone has a window for it instead: css/find.css.
 */
 .search {
     margin-top: 0.5rem;
@@ -3699,7 +3742,7 @@ button.danger:hover:not(:disabled) {
     top, and the only surface that resizes it, so a drag begun on the results scrolls them instead.
 
     It is the strip and not the pill. The pill is 2.5rem wide and the drag target was the pill:
-    a finger that landed beside it — which is most of the top of the dock — was on the dock
+    a finger that landed beside it — which is most of the top of the sheet — was on the sheet
     itself, which scrolls nothing, and the shelf behind took the swipe. The pill still draws
     where it did (::before, centred); what changed is how much of the top answers to it.
 */
@@ -3716,7 +3759,7 @@ button.danger:hover:not(:disabled) {
     margin: 0;
     padding: 0;
     background: transparent;
-    /* Only the keyboard focus ring ever draws this box; it follows the dock's own top corners. */
+    /* Only the keyboard focus ring ever draws this box; it follows the sheet's own top corners. */
     border-radius: 22px 22px 0 0;
     cursor: grab;
     touch-action: none;
@@ -3749,12 +3792,6 @@ button.danger:hover:not(:disabled) {
     margin-top: 0.6rem;
     border-radius: 999px;
     background: var(--line-strong);
-}
-
-/* The dock's own field: only the open dock shows it. */
-.search__inputs {
-    display: none;
-    gap: 0.5rem;
 }
 
 /* The field under the tabs, on a wide screen. */
@@ -4121,7 +4158,7 @@ body:has(.preview) .search__fab {
 
 @media (max-width: 560px) {
     /*
-        The search dock's kind of sheet (sheet.js): dragged by the strip across its top between a
+        A sheet (sheet.js): dragged by the strip across its top between a
         peek, the half and nearly all the screen. It opens nearly full: a book's details are read
         down, and the half showed its head and little of the rest. The stylesheet paints it there
         (SNAP.full), where the script opens it, so the two agree from the first frame. The peek is
@@ -4332,22 +4369,9 @@ body:has(.preview) .search__fab {
     height: 0.9rem;
 }
 
-.search__inputs .button--primary {
-    font-weight: 600;
-}
-
-/* The way into the phone's search dock. On a wider screen the panel is simply on the page. */
+/* The way into the phone's search window. A wider screen has the field under the tabs. */
 .search__fab {
     display: none;
-}
-
-.search__inputs input {
-    flex: 1 1 8rem;
-}
-
-.search__inputs button {
-    flex: 0 0 auto;
-    padding-inline: 1.25rem;
 }
 
 .results {
@@ -5232,14 +5256,8 @@ main:has(.import) {
     main {
         --main-pad-top: 1.25rem;
 
-        /* Room under the last card for the + button to float over without covering it. */
+        /* Room under the last card for the search button to float over without covering it. */
         padding: var(--main-pad-top) 1rem 5.5rem;
-    }
-
-    /* With the dock open the + is gone, and that room would sit under the dock as a bare strip
-       of page between it and the bottom edge once the shelf is scrolled to its end. */
-    main:has(.search--open:not(.shelf-kept[hidden] *)) {
-        padding-bottom: 0;
     }
 
     .hero__card {
@@ -5687,161 +5705,11 @@ main:has(.import) {
     }
 }
 
-/*
-    The search dock. Drawn wherever the search is open, whatever the window's shape. The + button
-    opens it, only on a phone's width, and a phone turned on its side meanwhile keeps it (Home.razor),
-    as does a window made wider, until it is closed. A media query could not tell a phone on its
-    side from an upright one with its keyboard up.
-*/
-.search--open > .search__grip {
-    display: flex;
-}
-
-/*
-    Search is docked to the foot of the screen: the field and its button stay in reach under
-    the thumb while the shelf scrolls behind, and whatever the search has to say — results,
-    the by-hand form, a notice — rises above the field and scrolls within the dock. Its own
-    heading goes; the placeholder says what the box is for.
-*/
-.search--open {
-    /* The peek: the grip and the field, and nothing else — exactly tall enough to type in,
-       whatever the screen. sheet.js reads this rather than carrying its own copy. */
-    --sheet-peek: 132px;
-    /* The header is drawn over the dock: nearly full stops under it (sheet.js). */
-    --sheet-below: header;
-
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 10;
-    display: flex;
-    flex-direction: column;
-    /* The dock opens at its peek, and it is the stylesheet that puts it there: the sheet
-       script sets the same height a beat later, so the first paint and the first frame the
-       script owns are the same frame. (It used to open at half and drop to the peek once the
-       script arrived.) overflow is hidden so a peeked sheet clips its results rather than
-       spilling them up the screen. */
-    height: var(--sheet-peek);
-    overflow: hidden;
-    /* No side padding: every horizontal strip of the dock belongs to something that answers a
-       finger. The 1rem gutters used to be the dock's own, and a swipe begun in one of them —
-       a thumb's width from either edge — found nothing to scroll here and scrolled the shelf
-       behind instead. The gutters are the children's now. */
-    padding: 0 0 calc(0.9rem + env(safe-area-inset-bottom));
-    /* Nothing that starts inside the dock may end up moving the page under it. The results
-       carry this too; this one is for everything that is not them — the foot below the field,
-       the safe-area strip — where a scroll has nowhere of its own to go and would otherwise
-       be handed straight to the shelf. */
-    overscroll-behavior: contain;
-    border-width: 1px 0 0;
-    border-radius: 22px 22px 0 0;
-    /* The tint for browsers with no backdrop filter, where the dock cannot be glass and has to
-       be nearly paper: the shelf scrolls under it and results have to stay readable over it.
-       Where the filter works, the @supports below makes it the same glass as the menus. */
-    background-color: var(--card-raised);
-    box-shadow: 0 -10px 30px rgb(0 0 0 / 12%);
-    /* Only the height eases. bottom is how far the keyboard has lifted it (sheet.js), and
-       that has to move with the keyboard, not glide after it: eased, every correction to
-       it became a visible swoop. */
-    transition: height 260ms var(--ease-out);
-    animation: dock 320ms var(--ease-out) backwards;
-}
-
-/* The same frosted glass as the account menu and the status sheet — sheerer, and blurred less,
-   so the shelf under the dock stays there as shapes rather than dissolving into flat colour.
-   The dock was the one surface still on the heavier tint and the longer blur, and it read as
-   a panel where the other two read as glass. */
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .search--open {
-        background-color: var(--card-frosted);
-        -webkit-backdrop-filter: var(--blur-soft);
-        backdrop-filter: var(--blur-soft);
-    }
-}
-
-/* Closed, it drops back off the foot of the screen first (Home.razor, motion.js playOut). */
-.search--open.is-leaving {
-    animation: undock 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
-}
-
-/* Everything off the open dock is a tap that closes it, the same as its ✕. Clear, not dimmed:
-   the shelf behind is narrowing as the reader types, and is worth seeing. */
-.search__scrim,
-.search__scrim:hover:not(:disabled) {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 9;
-    padding: 0;
-    border-radius: 0;
-    background: transparent;
-    cursor: default;
-}
-
-/* The dock's own Search button (and Enter) already ask the library; a second, larger button
-   saying so took the room above the field that the results come up into. */
-.search--open .library-offer .button--large {
-    display: none;
-}
-
-.search--open .library-offer:not(:has(p)) {
-    display: none;
-}
-
-/*
-    Five rows of results at a time, then it scrolls: a result row is 0.6rem of padding either
-    side of a 2.5rem-wide jacket at 2:3, so about 4.95rem, with 0.4rem between rows. More than
-    five and the dock is the screen; fewer and a page of ten is a lot of thumbing.
-*/
-.search--open .search__found {
-    order: 0;
-    flex: 1 1 auto;
-    overflow-y: auto;
-    min-height: 0;
-    /* The dock's side gutters, carried by the scroller rather than by the dock, so a swipe
-       that lands anywhere across the width of the results is a swipe on the results. */
-    padding-inline: 1rem;
-    overscroll-behavior: contain;
-    /* Panning is the only gesture the results owe a finger. Stated, because a list that has
-       not overflowed yet is a list with nothing to scroll, and the shelf behind is only too
-       happy to take the swipe instead. */
-    touch-action: pan-y;
-}
-
-/* A breath between the dock's top edge and the first result, and between the last and the box.
-   Both are the scroller's own padding: as a margin, the lower gap was a strip of dock between
-   the results and the field that scrolled the shelf behind when a thumb came down on it. */
-.search--open .search__found:not(:empty) {
-    padding-top: 0.5rem;
-    padding-bottom: 0.85rem;
-}
-
-.search--open .search__inputs {
-    display: flex;
-    order: 1;
-    flex: 0 0 auto;
-    margin: 0;
-    /* The dock's gutters again — see .search__found. */
-    padding-inline: 1rem;
-}
-
-/* A phone on its side is wide enough for the field under the tabs, and has the dock's already. */
-.shelf:has(~ .search--open) .search-row {
-    display: none;
-}
-
 @media (max-width: 40rem) {
     /*
-        Behind a button until it is wanted. The shelf is what a phone opens to; the dock across
-        the foot of it, always there, was a third of the screen given to a thing done now and
-        then. A round + at the bottom right, where the thumb already is, opens it and puts the
-        cursor in the box; the ✕ in the box clears the search and closes it again.
+        Behind a button until it is wanted: the shelf is what a phone opens to. A round magnifier at
+        the bottom right, where the thumb already is, opens the search window (css/find.css).
     */
-    .search:not(.search--open) {
-        display: none;
-    }
-
     .search__fab {
         position: fixed;
         right: 1rem;
@@ -5849,18 +5717,22 @@ main:has(.import) {
         z-index: 10;
         display: grid;
         place-items: center;
-        width: 3.4rem;
-        height: 3.4rem;
+        width: 3.5rem;
+        height: 3.5rem;
         padding: 0;
+        border: 1px solid var(--line-strong);
         border-radius: 50%;
-        background: var(--accent);
-        color: var(--accent-ink);
+        background: color-mix(in srgb, var(--accent) 20%, var(--card-frosted));
+        -webkit-backdrop-filter: var(--blur-soft);
+        backdrop-filter: var(--blur-soft);
+        color: var(--accent);
         box-shadow: var(--shadow-lifted);
+        touch-action: manipulation;
         animation: rise 320ms var(--ease-out) backwards;
     }
 
     .search__fab:hover:not(:disabled) {
-        background: var(--accent-hover);
+        background: color-mix(in srgb, var(--accent) 28%, var(--card-frosted));
     }
 
     .search__fab svg {
@@ -5868,11 +5740,13 @@ main:has(.import) {
         height: 1.4rem;
     }
 
-    .search-row {
+    /* A search already on as the window became this narrow (a phone folded shut) stays where it is. */
+    .shelf:not(.shelf--searching) .search-row,
+    .shelf:not(.shelf--searching) ~ .search {
         display: none;
     }
 
-    /* Two-up is one-up in a dock this narrow. */
+    /* Two-up is one-up on a screen this narrow. */
     .lib-grid {
         grid-template-columns: 1fr;
     }
@@ -5894,13 +5768,13 @@ main:has(.import) {
 }
 
 /*
-    On a phone the status list is a sheet from the foot of the screen, the way the search dock
+    On a phone the status list is a sheet from the foot of the screen, the way the search window
     is, and the scrim dims what is behind it: a menu anchored to a card halfway down a scrolling
     shelf is easy to lose under a thumb.
 */
 @media (max-width: 560px) {
     /* Stated for the hovered scrim too: the finger that opened the sheet is still over it. Above
-       the search dock and its + (z-index 10) and the header (20): while a sheet is up, nothing
+       the search button (z-index 10) and the header (20): while a sheet is up, nothing
        behind it answers but the scrim, which closes it. */
     .status__scrim,
     .status__scrim:hover:not(:disabled) {
@@ -5922,7 +5796,7 @@ main:has(.import) {
         animation: dock 260ms var(--ease-out) backwards;
     }
 
-    /* The grip the dock has, so the sheet reads as the same kind of thing — though this one is
+    /* The grip the others have, so the sheet reads as the same kind of thing — though this one is
        not dragged, only dismissed. */
     .status__menu::before {
         content: "";
@@ -6127,7 +6001,7 @@ main:has(.import) {
     }
 
     /*
-        Finding an edition is the shelf search's kind of sheet: its grip drags it between a peek
+        Finding an edition is a dragged sheet: its grip drags it between a peek
         (the field and no more), a half and nearly full, and taps between the peek and the half
         (js/sheet.js). The field is at its foot, under the thumb, and the results scroll above it.
         It opens at the half; sheet.js owns the height from then on, and the transition is what
@@ -6220,7 +6094,7 @@ main:has(.import) {
         overflow: hidden;
     }
 
-    /* The search's + sits under either sheet at the same corner as its last button, and its glow
+    /* The search button sits under either sheet at the same corner as its last button, and its glow
        showed through the frosted sheet behind it. It goes while a sheet is up. */
     body:has(.sheet, .status__menu) .search__fab {
         visibility: hidden;
@@ -6264,7 +6138,7 @@ main:has(.import) {
 
 /* The screen to itself. The header and the heading are not drawn at all (MainLayout, Home), and the
    search is closed: the flow waits for that. */
-main:has(.flow--shelf:not(.shelf-kept[hidden] *)) :is(.search, .search__fab) {
+main:has(.flow--shelf:not(.shelf-kept[hidden] *)) :is(.search, .search__fab, .find) {
     display: none;
 }
 

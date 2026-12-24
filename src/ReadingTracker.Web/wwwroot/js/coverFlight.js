@@ -21,12 +21,18 @@
 // picture of a page has no perspective: with the page in it, the deck's leaning jackets were drawn
 // flat for the length of the flight and jerked back into their lean as it ended (#322). So the page
 // itself stays on screen, live, and fades in by an animation of its own.
+//
+// On an iPhone every flight is flown that way. Safari's picture of a page ends at the top of its
+// address bar, while the page runs on under it: the foot of the screen went dark for the length of
+// the flight, and jerked back as it ended.
 
 const NAME = 'book-cover';
 const LANDING_MS = 450;
 const FADE_MS = 220;
 
 const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+// Only WebKit on iOS knows this property.
+const onIPhone = CSS.supports('-webkit-touch-callout', 'none');
 const able = () => Boolean(document.startViewTransition) && !lessMotion.matches;
 
 // The flight: names the jacket it leaves from, changes the page (go), and names the jacket it
@@ -35,9 +41,11 @@ let current = null;
 let currentFrom = null;
 
 function fly(from, go, land, deck = false) {
+    const live = deck || onIPhone;
+    const dimmed = searching() !== null;
     from?.style.setProperty('view-transition-name', NAME);
     document.documentElement.classList.add('is-flying');
-    document.documentElement.classList.toggle('is-flying--deck', deck);
+    document.documentElement.classList.toggle('is-flying--live', live);
     let to = null;
     currentFrom = from;
     const flight = current = document.startViewTransition(async () => {
@@ -47,8 +55,8 @@ function fly(from, go, land, deck = false) {
         go();
         to = await landing;
         to?.style.setProperty('view-transition-name', NAME);
-        if (deck) {
-            fadeIn();
+        if (live) {
+            fadeIn(deck, dimmed);
         }
     });
     flight.ready.then(onlyMoves, () => {});
@@ -63,14 +71,32 @@ function fly(from, go, land, deck = false) {
         }
         current = null;
         to?.style.removeProperty('view-transition-name');
-        document.documentElement.classList.remove('is-flying', 'is-flying--deck');
+        document.documentElement.classList.remove('is-flying', 'is-flying--live');
     });
 }
 
-// The page arrived at, header and all, where the transition does not fade it (is-flying--deck).
-function fadeIn() {
-    for (const part of document.querySelectorAll('#app header:not(main header), main')) {
-        part.animate({ opacity: [0, 1] }, { duration: FADE_MS, easing: 'ease' });
+// The phone's search window, open and on screen (js/findWindow.js); null otherwise.
+function searching() {
+    const find = document.querySelector('.find.is-open');
+    return find?.querySelector('.find__window').getClientRects().length ? find : null;
+}
+
+// The page arrived at, where the transition does not fade it (is-flying--live). The header is on both
+// pages, and fades only for the deck, which has none; the search window's scrim lies over it, and it
+// darkens and lights up with that. Back at that window, the window is there at once and what is in it
+// fades: faded whole, it would show the shelf through itself.
+function fadeIn(deck, dimmed) {
+    const timing = { duration: FADE_MS, easing: 'ease' };
+    const fade = selector => document.querySelectorAll(selector).forEach(part => part.animate([{ opacity: 0 }, {}], timing));
+    if (deck) {
+        fade('#app header:not(main header), main');
+    } else if (searching()) {
+        fade('.find__scrim, .find__pane:not(.is-away)');
+    } else {
+        fade('main');
+        if (dimmed) {
+            document.querySelector('#app header:not(main header)')?.animate([{ filter: 'brightness(.55)' }, { filter: 'brightness(1)' }], timing);
+        }
     }
 }
 
@@ -144,8 +170,11 @@ async function home(entry) {
     });
     // Drawn, not merely there: the shelf is kept, hidden, while the book's page shows.
     const drawn = element => element?.getClientRects().length ? element : null;
-    const jacket = await soon(() =>
-        drawn(document.querySelector(`.entry-slot:not([hidden]) > .entry a.entry__cover[href="shelf/${entry}"]`))
+    // Left from the phone's search window, it comes home to its row there, which covers the cards.
+    const left = document.querySelector('.find.is-open');
+    const jacket = await soon(() => left
+        ? drawn(left.querySelector(`.find__row:not([hidden]) > .find__open[href="shelf/${entry}"] > .find__jacket`))
+        : drawn(document.querySelector(`.entry-slot:not([hidden]) > .entry a.entry__cover[href="shelf/${entry}"]`))
         ?? drawn(document.querySelector(`.flow--shelf .flow__slot--front[data-key="${entry}"] > .cover:not(.cover--mirror)`)),
         LANDING_MS);
     if (!jacket) {
@@ -153,7 +182,7 @@ async function home(entry) {
     }
     // Only a shelf with a place to be put back to is put back (Home marks it so), and only the
     // cards are scrolled: the deck is not.
-    if (jacket.matches('.entry__cover') && document.querySelector('.shelf[data-returning]')) {
+    if (jacket.matches('.entry__cover, .find__jacket') && document.querySelector('.shelf[data-returning]')) {
         await placed;
     }
     return inSight(jacket) ? jacket : null;
@@ -171,15 +200,15 @@ const onItsSide = () => window.readingTracker.isSideways();
 
 const isShelf = url => new URL(url, document.baseURI).href === new URL('.', document.baseURI).href;
 
-// Opening, upright: a card's jacket or title, on the shelf (not in search's results from the
-// catalogue, which are not on it yet).
+// Opening, upright: a card's jacket or title, on the shelf, or a book of the reader's in the phone's
+// search window (not in search's results from the catalogue, which are not on the shelf yet).
 document.addEventListener('click', e => {
-    const link = e.target.closest?.('.shelf .entry-slot > .entry :is(a.entry__cover, .entry__title a)');
+    const link = e.target.closest?.('.shelf .entry-slot > .entry :is(a.entry__cover, .entry__title a), a.find__open');
     if (!link || !plainClick(e) || !able()) {
         return;
     }
     e.preventDefault();
-    const jacket = link.closest('.entry').querySelector('.entry__cover');
+    const jacket = link.closest('.entry')?.querySelector('.entry__cover') ?? link.querySelector('.find__jacket');
     fly(inSight(jacket) ? jacket : null, () => Blazor.navigateTo(link.href), bookCover);
 }, true);
 
