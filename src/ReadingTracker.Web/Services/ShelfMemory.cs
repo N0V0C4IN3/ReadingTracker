@@ -159,8 +159,9 @@ public sealed class ShelfMemory
     }
 
     /// <summary>
-    /// The book at the front of the cover flow (a phone on its side), so coming back from its page,
-    /// or turning the phone back, finds the flow on the same book rather than its shelf's first.
+    /// The book the cover flow (a phone on its side) opens at: the one last at its front, or last
+    /// opened from the list. So coming back from its page, or turning the phone back, finds the flow
+    /// on the same book rather than its shelf's first.
     /// </summary>
     public Guid? Front { get; private set; }
 
@@ -168,9 +169,11 @@ public sealed class ShelfMemory
 
     /// <summary>
     /// A book's page was opened, from the list or the flow: a phone turned on its side on that page
-    /// comes back to the flow at that book. The list is where the reader left it, and stays there.
+    /// comes back to the flow at that book. Where the list goes is not changed. Nor is the flow, while
+    /// the list still has to go to a book it was turned to: that one stays at the front of both, for
+    /// a page come to by the browser's forward button.
     /// </summary>
-    public void Opened(Guid entryId) => Front = entryId;
+    public void Opened(Guid entryId) => Front = _turnedTo ?? entryId;
 
     /// <summary>
     /// The book the reader has turned the cover flow to and the list has not been to yet, which is

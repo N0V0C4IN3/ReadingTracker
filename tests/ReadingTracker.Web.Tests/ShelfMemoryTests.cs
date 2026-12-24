@@ -286,6 +286,20 @@ public class ShelfMemoryTests
     }
 
     [Fact]
+    public void Opening_a_page_leaves_the_flow_and_the_list_at_the_book_the_flow_was_turned_to()
+    {
+        var memory = new ShelfMemory();
+        var turnedTo = Guid.NewGuid();
+        memory.RememberFront(turnedTo);
+
+        memory.Opened(turnedTo);
+        memory.Opened(Guid.NewGuid());
+
+        Assert.Equal(turnedTo, memory.Front);
+        Assert.Equal(turnedTo, memory.TakeTurnedTo());
+    }
+
+    [Fact]
     public void A_book_the_flow_was_turned_to_takes_the_tab_with_it_when_its_status_changes()
     {
         var dune = Entry();

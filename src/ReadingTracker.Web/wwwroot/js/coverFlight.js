@@ -118,8 +118,8 @@ function soon(check, ms) {
 const bookCover = () => soon(() => document.querySelector('.book__cover'), LANDING_MS);
 
 // The jacket a book comes home to on the shelf: its card's, upright, or the deck's front jacket on
-// its side, which has the book last opened at its front. Only once the shelf has been put back where
-// it was, and only if it is in sight.
+// its side, if the deck has this book at its front (a page come to by the browser's forward button
+// need not be it). Only once the shelf has been put back where it was, and only if it is in sight.
 async function home(entry) {
     const placed = new Promise(resolve => {
         document.addEventListener('shelfplaced', () => resolve(true), { once: true });
