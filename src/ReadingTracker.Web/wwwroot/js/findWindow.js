@@ -42,7 +42,8 @@ const isShelf = () => location.pathname === new URL(document.baseURI).pathname;
 
 /**
  * Takes charge of the window. root holds the scrim and the stage; opener is the round button that
- * opens it; dotnet hears Opened, Closed, and Prepare (a row under a finger).
+ * opens it; dotnet hears Opened, Closed, Build (its rows, once the shelf
+ * has settled) and Prepare (a row under a finger).
  */
 export function attach(root, opener, dotnet) {
     const part = name => root.querySelector(`[data-find="${name}"]`);
@@ -225,6 +226,7 @@ export function attach(root, opener, dotnet) {
     });
     on(scrim, 'click', () => close());
     on(box, 'click', e => {
+        openedFrom = e.target.closest('.find__open')?.closest('.find__row') ?? openedFrom;
         if (e.target.closest('[data-find="close"]')) {
             close();
         } else if (e.target.closest('[data-find="back"]')) {
@@ -264,9 +266,10 @@ export function attach(root, opener, dotnet) {
         }
         b.drawImage(small, 0, 0, middle.width, middle.height);
         c.clearRect(0, 0, tint.width, tint.height);
+        // Each larger than the glass by what it is moved, or its own edge would show as a line down it.
         for (const [dx, dy] of [[0, 0], [-5, -5], [5, -5], [-5, 5], [5, 5]]) {
             c.globalAlpha = dx ? 0.4 : 1;
-            c.drawImage(middle, dx, dy, tint.width, tint.height);
+            c.drawImage(middle, dx - 5, dy - 5, tint.width + 10, tint.height + 10);
         }
     }
 
@@ -546,7 +549,7 @@ export function attach(root, opener, dotnet) {
         }
     }, { capture: true });
 
-    /** The row whose book is open. */
+    /** The row whose book was opened last, here or on its own page. */
     let openedFrom = null;
 
     function back(instant = false) {
@@ -726,7 +729,6 @@ export function attach(root, opener, dotnet) {
             if (!open || reading) {
                 return;
             }
-            openedFrom = document.activeElement?.closest('.find__row') ?? null;
             letGo();
             // Another book is another page (FindPage), at its top; the same one is put back there.
             if (kept.book) {
@@ -790,8 +792,12 @@ export function attach(root, opener, dotnet) {
                 step(++at);
             }
             requestAnimationFrame(() => {
+                // The phone may have been turned on the other page.
+                room();
                 if (open && shown()) {
                     place();
+                    // From the heading of the shelf behind, where a page come to puts it (App.razor).
+                    (reading ? bookPane.querySelector('.find__page') : openedFrom?.querySelector('.find__open'))?.focus({ preventScroll: true });
                 }
             });
         },

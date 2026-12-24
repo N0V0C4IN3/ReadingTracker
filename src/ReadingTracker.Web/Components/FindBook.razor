@@ -12,8 +12,8 @@
     was left. A wide screen has the field under the tabs instead (Home).
 
     js/findWindow.js moves all of it, and opens and closes it without waiting on .NET. This owns what
-    is in it, and only hears of the rest: Opened and Closed. So the window's own classes and
-    inert are the script's to change, and are written here once and never again.
+    is in it, and only hears of the rest (Opened, Closed) and of what to draw ahead of time (Build,
+    Prepare). So the window's own classes and inert are the script's to change, and are written here once and never again.
 
     The typing is this window's own. The shelf behind is not narrowed with it: that drew full-size
     cards, out of sight, on every letter.
@@ -57,8 +57,9 @@
                                 </div>
                             }
                         }
-                        <p class="find__none" data-glides hidden="@(_matching.Count > 0 || Shelf is null)">
-                            @(Searching ? "Not on your shelf yet." : "Your shelf is empty. Search for your first book.")
+                        <p class="find__none" data-glides hidden="@(_matching.Count > 0)">
+                            @(Shelf is null ? "Your shelf hasn’t loaded. You can still search the library."
+                                : Searching ? "Not on your shelf yet." : "Your shelf is empty. Search for your first book.")
                         </p>
                         <button type="button" class="find__ask" data-glides hidden="@(!Searching || _searched is not null)" @onclick="AskAsync">
                             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14" /></svg>
@@ -75,13 +76,10 @@
                                         <FindRow Book="book" Entry="EntryOf(book.Id)" OnOpen="() => Open(book)" />
                                         @AddButton(book)
                                     </div>
-                                    @if (_addProblemFor == book.Id)
+                                    <AddProblemNotice Problem="@AddOf(book.Id)?.Problem" />
+                                    @if (AddOf(book.Id)?.Refused is { } refused)
                                     {
-                                        <AddProblemNotice Problem="_addProblem" />
-                                    }
-                                    @if (_note is { } noted && noted.BookId == book.Id && noted.Refused)
-                                    {
-                                        <p class="notice">@noted.Text</p>
+                                        <p class="notice">@refused</p>
                                     }
                                 }
                                 @if (_searching && _found.Count == 0)
@@ -128,9 +126,9 @@
                     <FindPage @key="opened.Id" @ref="_page"
                               Book="opened"
                               Entry="EntryOf(opened.Id)"
-                              Adding="_adding.Contains(opened.Id)"
-                              Problem="@(_addProblemFor == opened.Id ? _addProblem : null)"
-                              Note="@(_note?.BookId == opened.Id ? _note.Text : null)"
+                              Adding="@(AddOf(opened.Id) is { Busy: true })"
+                              Problem="@AddOf(opened.Id)?.Problem"
+                              Note="@AddOf(opened.Id)?.Note"
                               OnAdd="status => AddAsync(opened, status)" />
                 }
             </div>
@@ -164,8 +162,14 @@
 
     private sealed record Row(LibraryEntry Entry, BookSearchResult Book);
 
-    /// <summary>What came of adding a book, and whether it went on some other way than the reader chose.</summary>
-    private sealed record Added(Guid BookId, string Text, bool Refused);
+    /// <summary>
+    /// Where adding one book stands: under way, or what came of it. <paramref name="Refused"/> is said
+    /// of a book that went on the shelf some other way than the reader chose.
+    /// </summary>
+    private sealed record Add(bool Busy = false, bool Done = false, AddToLibraryProblem? Problem = null, string? Refused = null)
+    {
+        public string? Note => Done ? Refused ?? "Added to your shelf" : null;
+    }
 
     private IReadOnlyList<Row> _rows = [];
     private HashSet<Guid> _matching = [];
@@ -189,10 +193,7 @@
     private BookSearchResult? _opened;
     private FindPage? _page;
 
-    private readonly HashSet<Guid> _adding = [];
-    private AddToLibraryProblem? _addProblem;
-    private Guid? _addProblemFor;
-    private Added? _note;
+    private readonly Dictionary<Guid, Add> _adds = [];
 
     private ElementReference _root;
     private ElementReference _opener;
@@ -210,7 +211,6 @@
     private bool _close;
 
     private (IReadOnlyList<LibraryEntry>? Shelf, bool Showing, bool Sideways)? _had;
-    private bool _nothingNew;
 
     private RenderFragment CloseButton =>
         @<button type="button" class="find__close" data-find="close" aria-label="Close search">
@@ -220,7 +220,7 @@
     private RenderFragment AddButton(BookSearchResult book)
     {
         var there = EntryOf(book.Id) is not null;
-        var adding = _adding.Contains(book.Id);
+        var adding = AddOf(book.Id) is { Busy: true };
 
         return @<button type="button"
                         class="find__add @(there ? "is-on" : adding ? "is-adding" : null)"
@@ -238,11 +238,15 @@
     /// The shelf draws again often, on every tab chosen, and hands over what this already has: then
     /// there is nothing to draw.
     /// </summary>
+    public override Task SetParametersAsync(ParameterView parameters) =>
+        _had == (parameters.GetValueOrDefault<IReadOnlyList<LibraryEntry>>(nameof(Shelf)),
+            parameters.GetValueOrDefault<bool>(nameof(Showing)),
+            parameters.GetValueOrDefault<bool>(nameof(Sideways)))
+            ? Task.CompletedTask
+            : base.SetParametersAsync(parameters);
+
     protected override void OnParametersSet()
     {
-        var has = (Shelf, Showing, Sideways);
-        _nothingNew = _had == has;
-
         if (_had is { } had)
         {
             _turned |= had.Sideways != Sideways;
@@ -259,20 +263,15 @@
             Narrow();
         }
 
-        _had = has;
-    }
-
-    protected override bool ShouldRender()
-    {
-        var draws = !_nothingNew;
-        _nothingNew = false;
-        return draws;
+        _had = (Shelf, Showing, Sideways);
     }
 
     /// <summary>A book on the shelf, said as a search result: one row shows either.</summary>
     private static BookSearchResult Told(LibraryEntry entry) => entry.Book is { } book
         ? new(entry.BookId, book.Title, book.Authors, book.CoverUrl, book.TotalPages)
         : new(entry.BookId, "(catalog unreachable)", [], null, entry.EffectivePageCount);
+
+    private Add? AddOf(Guid bookId) => _adds.GetValueOrDefault(bookId);
 
     private LibraryEntry? EntryOf(Guid bookId) => _rows.FirstOrDefault(row => row.Entry.BookId == bookId)?.Entry;
 
@@ -285,8 +284,7 @@
         {
             var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/findWindow.js");
 
-            // Gone while the script was on its way: the shelf starts before it knows whose it is, and
-            // is another reader's window a moment later.
+            // Gone while the script was on its way: another reader has signed in.
             if (_disposed)
             {
                 await module.DisposeAsync();
@@ -421,9 +419,12 @@
         _found.Clear();
         _hasMore = _searching = _byHand = false;
         _searchProblem = null;
-        _addProblem = null;
-        _addProblemFor = null;
-        _note = null;
+
+        // What came of an add was said about the books that were listed; one under way goes on.
+        foreach (var (book, _) in _adds.Where(add => !add.Value.Busy).ToArray())
+        {
+            _adds.Remove(book);
+        }
     }
 
     private Task AskAsync()
@@ -472,17 +473,18 @@
     }
 
     /// <summary>
-    /// Puts a book on the shelf as <paramref name="status"/>. A problem is kept against the book it
-    /// was for, so it is never said of another.
+    /// Puts a book on the shelf as <paramref name="status"/>. What comes of it is kept against that
+    /// book, so it is never said of another, however many are being added.
     /// </summary>
     private async Task AddAsync(BookSearchResult book, string status)
     {
-        if (!_adding.Add(book.Id))
+        if (AddOf(book.Id) is { Busy: true })
         {
             return;
         }
 
-        (_addProblem, _addProblemFor, _note) = (null, null, null);
+        _adds[book.Id] = new Add(Busy: true);
+        var came = new Add();
 
         try
         {
@@ -490,17 +492,16 @@
 
             if (shelved.Problem is { } trouble)
             {
-                (_addProblem, _addProblemFor) = (trouble, book.Id);
+                came = new Add(Problem: trouble);
                 return;
             }
 
-            var refused = shelved.NoteFor(status);
             await OnAdded.InvokeAsync(shelved.Entry);
-            _note = new Added(book.Id, refused ?? "Added to your shelf", refused is not null);
+            came = new Add(Done: true, Refused: shelved.NoteFor(status));
         }
         finally
         {
-            _adding.Remove(book.Id);
+            _adds[book.Id] = came;
         }
     }
 

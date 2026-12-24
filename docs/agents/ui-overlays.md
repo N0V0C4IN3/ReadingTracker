@@ -54,6 +54,7 @@ All the values below are tokens that already exist on `:root`. Never hard-code a
 - **Painted glass.** No `backdrop-filter`: the jackets behind are drawn small into a canvas and stretched, once.
 - **The script opens it, inside the tap**, and focuses the field before the slide starts. .NET is told afterwards.
 - **One window.** A book the reader does not have takes the list's place in it; one on their shelf goes to its own page. Going back from either finds the list as it was. Nothing opens over it.
+- **Where it differs from a sheet**, on purpose: its scrim is 45%, drawn by the script as the window moves; it closes by a `2.9rem` chevron pointing down, not a `×`; and the focus goes to the field, not to that button.
 - **The phone's back** steps back through it: each step is a history entry at the shelf's own address (`find` in its state), which `index.html` keeps from Blazor.
 
 ## Motion

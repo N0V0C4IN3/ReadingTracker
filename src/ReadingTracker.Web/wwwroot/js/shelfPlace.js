@@ -1,22 +1,17 @@
 // Where the reader is on the shelf, for going back to it after a visit to another page, or after
-// the cover flow of a phone on its side
-// (Services/ShelfPlaceKeeper.cs): how far the page is scrolled. A phone's search window left open
-// keeps its own place (js/findWindow.js).
+// the cover flow of a phone on its side (Services/ShelfPlaceKeeper.cs): how far the page is
+// scrolled. A phone's search window left open keeps its own place (js/findWindow.js).
 
 // Noted as the shelf scrolls and not measured when it is left: the browser going back or forward has
-// put the other page's scroll in by then.
+// put the other page's scroll in by then. The welcome screen counts too: a reader who signs in where
+// another signed out starts at the top.
 let last = window.scrollY;
 
-const shelfShows = () => !!document.querySelector('.shelf')?.getClientRects().length;
+const shelfShows = () => document.querySelector('.shelf-kept')?.hidden === false;
 
-export function where() {
-    return { page: last };
-}
-
-// Puts the reader back where where() found them. Called once the shelf is rendered again, so there
-// is something to scroll.
-export function returnTo(place) {
-    window.scrollTo({ top: place.page, behavior: 'instant' });
+// Called once the shelf is rendered again, so there is something to scroll.
+export function putBack() {
+    window.scrollTo({ top: last, behavior: 'instant' });
     // For a jacket flying home to its card (js/coverFlight.js), which lands once it is in place.
     document.dispatchEvent(new Event('shelfplaced'));
 }

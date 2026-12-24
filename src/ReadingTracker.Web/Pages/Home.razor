@@ -28,7 +28,7 @@
     </Authorizing>
     <Authorized>
         @* Marked while the screen is to be put back where it was, for a jacket flying home (js/coverFlight.js). *@
-        <section class="shelf @(Searching ? "shelf--searching" : null)" data-returning="@(_returning is null ? null : "")">
+        <section class="shelf @(Searching ? "shelf--searching" : null)" data-returning="@(_returning ? "" : null)">
             <CoverWarmer Shelf="_entries" />
             @* A phone on its side has the cover flow alone (ShelfDeck): the heading and the tabs are for upright. *@
             @if (!Flowing)
@@ -310,12 +310,15 @@
         }
 
         @* The phone's way to find a book. It is told of the window opening without this page drawing again. *@
-        <FindBook @key="_shelfBelongsTo"
-                  Shelf="_entries"
-                  Showing="Showing"
-                  Sideways="Orientation.Sideways"
-                  OnOpen="FindingChanged"
-                  OnAdded="ShowAddedAsync" />
+        @if (_shelfBelongsTo is not null)
+        {
+            <FindBook @key="_shelfBelongsTo"
+                      Shelf="_entries"
+                      Showing="Showing"
+                      Sideways="Orientation.Sideways"
+                      OnOpen="FindingChanged"
+                      OnAdded="ShowAddedAsync" />
+        }
     </Authorized>
     <NotAuthorized>
         @*
@@ -496,9 +499,7 @@
         // coming back. The shelf itself is kept as it was; a sheet is not part of where it was.
         if (!Showing && _showing)
         {
-            _showing = false;
             _previewing = null;
-            await Place.LeaveAsync();
         }
 
         _showing = Showing;
@@ -556,16 +557,6 @@
             await LoadShelfAsync(reader);
         }
 
-        // Back from a book's page (or any other): the search as it was, and — once it has
-        // rendered — the screen where it was (OnAfterRenderAsync). Only onto a shelf that is
-        // there: one that could not be fetched has nothing to scroll down, and the place would
-        // otherwise wait to be put back on some later render, long after the reader moved on.
-        if (_entries is not null && Place.Take(reader) is { } place)
-        {
-            (_query, _searched, _results) = (place.Search.Query, place.Search.Searched, place.Search.Results);
-            _returning = place.Scroll;
-        }
-
         // Nothing on the go — a new reader, or one between books — and the shelf opens on
         // everything instead. An empty Reading tab is a poor first sight of a shelf with books on
         // it, and a worse one of a shelf with none: the "add your first book" line lives on All.
@@ -599,10 +590,7 @@
             return;
         }
 
-        if (Place.Take(reader) is { } place)
-        {
-            _returning = place.Scroll;
-        }
+        _returning = true;
 
         // Turned upright on the book's page, where its status, and so its tab, may have changed since.
         if (_stoodUp && Memory.Remembers)
@@ -760,39 +748,30 @@
             await _sheet.InvokeVoidAsync("showTop", _foundEl);
         }
 
-        if (_returning is { } scroll)
+        if (_returning)
         {
-            _returning = null;
-            await Place.PutBackAsync(scroll);
+            _returning = false;
+            await Place.PutBackAsync();
         }
 
         // Last, after a place put back. A phone turned on another page waits here for the shelf to
         // show, so that page is never scrolled.
-        if (_stoodUp && _returning is null && Showing && _entries is not null)
+        if (_stoodUp && !_returning && Showing && _entries is not null)
         {
             _stoodUp = false;
             await Place.StandUpAsync();
         }
     }
 
-    /// <summary>Where the screen is to be put back to, once the shelf has rendered.</summary>
-    private ShelfScroll? _returning;
+    /// <summary>The screen is to be put back where it was, once the shelf has rendered.</summary>
+    private bool _returning;
 
     private ShelfPlaceKeeper? _place;
 
     /// <summary>Keeps the reader's place across a visit to another page; see ShelfPlaceKeeper.</summary>
-    private ShelfPlaceKeeper Place => _place ??= new ShelfPlaceKeeper(
-        Memory,
-        JS,
-        () => _shelfBelongsTo is { } reader && _entries is not null
-            ? new ShelfSearch(reader, _query, _searched, _results)
-            : null);
+    private ShelfPlaceKeeper Place => _place ??= new ShelfPlaceKeeper(Memory, JS);
 
-    protected override void OnInitialized()
-    {
-        _ = Place;
-        Orientation.Changed += Turned;
-    }
+    protected override void OnInitialized() => Orientation.Changed += Turned;
 
     /// <summary>
     /// The phone has been turned. Upright again, the list opens on the shelf the cover flow was
@@ -995,6 +974,12 @@
         if (_shelfBelongsTo is { } reader)
         {
             await LoadShelfAsync(reader);
+
+            // Library took the book and could not then be asked again: the shelf has it all the same.
+            if (_behind && added is not null && _shelfBelongsTo == reader)
+            {
+                _entries = Memory.Add(added);
+            }
         }
     }
 }
