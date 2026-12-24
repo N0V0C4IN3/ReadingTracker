@@ -5,7 +5,8 @@ using Microsoft.JSInterop;
 namespace ReadingTracker.Web.Services;
 
 /// <summary>
-/// Keeps the reader's place on the shelf across a visit to another page. When the shelf is left
+/// Keeps the reader's place on the shelf across a visit to another page, and across the cover flow
+/// of a phone on its side (<see cref="StandUpAsync"/>). When the shelf is left
 /// — for a book's page, most often — it asks the shelf what its search is (<paramref name="search"/>)
 /// and measures where the screen is (js/shelfPlace.js), and puts both in ShelfMemory while the
 /// shelf is still on screen to be measured. The shelf that comes back takes the place (Take) and,
@@ -70,11 +71,11 @@ public sealed class ShelfPlaceKeeper : IAsyncDisposable
     public async Task WatchAsync() => await ModuleAsync();
 
     /// <summary>
-    /// The phone is upright again and the list drawn: brings the card of <paramref name="turnedTo"/>
-    /// into view, or, when that is null, puts the list back where it was.
+    /// The phone is upright again and the list drawn: brings the book the cover flow was turned to
+    /// into view, or, if it was left alone, puts the list back where it was.
     /// </summary>
-    public async Task StandUpAsync(Guid? turnedTo) =>
-        await (await ModuleAsync()).InvokeVoidAsync("standUp", turnedTo);
+    public async Task StandUpAsync() =>
+        await (await ModuleAsync()).InvokeVoidAsync("standUp", _memory.TakeTurnedTo());
 
     private async ValueTask LeavingAsync(LocationChangingContext leaving)
     {

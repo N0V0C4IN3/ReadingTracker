@@ -24,11 +24,12 @@ export function returnTo(dock, place) {
 }
 
 // How far down the list was while the phone was last upright. Kept as it scrolls, because by the
-// time the page hears the phone has been turned, the shorter page has already moved it. A window
-// wider than it is tall is a phone turning, or on its side.
+// time the page hears the phone has been turned, the shorter page has already moved it. Told by the
+// window's width, nearer the screen's short side than its long one: a keyboard changes only the
+// height (index.html), and readingTracker.isSideways can still say upright halfway through a turn.
 let upright = 0;
 window.addEventListener('scroll', () => {
-    if (window.innerHeight > window.innerWidth
+    if (window.innerWidth * 2 < window.screen.width + window.screen.height
         && document.querySelector('.entries:not(.entries--pending)')?.getClientRects().length) {
         upright = window.scrollY;
     }

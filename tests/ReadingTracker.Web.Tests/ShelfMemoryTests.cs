@@ -255,29 +255,18 @@ public class ShelfMemoryTests
     // to, and stays where it was if the flow was left alone.
 
     [Fact]
-    public void A_flow_turned_to_a_book_says_which_while_the_phone_is_on_its_side()
+    public void The_book_the_flow_was_turned_to_is_kept_until_the_list_goes_to_it_and_then_let_go()
     {
         var memory = new ShelfMemory();
         var book = Guid.NewGuid();
-
-        memory.LaidOnItsSide();
         memory.Remember("Finished");
         memory.RememberFront(book);
 
-        Assert.Equal(book, memory.TurnedTo);
-    }
+        Assert.Equal(book, memory.TakeTurnedTo());
 
-    [Fact]
-    public void A_flow_left_alone_since_the_phone_was_laid_down_was_turned_to_nothing()
-    {
-        var memory = new ShelfMemory();
-        var book = Guid.NewGuid();
-        memory.Remember("Reading");
-        memory.RememberFront(book);
-
-        memory.LaidOnItsSide();
-
-        Assert.Null(memory.TurnedTo);
+        // Turned on its side again and left alone: nowhere new for the list to go, and the flow
+        // still opens on the book.
+        Assert.Null(memory.TakeTurnedTo());
         Assert.Equal(book, memory.Front);
     }
 
@@ -288,11 +277,11 @@ public class ShelfMemoryTests
         chosen.Remember("Reading");
         chosen.RememberFront(Guid.NewGuid());
         chosen.Remember("Finished");
-        Assert.Null(chosen.TurnedTo);
+        Assert.Null(chosen.TakeTurnedTo());
 
         var forgotten = new ShelfMemory();
         forgotten.RememberFront(Guid.NewGuid());
         forgotten.Forget();
-        Assert.Null(forgotten.TurnedTo);
+        Assert.Null(forgotten.TakeTurnedTo());
     }
 }

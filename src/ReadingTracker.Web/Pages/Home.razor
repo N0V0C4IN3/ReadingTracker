@@ -887,12 +887,6 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        // First, before anything here waits, so the list is never painted in the wrong place.
-        if (_returning is null)
-        {
-            await StandUpAsync();
-        }
-
         // Fetched now, while nothing is waiting on it, rather than at the first tap on +. Loaded
         // on demand it arrived a beat after the dock had already been painted, and the dock spent
         // that beat at whatever height it had before the script took it over.
@@ -948,20 +942,14 @@
         {
             _returning = null;
             await Place.PutBackAsync(scroll);
-            await StandUpAsync();
         }
-    }
 
-    /// <summary>
-    /// Brings the list to its place once, after the phone has been turned upright. One turned on
-    /// another page waits for the shelf to show, so that page is never scrolled.
-    /// </summary>
-    private async Task StandUpAsync()
-    {
-        if (_stoodUp && Showing && _entries is not null)
+        // Last, after a place put back. A phone turned on another page waits here for the shelf to
+        // show, so that page is never scrolled.
+        if (_stoodUp && _returning is null && Showing && _entries is not null)
         {
             _stoodUp = false;
-            await Place.StandUpAsync(Memory.TurnedTo);
+            await Place.StandUpAsync();
         }
     }
 
@@ -995,11 +983,6 @@
         if (!Orientation.Sideways && Memory.Remembers)
         {
             _filter = Memory.Tab;
-        }
-
-        if (Orientation.Sideways)
-        {
-            Memory.LaidOnItsSide();
         }
 
         _stoodUp = !Orientation.Sideways;
