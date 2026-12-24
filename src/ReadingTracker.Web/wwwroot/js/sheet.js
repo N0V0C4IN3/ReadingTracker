@@ -186,7 +186,7 @@ export function attach(el, startState = 'default', shows = startState) {
     vv?.addEventListener('resize', follow);
     vv?.addEventListener('scroll', follow);
     // The header comes back over the page a moment after a phone is turned upright, and the sheet
-    // stops under it (clearance): the page growing by it is the only word of that.
+    // stops under it (clearance): the page usually grows by it, and nothing else says so.
     const page = new ResizeObserver(follow);
     page.observe(document.body);
 
@@ -229,19 +229,22 @@ export function snap(el, name) {
  * The search has something to show: a sheet that was only a field to type in comes up to the
  * height it shows its content at. A sheet the reader left higher is theirs, and stays where they
  * put it; a page turn is not a reason to take it back.
+ *
+ * Where the keyboard leaves no room for even one result over the field, on a phone on its side, the
+ * keyboard goes: letting go of the field is what puts it away. A tap on the field has it back.
  */
 export function grow(el) {
-    if (el?.dataset.sheet === 'peek' && controllers.has(el)) {
+    if (!el || !controllers.has(el)) {
+        return;
+    }
+
+    if (el.dataset.sheet === 'peek') {
         snap(el, controllers.get(el).opened);
     }
 
-    // On a phone on its side the keyboard leaves no room for even one result over the field, so it
-    // goes: letting go of the field is what puts it away. A tap on the field has it back.
-    if (el && controllers.has(el) && el.contains(document.activeElement)) {
-        const { peek, full } = heights(el);
-        if (full - peek < ONE_RESULT) {
-            document.activeElement.blur();
-        }
+    const { peek, full } = heights(el);
+    if (full - peek < ONE_RESULT && el.contains(document.activeElement)) {
+        document.activeElement.blur();
     }
 }
 

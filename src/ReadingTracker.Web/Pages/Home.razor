@@ -165,8 +165,8 @@
 
         @*
             On a phone the search is behind the round button below until it is wanted, and this
-            section is the dock that opens; on a wider screen it is a panel under the shelf and
-            the button is not shown. Same markup either way — app.css decides which.
+            section is the dock that opens; otherwise it is a panel under the shelf. The button is
+            only drawn on a phone's width. Same markup either way — app.css decides which.
         *@
         @*
             The phone's search dock, and the wide screen's library results, are the same section.
@@ -860,8 +860,9 @@
     }
 
     /// <summary>
-    /// Whether the phone's search dock is open. Only the + button sets it, and the button only
-    /// exists on a phone, so on a wider screen this stays false and the panel is simply there.
+    /// Whether the phone's search dock is open. Only the + button sets it, and the button is only
+    /// drawn on a phone's width, so on a wider screen the panel is simply there. A dock already
+    /// open stays one however the window changes, until it is closed.
     /// </summary>
     private bool _searchOpen;
 
@@ -938,8 +939,7 @@
         }
 
         // The dock is a draggable bottom sheet on a phone; sheet.js owns its height while it is
-        // open. A no-op on a wide screen (no handle, no pointer drag), so it is safe to attach
-        // whenever the dock opens and detach when it closes.
+        // open.
         if (_searchOpen && !_sheetAttached && _sheet is not null)
         {
             // Opened at its peek: the dock is a field to type in until there is something to
@@ -1095,11 +1095,25 @@
 
         try
         {
-            (_results, _searchProblem) = await Catalog.SearchAsync(query, page, CancellationToken.None);
+            var (results, problem) = await Catalog.SearchAsync(query, page, CancellationToken.None);
+
+            // The reader has typed on, asked something else or closed the search meanwhile: the
+            // answer is to a question no longer in the box, and showing it could take the keyboard
+            // from under what they are typing (grow).
+            if (query != _searched)
+            {
+                return;
+            }
+
+            (_results, _searchProblem) = (results, problem);
         }
         finally
         {
-            _searching = false;
+            // Asked something else meanwhile, that question has its own answer to wait for.
+            if (_searched is null || query == _searched)
+            {
+                _searching = false;
+            }
         }
 
         // A page that came back is read from its first result. A problem is not a page: there

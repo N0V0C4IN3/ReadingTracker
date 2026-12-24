@@ -3649,7 +3649,7 @@ button.danger:hover:not(:disabled) {
     On a wide screen the search is two quiet things: a field in a row under the tabs (.search-row),
     and — below the shelf — whatever the library found (.search). Neither is a card; a search is a
     different job from reading the shelf, but it does not need a surface of its own to say so. On a
-    phone the whole lot becomes a bottom sheet; see the media query below.
+    phone the whole lot becomes a bottom sheet while it is open; see .search--open below.
 */
 .search {
     margin-top: 0.5rem;
@@ -3661,8 +3661,8 @@ button.danger:hover:not(:disabled) {
 }
 
 /*
-    The handle you drag the sheet by, where there is a sheet to drag: the whole strip across its top, and the only surface that
-    resizes it, so a drag begun on the results scrolls them instead.
+    The handle you drag the sheet by, where there is a sheet to drag: the whole strip across its
+    top, and the only surface that resizes it, so a drag begun on the results scrolls them instead.
 
     It is the strip and not the pill. The pill is 2.5rem wide and the drag target was the pill:
     a finger that landed beside it — which is most of the top of the dock — was on the dock
@@ -5654,9 +5654,10 @@ main:has(.import) {
 }
 
 /*
-    The search dock. Drawn wherever the search is open, whatever the window's shape: only a phone
-    opens it, with its + button, and one turned on its side meanwhile keeps it (Home.razor). A media
-    query could not tell that phone from an upright one with its keyboard up.
+    The search dock. Drawn wherever the search is open, whatever the window's shape. The + button
+    opens it, only on a phone's width, and a phone turned on its side meanwhile keeps it (Home.razor),
+    as does a window made wider, until it is closed. A media query could not tell a phone on its
+    side from an upright one with its keyboard up.
 */
 .search--open > .search__grip {
     display: flex;
@@ -5710,6 +5711,7 @@ main:has(.import) {
        that has to move with the keyboard, not glide after it: eased, every correction to
        it became a visible swoop. */
     transition: height 260ms var(--ease-out);
+    animation: dock 320ms var(--ease-out) backwards;
 }
 
 /* The same frosted glass as the account menu and the status sheet — sheerer, and blurred less,
@@ -5722,10 +5724,6 @@ main:has(.import) {
         -webkit-backdrop-filter: var(--blur-soft);
         backdrop-filter: var(--blur-soft);
     }
-}
-
-.search--open {
-    animation: dock 320ms var(--ease-out) backwards;
 }
 
 /* Closed, it drops back off the foot of the screen first (Home.razor, motion.js playOut). */
