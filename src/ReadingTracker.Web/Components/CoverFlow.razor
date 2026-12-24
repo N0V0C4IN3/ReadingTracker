@@ -1,4 +1,5 @@
 @implements IDisposable
+@using ReadingTracker.Web.Services
 @inject IJSRuntime JS
 
 @*
@@ -33,7 +34,14 @@
     private static readonly IReadOnlyList<FlowJacket> Wall =
     [
         .. Jackets.Wall.Select((book, at) =>
-            new FlowJacket(book.Title, book.Title, book.Author, $"covers/{book.CoverId}-M.jpg", at % FlowJacket.Tones)),
+            new FlowJacket(
+                book.Title,
+                book.Title,
+                book.Author,
+                $"covers/{book.CoverId}-M.jpg",
+                at % FlowJacket.Tones,
+                // Again, for the spine. From the root, because the stylesheet reads it from its own folder.
+                $"--art:{CoverCss.Url($"/covers/{book.CoverId}-M.jpg")}")),
     ];
 
     /// <summary>
