@@ -1,0 +1,92 @@
+@using ReadingTracker.Web.Services
+@inject GatewayCatalogClient Catalog
+
+@*
+    A book that is not the reader's yet, in the phone's search window (FindBook), in place of the
+    list: what the list knew of it at once, and what it is about when Catalog answers. Its foot adds
+    it, and once it is added is the way to its own page, which is where a book on the shelf opens.
+    Keyed by the book, so another book is another page.
+*@
+
+<div class="find__scroll">
+    <div class="find__in find__in--book">
+        <div class="find__jacket" aria-hidden="true">
+            @BookText.Initial(Book.Title)
+            @if (Book.CoverUrl is { } cover)
+            {
+                <img src="@cover" alt="" decoding="async" />
+            }
+        </div>
+        <h2 class="find__title">@Book.Title</h2>
+        @if (BookText.Byline(Book.Authors, null) is { } byline)
+        {
+            <p class="find__by">@byline</p>
+        }
+        @if ((Entry?.EffectivePageCount ?? Book.TotalPages) is { } pages)
+        {
+            <span class="find__pill">@pages pages</span>
+        }
+        @if (Entry is { } standing)
+        {
+            <span class="find__pill find__pill--status find__status--@standing.Status.ToLowerInvariant()"><i class="status__dot" aria-hidden="true"></i>@ReadingStatuses.Standing(standing)</span>
+        }
+        @if (_book is { Categories.Count: > 0 } placed)
+        {
+            <p class="find__categories">@string.Join(" · ", placed.Categories.Take(3))</p>
+        }
+        @if (_book is null && _bookProblem is null)
+        {
+            <div class="find__ghost find__waiting" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
+            <span class="visually-hidden" role="status">Loading</span>
+        }
+        else
+        {
+            <BookAbout Book="_book" Problem="_bookProblem" Facts="Facts" />
+        }
+    </div>
+</div>
+<div class="find__foot">
+    @if (Note is { } note)
+    {
+        <p class="find__added" role="status">@note</p>
+    }
+    @if (Entry is { } entry)
+    {
+        <a class="find__page" href="@($"shelf/{entry.Id}")">Open its page</a>
+    }
+    else
+    {
+        <AddToShelfFoot Adding="Adding" Problem="Problem" OnAdd="OnAdd" />
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public required BookSearchResult Book { get; set; }
+
+    /// <summary>The book on the reader's shelf, once it has been added; null until then.</summary>
+    [Parameter]
+    public LibraryEntry? Entry { get; set; }
+
+    [Parameter]
+    public bool Adding { get; set; }
+
+    [Parameter]
+    public AddToLibraryProblem? Problem { get; set; }
+
+    /// <summary>What came of adding it just now, once it is on the shelf.</summary>
+    [Parameter]
+    public string? Note { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnAdd { get; set; }
+
+    private CatalogBook? _book;
+    private BookUnavailable? _bookProblem;
+
+    /// <summary>The edition line: the ISBN, when there is one. The page count is said above.</summary>
+    private IReadOnlyList<string> Facts => _book?.Isbn is { Length: > 0 } isbn ? [$"ISBN {isbn}"] : [];
+
+    protected override async Task OnInitializedAsync() =>
+        (_book, _bookProblem) = await Catalog.GetBookAsync(Book.Id, CancellationToken.None);
+}

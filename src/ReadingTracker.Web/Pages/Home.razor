@@ -59,16 +59,16 @@
 
             @*
                 The quiet search row, under the tabs on a wide screen. One box does two jobs in
-                order: it narrows your own shelf as you type, and searches the library on Enter. On
-                a phone the field lives in the dock at the foot of the screen instead, and this is
-                hidden — see the .search section below.
+                order: it narrows your own shelf as you type, and searches the library on Enter. A
+                phone has the search window instead (FindBook, below), and this is hidden there,
+                unless a search was on when the window became as narrow as a phone's.
             *@
             @if (!Flowing)
             {
                 <div class="search-row">
                     <label class="search__field">
                         <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-                        <input value="@_query" @oninput="OnQueryInput" maxlength="@MaxQueryLength" placeholder="Find a book — on your shelf, or in the library" aria-label="Find a book" @onkeydown="SearchOnEnterAsync" />
+                        <input value="@_query" @oninput="OnQueryInput" maxlength="@BookSearch.MaxQueryLength" placeholder="Find a book — on your shelf, or in the library" aria-label="Find a book" @onkeydown="SearchOnEnterAsync" />
                         @if (_query.Length > 0)
                         {
                             <button type="button" class="search__clear" aria-label="Clear search" @onclick="ClearSearch">
@@ -163,27 +163,8 @@
             }
         </section>
 
-        @*
-            On a phone the search is behind the round button below until it is wanted, and this
-            section is the dock that opens; otherwise it is a panel under the shelf. The button is
-            only drawn on a phone's width. Same markup either way — app.css decides which.
-        *@
-        @*
-            The phone's search dock, and the wide screen's library results, are the same section.
-            On a phone it is a bottom sheet: the field is its foot, the results scroll above, and
-            the grip at its top drags it between a peek, a half and nearly full (see sheet.js). On
-            a wide screen it is not a dock at all — the field under the tabs is used instead, this
-            field and the grip are hidden, and what remains is the library's answer, in place under
-            the shelf.
-        *@
-        @if (_searchOpen)
-        {
-            @* Phone only (app.css): a tap anywhere off the open dock closes it, as its ✕ does. *@
-            <button type="button" class="search__scrim" tabindex="-1" aria-hidden="true" @onclick="ClearSearch"></button>
-        }
-        <section class="search @(_searchOpen ? "search--open" : null)" @ref="_dockEl">
-            <button type="button" class="search__grip" aria-label="Resize search results"></button>
-
+        @* What the library found, in place under the shelf. On a phone it is the search window's (FindBook). *@
+        <section class="search" @ref="_foundEl">
             <div class="search__found">
             @if (Searching && (_results is not null || _searching))
             {
@@ -200,7 +181,7 @@
                     @if (!_addingByHand)
                     {
                         <p>
-                            <button type="button" class="button--primary" @onclick="StartAddingByHand">
+                            <button type="button" class="button--primary" @onclick="() => _addingByHand = true">
                                 Add it by hand
                             </button>
                         </p>
@@ -281,25 +262,9 @@
                     </nav>
                 }
             }
-            else if (_searchProblem == SearchUnavailable.ProvidersUnavailable)
+            else if (_searchProblem is { } trouble)
             {
-                <p class="notice">Book search is temporarily unavailable. Try again shortly.</p>
-            }
-            else if (_searchProblem == SearchUnavailable.NotSignedIn)
-            {
-                <p class="notice">Your session has ended. <a href="authentication/login">Sign in again</a> to search.</p>
-            }
-            else if (_searchProblem == SearchUnavailable.GatewayUnreachable)
-            {
-                <p class="notice">ReadingTracker could not be reached just now. Try again shortly.</p>
-            }
-            else if (_searchProblem == SearchUnavailable.Refused)
-            {
-                <p class="notice">That search could not be run. Try fewer words, or an earlier page.</p>
-            }
-            else if (_searchProblem == SearchUnavailable.TooManyRequests)
-            {
-                <p class="notice">You are searching faster than the library can keep up with. Give it a minute.</p>
+                <SearchProblem Problem="trouble" />
             }
             else if (Searching && !_addingByHand)
             {
@@ -318,86 +283,7 @@
 
             @if (_addingByHand)
             {
-                <div class="panel by-hand">
-                    <h3>Add a book by hand</h3>
-                    <p class="hint">Only the title and author are needed. The rest is whatever you know.</p>
-
-                    <div class="field">
-                        <label for="by-hand-title">Title</label>
-                        <input id="by-hand-title" @bind="_newTitle" @bind:event="oninput" />
-                        @foreach (var message in Rejected("Title"))
-                        {
-                            <p class="hint hint--bad">@message</p>
-                        }
-                    </div>
-
-                    <div class="field">
-                        <label for="by-hand-authors">Author(s)</label>
-                        <input id="by-hand-authors" @bind="_newAuthors" @bind:event="oninput" />
-                        <p class="hint">Separate more than one with a comma.</p>
-                        @foreach (var message in Rejected("Authors"))
-                        {
-                            <p class="hint hint--bad">@message</p>
-                        }
-                    </div>
-
-                    <div class="field">
-                        <label for="by-hand-isbn">ISBN</label>
-                        <input id="by-hand-isbn" @bind="_newIsbn" @bind:event="oninput" />
-                        @foreach (var message in Rejected("Isbn"))
-                        {
-                            <p class="hint hint--bad">@message</p>
-                        }
-                    </div>
-
-                    <div class="field">
-                        <label for="by-hand-cover">Cover URL</label>
-                        <input id="by-hand-cover" @bind="_newCoverUrl" @bind:event="oninput" />
-                        @foreach (var message in Rejected("CoverUrl"))
-                        {
-                            <p class="hint hint--bad">@message</p>
-                        }
-                    </div>
-
-                    <div class="field">
-                        <label for="by-hand-pages">Pages</label>
-                        <input id="by-hand-pages" type="number" min="1" @bind="_newTotalPages" />
-                        @foreach (var message in Rejected("TotalPages"))
-                        {
-                            <p class="hint hint--bad">@message</p>
-                        }
-                    </div>
-
-                    @if (_creation?.Problem == BookCreationProblem.IsbnAlreadyInCatalog)
-                    {
-                        <p class="notice notice--bad">
-                            That ISBN is already in the catalog. Search for it by ISBN and add it from the results.
-                        </p>
-                    }
-                    else if (_creation?.Problem == BookCreationProblem.NotSignedIn)
-                    {
-                        <p class="notice notice--bad">
-                            Your session has ended. <a href="authentication/login">Sign in again</a> to add books.
-                        </p>
-                    }
-                    else if (_creation?.Problem == BookCreationProblem.GatewayUnreachable)
-                    {
-                        <p class="notice notice--bad">ReadingTracker could not be reached just now. Try again shortly.</p>
-                    }
-                    else if (_creation?.Problem == BookCreationProblem.TooManyRequests)
-                    {
-                        <p class="notice notice--bad">That is a lot of books in a short time. Give it a minute, then add the next.</p>
-                    }
-
-                    <div class="session-form__actions">
-                        <button type="button" class="button--primary" @onclick="AddByHandAsync" disabled="@_creating">
-                            @(_creating ? "Adding…" : "Add to shelf")
-                        </button>
-                        <button type="button" class="link-button" @onclick="StopAddingByHand" disabled="@_creating">
-                            Cancel
-                        </button>
-                    </div>
-                </div>
+                <AddByHand Searched="@(_searched ?? "")" OnAdded="AddedByHandAsync" OnCancel="() => _addingByHand = false" />
             }
 
             @* A problem adding from a result's sheet is the sheet's to say, at its foot. *@
@@ -410,28 +296,8 @@
                 <p class="notice">@note</p>
             }
             </div>
-
-            @* The dock's foot on a phone; hidden on a wide screen, where the row under the tabs is
-               the field. Bound to the same query, so the two are one box wherever it is shown. *@
-            <div class="search__inputs">
-                <label class="search__field">
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-                    <input @ref="_queryBox" value="@_query" @oninput="OnQueryInput" maxlength="@MaxQueryLength" placeholder="Find a book" aria-label="Find a book" @onkeydown="SearchOnEnterAsync" />
-                    @if (_query.Length > 0)
-                    {
-                        <button type="button" class="search__clear" aria-label="Clear search" @onclick="ClearSearch">
-                            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
-                        </button>
-                    }
-                </label>
-                <button type="button" class="button--primary" @onclick="SearchAsync" disabled="@_searching">
-                    @(_searching ? "Searching…" : "Search")
-                </button>
-            </div>
         </section>
 
-        @* Outside the dock: on a phone the dock is moved with a transform, and a fixed sheet
-           inside it would be placed against the dock rather than the screen. *@
         @if (_previewing is { } previewing)
         {
             <BookPreview @key="previewing.Id" Book="previewing" OnClose="ClosePreview">
@@ -443,15 +309,13 @@
             </BookPreview>
         }
 
-        @if (!_searchOpen)
-        {
-            @* Phone only (app.css): a round + at the bottom right, where a thumb already is. The
-               keyboard is raised by sheet.js inside the tap itself — see armOpener — and this
-               handler records that the dock is open. *@
-            <button type="button" class="search__fab" aria-label="Find a book" @ref="_fabEl" @onclick="OpenSearch">
-                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
-            </button>
-        }
+        @* The phone's way to find a book. It is told of the window opening without this page drawing again. *@
+        <FindBook @key="_shelfBelongsTo"
+                  Shelf="_entries"
+                  Showing="Showing"
+                  Sideways="Orientation.Sideways"
+                  OnOpen="FindingChanged"
+                  OnAdded="ShowAddedAsync" />
     </Authorized>
     <NotAuthorized>
         @*
@@ -598,13 +462,6 @@
     private string _query = "";
 
     /// <summary>
-    /// The most Catalog will search for, so the box stops where Catalog would refuse rather
-    /// than letting a reader type past it and be told afterwards. KEEP IN STEP with Catalog's
-    /// SearchWindow.MaxQueryLength: this application does not reference Catalog's code.
-    /// </summary>
-    private const int MaxQueryLength = 200;
-
-    /// <summary>
     /// What was actually searched for, which is not the same thing as what is in the box now.
     /// Paging re-runs this rather than whatever the reader has since typed, so pressing Next
     /// never quietly changes the query underneath them.
@@ -618,16 +475,6 @@
     private Guid? _adding;
 
     private bool _addingByHand;
-    private string _newTitle = "";
-    private string _newAuthors = "";
-    private string _newIsbn = "";
-    private string _newCoverUrl = "";
-    private int? _newTotalPages;
-    private bool _creating;
-
-    /// <summary>What Catalog said the last time this form was submitted, field by field.</summary>
-    private BookCreation? _creation;
-
     /// <summary>Whose shelf is on screen, so a re-render is not mistaken for a change of reader.</summary>
     private string? _shelfBelongsTo;
 
@@ -673,6 +520,7 @@
         }
 
         _shelfBelongsTo = reader;
+        _finding = false;
 
         // One reader's results must never be left on screen for the next one.
         _entries = null;
@@ -686,7 +534,7 @@
         _addedNote = null;
         _previewing = null;
         _filter = Memory.Remembers ? Memory.Tab : OpensOn;
-        StopAddingByHand();
+        _addingByHand = false;
 
         // Fetching before we know there is a reader would send the Gateway a request with no
         // token on every anonymous page load — harmless, since it just gets a 401 back, but
@@ -713,7 +561,7 @@
         // otherwise wait to be put back on some later render, long after the reader moved on.
         if (_entries is not null && Place.Take(reader) is { } place)
         {
-            (_query, _searched, _results, _searchOpen) = (place.Search.Query, place.Search.Searched, place.Search.Results, place.Search.DockOpen);
+            (_query, _searched, _results) = (place.Search.Query, place.Search.Searched, place.Search.Results);
             _returning = place.Scroll;
         }
 
@@ -859,21 +707,29 @@
         }
     }
 
+    /// <summary>Whether the phone's search window is open (FindBook).</summary>
+    private bool _finding;
+
     /// <summary>
-    /// Whether the phone's search dock is open. Only the + button sets it, and the button is only
-    /// drawn on a phone's width, so on a wider screen the panel is simply there. A dock already
-    /// open stays one however the window changes, until it is closed.
+    /// The window opens and closes over the shelf without the shelf drawing again, except on a phone
+    /// on its side, whose cover flow was waiting for it to close.
     /// </summary>
-    private bool _searchOpen;
+    private void FindingChanged(bool open)
+    {
+        _finding = open;
+
+        if (Orientation.Sideways)
+        {
+            StateHasChanged();
+        }
+    }
 
     /// <summary>
     /// Whether the shelf is the cover flow: a phone on its side, unless the reader is searching. The
     /// search they turned the phone in the middle of stays, its cursor and keyboard with it, and the
     /// flow comes when it is closed (#320).
     /// </summary>
-    private bool Flowing => Orientation.Sideways && !_searchOpen;
-
-    private bool _focusQuery;
+    private bool Flowing => Orientation.Sideways && !_finding;
 
     /// <summary>
     /// Set when a page of results has just come back, so the render that shows it is followed by
@@ -881,34 +737,14 @@
     /// up through to find the start of.
     /// </summary>
     private bool _showResultsTop;
-    private bool _sheetAttached;
-    private ElementReference _queryBox;
-    private ElementReference _dockEl;
-    private ElementReference _fabEl;
-
-    /// <summary>Whether the + now on screen has its in-tap opener (sheet.js armOpener) attached.</summary>
-    private bool _fabArmed;
+    private ElementReference _foundEl;
     private IJSObjectReference? _sheet;
-    private IJSObjectReference? _exit;
-
-    private void OpenSearch()
-    {
-        _searchOpen = true;
-        // The dock opens to be typed in: the cursor goes in the box. On a phone sheet.js has
-        // already put it there, inside the tap, which is the only place a phone will raise its
-        // keyboard from; this is for everywhere else, done after the render, once the box exists.
-        _focusQuery = true;
-    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        // Fetched now, while nothing is waiting on it, rather than at the first tap on +. Loaded
-        // on demand it arrived a beat after the dock had already been painted, and the dock spent
-        // that beat at whatever height it had before the script took it over.
         if (firstRender)
         {
             _sheet = await JS.InvokeAsync<IJSObjectReference>("import", "./js/sheet.js");
-            _exit = await JS.InvokeAsync<IJSObjectReference>("import", "./js/motion.js");
 
             // On a phone a sideways swipe across the shelf moves between the status tabs.
             await using var swipe = await JS.InvokeAsync<IJSObjectReference>("import", "./js/shelfSwipe.js");
@@ -918,41 +754,13 @@
             await Orientation.WatchAsync();
         }
 
-        if (_focusQuery)
-        {
-            _focusQuery = false;
-            await _queryBox.FocusAsync();
-        }
-
-        // Whenever the + is on screen it is armed to open the dock inside the tap. It is a fresh
-        // element each time the dock closes, so this is asked again after each close — and until
-        // the button is actually in the page, since the first renders may be the sign-in screen.
-        if (!_searchOpen && !_fabArmed && _sheet is not null)
-        {
-            _fabArmed = await _sheet.InvokeAsync<bool>("armOpener", _fabEl, _dockEl);
-        }
-
         if (_showResultsTop && _sheet is not null)
         {
             _showResultsTop = false;
-            await _sheet.InvokeVoidAsync("showTop", _dockEl);
+            await _sheet.InvokeVoidAsync("showTop", _foundEl);
         }
 
-        // The dock is a draggable bottom sheet on a phone; sheet.js owns its height while it is
-        // open.
-        if (_searchOpen && !_sheetAttached && _sheet is not null)
-        {
-            // Opened at its peek: the dock is a field to type in until there is something to
-            // show, and the reader's own matches show on the shelf above it as they type. Results
-            // bring it up to nearly full (grow): they are a list to look down, and half a screen
-            // of them over a keyboard is a few rows. The stylesheet has already painted it at the
-            // peek, so this is the script agreeing with what is on screen rather than changing it.
-            await _sheet.InvokeVoidAsync("attach", _dockEl, _returning?.Size ?? "peek", "full");
-            _sheetAttached = true;
-        }
-
-        // After the dock has been attached at its old height, so its results have their room.
-        if (_returning is { } scroll && _sheet is not null)
+        if (_returning is { } scroll)
         {
             _returning = null;
             await Place.PutBackAsync(scroll);
@@ -978,9 +786,8 @@
         Memory,
         JS,
         () => Showing && _shelfBelongsTo is { } reader && _entries is not null
-            ? new ShelfSearch(reader, _query, _searched, _results, _searchOpen)
-            : null,
-        () => _dockEl);
+            ? new ShelfSearch(reader, _query, _searched, _results)
+            : null);
 
     protected override void OnInitialized()
     {
@@ -1016,29 +823,14 @@
         Orientation.Changed -= Turned;
     }
 
-    private async Task ClearSearch()
+    private void ClearSearch()
     {
-        // The phone's dock drops away before it is closed; closing it first would leave nothing
-        // on screen to play that on.
-        if (_searchOpen && _exit is not null)
-        {
-            await _exit.InvokeVoidAsync("playOut", _dockEl);
-        }
-
         _query = "";
         _searched = null;
         _results = null;
         _searchProblem = null;
         _addProblem = null;
-        _searchOpen = false;
-        _fabArmed = false;
-        StopAddingByHand();
-
-        if (_sheetAttached && _sheet is not null)
-        {
-            await _sheet.InvokeVoidAsync("detach", _dockEl);
-            _sheetAttached = false;
-        }
+        _addingByHand = false;
     }
 
     /// <summary>
@@ -1046,7 +838,7 @@
     /// after a library search leaves the old results labelling the wrong words, so they are dropped
     /// until the next Enter.
     /// </summary>
-    private async Task OnQueryInput(ChangeEventArgs e)
+    private void OnQueryInput(ChangeEventArgs e)
     {
         _query = e.Value?.ToString() ?? "";
 
@@ -1055,13 +847,6 @@
             _results = null;
             _searchProblem = null;
             _searched = null;
-
-            // With those results gone the phone's dock is a field again, however tall it was: the
-            // reader's own matches behind it are what is worth seeing while they type.
-            if (_sheetAttached && _sheet is not null)
-            {
-                await _sheet.InvokeVoidAsync("shrink", _dockEl);
-            }
         }
     }
 
@@ -1078,7 +863,7 @@
 
         // A new search is a new question, so it is asked from the first page — and any form
         // opened for the last one's dead end no longer belongs to it.
-        StopAddingByHand();
+        _addingByHand = false;
 
         await ShowPageAsync(1);
     }
@@ -1098,8 +883,7 @@
             var (results, problem) = await Catalog.SearchAsync(query, page, CancellationToken.None);
 
             // The reader has typed on, asked something else or closed the search meanwhile: the
-            // answer is to a question no longer in the box, and showing it could take the keyboard
-            // from under what they are typing (grow).
+            // answer is to a question no longer in the box.
             if (query != _searched)
             {
                 return;
@@ -1119,109 +903,17 @@
         // A page that came back is read from its first result. A problem is not a page: there
         // is nothing to start from the top of, and the notice sits where the reader already is.
         _showResultsTop = _searchProblem is null;
-
-        // The phone's dock has been a field at the foot of the screen until now; with an answer to
-        // show — results, or a notice saying why there are none — it comes up to nearly full,
-        // which the reader can then drag either way. Only from the peek: a sheet the reader has
-        // already sized is left as they left it, page after page.
-        if (_sheetAttached && _sheet is not null)
-        {
-            await _sheet.InvokeVoidAsync("grow", _dockEl);
-        }
     }
 
-    /// <summary>
-    /// Offered only once search has come back empty, so a reader reaches for it having already
-    /// established that the Catalog cannot help — which is what keeps it from filling up with
-    /// hand-typed duplicates of books it already holds. What they searched for is what they
-    /// were looking for, so the form opens with it rather than asking them to type it twice.
-    /// </summary>
-    private void StartAddingByHand()
-    {
-        _addingByHand = true;
-        _creation = null;
-        _addProblem = null;
-
-        // The one box does not say which it held, so the same shape test Catalog applies is
-        // applied here: digits in the shape of an ISBN go in the ISBN box, anything else was words.
-        var typed = _searched ?? "";
-        var looksLikeIsbn = typed.Replace("-", "").Replace(" ", "") is { Length: 10 or 13 } bare
-            && bare[..^1].All(char.IsAsciiDigit)
-            && (char.IsAsciiDigit(bare[^1]) || bare.Length == 10 && char.ToUpperInvariant(bare[^1]) == 'X');
-
-        _newTitle = looksLikeIsbn ? "" : typed;
-        _newAuthors = "";
-        _newIsbn = looksLikeIsbn ? typed.Replace("-", "").Replace(" ", "") : "";
-        _newCoverUrl = "";
-        _newTotalPages = null;
-    }
-
-    private void StopAddingByHand()
+    /// <summary>On the shelf now, so the dead end that led here is over: the form and the results it came from go.</summary>
+    private Task AddedByHandAsync(LibraryEntry added)
     {
         _addingByHand = false;
-        _creation = null;
+        _results = null;
+        _searched = null;
+
+        return ShowAddedAsync(added);
     }
-
-    /// <summary>What Catalog said about one of the form's fields when it last refused.</summary>
-    private IReadOnlyList<string> Rejected(string field) => _creation?.For(field) ?? [];
-
-    /// <summary>
-    /// Two calls, deliberately: the Book belongs to the shared Catalog and the entry belongs to
-    /// this reader, and they are different services' business. If the second fails the Book still
-    /// exists, which is correct — a Book is nobody's — so the failure is reported and nothing is
-    /// unwound.
-    /// </summary>
-    private async Task AddByHandAsync()
-    {
-        _creating = true;
-        _creation = null;
-        _addProblem = null;
-
-        try
-        {
-            var authors = _newAuthors
-                .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-
-            var creation = await Catalog.CreateAsync(
-                new NewBook(
-                    _newTitle,
-                    authors,
-                    Blank(_newIsbn),
-                    Blank(_newCoverUrl),
-                    _newTotalPages),
-                CancellationToken.None);
-
-            _creation = creation;
-
-            if (!creation.Ok || creation.Book is not { } book)
-            {
-                return;
-            }
-
-            var (added, problem) = await Gateway.AddAsync(book.Id, CancellationToken.None);
-
-            if (problem is { } trouble)
-            {
-                (_addProblem, _addProblemFor) = (trouble, null);
-                return;
-            }
-
-            // On the shelf now, so the dead end that led here is over: close the form and clear
-            // the results it came from.
-            StopAddingByHand();
-            _results = null;
-            _searched = null;
-
-            await ShowAddedAsync(added);
-        }
-        finally
-        {
-            _creating = false;
-        }
-    }
-
-    /// <summary>Catalog trims and null-checks its optional fields; an empty box is not a value.</summary>
-    private static string? Blank(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     /// <summary>The search result open in its sheet, if one is.</summary>
     private BookSearchResult? _previewing;

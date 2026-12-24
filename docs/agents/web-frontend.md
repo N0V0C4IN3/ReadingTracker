@@ -7,7 +7,7 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | Job | Use |
 | --- | --- |
 | The day a session belongs to (the reader's zone, not UTC) | `ReaderDays.Of` |
-| A status's words, the full list, what a book can be added as, "wanted and not begun" | `ReadingStatuses` (`Label`, `All`, `AddableAs`, `NotBegun`) |
+| A status's words, the full list, what a book can be added as, "wanted and not begun" | `ReadingStatuses` (`Label`, `All`, `AddableAs`, `NotBegun`; `Standing` for a status and how far through, in a line) |
 | Shelf order: grouping by status, finished books newest first | `ShelfOrder` (`ByStatus`, `Rank`) |
 | What the shelf shows: a status tab's books, or what a search on the shelf finds | `ShelfView` (`OnTab`, `Matching`) |
 | Which build this is, as a label (`v1.2.0 · 2a90984`) | `BuildVersion.Current`, `BuildVersion.Label` (docs/releasing.md) |
@@ -33,6 +33,7 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | What went wrong on the Devices page, in words | `DeviceProblems.Said` |
 | Goal pace, reading pace | `GoalPace`, `ReadingPace` |
 | "The shelf changed", for the header's goal badge | `ShelfChanges`. `GatewayLibraryClient` already raises it after a status change or a removal |
+| The longest search Catalog takes | `BookSearch.MaxQueryLength` |
 | Where the reader was on the shelf, for coming back from another page | `ShelfMemory`, `ShelfPlaceKeeper` |
 | A phone held on its side | `Orientation` (scoped; watches the phone turning) |
 | A book's jacket flying between the shelf and its page (open, back arrow, browser back, the deck) | `js/coverFlight.js` (view transition `book-cover`); a page that lands it gives its cover `data-entry` |
@@ -43,6 +44,8 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | --- | --- |
 | Jackets at an angle, steerable | `FlowStage`. `CoverFlow` (welcome) and `ShelfDeck` (sideways shelf) both wrap it |
 | The shelf's cards upright: the open tab or a search, cards kept across both | `ShelfCards`, each card a `ShelfEntry` |
+| Finding a book on a phone: the round button and its window, the shelf narrowed as it is typed in and the library under it | `FindBook`; a row is `FindRow`, a book not on the shelf yet, opened in it, `FindPage`. A wide screen's field and results are Home's own |
+| Why the library could not be searched, in words; a book added by hand | `SearchProblem`, `AddByHand` (both searches use them) |
 | A status picker | `StatusSelect` |
 | A tracking-method picker | `TrackingSelect` |
 | Progress bar, pace stripe, pages chart | `ProgressBar`, `PaceStripe`, `PagesChart` |
@@ -66,16 +69,17 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | Job | Use |
 | --- | --- |
 | Anything leaving or arriving with an animation | `js/motion.js`: add the selector to `LEAVES` (put back with `.is-leaving` until its exit ends) and, to grow its height open, to `GROWS` (`.is-entering`) |
+| The phone's search window: opening inside the tap, the slide, the drag, the turn to a book's page, the phone's back | `js/findWindow.js`, `css/find.css` (`ui-overlays.md` says why it is built as it is) |
 | A phone bottom sheet dragged between heights | `js/sheet.js`. A head under the grip that should drag too (a title) is marked `data-sheet-handle`; `focusOpener(id)` puts focus back on what opened a sheet |
 | What opens from a button in the header: a dropdown, and on a phone a sheet dragged down by its head to close | `HeaderMenu` (title, Close, focus, Escape, the drag; its rows are `header-menu__group` / `__row` / `__control`), `css/menu.css`. `AccountMenu` (from `LoginDisplay`) and `GoalMenu` (from `ReadingGoalBadge`, whose `Services/GoalKeeper` saves a goal as it is changed; `css/goal.css`) are both one |
-| A phone sheet of one height, dragged down by its head to close, with Tab kept inside it; the arrow keys through a menu's rows | `js/dismissSheet.js` (`attach(sheet, head, scrim)`, `arrows(menu)`) |
+| A phone sheet of one height, dragged down by its head to close, with Tab kept inside it; Tab alone; the arrow keys through a menu's rows | `js/dismissSheet.js` (`attach(sheet, head, scrim)`, `keepTab(sheet)`, `arrows(menu)`) |
 | Bringing one thing in a scrolling box into view, gliding unless the reader asked for stillness | `js/reveal.js` (`reveal(el)`) |
 | A sheet kept above the phone keyboard | `js/liftSheet.js` |
 | Reduced motion, dark theme, view transitions, waiting for an element or for covers | `window.readingTracker` in `index.html` (`prefersStillness`, `isDark`/`setDark`, `transition`, `coversSettled`) |
 | Swiping between the shelf's status tabs, from anywhere on its page. Anything new that opens over the shelf is left alone if it is a `dialog` or a `menu`, or its scrim's class ends in `__scrim` | `js/shelfSwipe.js` |
-| Keeping and restoring the reader's scroll on the shelf and in the search dock, after another page or the cover flow | `js/shelfPlace.js`, driven by `ShelfPlaceKeeper` |
+| Keeping and restoring the reader's scroll on the shelf, after another page or the cover flow | `js/shelfPlace.js`, driven by `ShelfPlaceKeeper` |
 | Colours taken from a book's jacket (the Book page) | `js/coverPalette.js` |
-| A shelf card's jacket on its way: its place held, a shimmer, a fade in, the initial if it never comes | `js/coverArrival.js` marks each jacket's `data-cover`; `css/covers.css` draws it |
+| A jacket on its way, on a shelf card or in the search window: its place held, a shimmer, a fade in, the initial if it never comes | `js/coverArrival.js` marks each jacket's `data-cover`; `css/covers.css` draws it |
 | The stop slider's floor (it can't go behind where the reader was) | `js/stopSlider.js` |
 | Whether a folded description shows all of itself already, so Read more is hidden (`data-fits`) | `js/fold.js`, set to watch by `BookDescription` |
 | Your stats: the keys and the ten-second clock that turn its cards (the clock is the bar's own CSS animation), a figure counting up, the days and the burst drawn, picking a day | `js/story.js` |
@@ -84,7 +88,7 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | The raw Google ID token | `js/idToken.js`, through `IdTokenProvider` |
 | The signed-in reader's token for a script that asks the Gateway itself (a poster's covers) | `ReaderToken`, passed to the script; never read in the script, which would miss the dev sign-in |
 | Recording why a sign-in callback failed | `js/signInDiagnostics.js` |
-| Is this a phone | Two phone widths, by what they hold today. `max-width: 40rem` is the page frame, the shelf and Your stats' tiles: `main`, the header and goal badge, the shelf cards (`.entry`), the Book page's head, form fields and the log form, the filters and the search dock (and `shelfSwipe.js` asks the same query). `max-width: 560px` is what opens over the page and the other pages: the preview and other sheets, the status menu, settings, the pace stripe, the story of Your stats (with an upright tablet: a container query in `story.css`), import. Put a rule in the block its neighbours are in, and don't add a third. `900px` is a layout break for import; `480px` is the Devices page; `min-width: 49rem` places the Book page's back arrow in the margin. For a phone on its side, use `Orientation` |
+| Is this a phone | Two phone widths, by what they hold today. `max-width: 40rem` is the page frame, the shelf and Your stats' tiles: `main`, the header and goal badge, the shelf cards (`.entry`), the Book page's head, form fields and the log form, the filters and the search button (and `shelfSwipe.js` asks the same query). `max-width: 560px` is what opens over the page and the other pages: the preview and other sheets, the status menu, settings, the pace stripe, the story of Your stats (with an upright tablet: a container query in `story.css`), import. Put a rule in the block its neighbours are in, and don't add a third. `900px` is a layout break for import; `480px` is the Devices page; `min-width: 49rem` places the Book page's back arrow in the margin. For a phone on its side, use `Orientation` |
 
 ## Styles (`wwwroot/css/app.css`)
 
@@ -96,5 +100,5 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 - **Pop-ups, menus and sheets.** See `ui-overlays.md`.
 - **A capped, scrolling list.** An item whose `overflow` is not visible may be squeezed below its content in a flex column with a capped height, rather than the column scrolling: give the list's items `flex-shrink: 0`.
 - **Show more / Show less.** A fold toggle is the pill `.book__more` on a `link-button`: the book's description uses it ("Read more"), and so does the history (`SessionHistory`, which unfolds into `.days--scrolling` and says which way it is with `aria-expanded`). Use the same pill, not a plain link, and give a new one `aria-expanded` too.
-- **Size.** `tools/check-web.sh` holds every file to 1000 lines, and lets a branch grow one already past that (today `app.css` and `Home.razor`) by 50 lines at most. When a stylesheet is full, a feature gets one of its own in `wwwroot/css/`, linked from `index.html` after `app.css` and using the same tokens: today `quotes.css` (the Book page's Quotes and their sheet), `covers.css` (shelf jackets on their way), `history.css` (a History day's ⋯ menu on a phone), `widget.css` (the widget URL on the Devices page), `public-book.css` (a Book's public page: its held jacket, its foot and who recommends it), `share.css` (Share on the Book page), `menu.css` (the header's menus, as a dropdown and as a phone's sheet), `goal.css` (the reading goal's ring and stepper), `stats.css` (Your stats) `story.css` (its story, over the whole window), `story-book.css` (the 3D book in it), `story-genres.css` (the shelves of Genres in it) and `story-share.css` (Share in it). When a page is full, move code out into a component.
+- **Size.** `tools/check-web.sh` holds every file to 1000 lines, and lets a branch grow one already past that (today `app.css`) by 50 lines at most. When a stylesheet is full, a feature gets one of its own in `wwwroot/css/`, linked from `index.html` after `app.css` and using the same tokens: today `find.css` (the phone's search window), `quotes.css` (the Book page's Quotes and their sheet), `covers.css` (shelf jackets on their way), `history.css` (a History day's ⋯ menu on a phone), `widget.css` (the widget URL on the Devices page), `public-book.css` (a Book's public page: its held jacket, its foot and who recommends it), `share.css` (Share on the Book page), `menu.css` (the header's menus, as a dropdown and as a phone's sheet), `goal.css` (the reading goal's ring and stepper), `stats.css` (Your stats) `story.css` (its story, over the whole window), `story-book.css` (the 3D book in it), `story-genres.css` (the shelves of Genres in it) and `story-share.css` (Share in it). When a page is full, move code out into a component.
 - **Dropped patterns.** These live in `tools/check-web.sh`, which fails a commit that brings one back. When you replace a pattern for good, add it there.

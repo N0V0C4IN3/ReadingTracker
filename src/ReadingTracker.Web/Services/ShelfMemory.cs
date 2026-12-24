@@ -232,12 +232,10 @@ public sealed record ShelfPlace(ShelfSearch Search, ShelfScroll Scroll);
 
 /// <summary>
 /// The shelf's search as it stood: what was in the box, what was last searched for, the page of
-/// results it answered with, and whether the phone's dock was open — and whose shelf it was.
+/// results it answered with, and whose shelf it was. A phone's search window keeps its own
+/// (Components/FindBook.razor), open or not, while the shelf is kept.
 /// </summary>
-public sealed record ShelfSearch(string Reader, string Query, string? Searched, BookSearchPage? Results, bool DockOpen);
+public sealed record ShelfSearch(string Reader, string Query, string? Searched, BookSearchPage? Results);
 
-/// <summary>
-/// How far the page was scrolled, how far the phone's results were scrolled inside their dock,
-/// and the dock's height (js/sheet.js's peek, default or full; null where it is not a sheet).
-/// </summary>
-public sealed record ShelfScroll(double Page, double Results, string? Size);
+/// <summary>How far the page was scrolled.</summary>
+public sealed record ShelfScroll(double Page);

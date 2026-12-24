@@ -21,24 +21,20 @@ public sealed class ShelfPlaceKeeper : IAsyncDisposable
     private readonly ShelfMemory _memory;
     private readonly IJSRuntime _js;
     private readonly Func<ShelfSearch?> _search;
-    private readonly Func<ElementReference> _dock;
     private IDisposable? _leaving;
     private IJSObjectReference? _module;
 
     /// <param name="search">The shelf's search as it stands, and whose shelf it is; null when nobody's shelf is showing.</param>
-    /// <param name="dock">The search dock, whose results scroll inside it on a phone.</param>
     public ShelfPlaceKeeper(
         NavigationManager navigation,
         ShelfMemory memory,
         IJSRuntime js,
-        Func<ShelfSearch?> search,
-        Func<ElementReference> dock)
+        Func<ShelfSearch?> search)
     {
         _navigation = navigation;
         _memory = memory;
         _js = js;
         _search = search;
-        _dock = dock;
         Listen();
     }
 
@@ -62,7 +58,7 @@ public sealed class ShelfPlaceKeeper : IAsyncDisposable
 
     /// <summary>Puts the screen back where it was, once the shelf it was measured on is rendered again.</summary>
     public async Task PutBackAsync(ShelfScroll scroll) =>
-        await (await ModuleAsync()).InvokeVoidAsync("returnTo", _dock(), scroll);
+        await (await ModuleAsync()).InvokeVoidAsync("returnTo", scroll);
 
     /// <summary>
     /// Starts keeping how far down the list is, for <see cref="StandUpAsync"/>. Before the phone is
@@ -85,7 +81,7 @@ public sealed class ShelfPlaceKeeper : IAsyncDisposable
             return;
         }
 
-        var scroll = await (await ModuleAsync()).InvokeAsync<ShelfScroll>("where", _dock());
+        var scroll = await (await ModuleAsync()).InvokeAsync<ShelfScroll>("where");
         _memory.Leave(new ShelfPlace(search, scroll));
     }
 
