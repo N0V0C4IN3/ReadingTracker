@@ -24,6 +24,10 @@
 // purpose. Mark a head that holds nothing else to press.
 
 const SNAP = { default: 0.55, full: 0.92 };
+
+// A result's row and the line over the first, in pixels.
+const ONE_RESULT = 100;
+
 const controllers = new WeakMap();
 
 /** How much of the screen can actually be seen: with the keyboard up, that is not the window. */
@@ -173,7 +177,7 @@ export function attach(el, startState = 'default', shows = startState) {
             settling = 0;
             const lift = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
             el.style.bottom = lift ? lift + 'px' : '';
-            if (el.dataset.sheet) {
+            if (el.dataset.sheet && !dragging) {
                 el.style.height = heights(el)[el.dataset.sheet] + 'px';
             }
         });
@@ -181,8 +185,18 @@ export function attach(el, startState = 'default', shows = startState) {
     window.addEventListener('resize', follow);
     vv?.addEventListener('resize', follow);
     vv?.addEventListener('scroll', follow);
+    // The header comes back over the page a moment after a phone is turned upright, and the sheet
+    // stops under it (clearance): the page growing by it is the only word of that.
+    const page = new ResizeObserver(follow);
+    page.observe(document.body);
 
-    controllers.set(el, { handles, down, move, up, follow, opened, cancel: () => cancelAnimationFrame(settling) });
+    controllers.set(el, {
+        handles, down, move, up, follow, opened,
+        cancel: () => {
+            page.disconnect();
+            cancelAnimationFrame(settling);
+        },
+    });
     // The keyboard may already be up by the time this runs — the + raises it inside the tap,
     // and the sheet is attached after the render that follows — so the lift is taken now rather
     // than waited for.
@@ -219,6 +233,15 @@ export function snap(el, name) {
 export function grow(el) {
     if (el?.dataset.sheet === 'peek' && controllers.has(el)) {
         snap(el, controllers.get(el).opened);
+    }
+
+    // On a phone on its side the keyboard leaves no room for even one result over the field, so it
+    // goes: letting go of the field is what puts it away. A tap on the field has it back.
+    if (el && controllers.has(el) && el.contains(document.activeElement)) {
+        const { peek, full } = heights(el);
+        if (full - peek < ONE_RESULT) {
+            document.activeElement.blur();
+        }
     }
 }
 

@@ -12,6 +12,7 @@ On Android the keyboard shortens the window (`interactive-widget=resizes-content
 
 1. **Opens with the cursor in the box.** At phone width (390×844, touch), tap the `+`. The dock opens and `document.activeElement` is the `Find a book` input.
 2. **Survives a keyboard-sized window.** With the dock open and the input focused, shrink the window to about 390×340, shorter than it is wide. The dock is still there (`.search--open`, `display: flex`), focus is still on the input, and the shelf is still the list (no `.flow--shelf`).
+   The same for a phone that is wide upright, as an unfolded one is: at 690×829, portrait, focus the field under the tabs and shrink the window to 690×430. The field is still there, with the focus.
 3. **Still turns on its side.** At 844×390 with touch and landscape, the shelf is the cover flow; back at 390×844 it is the list again.
    With the dock open, turning it keeps the dock, the cursor in the box and the list; closing the dock on its side brings the cover flow.
 4. **Every other text field the change touches**, the same way: open it, shrink the window, and confirm the field, its sheet and focus survive.
