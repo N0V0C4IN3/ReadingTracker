@@ -52,7 +52,7 @@
     <div class="year-dots" role="group" aria-label="Every day of @Story.Year.Year"></div>
     <div class="month">
         <div class="month__names" role="group" aria-label="Month">
-            @foreach (var month in Story.Year.Months)
+            @foreach (var month in Story.Year.LoggedMonths)
             {
                 var name = StoryWords.On(new DateOnly(Story.Year.Year, month.Month, 1), "MMMM");
                 <button type="button" aria-label="@name" aria-pressed="@(month.Month == _picked.Month ? "true" : "false")" disabled="@month.Ahead" @onclick="() => ToMonth(month.Month)">@name[..1]</button>

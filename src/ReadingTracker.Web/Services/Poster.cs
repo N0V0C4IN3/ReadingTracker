@@ -155,9 +155,9 @@ public sealed record Poster
 
         return story.Kind.Type switch
         {
-            ReaderType.Weekender => $"{Rays}. The amber ones are weekends: {share} of the pages.",
+            ReaderType.Weekender => $"{Rays}. The amber ones are weekends: {share} of the pages logged.",
             ReaderType.Juggler => $"{Rays}. The amber ones are days with two books or more: {share} of them.",
-            ReaderType.DeepDiver => $"{Rays}. The amber ones are days with {title}: {share} of the pages.",
+            ReaderType.DeepDiver => $"{Rays}. The amber ones are days with {title}: {share} of the pages logged.",
             _ => $"{Rays}: {story.Year.DaysRead} of {story.Year.DaysSoFar} days.",
         };
     }

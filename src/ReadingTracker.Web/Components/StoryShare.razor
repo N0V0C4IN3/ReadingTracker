@@ -120,12 +120,15 @@
 
     private async Task DrawAsync()
     {
-        if (_draws is null || _poster is not { } poster)
+        var token = await Token.GetAsync();
+
+        // Asked after the wait, in which the sheet may have closed and let go of the script.
+        if (_gone || _draws is null || _poster is not { } poster)
         {
             return;
         }
 
-        var ready = await _draws.InvokeAsync<string?>("draw", _canvas, poster.ToJson(Addresses), await Token.GetAsync());
+        var ready = await _draws.InvokeAsync<string?>("draw", _canvas, poster.ToJson(Addresses), token);
 
         if (_gone || ready is null)
         {

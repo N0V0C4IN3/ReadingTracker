@@ -110,7 +110,7 @@ async function fetchCover(address, token) {
     const signal = AbortSignal.timeout(PATIENCE_MS);
     // As the reader, whose pace has room for a year of covers; the one for callers without a token
     // is a fifth of it, and shared by everybody at the address (the Gateway's ReaderPace). A token
-    // that has run out is refused, and then a cover is still anybody's to ask for.
+    // refused all the same (one known to have run out is not sent) leaves a cover anybody's to ask for.
     const headers = token ? { Authorization: `Bearer ${token}` } : {};
     const ask = async cache => {
         const answer = await fetch(address, { signal, cache, headers });

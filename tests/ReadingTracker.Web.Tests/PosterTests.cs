@@ -73,7 +73,7 @@ public class PosterTests
     [Fact]
     public void Says_what_the_amber_rays_are()
     {
-        Assert.EndsWith("The amber ones are days with Dune: 100% of the pages.", Poster.Of(StoryCard.Kind, Story(20), null).Says);
+        Assert.EndsWith("The amber ones are days with Dune: 100% of the pages logged.", Poster.Of(StoryCard.Kind, Story(20), null).Says);
         Assert.EndsWith("The amber ones are days with two books or more: 100% of them.", Poster.Of(StoryCard.Kind, Story(20, twoBooks: true), null).Says);
     }
 
@@ -97,7 +97,7 @@ public class PosterTests
             [.. Enumerable.Range(0, 20).Select(n => new SessionInPages(Dune, new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero).AddDays(n), 100, null, false))]),
             new DateOnly(2026, 9, 28), TimeZoneInfo.Utc);
 
-        Assert.EndsWith("days with The Strange and Surprising Adventures of a…: 100% of the pages.", Poster.Of(StoryCard.Kind, new YearStory(year, [], null), null).Says);
+        Assert.EndsWith("days with The Strange and Surprising Adventures of a…: 100% of the pages logged.", Poster.Of(StoryCard.Kind, new YearStory(year, [], null), null).Says);
     }
 
     [Fact]

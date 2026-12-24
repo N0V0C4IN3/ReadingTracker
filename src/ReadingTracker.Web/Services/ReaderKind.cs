@@ -10,7 +10,7 @@ public enum ReaderType
     SteadyHand,
 }
 
-/// <summary>A figure and what it is a figure of: "45%", "of your pages on a Saturday or Sunday".</summary>
+/// <summary>A figure and what it is a figure of: "45%", "of the pages you logged were on a Saturday or Sunday".</summary>
 public sealed record KindReason(string Figure, string Of);
 
 /// <summary>
@@ -54,10 +54,10 @@ public sealed class ReaderKind
     /// </summary>
     public string Meaning => Type switch
     {
-        ReaderType.Weekender => $"Somebody whose reading waits for the weekend: at least {Percent(WeekendPages)} of their pages are read on a Saturday or Sunday.",
+        ReaderType.Weekender => $"Somebody whose reading waits for the weekend: at least {Percent(WeekendPages)} of the pages they log are read on a Saturday or Sunday.",
         ReaderType.DailyReader => $"Somebody who reads nearly every day: on at least {Percent(DaysOfTheYear)} of the days in the year.",
         ReaderType.Juggler => $"Somebody with several books going at once: two or more on at least {Percent(DaysOfManyBooks)} of the days they read.",
-        ReaderType.DeepDiver => $"Somebody who sinks into one book: at least {Percent(PagesOfOneBook)} of their pages come from it.",
+        ReaderType.DeepDiver => $"Somebody who sinks into one book: at least {Percent(PagesOfOneBook)} of the pages they log come from it.",
         _ => "Somebody who reads a bit of everything: no one habit, such as weekends or a single book, stands out.",
     };
 
@@ -84,11 +84,11 @@ public sealed class ReaderKind
             return null;
         }
 
-        var weekend = ShareOf(year.Days.Values.Where(IsWeekend).Sum(day => day.Pages), year.Pages);
+        var weekend = ShareOf(year.Days.Values.Where(IsWeekend).Sum(day => day.Pages), year.LoggedPages);
         var daily = ShareOf(year.DaysRead, year.DaysSoFar);
         var many = ShareOf(year.Days.Values.Count(ManyBooks), year.DaysRead);
         var top = year.Books[0];
-        var one = ShareOf(top.Pages, year.Pages);
+        var one = ShareOf(top.Pages, year.LoggedPages);
 
         var (type, past) = new[]
         {
@@ -109,7 +109,7 @@ public sealed class ReaderKind
         {
             ReaderType.Weekender => new(type, "Weekender", "A year of weekends", "weekends", IsWeekend,
             [
-                new(Percent(weekend), "of your pages on a Saturday or Sunday"),
+                new(Percent(weekend), "of the pages you logged were on a Saturday or Sunday"),
                 PagesReason(best.Pages, $"on an average {best.Day}, your best day"),
                 PagesReason(biggest!.Pages, $"on your biggest day, {StoryWords.On(biggest.Date, "dddd d MMMM")}"),
             ]),
@@ -127,7 +127,7 @@ public sealed class ReaderKind
             ]),
             ReaderType.DeepDiver => new(type, "Deep Diver", "A year deep in one book", $"days with {year.TitleOf(top.EntryId)}", day => day.Books.Any(book => book.EntryId == top.EntryId),
             [
-                new(Percent(one), $"of your pages from {year.TitleOf(top.EntryId)}"),
+                new(Percent(one), $"of the pages you logged were from {year.TitleOf(top.EntryId)}"),
                 new($"{top.DaysRead}", top.DaysRead == 1 ? "day spent with it" : "days spent with it"),
                 PagesReason(top.MostInADay, "of it in one day"),
             ]),

@@ -64,8 +64,8 @@ public sealed class ReadingYear
             .FirstOrDefault(day => day.Pages > 0);
         BigDay = BigDayOf([.. days.Values.Select(day => day.Pages).Where(pages => pages > 0).Order()]);
         ByWeekday = WeekdaysOf(year, LastDay, days.Values);
-        Pages = days.Values.Sum(day => day.Pages);
-        Months = MonthsOf(year, LastDay, days.Values);
+        LoggedPages = days.Values.Sum(day => day.Pages);
+        LoggedMonths = MonthsOf(year, LastDay, days.Values);
         Books = BooksOf(days.Values);
         FirstPicked = days.ContainsKey(LastDay) || days.Count == 0 ? LastDay : days.Keys.Max();
     }
@@ -109,11 +109,11 @@ public sealed class ReadingYear
     /// </summary>
     public IReadOnlyList<WeekdayPages> ByWeekday { get; }
 
-    /// <summary>The known pages of the whole year, unrounded.</summary>
-    public decimal Pages { get; }
+    /// <summary>The known pages logged in the year, unrounded. All those read are <see cref="YearStory.Pages"/>.</summary>
+    public decimal LoggedPages { get; }
 
-    /// <summary>January to December.</summary>
-    public IReadOnlyList<MonthOfYear> Months { get; }
+    /// <summary>January to December, of the pages logged.</summary>
+    public IReadOnlyList<MonthOfYear> LoggedMonths { get; }
 
     /// <summary>Every book read in the year, the one with the most pages first.</summary>
     public IReadOnlyList<BookOverYear> Books { get; }
@@ -124,7 +124,7 @@ public sealed class ReadingYear
     public WeekdayPages BestWeekday => ByWeekday.MaxBy(day => day.Pages)!;
 
     /// <summary>Pages on a day read, on average, over the days whose pages are known.</summary>
-    public decimal PagesPerDayRead => Days.Values.Count(day => day.Pages > 0) is > 0 and var read ? Pages / read : 0m;
+    public decimal PagesPerDayRead => Days.Values.Count(day => day.Pages > 0) is > 0 and var read ? LoggedPages / read : 0m;
 
     /// <summary>The day the page opens on: today when it has been read on, else the last day that was.</summary>
     public DateOnly FirstPicked { get; }

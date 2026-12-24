@@ -108,10 +108,10 @@ public class ReadingYearTests
             Read(Piranesi, "2026-03-01T10:00:00Z", 40),
             Read(Piranesi, "2026-03-02T10:00:00Z", null));
 
-        Assert.Equal(60m, year.Pages);
-        Assert.Equal([20m, 0m, 40m], year.Months.Take(3).Select(month => month.Pages));
-        Assert.False(year.Months[8].Ahead);
-        Assert.True(year.Months[9].Ahead);
+        Assert.Equal(60m, year.LoggedPages);
+        Assert.Equal([20m, 0m, 40m], year.LoggedMonths.Take(3).Select(month => month.Pages));
+        Assert.False(year.LoggedMonths[8].Ahead);
+        Assert.True(year.LoggedMonths[9].Ahead);
         // The day of unknown pages does not water the average down.
         Assert.Equal(20m, year.PagesPerDayRead);
     }

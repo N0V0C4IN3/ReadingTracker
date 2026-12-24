@@ -16,7 +16,7 @@ public enum StoryCard
     AllInOne,
 }
 
-/// <summary>The book most of a year's pages were of.</summary>
+/// <summary>The book most of the pages logged in a year were of.</summary>
 /// <param name="Length">How many pages it has; null when unknown.</param>
 public sealed record MostReadBook(string Title, string? Cover, int? Length, decimal Pages, int DaysRead);
 
@@ -41,8 +41,8 @@ public sealed class YearStory
             .OrderByDescending(ShelfOrder.FinishedOn)];
         Unlogged = [.. Finished.Where(entry => entry is { AmountRead: Services.AmountRead.NotStarted, EffectivePageCount: > 0 })];
         UnloggedPages = Unlogged.Sum(entry => (decimal)entry.EffectivePageCount!.Value);
-        Pages = year.Pages + UnloggedPages;
-        Months = Unlogged.Count == 0 ? year.Months : [.. year.Months.Select(month => month with
+        Pages = year.LoggedPages + UnloggedPages;
+        Months = Unlogged.Count == 0 ? year.LoggedMonths : [.. year.LoggedMonths.Select(month => month with
         {
             Pages = month.Pages + Unlogged.Where(entry => ShelfOrder.FinishedOn(entry)!.Value.Month == month.Month).Sum(entry => entry.EffectivePageCount!.Value),
         })];
@@ -100,7 +100,7 @@ public sealed class YearStory
     /// <summary>
     /// The pages read in the year, unrounded: those logged, and the whole of each book finished
     /// without a log. What is said of days (an average, a streak, a kind of reader) is of the log
-    /// alone, <see cref="ReadingYear.Pages"/>, which is all that knows them.
+    /// alone, <see cref="ReadingYear.LoggedPages"/>, which is all that knows them.
     /// </summary>
     public decimal Pages { get; }
 
@@ -111,7 +111,7 @@ public sealed class YearStory
     public bool HasPages => Pages >= 0.5m;
 
     /// <summary>The same of the pages logged, which are those with a day.</summary>
-    private bool HasLoggedPages => Year.Pages >= 0.5m;
+    public bool HasLoggedPages => Year.LoggedPages >= 0.5m;
 
     /// <summary>Null when no pages of any book are known.</summary>
     public MostReadBook? MostRead { get; }

@@ -34,7 +34,7 @@ public class ReaderKindTests
 
         Assert.Equal(ReaderType.Weekender, kind.Type);
         Assert.EndsWith("Saturday or Sunday", kind.Reasons[0].Of);
-        Assert.Contains("at least 40% of their pages", kind.Meaning);
+        Assert.Contains("at least 40% of the pages they log", kind.Meaning);
         Assert.True(kind.ShowsIn(year.Days.Values.First(day => Weekend(day.Date))));
         Assert.False(kind.ShowsIn(year.Days.Values.First(day => !Weekend(day.Date))));
     }
@@ -76,7 +76,7 @@ public class ReaderKindTests
         var kind = ReaderKind.Of(Year(100, (_, n) => n % 2 == 1 ? [] : [(n % 20 == 0 ? Circe : Dune, 20)]))!;
 
         Assert.Equal(ReaderType.DeepDiver, kind.Type);
-        Assert.Equal(new KindReason("90%", "of your pages from Dune"), kind.Reasons[0]);
+        Assert.Equal(new KindReason("90%", "of the pages you logged were from Dune"), kind.Reasons[0]);
         Assert.Equal("days with Dune", kind.Rays);
     }
 

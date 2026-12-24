@@ -104,9 +104,9 @@ public class YearStoryTests
             ],
             null);
 
-        Assert.Equal((2, 500m, logged.Pages + 500m), (story.Unlogged.Count, story.UnloggedPages, story.Pages));
-        Assert.Equal(logged.Months[1].Pages + 500m, story.Months[1].Pages);
-        Assert.Equal(logged.Months[2], story.Months[2]);
+        Assert.Equal((2, 500m, logged.LoggedPages + 500m), (story.Unlogged.Count, story.UnloggedPages, story.Pages));
+        Assert.Equal(logged.LoggedMonths[1].Pages + 500m, story.Months[1].Pages);
+        Assert.Equal(logged.LoggedMonths[2], story.Months[2]);
         Assert.StartsWith("500 of them are from 2 books you finished without logging. On a day you logged, about ", StoryWords.Of(StoryCard.Pages, story).Says);
     }
 
@@ -117,5 +117,13 @@ public class YearStoryTests
 
         Assert.Equal([StoryCard.Pages, StoryCard.Finished], story.Cards);
         Assert.Equal(("300", "All of them are from a book you finished without logging."), (StoryWords.Of(StoryCard.Pages, story).Answer, StoryWords.Of(StoryCard.Pages, story).Says));
+    }
+
+    [Fact]
+    public void A_log_of_next_to_nothing_is_not_said_as_no_pages_a_day()
+    {
+        var story = new YearStory(Year(1, pages: 0.3m), [Of(300, "2026-02-02")], null);
+
+        Assert.Equal("All of them are from a book you finished without logging.", StoryWords.Of(StoryCard.Pages, story).Says);
     }
 }

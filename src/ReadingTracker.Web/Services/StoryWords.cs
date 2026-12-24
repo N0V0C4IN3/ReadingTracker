@@ -52,7 +52,7 @@ public static class StoryWords
             StoryCard.MostRead => new(
                 "Which book took most of you?",
                 story.MostRead!.Title,
-                Says: $"{Figures.Pages(story.MostRead.Pages)} over {Figures.Days(story.MostRead.DaysRead)} of reading."),
+                Says: $"{Figures.Pages(story.MostRead.Pages)} logged over {Figures.Days(story.MostRead.DaysRead)}."),
             StoryCard.Genres => new(now ? "What do you like to read?" : "What did you like to read?", story.Genres[0].Name, Says: GenresSaid(story)),
             StoryCard.Finished => new(
                 now ? "What have you finished?" : "What did you finish?",
@@ -148,9 +148,10 @@ public static class StoryWords
             return $"About {perDay} on a day you read. The most was {Figures.Whole(year.BiggestDay!.Pages)}, on {On(year.BiggestDay.Date, "d MMMM")}.";
         }
 
-        var whole = $"{(year.Pages > 0 ? Figures.Whole(story.UnloggedPages) : "All")} of them are from {(books == 1 ? "a book" : $"{books} books")} you finished without logging.";
+        var whole = $"{(story.HasLoggedPages ? Figures.Whole(story.UnloggedPages) : "All")} of them are from {(books == 1 ? "a book" : $"{books} books")} you finished without logging.";
 
-        return year.PagesPerDayRead > 0 ? $"{whole} On a day you logged, about {perDay}." : whole;
+        // Under half a page a day would be said as none.
+        return story.HasLoggedPages && year.PagesPerDayRead >= 0.5m ? $"{whole} On a day you logged, about {perDay}." : whole;
     }
 
     /// <summary>"4 of your 15 books. Classics and programming come next, with 3 each."</summary>

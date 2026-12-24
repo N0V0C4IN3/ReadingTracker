@@ -60,6 +60,10 @@ _Avoid_: State (too generic)
 The day a Reader finished a Book, kept on the LibraryEntry: the Reader's own day when the ReadingStatus becomes `Finished`, or stated outright when the real day is known (an import from elsewhere does), and let go of when the Book is no longer `Finished`. A day, not an instant — it is how a Reader remembers it — and the ReadingGoal counts by the year it falls in. It may be absent on a `Finished` Book whose day nobody knows (an import that says read but not when); such a Book counts toward no year's ReadingGoal. A caller that names no day and no zone gets today's UTC date as a fallback.
 _Avoid_: Completed, Read date, Date finished (Hardcover's name for it), FinishedAt
 
+**Pages in a year**:
+How much a Reader read in a year: the pages of every ReadingSession in it (the *pages logged*), and the whole effective page count of each Book Finished in the year with no ReadingSession at all, in the month of its Finished on. A Book with any ReadingSession counts by them alone, and one with no known length counts nothing. Whatever is said of days — a streak, an average, the most read Book, the kind of reader — is of the pages logged, since only a ReadingSession has a day, and says so where it gives a share.
+_Avoid_: Total pages (that is the Book's field)
+
 **Book page**:
 One LibraryEntry in full: the Book's details — description included — and everything the Reader has done with it: status, amount read, Bookmark, every ReadingSession, every Quote, and the pace they add up to. Reached from the Book on the shelf; only a Book on the Reader's shelf has one. Everything the shelf card can do, the Book page can do too.
 _Avoid_: About (reads as "about the application"), Book details (that is the Book's own metadata, without the Reader's part), Entry page, Public Book page (that is the Book's alone, for anybody)
