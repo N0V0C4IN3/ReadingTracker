@@ -92,11 +92,14 @@ public sealed class BookCatalog(
             CreatedAt = clock.GetUtcNow(),
         };
 
+        await using var turn = await database.TakeTurnStoringBooksAsync(cancellationToken);
+
         database.Books.Add(book);
 
         try
         {
             await database.SaveChangesAsync(cancellationToken);
+            await turn.CommitAsync(cancellationToken);
         }
         catch (DbUpdateException)
         {
@@ -182,8 +185,8 @@ public sealed class BookCatalog(
         externalId is null ? null : providers.PageFor(source, externalId);
 
     /// <summary>
-    /// Turns provider results into stored Books, reusing any that are already known so the
-    /// same title never ends up with two BookIds.
+    /// Turns provider results into stored Books, in the provider's order, reusing any that are
+    /// already known so the same title never ends up with two BookIds.
     /// </summary>
     private async Task<IReadOnlyList<Book>> StoreAsync(
         IReadOnlyList<BookSearchResult> results,
@@ -206,46 +209,34 @@ public sealed class BookCatalog(
 
         var known = await FindKnownAsync(isbns, externalIds, cancellationToken);
 
+        // Most searches find nothing new, and have no need to wait for a turn.
+        if (distinct.All(result => known.Any(book => IsSameBook(book, result))))
+        {
+            return [.. distinct.Select(result => known.First(book => IsSameBook(book, result)))];
+        }
+
+        await using var turn = await database.TakeTurnStoringBooksAsync(cancellationToken);
+
+        // Again, now that nobody else is storing: another request may have stored some meanwhile.
+        known = await FindKnownAsync(isbns, externalIds, cancellationToken);
+
         var books = new List<Book>(distinct.Count);
-        var toInsert = new List<Book>();
 
         foreach (var result in distinct)
         {
-            var alreadyKnown = known.FirstOrDefault(book => IsSameBook(book, result));
+            var book = known.FirstOrDefault(book => IsSameBook(book, result));
 
-            if (alreadyKnown is not null)
+            if (book is null)
             {
-                books.Add(alreadyKnown);
-                continue;
+                book = ToBook(result);
+                database.Books.Add(book);
             }
 
-            var book = ToBook(result);
-            toInsert.Add(book);
             books.Add(book);
         }
 
-        if (toInsert.Count == 0)
-        {
-            return books;
-        }
-
-        database.Books.AddRange(toInsert);
-
-        try
-        {
-            await database.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateException)
-        {
-            // Another request stored one of these between our lookup and our insert. Theirs
-            // is just as good, and the unique index means only one of us can win.
-            foreach (var entry in database.ChangeTracker.Entries<Book>().ToList())
-            {
-                entry.State = EntityState.Detached;
-            }
-
-            return await FindKnownAsync(isbns, externalIds, cancellationToken);
-        }
+        await database.SaveChangesAsync(cancellationToken);
+        await turn.CommitAsync(cancellationToken);
 
         return books;
     }
