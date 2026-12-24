@@ -1945,11 +1945,15 @@ button.danger:hover:not(:disabled) {
     Repeated for :active because the app's buttons shrink a little when pressed, and that rule sets
     `transform` outright — on this button it would throw away the whole deck geometry for as long
     as the mouse was down. The press is done with --lift instead, further down.
+
+    Moved along by a share of its own width, which is --cover-w, and not by --cover-w itself: said in
+    pixels, the place would change with the window's height, and the transition meant for a turn
+    would slide every jacket to it.
 */
 .flow__slot,
 .flow__slot:active:not(:disabled) {
     transform:
-        translateX(calc(-50% + var(--x) * var(--cover-w)))
+        translateX(calc(-50% + var(--x) * 100%))
         translateZ(calc(var(--depth) * -1rem))
         rotateY(calc(var(--turn) * 1deg))
         scale(calc(var(--scale) * var(--lift, 1)));
@@ -6251,11 +6255,12 @@ main:has(.flow--shelf:not(.shelf-kept[hidden] *)) {
     /*
         As big as the height allows: the screen, less the page's padding above, the caption's room
         and a breath at the foot, is the stage, which is this many jacket widths tall (see
-        .flow__stage and --headroom above).
+        .flow__stage and --headroom above). The screen with the browser's toolbar showing (svh): it
+        comes and goes as a book's page scrolls and closes, and the jackets would change size with it.
     */
     --cover-w: clamp(
         4.5rem,
-        (100dvh - var(--page-top) - var(--caption-room) - 0.75rem) / (1.5 + var(--floor) + 1.5 * (var(--pickup) - 1) + 0.03),
+        (100svh - var(--page-top) - var(--caption-room) - 0.75rem) / (1.5 + var(--floor) + 1.5 * (var(--pickup) - 1) + 0.03),
         15rem);
 
     margin-top: 0;
@@ -6321,8 +6326,8 @@ main:has(.flow--shelf:not(.shelf-kept[hidden] *)) {
 }
 
 /*
-    Dealt out from the middle as the flow arrives — the phone turned on its side, the shelf come
-    back to from a book, the ghosts giving way to the shelf — the nearest first. Only while the
+    Dealt out from the middle as the flow arrives — the phone turned on its side, the ghosts giving
+    way to the shelf — the nearest first. Only while the
     component says it is dealing: a jacket that comes into the window later, as the flow turns,
     turns in from the side with the rest.
 
