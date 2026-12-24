@@ -145,7 +145,7 @@ public sealed class ShelfMemory
         // is somewhere else to open.
         if (tab != Tab)
         {
-            Front = null;
+            Front = TurnedTo = null;
         }
 
         Tab = tab;
@@ -158,7 +158,17 @@ public sealed class ShelfMemory
     /// </summary>
     public Guid? Front { get; private set; }
 
-    public void RememberFront(Guid entryId) => Front = entryId;
+    public void RememberFront(Guid entryId) => Front = TurnedTo = entryId;
+
+    /// <summary>
+    /// The book the reader has turned the cover flow to since the phone was laid on its side, which
+    /// is where the list opens when it is upright again; null while the flow is as they found it,
+    /// when the list stays where it was (#277).
+    /// </summary>
+    public Guid? TurnedTo { get; private set; }
+
+    /// <summary>The phone has been laid on its side: the flow has not been turned yet.</summary>
+    public void LaidOnItsSide() => TurnedTo = null;
 
     /// <summary>
     /// Where the reader was when they left the shelf for another page — how far down it, and the
@@ -181,7 +191,7 @@ public sealed class ShelfMemory
     {
         Tab = null;
         Remembers = false;
-        Front = null;
+        Front = TurnedTo = null;
         _entries = null;
         _reader = null;
         _left = null;

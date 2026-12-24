@@ -887,6 +887,12 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // First, before anything here waits, so the list is never painted in the wrong place.
+        if (_returning is null)
+        {
+            await StandUpAsync();
+        }
+
         // Fetched now, while nothing is waiting on it, rather than at the first tap on +. Loaded
         // on demand it arrived a beat after the dock had already been painted, and the dock spent
         // that beat at whatever height it had before the script took it over.
@@ -899,6 +905,7 @@
             await using var swipe = await JS.InvokeAsync<IJSObjectReference>("import", "./js/shelfSwipe.js");
             await swipe.InvokeVoidAsync("attach");
 
+            await Place.WatchAsync();
             await Orientation.WatchAsync();
         }
 
@@ -941,6 +948,20 @@
         {
             _returning = null;
             await Place.PutBackAsync(scroll);
+            await StandUpAsync();
+        }
+    }
+
+    /// <summary>
+    /// Brings the list to its place once, after the phone has been turned upright. One turned on
+    /// another page waits for the shelf to show, so that page is never scrolled.
+    /// </summary>
+    private async Task StandUpAsync()
+    {
+        if (_stoodUp && Showing && _entries is not null)
+        {
+            _stoodUp = false;
+            await Place.StandUpAsync(Memory.TurnedTo);
         }
     }
 
@@ -967,7 +988,7 @@
 
     /// <summary>
     /// The phone has been turned. Upright again, the list opens on the shelf the cover flow was
-    /// left on, which it has remembered (ShelfMemory) as it turned.
+    /// left on, which it has remembered (ShelfMemory) as it turned, and at its book.
     /// </summary>
     private void Turned()
     {
@@ -976,8 +997,17 @@
             _filter = Memory.Tab;
         }
 
+        if (Orientation.Sideways)
+        {
+            Memory.LaidOnItsSide();
+        }
+
+        _stoodUp = !Orientation.Sideways;
         StateHasChanged();
     }
+
+    /// <summary>The phone has been turned upright, and the list is still to be brought to its place.</summary>
+    private bool _stoodUp;
 
     public async ValueTask DisposeAsync()
     {

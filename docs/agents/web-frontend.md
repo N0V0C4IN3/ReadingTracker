@@ -73,7 +73,7 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | A sheet kept above the phone keyboard | `js/liftSheet.js` |
 | Reduced motion, dark theme, view transitions, waiting for an element or for covers | `window.readingTracker` in `index.html` (`prefersStillness`, `isDark`/`setDark`, `transition`, `coversSettled`) |
 | Swiping between the shelf's status tabs, from anywhere on its page. Anything new that opens over the shelf is left alone if it is a `dialog` or a `menu`, or its scrim's class ends in `__scrim` | `js/shelfSwipe.js` |
-| Keeping and restoring the reader's scroll on the shelf and in the search dock | `js/shelfPlace.js`, driven by `ShelfPlaceKeeper` |
+| Keeping and restoring the reader's scroll on the shelf and in the search dock, after another page or the cover flow | `js/shelfPlace.js`, driven by `ShelfPlaceKeeper` |
 | Colours taken from a book's jacket (the Book page) | `js/coverPalette.js` |
 | A shelf card's jacket on its way: its place held, a shimmer, a fade in, the initial if it never comes | `js/coverArrival.js` marks each jacket's `data-cover`; `css/covers.css` draws it |
 | The stop slider's floor (it can't go behind where the reader was) | `js/stopSlider.js` |

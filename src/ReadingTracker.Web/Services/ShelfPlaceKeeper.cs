@@ -63,6 +63,19 @@ public sealed class ShelfPlaceKeeper : IAsyncDisposable
     public async Task PutBackAsync(ShelfScroll scroll) =>
         await (await ModuleAsync()).InvokeVoidAsync("returnTo", _dock(), scroll);
 
+    /// <summary>
+    /// Starts keeping how far down the list is, for <see cref="StandUpAsync"/>. Before the phone is
+    /// turned, so that standing up has nothing to fetch and is done before the list is painted.
+    /// </summary>
+    public async Task WatchAsync() => await ModuleAsync();
+
+    /// <summary>
+    /// The phone is upright again and the list drawn: brings the card of <paramref name="turnedTo"/>
+    /// into view, or, when that is null, puts the list back where it was.
+    /// </summary>
+    public async Task StandUpAsync(Guid? turnedTo) =>
+        await (await ModuleAsync()).InvokeVoidAsync("standUp", turnedTo);
+
     private async ValueTask LeavingAsync(LocationChangingContext leaving)
     {
         // Going to the shelf is not leaving it.

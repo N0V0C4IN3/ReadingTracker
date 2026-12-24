@@ -1,4 +1,5 @@
-// Where the reader is on the shelf, for going back to it after a visit to another page
+// Where the reader is on the shelf, for going back to it after a visit to another page, or after
+// the cover flow of a phone on its side
 // (Services/ShelfPlaceKeeper.cs): how far the page is scrolled, how far the results are scrolled
 // inside the search dock, and the dock's height where it is a sheet (js/sheet.js's data-sheet).
 
@@ -20,4 +21,36 @@ export function returnTo(dock, place) {
     window.scrollTo({ top: place.page, behavior: 'instant' });
     // For a jacket flying home to its card (js/coverFlight.js), which lands once it is in place.
     document.dispatchEvent(new Event('shelfplaced'));
+}
+
+// How far down the list was while the phone was last upright. Kept as it scrolls, because by the
+// time the page hears the phone has been turned, the shorter page has already moved it. A window
+// wider than it is tall is a phone turning, or on its side.
+let upright = 0;
+window.addEventListener('scroll', () => {
+    if (window.innerHeight > window.innerWidth
+        && document.querySelector('.entries:not(.entries--pending)')?.getClientRects().length) {
+        upright = window.scrollY;
+    }
+}, { passive: true });
+
+// The phone is upright again and the list is drawn: at the card of the book the cover flow was
+// turned to, or, with no such book (or its card not among those shown), where the list was.
+export function standUp(entry) {
+    const to = upright;
+    const place = () => {
+        const card = entry && document.querySelector(`.entry-slot:not([hidden]) > .entry:has(> .entry__cover[href="shelf/${entry}"])`);
+        if (card) {
+            card.scrollIntoView({ block: 'center', behavior: 'instant' });
+        } else {
+            window.scrollTo({ top: to, behavior: 'instant' });
+        }
+    };
+    // For a reader who asked for less motion every change of style is a transition of next to no
+    // length (app.css), so the page still has the cover flow's padding here, and is too short to
+    // scroll to the foot of the list. It is ended now.
+    document.querySelector('main')?.getAnimations().forEach(change => change.finish());
+    place();
+    // And again before it is painted: a browser going back has put its own idea of the scroll in.
+    requestAnimationFrame(place);
 }
