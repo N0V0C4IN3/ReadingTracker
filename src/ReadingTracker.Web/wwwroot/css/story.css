@@ -1,6 +1,6 @@
 /*
     The story of a year (Components/StoryPlayer.razor), opened from Your stats: cards of one solid colour over the whole window, each with
-    one answer in type as large as fits. The colours are the cards' own, the same in both themes:
+    one answer in type as large as fits. The colours are the cards' own, not the site's:
     --field is what a card is painted in and --ink-on everything drawn on it.
 
     Sizes are in cqw and cqh, hundredths of the window, so a card fills a laptop and a large

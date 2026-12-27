@@ -104,10 +104,6 @@
     mask-image: linear-gradient(#000 55%, transparent);
 }
 
-[data-theme="light"] .find__tint {
-    opacity: 0.13;
-}
-
 .find [hidden] {
     display: none !important;
 }

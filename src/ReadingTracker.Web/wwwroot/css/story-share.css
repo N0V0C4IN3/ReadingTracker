@@ -1,6 +1,6 @@
 /*
     Share on the story's last three cards (Components/StoryShare.razor): the picture, and what to do
-    with it. It follows the theme, not the card behind it, with the glass, corners and motion of the
+    with it. It is in the site's colours, not the card's behind it, with the glass, corners and motion of the
     other sheets (docs/agents/ui-overlays.md). A panel in the middle of a wide screen, the picture on
     its left; a sheet from the foot of a phone, the picture on top. Over the story, which is 30.
 */
