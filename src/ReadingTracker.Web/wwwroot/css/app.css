@@ -5276,6 +5276,38 @@ main:has(.import) {
         /* Lines the bar up with the page under it: the brand sat 24px in while the cards below
            started at 16px, so the two disagreed down the whole left edge. */
         padding: 0.7rem 1rem;
+        /*
+            Plain, and on the bar itself rather than the pane behind it. Safari on an iPhone cuts the
+            pane off at the top of the window and fills the strip behind the clock itself, with the
+            colour of the bar under it: this property and no other. Without it the page showed there,
+            above the header. Opaque, so that the strip and the bar are one colour.
+        */
+        background-color: var(--card);
+        transition: transform 260ms var(--ease-out), opacity 0s;
+    }
+
+    /* No blur behind a bar that is opaque. The pane stays for what shows above the bar where a browser
+       inside another app moves it late (see header::before). */
+    header::before {
+        background: var(--card);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+
+    /* Away while the reader scrolls down (js/headerAway.js). Clear once it is out, so that nothing
+       of it is left behind the clock. */
+    [data-header="away"] header {
+        transform: translateY(-100%);
+        opacity: 0;
+        transition: transform 220ms var(--ease), opacity 0s 220ms;
+    }
+
+    /* There, and at once, while one of its menus is open: the menu is a sheet fixed to the screen,
+       and inside anything that is moved it would be laid out against that instead. */
+    header:has(.header-menu) {
+        transform: none;
+        opacity: 1;
+        transition: none;
     }
 
     header > a:first-child {
