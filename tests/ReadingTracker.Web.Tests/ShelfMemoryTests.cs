@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ReadingTracker.Web.Services;
 
 namespace ReadingTracker.Web.Tests;
@@ -14,13 +15,16 @@ public class ShelfMemoryTests
             null,
             null,
             300,
-            new BookDetails(title, ["Frank Herbert"], null, "https://covers.example/dune.jpg", 300),
+            new BookDetails(title, ["Frank Herbert"], null, "https://covers.example/dune.jpg", 300, ["Fiction / Science Fiction"]),
             pages is null ? null : LibrarySays.Pages(pages.Value, 13),
             null);
 
-    /// <summary>The same entry as Library would send it again: equal in every field, but a new object.</summary>
+    /// <summary>
+    /// The same entry as Library would send it again: equal in every field, but a new object, and new
+    /// lists in it. Written out and read back, as an answer is, so a field added later is new here too.
+    /// </summary>
     private static LibraryEntry Again(LibraryEntry entry) =>
-        entry with { Book = entry.Book! with { Authors = [.. entry.Book.Authors] } };
+        JsonSerializer.Deserialize<LibraryEntry>(JsonSerializer.Serialize(entry, JsonSerializerOptions.Web), JsonSerializerOptions.Web)!;
 
     /// <summary>A memory that has been handed this shelf, listed for kirill.</summary>
     private static ShelfMemory Keeping(params LibraryEntry[] shelf)
@@ -147,6 +151,15 @@ public class ShelfMemoryTests
         var credited = dune with { Book = dune.Book! with { Authors = ["Frank Herbert", "Brian Herbert"] } };
 
         Assert.Same(credited, Freshened([dune], [credited])[0]);
+    }
+
+    [Fact]
+    public void Brought_up_to_date_an_entry_whose_categories_changed_is_the_new_one()
+    {
+        var shown = Entry();
+        var fresh = Again(shown) with { Book = shown.Book! with { Categories = ["Fiction / Classics"] } };
+
+        Assert.Same(fresh, Freshened([shown], [fresh])[0]);
     }
 
     [Fact]
