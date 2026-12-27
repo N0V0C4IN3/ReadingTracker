@@ -76,7 +76,7 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | A phone sheet of one height, dragged down by its head to close, with Tab kept inside it; Tab alone; the arrow keys through a menu's rows | `js/dismissSheet.js` (`attach(sheet, head, scrim)`, `keepTab(sheet)`, `arrows(menu)`) |
 | Bringing one thing in a scrolling box into view, gliding unless the reader asked for stillness | `js/reveal.js` (`reveal(el)`) |
 | A sheet kept above the phone keyboard | `js/liftSheet.js` |
-| Reduced motion, dark theme, view transitions, waiting for an element or for covers | `window.readingTracker` in `index.html` (`prefersStillness`, `isDark`/`setDark`, `transition`, `coversSettled`) |
+| Reduced motion, view transitions, waiting for an element or for covers | `window.readingTracker` in `index.html` (`prefersStillness`, `transition`, `coversSettled`) |
 | Swiping between the shelf's status tabs, from anywhere on its page. Anything new that opens over the shelf is left alone if it is a `dialog` or a `menu`, or its scrim's class ends in `__scrim` | `js/shelfSwipe.js` |
 | Keeping and restoring the reader's scroll on the shelf, after another page or the cover flow | `js/shelfPlace.js`, driven by `ShelfPlaceKeeper` |
 | Colours taken from a book's jacket (the Book page) | `js/coverPalette.js` |

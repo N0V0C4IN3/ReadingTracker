@@ -67,7 +67,7 @@ The shelf on a phone, and the account menu:
 
 <p>
   <img src="docs/screenshots/phone.png" width="300" alt="The shelf on a phone, on the Reading tab: the same cards in one column, each with a wide Log reading button, and a round add button in the corner" />
-  <img src="docs/screenshots/account-menu.png" width="420" alt="The account menu: who is signed in, then Your shelf, Your stats, Devices and Import and export in one panel, a Dark mode switch and Sign out in another, each with an icon" />
+  <img src="docs/screenshots/account-menu.png" width="420" alt="The account menu: who is signed in, then Your shelf, Your stats, Devices and Import and export in one panel and Sign out in another, each with an icon" />
 </p>
 
 Turned on its side, a phone shows the shelf as a row of covers to swipe through, the one in front named below:

@@ -9,7 +9,7 @@ Every surface that opens over the page (a menu, a sheet, a panel, a dialog) is t
 | Side sheet | `.preview` (a search result opened, on a wide screen) |
 | The search window | `.find` in `css/find.css` (a phone's search), a kind of its own: see below |
 
-All the values below are tokens that already exist on `:root`. Never hard-code a colour, blur, radius, shadow or curve that a token already names. Keep both themes working: every token has a dark value.
+All the values below are tokens that already exist on `:root`. Never hard-code a colour, blur, radius, shadow or curve that a token already names. The app has one theme, and it is dark.
 
 ## Surface
 

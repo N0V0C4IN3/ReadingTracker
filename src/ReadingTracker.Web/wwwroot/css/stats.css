@@ -1,7 +1,6 @@
 /*
     Your stats (Pages/Reading.razor): the year at a glance, and the way into its story. The banner
-    that plays it is the one bright thing here, in a card's colour (.field--…, css/story.css), the
-    same in both themes. The tiles are cards like the rest of the site's, and only their pictures
+    that plays it is the one bright thing here, in a card's colour (.field--…, css/story.css). The tiles are cards like the rest of the site's, and only their pictures
     (Components/StatsPicture.razor) are in the colour of the story card they open.
 */
 
@@ -175,10 +174,9 @@
     grid-column: 1 / -1;
 }
 
-/* The site's own card, but for the colour of its picture. On light that is a deeper shade of the
-   card's: the pastels would hardly show on so pale a ground. */
+/* The site's own card, but for the colour of its picture. */
 .stats__tile {
-    --tint: light-dark(oklch(from var(--field) calc(l - 0.1) calc(c * 1.1) h), var(--field));
+    --tint: var(--field);
     --jacket: 2.2rem;
 
     display: flex;
@@ -278,7 +276,7 @@
 
 /* The days that make the reader their kind in amber, as on the card. */
 .stats__picture--kind {
-    --tint: light-dark(#d9982a, #f2b84b);
+    --tint: #f2b84b;
 
     width: 4.6rem;
     height: 4.6rem;

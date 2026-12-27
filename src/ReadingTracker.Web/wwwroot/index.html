@@ -16,6 +16,9 @@
             viewport.content = viewport.content.replace("resizes-content", "resizes-visual");
         }
     </script>
+    <!-- The app is dark, and only dark. Said here as well as in app.css, so that the browser does not
+         show a white page while the stylesheet is on its way. -->
+    <meta name="color-scheme" content="dark" />
     <title>ReadingTracker</title>
     <base href="/" />
 
@@ -74,20 +77,6 @@
     <link rel="prefetch" href="covers/7098465-M.jpg" />
     <link rel="prefetch" href="covers/181493-M.jpg" />
     <link rel="preload" id="webassembly" />
-    <!-- The reader's theme — dark unless they switched it — stamped before the stylesheet is
-         applied so the page never paints in the other theme first. Kept in this browser only: it
-         is a preference about this screen, not about the reader. -->
-    <script>
-        (function () {
-            var theme = "dark";
-            try {
-                if (localStorage.getItem("readingtracker.theme") === "light") {
-                    theme = "light";
-                }
-            } catch (e) { /* no storage here: dark, then */ }
-            document.documentElement.setAttribute("data-theme", theme);
-        })();
-    </script>
     <link rel="stylesheet" href="css/app.css" />
     <link rel="stylesheet" href="css/quotes.css" />
     <link rel="stylesheet" href="css/covers.css" />
@@ -226,15 +215,6 @@
                     return null;
                 }
                 return document.startViewTransition(update);
-            },
-
-            // Whether the page is dark, and the switch for it.
-            isDark: () => document.documentElement.getAttribute("data-theme") !== "light",
-            setDark: dark => {
-                document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
-                try {
-                    localStorage.setItem("readingtracker.theme", dark ? "dark" : "light");
-                } catch (e) { /* remembered for this page only */ }
             },
 
             // Resolves once every jacket in the deck has settled — arrived, or given up — so they
