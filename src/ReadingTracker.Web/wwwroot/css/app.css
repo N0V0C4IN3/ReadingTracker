@@ -121,6 +121,7 @@
 @property --wash-cool { syntax: "<color>"; inherits: true; initial-value: rgb(120 160 210 / 13%); }
 @property --mesh-hue { syntax: "<number>"; inherits: false; initial-value: 0; }
 @property --mesh-glow { syntax: "<number>"; inherits: false; initial-value: 1; }
+@property --header-away { syntax: "<number>"; inherits: false; initial-value: 0; }
 @property --foot { syntax: "<color>"; inherits: false; initial-value: transparent; }
 
 /*
@@ -5170,24 +5171,27 @@ main:has(.import) {
             strip and the bar are one colour.
         */
         background-color: var(--card);
-        /* --ease both ways: --ease-out is most of the way there in its first frames, and on a bar
-           this short that reads as a jump. The fade is for the same reason. */
-        transition: transform 380ms var(--ease), opacity 200ms var(--ease);
+        /*
+            Away while the reader scrolls down (js/headerAway.js): 0 there, 1 gone, and clear by then,
+            so that nothing of it is left behind the clock. The number is what glides, not transform
+            and opacity: Safari on an iPhone gives those two to the compositor, and on this sticky bar,
+            under a moving finger, it drew only where they end. A number is worked out frame by frame.
+            --ease, because --ease-out is most of the way there in its first frames.
+        */
+        transform: translateY(calc(var(--header-away) * -100%));
+        opacity: calc((1 - var(--header-away)) * 2.5);
+        transition: --header-away 380ms var(--ease);
     }
 
-    /* Away while the reader scrolls down (js/headerAway.js). Clear once it is out, so that nothing
-       of it is left behind the clock. */
     [data-header="away"] header {
-        transform: translateY(-100%);
-        opacity: 0;
-        transition: transform 340ms var(--ease), opacity 200ms var(--ease) 140ms;
+        --header-away: 1;
     }
 
     /* There, and at once, while one of its menus is open: the menu is a sheet fixed to the screen,
        and inside anything that is moved it would be laid out against that instead. */
     header:has(.header-menu) {
+        --header-away: 0;
         transform: none;
-        opacity: 1;
         transition: none;
     }
 
