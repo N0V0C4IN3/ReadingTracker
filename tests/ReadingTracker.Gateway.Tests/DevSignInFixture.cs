@@ -35,6 +35,7 @@ public sealed class DevSignInFixture : WebApplicationFactory<Program>, IAsyncLif
         builder.UseSetting("ReverseProxy:Clusters:library:Destinations:primary:Address", $"http://{LibraryHost}/");
         builder.UseSetting("Google:ClientId", ClientId);
         builder.UseSetting("AllowedOrigins:0", AllowedOrigin);
+        builder.UseSetting("PublicOrigin", "http://gateway.test");
         builder.UseSetting("DevSignIn:Enabled", "true");
         builder.UseSetting("ConnectionStrings:GatewayDb", _connectionString);
 

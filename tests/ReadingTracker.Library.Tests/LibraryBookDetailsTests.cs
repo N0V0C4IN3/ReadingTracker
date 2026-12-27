@@ -22,6 +22,7 @@ public sealed class LibraryBookDetailsTests(LibraryApiFixture fixture)
         Assert.Equal(["Ursula K. Le Guin"], entry.Book.Authors);
         Assert.Equal("https://example.test/cover.jpg", entry.Book.CoverUrl);
         Assert.Equal(304, entry.Book.TotalPages);
+        Assert.Equal(["Fiction", "Science Fiction"], entry.Book.Categories);
     }
 
     [Fact]
@@ -73,17 +74,11 @@ public sealed class LibraryBookDetailsTests(LibraryApiFixture fixture)
             titles[Guid.NewGuid()] = $"Book {i}";
         }
 
-        // Catalog as it is: it answers the ids asked for, and refuses more than 200 at once.
+        // Catalog as it is: it answers the ids asked for, and refuses more than 100 at once.
         fixture.Catalog.Respond = request =>
         {
             var asked = System.Web.HttpUtility.ParseQueryString(request.RequestUri!.Query).GetValues("ids") ?? [];
-            if (asked.Length == 0)
-            {
-                var id = Guid.Parse(request.RequestUri.Segments[^1]);
-                return StubHttpMessageHandler.Json(BookJson(id, titles[id]));
-            }
-
-            return asked.Length > 200
+            return asked.Length > 100
                 ? new HttpResponseMessage(HttpStatusCode.BadRequest)
                 : StubHttpMessageHandler.Json($"[{string.Join(",", asked.Select(Guid.Parse).Select(id => BookJson(id, titles[id])))}]");
         };
@@ -98,19 +93,68 @@ public sealed class LibraryBookDetailsTests(LibraryApiFixture fixture)
         Assert.All(entries, entry => Assert.Equal(titles[entry.BookId], entry.Book?.Title));
     }
 
-    /// <summary>
-    /// Answers both the single-book lookup used when adding and the batch lookup used when listing.
-    /// </summary>
+    [Fact]
+    public async Task Gives_one_book_on_my_shelf_as_the_shelf_lists_it()
+    {
+        var mine = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        var client = fixture.ClientFor("one-entry-reader");
+        CatalogHas([(mine, "The Dispossessed"), (other, "Always Coming Home")]);
+        await client.PostAsJsonAsync("/api/library", new { bookId = mine });
+        await client.PostAsJsonAsync("/api/library", new { bookId = other });
+        var listed = (await client.GetFromJsonAsync<IReadOnlyList<Entry>>("/api/library"))!.Single(entry => entry.BookId == mine);
+
+        var entry = await client.GetFromJsonAsync<Entry>($"/api/library/{listed.Id}");
+
+        Assert.Equal(listed.Id, entry!.Id);
+        Assert.Equal(mine, entry.BookId);
+        Assert.Equal(listed.Status, entry.Status);
+        Assert.Equal("The Dispossessed", entry.Book!.Title);
+        Assert.Equal(listed.Book!.Authors, entry.Book.Authors);
+        Assert.Equal(listed.Book.CoverUrl, entry.Book.CoverUrl);
+        Assert.Equal(listed.Book.TotalPages, entry.Book.TotalPages);
+    }
+
+    [Fact]
+    public async Task Does_not_give_one_book_from_someone_elses_shelf()
+    {
+        var bookId = Guid.NewGuid();
+        CatalogHas([(bookId, "The Word for World Is Forest")]);
+        var owner = fixture.ClientFor("one-entry-owner");
+        await owner.PostAsJsonAsync("/api/library", new { bookId });
+        var entryId = (await owner.GetFromJsonAsync<IReadOnlyList<Entry>>("/api/library"))!.Single().Id;
+
+        var response = await fixture.ClientFor("one-entry-stranger").GetAsync($"/api/library/{entryId}");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Still_gives_one_book_when_the_catalog_is_down()
+    {
+        var bookId = Guid.NewGuid();
+        var client = fixture.ClientFor("one-entry-outage-reader");
+        CatalogHas([(bookId, "Four Ways to Forgiveness")]);
+        await client.PostAsJsonAsync("/api/library", new { bookId });
+        var entryId = (await client.GetFromJsonAsync<IReadOnlyList<Entry>>("/api/library"))!.Single().Id;
+
+        fixture.Catalog.Respond = _ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+        var response = await client.GetAsync($"/api/library/{entryId}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var entry = await response.Content.ReadFromJsonAsync<Entry>();
+        Assert.Equal(bookId, entry!.BookId);
+        Assert.Null(entry.Book);
+    }
+
+    /// <summary>Answers with those of these books that were asked for, as Catalog does.</summary>
     private void CatalogHas(params (Guid Id, string Title)[] books) =>
         fixture.Catalog.Respond = request =>
         {
-            var single = books.FirstOrDefault(book =>
-                request.RequestUri!.AbsolutePath.EndsWith(book.Id.ToString(), StringComparison.OrdinalIgnoreCase));
+            var asked = System.Web.HttpUtility.ParseQueryString(request.RequestUri!.Query).GetValues("ids") ?? [];
 
             return StubHttpMessageHandler.Json(
-                single.Id == Guid.Empty
-                    ? $"[{string.Join(",", books.Select(book => BookJson(book.Id, book.Title)))}]"
-                    : BookJson(single.Id, single.Title));
+                $"[{string.Join(",", books.Where(book => asked.Contains(book.Id.ToString())).Select(book => BookJson(book.Id, book.Title)))}]");
         };
 
     private static string BookJson(Guid id, string title) => $$"""
@@ -120,11 +164,12 @@ public sealed class LibraryBookDetailsTests(LibraryApiFixture fixture)
           "authors": ["Ursula K. Le Guin"],
           "isbn": "9780380014422",
           "coverUrl": "https://example.test/cover.jpg",
-          "totalPages": 304
+          "totalPages": 304,
+          "categories": ["Fiction", "Science Fiction"]
         }
         """;
 
     private sealed record Entry(Guid Id, Guid BookId, string Status, BookDetails? Book);
 
-    private sealed record BookDetails(string Title, IReadOnlyList<string> Authors, string? CoverUrl, int? TotalPages);
+    private sealed record BookDetails(string Title, IReadOnlyList<string> Authors, string? CoverUrl, int? TotalPages, IReadOnlyList<string> Categories);
 }

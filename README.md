@@ -16,9 +16,9 @@ Built as a portfolio project, with the weight on the back end: several small ser
 | Web | Blazor WebAssembly front end: the shelf, and everything a reader does to it | Built |
 | Identity | Maps a Google account to an internal reader | Designed |
 
-On the shelf, each book carries its reading status, a progress bar derived from what the reader has actually logged, and — behind one click each — reading history, the reader's own page count and tracking method, and removal. Each book also has a page of its own, with its Quotes. Progress is never stored: Library adds up the book's ReadingSessions every time it is asked (ADR-0010), so the number and the history behind it cannot disagree.
+On the shelf, each book carries its reading status, a progress bar derived from what the reader has actually logged, and — behind one click each — reading history, the reader's own page count and tracking method, and removal. Each book also has a page of its own, with its Quotes, and a public page anybody can be sent, at `/books/{bookId}`, with the Book and nothing of the shelf. Progress is never stored: Library adds up the book's ReadingSessions every time it is asked (ADR-0010), so the number and the history behind it cannot disagree.
 
-> **Everything through the Gateway now needs a verified token.** It verifies a Google token against Google's published keys, or a DeviceToken against the ones it minted (ADR-0014), discards whatever `X-Reader-Id` the caller sent, and sets that header itself from the token's subject. `/health` is the only route that answers without one. Locally you sign in without a Google account at all — see [Signing in locally](#signing-in-locally-without-a-google-account).
+> **Everything through the Gateway now needs a verified token.** It verifies a Google token against Google's published keys, or a DeviceToken against the ones it minted (ADR-0014), discards whatever `X-Reader-Id` the caller sent, and sets that header itself from the token's subject. Only `/health`, a widget's own address (ADR-0018), and what a Book's public page reads (one Book's details and its cover, ADR-0019) answer without one. Locally you sign in without a Google account at all — see [Signing in locally](#signing-in-locally-without-a-google-account).
 
 ## What it looks like
 
@@ -32,7 +32,7 @@ Logging a session is one form on the card: say where you stopped.
 
 Each book has a page of its own: the description, the pace and when it will be done at it, the last three weeks of reading, its Quotes, and the sessions behind its progress, each to correct or delete.
 
-![A book's page: cover, author, publisher and genres, the description, then how far through, pages a day, days reading and the day it will be finished at this pace, a bar chart of pages a day, the first Quotes, and the history of sessions](docs/screenshots/book.png)
+![A book's page: cover, author, publisher and genres, the description, then how far through, pages a day, days read and the day it will be finished at this pace, a bar chart of pages a day, the first Quotes, and the history of sessions](docs/screenshots/book.png)
 
 A Quote is a passage highlighted on the e-reader and sent from KOReader's highlight menu with **Save to ReadingTracker**. A book's Quotes open in a sheet, in book order, under a line marking where each falls and where the reader is now. An opened Quote shows its note, chapter and day, with Copy, Edit note and Delete:
 
@@ -41,15 +41,19 @@ A Quote is a passage highlighted on the e-reader and sent from KOReader's highli
   <img src="docs/screenshots/quotes-phone.png" width="300" alt="The same Quotes as a sheet from the foot of a phone, one Quote opened: its passage, the reader's note under it, its chapter and the day it was saved, and Copy, Edit note and Delete" />
 </p>
 
-The year of reading, a square a day, with the runs and the reader's day of the week:
+The year of reading at a glance, a tile for each answer:
 
-![Your reading: a year of squares, greener for more pages; a picked day with the books read on it; which day of the week the reader reads most; the current run, the longest run, how many days had any reading, and the biggest day](docs/screenshots/reading.png)
+![Your stats: a yellow banner to play the year as a story, and under it tiles for the longest streak, pages by month, the days read, the days of the week read most, the most read book, the genres, the books finished and the kind of reader, each with a small picture](docs/screenshots/reading.png)
+
+The same year plays as a story, a card at a time over the whole window, and its last three cards can be shared as pictures:
+
+![A card of the story: "This year you are a Weekender", with three reasons, a ray for every day of the year, and Share at the foot](docs/screenshots/story.png)
 
 Finished books say when, and sit in that order; the year's goal opens from the header:
 
 ![The Finished tab: cards each saying Read, with the day it was finished, newest first](docs/screenshots/finished.png)
 
-![The goal popover: books finished against the year's goal, how far ahead of or behind pace that is, and a field to change the goal](docs/screenshots/goal.png)
+![The reading goal menu: a ring filled by the books finished, the pace and what is left beside it, and the goal between a minus and a plus](docs/screenshots/goal.png)
 
 A device token puts an e-reader on the shelf without a Google sign-in:
 
@@ -63,7 +67,7 @@ The shelf on a phone, and the account menu:
 
 <p>
   <img src="docs/screenshots/phone.png" width="300" alt="The shelf on a phone, on the Reading tab: the same cards in one column, each with a wide Log reading button, and a round add button in the corner" />
-  <img src="docs/screenshots/account-menu.png" width="420" alt="The account menu: signed in as, Your reading, Devices, Import and export, a Dark mode switch, Sign out" />
+  <img src="docs/screenshots/account-menu.png" width="420" alt="The account menu: who is signed in, then Your shelf, Your stats, Devices and Import and export in one panel and Sign out in another, each with an icon" />
 </p>
 
 Turned on its side, a phone shows the shelf as a row of covers to swipe through, the one in front named below:
@@ -81,7 +85,7 @@ The pictures are of a local run with the dev sign-in and a made-up shelf; the to
 **Prerequisites:** [.NET 10 SDK](https://dotnet.microsoft.com/download) and Docker.
 
 ```bash
-# 1. Start Postgres and RabbitMQ
+# 1. Start Postgres
 docker compose up -d
 
 # 2. Configure the Google Books API key (see below)
@@ -102,7 +106,7 @@ dotnet run --project src/ReadingTracker.Web       # http://localhost:5200
 docker compose --profile services up --build
 ```
 
-This still starts Postgres and RabbitMQ — `--profile services` adds the four .NET services on top, each in its own container, each still on the ports above. `--build` picks up code changes; drop it once the images already reflect what you're running. Plain `docker compose up` (no profile) stays exactly what it has always been — Postgres and RabbitMQ only — because container rebuilds are slower than `dotnet run`'s edit/rebuild loop, and the four containers would just be in the way while actively changing one service's code.
+This still starts Postgres — `--profile services` adds the four .NET services on top, each in its own container, each still on the ports above. `--build` picks up code changes; drop it once the images already reflect what you're running. Plain `docker compose up` (no profile) starts Postgres only, because container rebuilds are slower than `dotnet run`'s edit/rebuild loop, and the four containers would just be in the way while actively changing one service's code.
 
 ### Signing in locally, without a Google account
 
@@ -145,9 +149,9 @@ Web sends the **ID token** Google issued at sign-in, not an access token: Google
 
 The two services can still be called directly on their own ports, which is how you drive them by hand locally. That is exactly what must be impossible once deployed: anything that can reach them directly can claim to be any reader by setting a header. See ADR-0007.
 
-Each service exposes `/health`, and each returns `Healthy` only when it can actually reach its own database. Catalog, Library and the Gateway share one Postgres instance but own separate schemas and never read each other's tables; the Gateway's holds DeviceTokens and nothing else (ADR-0014).
+Each service exposes `/health`, and each answers `{"status":"Healthy","version":"1.2.0+2a90984"}` (its build, docs/releasing.md) only when it can actually reach its own database. Catalog, Library and the Gateway share one Postgres instance but own separate schemas and never read each other's tables; the Gateway's holds DeviceTokens and WidgetTokens and nothing else (ADR-0014, ADR-0018).
 
-> **Ports.** Postgres is on **55432** and RabbitMQ on **55672** (management UI on **55673**), deliberately off the default ports so they don't collide with anything already installed locally.
+> **Ports.** Postgres is on **55432**, deliberately off the default port so it doesn't collide with anything already installed locally.
 
 ### The Google Books API key
 
@@ -160,11 +164,22 @@ You need one. Google quotas *keyless* access to the Books API at **zero** reques
 
 `.env` is gitignored. Deployed environments supply configuration directly rather than through a file. Open Library needs no key and is used as a fallback.
 
+### A home screen widget's address
+
+`GET /api/widget/{token}` answers without a sign-in, for a phone widget to ask every half hour: the books being read, today, the streak, the last 30 days, the year's goal and the books finished last (ADR-0018). Get the address from **Devices → Home screen widget → Get widget URL**. It is shown once; **New URL** replaces it and **Revoke** ends it. Its days are in the timezone of the browser it was made in.
+
+Locally, by hand, with the `TOKEN` from above:
+
+```bash
+curl -s -X POST http://localhost:5100/api/widget-token -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -d '{"timeZone":"Europe/Kyiv"}' | jq -r .url
+```
+
 ## The Catalog API
 
 | Endpoint | Purpose |
 | --- | --- |
-| `GET /health` | Healthy only when the database is reachable |
+| `GET /health` | Healthy only when the database is reachable, with the build's version |
 | `GET /api/books/search?isbn=` | Find a specific edition |
 | `GET /api/books/search?title=&author=` | Find candidates; author narrows the search |
 | `GET /api/books/{bookId}` | Read a stored book |
@@ -176,7 +191,7 @@ Search consults Google Books first, then Open Library. Three outcomes are delibe
 - **`200` with an empty list** — the providers answered, and nobody has this book.
 - **`503`** — no provider could be reached, so we genuinely don't know. Reporting "no results" here would tell you a book doesn't exist when we simply couldn't ask.
 
-Books are cached the first time they're referenced, so repeat lookups don't hit a provider again, and every book gets a stable id that other services can point at. Storing a new book publishes a `BookCached` event to RabbitMQ.
+Books are cached the first time they're referenced, so repeat lookups don't hit a provider again, and every book gets a stable id that other services can point at. The longer details of a book on somebody's shelf (description, publisher, categories) are looked up in the background, before it is opened (ADR-0022).
 
 ## Tests
 
@@ -184,7 +199,7 @@ Books are cached the first time they're referenced, so repeat lookups don't hit 
 dotnet test
 ```
 
-Integration tests boot the real application in-process against a throwaway Postgres and RabbitMQ (via Testcontainers), and drive it over HTTP rather than reaching into internals. External book providers are stubbed at the network boundary, so the real provider code — including how it parses each provider's JSON — runs under test while no test ever touches the live APIs.
+Integration tests boot the real application in-process against a throwaway Postgres (via Testcontainers), and drive it over HTTP rather than reaching into internals. External book providers are stubbed at the network boundary, so the real provider code — including how it parses each provider's JSON — runs under test while no test ever touches the live APIs.
 
 Docker must be running.
 

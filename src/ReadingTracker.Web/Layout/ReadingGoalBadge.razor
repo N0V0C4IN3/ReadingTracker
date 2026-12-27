@@ -5,9 +5,9 @@
 
 @*
     The year's goal, in the header on every page: "14 / 24" and a short bar, like a step count on
-    a watch. Tapping it opens the one small form there is — how many books this year — with
-    where the reader stands against it today. With no goal set it says how many were finished
-    this year and offers to set one; the count is worth seeing either way.
+    a watch. Tapping it opens GoalMenu: where the reader stands against it today, and the goal
+    to change, which GoalKeeper saves as they change it. With no goal set it says how many were
+    finished this year and offers to set one; the count is worth seeing either way.
 
     Fetched once when the header appears and again whenever the shelf says something changed
     (a status that took, an entry removed — the Library client says so, an import's books
@@ -17,58 +17,29 @@
 
 <AuthorizeView>
     <Authorized>
-        @if (_goal is { } goal)
+        @if (_keeper.Shown is { } goal)
         {
-            <div class="goal" @onkeydown="CloseOnEscape">
+            <div class="goal">
                 <button type="button" class="goal__badge"
                         aria-haspopup="dialog" aria-expanded="@(_open ? "true" : "false")"
                         aria-label="@Said(goal)"
                         title="@Said(goal)"
-                        @onclick="Toggle">
+                        @onclick="Toggle" @ref="_badge">
                     @if (goal.Books is { } books)
                     {
                         <span class="goal__figure">@goal.Finished <span class="goal__of">/ @books</span></span>
-                        <span class="goal__track" aria-hidden="true"><span class="goal__fill" style="width: @Percent(goal)%"></span></span>
+                        <span class="goal__track" aria-hidden="true"><span class="goal__fill" style="width: @GoalPace.Percent(goal.Finished, books)%"></span></span>
                     }
                     else
                     {
-                        <span class="goal__figure">@goal.Finished <span class="goal__of">read in @Year</span></span>
+                        <span class="goal__figure">@goal.Finished <span class="goal__of">read in @goal.Year</span></span>
                     }
                 </button>
 
                 @if (_open)
                 {
-                    <button type="button" class="account__scrim" tabindex="-1" aria-hidden="true" @onclick="Close"></button>
-                    <div class="goal__menu" role="dialog" aria-label="Reading goal">
-                        <p class="goal__heading">
-                            @if (goal.Books is { } target)
-                            {
-                                <strong>@goal.Finished of @target</strong> <text>books in @Year</text>
-                                <span class="goal__pace">@GoalPace.Of(goal.Finished, target, Today).Label</span>
-                            }
-                            else
-                            {
-                                <strong>@goal.Finished</strong> <text>@(goal.Finished == 1 ? "book" : "books") finished in @Year</text>
-                            }
-                        </p>
-
-                        <div class="goal__form">
-                            <label for="goal-books">Books this year</label>
-                            <input id="goal-books" type="number" inputmode="numeric" min="1" max="1000"
-                                   @bind="_books" @bind:event="oninput" @onkeydown="SetOnEnterAsync" disabled="@_working" />
-                            <button type="button" class="button--primary" @onclick="SetAsync" disabled="@(_working || !CanSet)">@(goal.Books is null ? "Set a goal" : "Set")</button>
-                        </div>
-
-                        @if (_problem is { } problem)
-                        {
-                            <p class="hint hint--bad" role="alert">@problem</p>
-                        }
-
-                        @if (goal.Books is not null)
-                        {
-                            <button type="button" class="link-button goal__clear" @onclick="ClearAsync" disabled="@_working">No goal this year</button>
-                        }
-                    </div>
+                    <GoalMenu Goal="goal" Today="Today" Problem="@_keeper.Problem"
+                              OnChoose="_keeper.ChooseAsync" OnChooseNow="_keeper.ChooseNowAsync" OnClose="CloseAsync" />
                 }
             </div>
         }
@@ -76,34 +47,21 @@
 </AuthorizeView>
 
 @code {
-    private ReadingGoal? _goal;
+    private GoalKeeper _keeper = null!;
     private bool _open;
-    private int? _books;
-    private bool _working;
-    private string? _problem;
-
-    private static int Year => DateTime.Today.Year;
+    private bool _asked;
+    private ElementReference _badge;
 
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
-
-    private bool CanSet => _books is >= 1 and <= 1000 && _books != _goal?.Books;
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
 
-    private bool _asked;
-
-    /// <summary>
-    /// The number of the latest question asked, and of the one whose answer is showing. An import
-    /// announces after every book, so several asks can be in flight at once, and their answers can
-    /// arrive out of order or not at all. An answer is kept only if it is newer than the one
-    /// showing: an older count never lands after a newer one, and an ask that fails costs nothing.
-    /// </summary>
-    private int _asking;
-
-    private int _showing;
-
-    protected override void OnInitialized() => Shelf.Changed += Refresh;
+    protected override void OnInitialized()
+    {
+        _keeper = new GoalKeeper(Library);
+        Shelf.Changed += Refresh;
+    }
 
     /// <summary>Asked for once somebody is signed in; before that the answer would be a 401.</summary>
     protected override async Task OnParametersSetAsync()
@@ -114,118 +72,41 @@
         }
 
         _asked = true;
-        await LoadAsync();
-    }
-
-    private async Task LoadAsync()
-    {
-        var asking = ++_asking;
-        var answer = await Library.GetGoalAsync(Year, CancellationToken.None);
-
-        if (answer.Ok && asking > _showing)
-        {
-            _showing = asking;
-            _goal = answer.Value;
-            _books ??= _goal!.Books;
-        }
+        await _keeper.LoadAsync();
     }
 
     /// <summary>The shelf said something changed (a status took, an entry went): the figure may have moved.</summary>
     private void Refresh() => _ = InvokeAsync(async () =>
     {
-        await LoadAsync();
+        await _keeper.LoadAsync();
         StateHasChanged();
     });
 
-    private void Toggle()
+    private Task Toggle()
     {
-        _open = !_open;
-        _problem = null;
         if (_open)
         {
-            _books = _goal?.Books ?? _books;
+            return CloseAsync();
         }
+
+        // A problem still here is of a save that failed as the menu was closed: said now.
+        _open = true;
+        return Task.CompletedTask;
     }
 
-    private void Close() => _open = false;
-
-    private void CloseOnEscape(KeyboardEventArgs e)
+    /// <summary>Closed, with whatever was chosen a moment ago saved at once. The menu took focus as it opened, so it is given back.</summary>
+    private async Task CloseAsync()
     {
-        if (e.Key == "Escape")
-        {
-            Close();
-        }
+        _open = false;
+        _keeper.PutProblemAway();
+        await _badge.FocusAsync(preventScroll: true);
+        await _keeper.SaveAsync();
     }
-
-    private async Task SetOnEnterAsync(KeyboardEventArgs e)
-    {
-        if (e.Key == "Enter" && CanSet && !_working)
-        {
-            await SetAsync();
-        }
-    }
-
-    private async Task SetAsync()
-    {
-        if (_books is not { } books)
-        {
-            return;
-        }
-
-        _working = true;
-        _problem = null;
-
-        var answer = await Library.SetGoalAsync(Year, books, CancellationToken.None);
-
-        if (answer.Ok)
-        {
-            // The goal as it was just set outranks any ask made before it, still on its way with
-            // the old one; one made after it is newer, and is kept.
-            _showing = ++_asking;
-            _goal = answer.Value;
-            _open = false;
-        }
-        else
-        {
-            _problem = answer.Problem switch
-            {
-                LibraryChangeProblem.Refused => answer.Reasons.Count > 0 ? string.Join(" ", answer.Reasons) : "A goal is between 1 and 1000 books.",
-                LibraryChangeProblem.NotSignedIn => "Your session has ended. Sign in again.",
-                _ => "ReadingTracker could not be reached just now.",
-            };
-        }
-
-        _working = false;
-    }
-
-    private async Task ClearAsync()
-    {
-        _working = true;
-        _problem = null;
-
-        var answer = await Library.ClearGoalAsync(Year, CancellationToken.None);
-
-        if (answer.Ok)
-        {
-            await LoadAsync();
-            _books = null;
-            _open = false;
-        }
-        else
-        {
-            _problem = "ReadingTracker could not be reached just now.";
-        }
-
-        _working = false;
-    }
-
-    private static int Percent(ReadingGoal goal) =>
-        goal.Books is { } books and > 0 ? Math.Min(100, goal.Finished * 100 / books) : 0;
 
     private static string Said(ReadingGoal goal) =>
         goal.Books is { } books
-            ? $"{goal.Finished} of {books} books finished in {Year} — {GoalPace.Of(goal.Finished, books, Today).Label}. Change the goal."
-            : $"{goal.Finished} books finished in {Year}. Set a goal.";
+            ? $"{goal.Finished} of {books} books finished in {goal.Year} — {GoalPace.Of(goal.Finished, books, Today).Label}. Change the goal."
+            : $"{goal.Finished} books finished in {goal.Year}. Set a goal.";
 
     public void Dispose() => Shelf.Changed -= Refresh;
 }

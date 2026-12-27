@@ -1,0 +1,30 @@
+@using ReadingTracker.Web.Services
+
+@*
+    Why the library could not be searched, said where the reader asked: under the shelf on a wide
+    screen (Home), in the search window on a phone (FindBook). Nothing when nothing went wrong.
+*@
+
+@switch (Problem)
+{
+    case SearchUnavailable.ProvidersUnavailable:
+        <p class="notice">Book search is temporarily unavailable. Try again shortly.</p>
+        break;
+    case SearchUnavailable.NotSignedIn:
+        <p class="notice">Your session has ended. <a href="authentication/login">Sign in again</a> to search.</p>
+        break;
+    case SearchUnavailable.GatewayUnreachable:
+        <p class="notice">ReadingTracker could not be reached just now. Try again shortly.</p>
+        break;
+    case SearchUnavailable.Refused:
+        <p class="notice">That search could not be run. Try fewer words, or an earlier page.</p>
+        break;
+    case SearchUnavailable.TooManyRequests:
+        <p class="notice">You are searching faster than the library can keep up with. Give it a minute.</p>
+        break;
+}
+
+@code {
+    [Parameter]
+    public SearchUnavailable? Problem { get; set; }
+}

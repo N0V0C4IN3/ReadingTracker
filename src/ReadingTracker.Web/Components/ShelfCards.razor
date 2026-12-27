@@ -1,0 +1,106 @@
+@using ReadingTracker.Web.Services
+
+@*
+    The shelf's cards, upright: every book on the open tab, or every book a search finds, each a
+    ShelfEntry. Home owns the shelf, the tab and the search; this only draws them.
+
+    The cards are the whole shelf in its own order, and those the shelf is not showing are hidden:
+    a tab, and a search too, is that order narrowed, so choosing one shows and hides cards rather
+    than building them afresh, which on a shelf of fifty held the page still for a moment (#285).
+    Kept even when nothing is shown, so what comes after finds them still there. A tab's cards are
+    first built when it is first opened, and a search's when they are first found, so the shelf's
+    first sight costs what that tab holds and no more.
+
+    Keyed by the entry, so a card that merely changes keeps its element and does not arrive twice;
+    its place among those shown rides on its slot as --at, so the cards arrive a beat apart, the
+    way search results do.
+*@
+
+@if (Query is not null)
+{
+    <p class="group">On your shelf <span>· @Visible.Count</span></p>
+}
+
+@if (Visible.Count == 0)
+{
+    <p class="empty">
+        @if (Query is not null)
+        {
+            <text>Nothing on your shelf matches “@Query”.</text>
+        }
+        else if (Tab is null)
+        {
+            <text>Your shelf is empty. Search below to add your first book.</text>
+        }
+        else
+        {
+            <text>Nothing here with that status.</text>
+        }
+    </p>
+}
+
+@{
+    var cards = ShelfOrder.ByStatus(Shelf);
+    var shows = Visible.Select(entry => entry.Id).ToHashSet();
+    var grouped = Tab is null && Query is null;
+    var shown = 0;
+}
+
+<div class="entries">
+    @for (var i = 0; i < cards.Count; i++)
+    {
+        var entry = cards[i];
+        var on = shows.Contains(entry.Id);
+
+        @if (!on && !_built.Contains(entry.Id))
+        {
+            continue;
+        }
+
+        var at = on ? shown++ : 0;
+
+        @if (grouped && (i == 0 || cards[i - 1].Status != entry.Status))
+        {
+            <p class="group group--shelf" @key="entry.Status">@ReadingStatuses.Label(entry.Status) <span>· @cards.Count(other => other.Status == entry.Status)</span></p>
+        }
+        <div class="entry-slot" @key="entry.Id" hidden="@(!on)" style="--at:@at">
+            <ShelfEntry Entry="entry"
+                        OnChanged="OnChanged"
+                        OnRemoved="@(() => OnRemoved.InvokeAsync(entry.Id))"
+                        OnSignedOut="OnSignedOut" />
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>The whole shelf, in whatever order Library listed it.</summary>
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<LibraryEntry> Shelf { get; set; }
+
+    /// <summary>What the shelf shows: the open tab's books, or what the search finds.</summary>
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<LibraryEntry> Visible { get; set; }
+
+    /// <summary>What is being searched for, trimmed; null when nothing is.</summary>
+    [Parameter]
+    public string? Query { get; set; }
+
+    /// <summary>The status the shelf is narrowed to; null for All.</summary>
+    [Parameter]
+    public string? Tab { get; set; }
+
+    [Parameter]
+    public EventCallback<LibraryEntry> OnChanged { get; set; }
+
+    [Parameter]
+    public EventCallback<Guid> OnRemoved { get; set; }
+
+    [Parameter]
+    public EventCallback OnSignedOut { get; set; }
+
+    /// <summary>The entries whose cards have been built, and are kept, shown or not.</summary>
+    private readonly HashSet<Guid> _built = [];
+
+    /// <summary>Whatever is shown now has its card built from now on.</summary>
+    protected override void OnParametersSet() => _built.UnionWith(Visible.Select(entry => entry.Id));
+}

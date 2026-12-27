@@ -28,6 +28,13 @@ public enum BookmarkProblem
     /// applied, so the reading it would have credited is not credited twice.
     /// </summary>
     ReportedMeanwhile,
+
+    /// <summary>
+    /// The report is measured against pages already logged, said as a percent, and that takes
+    /// the book's length, which Catalog could not be asked for. Refused rather than measured
+    /// wrongly; the device reports again later.
+    /// </summary>
+    LengthUnavailable,
 }
 
 public static class SessionValidation

@@ -1,0 +1,62 @@
+@using ReadingTracker.Web.Services
+
+@*
+    One book in the phone's search window (FindBook): its jacket, title, authors, and where it stands
+    on the shelf, or how long it is when it is not there. All of it opens the book: its own page, for
+    one that is the reader's, and otherwise its page in the window (OnOpen).
+*@
+
+@if (Entry is { } mine)
+{
+    <a class="find__open" href="@($"shelf/{mine.Id}")" draggable="false">@Shown</a>
+}
+else
+{
+    <button type="button" class="find__open" @onclick="OnOpen">@Shown</button>
+}
+
+@code {
+    private RenderFragment Shown => @<text>
+        <span class="find__jacket" aria-hidden="true">
+            @BookText.Initial(Book.Title)
+            @if (Book.CoverUrl is { } cover)
+            {
+                <img src="@cover" alt="" decoding="async" />
+            }
+        </span>
+        <span class="find__words">
+            <strong>@Book.Title</strong>
+            @if (Book.Authors.Count > 0)
+            {
+                <span>@string.Join(", ", Book.Authors)</span>
+            }
+            @if (Entry is { } entry)
+            {
+                <span class="find__status find__status--@entry.Status.ToLowerInvariant()"><i class="status__dot" aria-hidden="true"></i>@ReadingStatuses.Standing(entry)</span>
+            }
+            else if (Book.TotalPages is { } pages)
+            {
+                <span>@Figures.Pages(pages)</span>
+            }
+        </span>
+    </text>;
+
+    [Parameter, EditorRequired]
+    public required BookSearchResult Book { get; set; }
+
+    /// <summary>The book on the reader's shelf; null when it is not there.</summary>
+    [Parameter]
+    public LibraryEntry? Entry { get; set; }
+
+    /// <summary>A book that is not on the shelf, tapped.</summary>
+    [Parameter]
+    public EventCallback OnOpen { get; set; }
+
+    /// <summary>A row handed the book and the entry it has draws nothing: every key typed hands them all over again.</summary>
+    public override Task SetParametersAsync(ParameterView parameters) =>
+        Book is not null
+        && ReferenceEquals(parameters.GetValueOrDefault<BookSearchResult>(nameof(Book)), Book)
+        && ReferenceEquals(parameters.GetValueOrDefault<LibraryEntry>(nameof(Entry)), Entry)
+            ? Task.CompletedTask
+            : base.SetParametersAsync(parameters);
+}

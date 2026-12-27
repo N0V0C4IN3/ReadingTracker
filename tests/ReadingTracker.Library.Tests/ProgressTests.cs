@@ -199,4 +199,30 @@ public sealed class ProgressTests
     {
         Assert.Equal(0m, Progress.AsPercent(ReadingTotals.Nothing, 300));
     }
+
+    [Theory]
+    [InlineData(TrackingMethod.Percentage, 20, 25, 25)] // percent: Amount read, not the Bookmark
+    [InlineData(TrackingMethod.Percentage, null, 25, 25)]
+    [InlineData(TrackingMethod.Percentage, 20, null, 20)] // no length to say it in: the Bookmark
+    [InlineData(TrackingMethod.Percentage, null, null, 0)]
+    [InlineData(TrackingMethod.Pages, 20, 25, 20)] // pages: the Bookmark, as ever
+    [InlineData(TrackingMethod.Pages, null, 25, 25)] // a first report: Amount read
+    [InlineData(TrackingMethod.Pages, null, null, 0)]
+    public void A_device_report_is_measured_from_amount_read_in_percent_and_the_bookmark_in_pages(
+        TrackingMethod method, int? bookmark, int? amountRead, int expected)
+    {
+        Assert.Equal(expected, Progress.BookmarkBaseline(method, bookmark, amountRead));
+    }
+
+    [Theory]
+    [InlineData(TrackingMethod.Percentage, 20, 150, 0, true)] // percent with pages logged: always
+    [InlineData(TrackingMethod.Percentage, 20, 0, 40, false)] // percent against percent: never
+    [InlineData(TrackingMethod.Pages, null, 150, 0, true)] // a first report against pages
+    [InlineData(TrackingMethod.Pages, 20, 150, 0, false)] // pages: the Bookmark needs no length
+    [InlineData(TrackingMethod.Pages, null, 0, 0, false)] // nothing logged
+    public void A_device_report_needs_the_books_length_only_to_say_logged_pages_as_a_percent(
+        TrackingMethod method, int? bookmark, int pages, int percent, bool needed)
+    {
+        Assert.Equal(needed, Progress.BaselineNeedsLength(method, bookmark, new ReadingTotals(pages, percent)));
+    }
 }

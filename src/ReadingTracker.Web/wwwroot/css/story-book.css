@@ -1,0 +1,108 @@
+/*
+    The most read book of a year, standing on its card (Components/StoryBook.razor). A box in 3D:
+    the jacket and the back a little larger than the block of pages between them, a spine on the
+    left, and the pages' edges on the right. Not along the top and the foot:
+    they hardly show, and a browser cuts the cover where their planes meet it, leaving a broken line.
+
+    --deep is how thick it is, and everything is placed from the middle of that.
+*/
+
+.tome {
+    --deep: calc(var(--jacket) * var(--thick));
+    --lip: calc(var(--jacket) * 0.022);
+    --paper: #f3ecdc;
+    /* The covers stand clear of the pages: touching, the pages' edges show through them as broken lines. */
+    --board: calc(var(--deep) / 2 + 3px);
+
+    position: relative;
+    width: var(--jacket);
+    aspect-ratio: 2 / 3;
+    perspective: calc(var(--jacket) * 5);
+}
+
+.tome__book {
+    position: absolute;
+    inset: 0;
+    /* Turned a little, to show the pages on the right. */
+    transform: rotateY(11deg) rotateX(-9deg) rotateY(-40deg);
+    transform-style: preserve-3d;
+}
+
+.tome__book > span {
+    position: absolute;
+}
+
+.tome__back {
+    inset: 0;
+    border-radius: 3px 6px 6px 3px;
+    background: #232a31;
+    transform: translateZ(calc(var(--board) * -1));
+}
+
+.tome__spine {
+    top: 0;
+    bottom: 0;
+    left: calc(var(--board) * -1);
+    width: calc(var(--board) * 2);
+    /* The jacket's own left edge, carried round and in shade. */
+    background: linear-gradient(90deg, rgb(0 0 0 / 55%), rgb(0 0 0 / 25%)), var(--art, none) left / auto 100%, #2d343d;
+    transform: rotateY(-90deg);
+}
+
+.tome__edge {
+    top: var(--lip);
+    right: calc(var(--deep) / -2 + var(--lip));
+    bottom: var(--lip);
+    width: var(--deep);
+    background: linear-gradient(90deg, rgb(60 40 10 / 22%), transparent 22% 78%, rgb(60 40 10 / 28%)), repeating-linear-gradient(90deg, var(--paper) 0 2px, #d3c8b0 2px 3px);
+    transform: rotateY(90deg);
+}
+
+.tome__front {
+    inset: 0;
+    transform: translateZ(var(--board));
+}
+
+.tome__front .jacket {
+    width: 100%;
+    border-radius: 3px 6px 6px 3px;
+    box-shadow: none;
+}
+
+/* The groove the cover folds along, and the light across it. */
+.tome__front .jacket::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgb(0 0 0 / 22%), rgb(255 255 255 / 22%) 2.5%, rgb(0 0 0 / 20%) 5%, transparent 9% 60%, rgb(255 255 255 / 10%));
+}
+
+/* What it stands on. */
+.tome__shadow {
+    position: absolute;
+    right: -14%;
+    bottom: -7%;
+    left: -4%;
+    height: 9%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(0 0 0 / 50%), transparent);
+}
+
+/*
+    It rises into its place, turning to it from further round, so its pages show from the start.
+    The fade is the whole scene's, never the book's own: a browser draws anything see-through flat,
+    and the book would be a picture of one until the fade was over.
+*/
+@media (prefers-reduced-motion: no-preference) {
+    .tome { animation: fade 450ms 100ms var(--ease-out) backwards; }
+    .tome__book { animation: tome-in 1100ms 100ms var(--ease-out) backwards; }
+    .tome__shadow { animation: tome-shadow 1100ms 100ms var(--ease-out) backwards; }
+}
+
+@keyframes tome-in {
+    from { transform: translateY(9%) scale(0.93) rotateY(-14deg) rotateX(-9deg) rotateY(-40deg); }
+}
+
+@keyframes tome-shadow {
+    from { transform: scaleX(0.6); }
+}

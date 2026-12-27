@@ -12,10 +12,15 @@ set -u
 
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
+# The version every image is built with and labelled with (docs/releasing.md).
+RT_VERSION=$(bash tools/version.sh) || exit 1
+export RT_VERSION
+
 # --pull fetches the newest 10.0 base images, so a local run is on the runtime patch the pi
-# deploys with (docs/deployment.md). Only the images the stack builds; postgres and rabbitmq stay.
+# deploys with (docs/deployment.md). Only the images the stack builds; postgres stays.
+# --remove-orphans takes away the container of a service the file no longer has.
 out=$({ docker compose --profile services build --pull &&
-    docker compose --profile services up -d; } 2>&1) || {
+    docker compose --profile services up -d --remove-orphans; } 2>&1) || {
     printf '%s\n' "$out" >&2
     echo "up: the build or start failed (output above)." >&2
     exit 1
@@ -46,4 +51,4 @@ wait_for catalog /health &&
     wait_for library /health &&
     wait_for gateway /health &&
     wait_for web / &&
-    echo "up: ready."
+    echo "up: ready ($RT_VERSION)."

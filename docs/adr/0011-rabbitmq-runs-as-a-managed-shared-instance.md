@@ -1,5 +1,9 @@
 # RabbitMQ runs as a managed shared instance, not as a container we operate
 
+*Superseded, first by [ADR-0012](0012-self-host-on-a-raspberry-pi-behind-tailscale-funnel.md), which moved the broker
+to the Pi, then by [ADR-0022](0022-no-broker-and-details-looked-up-ahead.md), which removed it. Library never consumed
+Catalog's events, though this page says it did.*
+
 [ADR-0003](0003-rabbitmq-for-cross-service-events.md) put RabbitMQ between Catalog and Library.
 [ADR-0005](0005-deployment-stack.md) then chose hosting for the services, the database and the
 frontend and said nothing about the broker, which left the one piece of the system with no home —

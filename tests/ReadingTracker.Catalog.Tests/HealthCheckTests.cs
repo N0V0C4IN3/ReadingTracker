@@ -1,4 +1,6 @@
 using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace ReadingTracker.Catalog.Tests;
 
@@ -13,6 +15,9 @@ public sealed class HealthCheckTests(CatalogApiFixture fixture)
         var response = await client.GetAsync("/health");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("Healthy", await response.Content.ReadAsStringAsync());
+        var health = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Healthy", health.GetProperty("status").GetString());
+        // The build's own version, as tools/version.sh stamped it (0.0.0-dev in a build without).
+        Assert.Matches(@"^\d+\.\d+\.\d+", health.GetProperty("version").GetString());
     }
 }

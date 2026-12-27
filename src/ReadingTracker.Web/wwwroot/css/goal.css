@@ -1,0 +1,195 @@
+/*
+    The reading goal's menu (Layout/GoalMenu.razor), in the header's dropdown or sheet (menu.css): a
+    ring for the books finished with the pace beside it, and the goal between − and +. The badge
+    that opens it is in app.css.
+*/
+
+.goal__now {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.85rem 0.8rem;
+}
+
+.goal__ring {
+    position: relative;
+    flex: none;
+    width: 5.4rem;
+    height: 5.4rem;
+}
+
+.goal__ring svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.goal__ring circle {
+    fill: none;
+    stroke: var(--fill-hover);
+    stroke-width: 10;
+}
+
+/* From the top, clockwise. */
+.goal__ring .goal__done {
+    stroke: var(--accent);
+    stroke-linecap: round;
+    transform: rotate(-90deg);
+    transform-origin: 50% 50%;
+    transition: stroke-dashoffset 400ms var(--ease-out);
+}
+
+.goal__ring p {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.1;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+}
+
+.goal__ring strong {
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+}
+
+.goal__left {
+    margin: 0.45rem 0 0;
+    font-size: 0.88rem;
+    line-height: 1.35;
+    color: var(--ink-soft);
+}
+
+.goal__step {
+    display: flex;
+    align-items: center;
+    gap: 0.15rem;
+}
+
+.goal__step button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--fill-hover);
+}
+
+.goal__step button:hover:not([aria-disabled]) {
+    background: var(--line-strong);
+}
+
+.goal__step button[aria-disabled] {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.goal__step svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+}
+
+/* A figure between its two buttons until it is typed in, so no box, and none of the browser's own arrows. */
+.goal__step input {
+    width: 3.2rem;
+    max-width: none;
+    height: 2.1rem;
+    padding: 0;
+    border-color: transparent;
+    border-radius: 8px;
+    background: transparent;
+    text-align: center;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+.goal__step input:hover:not(:disabled) {
+    background: var(--fill);
+}
+
+.goal__step input::-webkit-inner-spin-button,
+.goal__step input::-webkit-outer-spin-button {
+    margin: 0;
+    -webkit-appearance: none;
+}
+
+.goal__unset {
+    margin: 0 0.7rem 0.8rem;
+    font-size: 0.92rem;
+    line-height: 1.4;
+    color: var(--ink-soft);
+}
+
+.goal__unset strong {
+    color: var(--ink);
+    font-weight: 650;
+}
+
+.goal__set {
+    width: 100%;
+    min-height: 2.6rem;
+}
+
+.goal__problem {
+    margin: 0.6rem 0.7rem 0.2rem;
+}
+
+@media (min-width: 561px) {
+    .goal .header-menu {
+        width: 18.5rem;
+    }
+}
+
+@media (max-width: 560px) {
+    .goal__now {
+        gap: 1.2rem;
+        padding: 1rem;
+    }
+
+    .goal__ring {
+        width: 6.4rem;
+        height: 6.4rem;
+    }
+
+    .goal__ring strong {
+        font-size: 1.9rem;
+    }
+
+    .goal__left {
+        font-size: 0.95rem;
+    }
+
+    .goal__step button {
+        width: 2.75rem;
+        height: 2.75rem;
+    }
+
+    /* 1rem, or an iPhone zooms the page in on the box. */
+    .goal__step input {
+        height: 2.75rem;
+        font-size: 1rem;
+    }
+
+    .goal__unset {
+        font-size: 1rem;
+    }
+
+    .goal__set {
+        min-height: 3rem;
+    }
+}

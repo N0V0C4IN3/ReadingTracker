@@ -18,15 +18,22 @@ public enum AddToLibraryFailure
 /// One reader's collection of books. Holds the reader's relationship to a Book — status and
 /// tracking method — and never a copy of the Book itself, which stays Catalog's to own.
 /// </summary>
-public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEvents events, TimeProvider clock)
+public sealed partial class ReadingLibrary(LibraryDbContext database, TimeProvider clock)
 {
+    /// <summary>
+    /// The shelf, to be shown: not tracked, here and in the other lists below, since following
+    /// changes to hundreds of rows nobody is going to change is most of what reading them costs.
+    /// </summary>
     public Task<List<LibraryEntry>> ListAsync(
         string readerId,
         ReadingStatus? withStatus,
-        CancellationToken cancellationToken) =>
+        CancellationToken cancellationToken,
+        Guid? ofBook = null) =>
         database.LibraryEntries
+            .AsNoTracking()
             .Where(entry => entry.ReaderId == readerId)
             .Where(entry => withStatus == null || entry.Status == withStatus)
+            .Where(entry => ofBook == null || entry.BookId == ofBook)
             .OrderByDescending(entry => entry.AddedAt)
             .ToListAsync(cancellationToken);
 
@@ -54,9 +61,7 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEv
             return null;
         }
 
-        var previous = entry.Status;
-
-        if (previous == status)
+        if (entry.Status == status)
         {
             // Saying nothing about a finished book leaves its day as it is; saying anything corrects it.
             if (status == ReadingStatus.Finished && finishedOn is not FinishedDay.NotSaid && DayOf(finishedOn) != entry.FinishedOn)
@@ -65,23 +70,12 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEv
                 await database.SaveChangesAsync(cancellationToken);
             }
 
-            // Nothing else changed, so there is nothing to announce.
             return entry;
         }
 
         entry.Status = status;
         entry.FinishedOn = status == ReadingStatus.Finished ? DayOf(finishedOn) : null;
         await database.SaveChangesAsync(cancellationToken);
-
-        await events.PublishAsync(
-            new ReadingStatusChanged(
-                entry.Id,
-                entry.ReaderId,
-                entry.BookId,
-                previous.ToString(),
-                status.ToString(),
-                clock.GetUtcNow()),
-            cancellationToken);
 
         return entry;
     }
@@ -275,6 +269,7 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEv
         var (start, end) = (from.ToUniversalTime(), to.ToUniversalTime());
 
         return database.ReadingSessions
+            .AsNoTracking()
             .Where(session => session.OccurredAt >= start && session.OccurredAt < end)
             .Join(
                 database.LibraryEntries.Where(entry => entry.ReaderId == readerId),
@@ -288,6 +283,7 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEv
 
     public Task<List<ReadingSession>> ListSessionsAsync(Guid entryId, CancellationToken cancellationToken) =>
         database.ReadingSessions
+            .AsNoTracking()
             .Where(session => session.LibraryEntryId == entryId)
             .OrderByDescending(session => session.OccurredAt)
             .ToListAsync(cancellationToken);
@@ -341,15 +337,12 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEv
 
         database.ReadingSessions.Add(session);
 
-        var previousStatus = entry.Status;
-
         if (entry.Status is ReadingStatus.WantToRead)
         {
             entry.Status = ReadingStatus.Reading;
         }
 
         await database.SaveChangesAsync(cancellationToken);
-        await AnnounceIfChangedAsync(entry, previousStatus, now, cancellationToken);
 
         return (session, null);
     }
@@ -365,13 +358,17 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEv
 
     /// <summary>
     /// A device says where the reader is, and this works out what that means (ADR-0015). The
-    /// Bookmark moves to <paramref name="percent"/> whatever happens. Forward of where it was —
-    /// or, the first time, forward of what the reader had already read — the difference is a
-    /// session the device is credited with, or is added to the session it is still reporting
-    /// on when it comes within <see cref="SittingGap"/> of the last; backward, or no further, is
-    /// not reading and records nothing. A book the reader had only meant to read, put down, or
-    /// given up on is plainly being read again, so it moves to Reading; a Finished one stays
-    /// Finished, since a re-read is sessions and not a status.
+    /// Bookmark moves to <paramref name="percent"/> whatever happens. Forward of the baseline
+    /// (see <see cref="Progress.BookmarkBaseline"/>) the difference is a session the device is
+    /// credited with, or is added to the session it is still reporting on when it comes within
+    /// <see cref="SittingGap"/> of the last; backward, or no further, is not reading and
+    /// records nothing. A book the reader had only meant to read, put down, or given up on is
+    /// plainly being read again, so it moves to Reading; a Finished one stays Finished.
+    ///
+    /// <paramref name="catalogUnreachable"/> says Catalog could not be asked for the book's
+    /// length. The report is refused then only if the baseline needs that length to be worked
+    /// out (<see cref="Progress.BaselineNeedsLength"/>): measuring hand-logged pages from zero, or
+    /// from the Bookmark, would count them twice, for good.
     /// </summary>
     public async Task<(ReadingSession? Session, BookmarkProblem? Problem)> ReportBookmarkAsync(
         string readerId,
@@ -379,6 +376,7 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEv
         decimal percent,
         DateTimeOffset? occurredAt,
         int? catalogPageCount,
+        bool catalogUnreachable,
         CancellationToken cancellationToken)
     {
         if (percent is < 0m or > 100m)
@@ -396,7 +394,13 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEv
         var now = clock.GetUtcNow();
         var reportedAt = (occurredAt ?? now).ToUniversalTime();
         var previousBookmark = entry.BookmarkPercent;
-        var baseline = previousBookmark ?? await AmountReadAsPercentAsync(entry, catalogPageCount, cancellationToken);
+
+        if (catalogUnreachable
+            && entry.PageCountOverride is null
+            && Progress.BaselineNeedsLength(entry.TrackingMethod, previousBookmark, await TotalsOfAsync(entry, cancellationToken)))
+        {
+            return (null, BookmarkProblem.LengthUnavailable);
+        }
 
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
 
@@ -416,6 +420,12 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEv
             return (null, BookmarkProblem.ReportedMeanwhile);
         }
 
+        // Worked out once the Bookmark has moved: a report racing this one has by now either
+        // committed its session, which is counted here, or is waiting for this one to finish.
+        var baseline = Progress.BookmarkBaseline(
+            entry.TrackingMethod,
+            previousBookmark,
+            Progress.AsPercent(await TotalsOfAsync(entry, cancellationToken), entry.EffectivePageCount(catalogPageCount)));
         ReadingSession? session = null;
 
         if (percent > baseline)
@@ -458,8 +468,6 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEv
         entry.BookmarkPercent = percent;
         entry.BookmarkReportedAt = reportedAt;
 
-        var previousStatus = entry.Status;
-
         if (entry.Status is ReadingStatus.WantToRead or ReadingStatus.OnHold or ReadingStatus.Dropped)
         {
             entry.Status = ReadingStatus.Reading;
@@ -467,7 +475,6 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEv
 
         await database.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        await AnnounceIfChangedAsync(entry, previousStatus, now, cancellationToken);
 
         return (session, null);
     }
@@ -488,39 +495,9 @@ public sealed partial class ReadingLibrary(LibraryDbContext database, ILibraryEv
             && reportedAt - leftOffAt <= SittingGap;
     }
 
-    /// <summary>
-    /// What the reader had read before any device said anything, as the baseline a first report
-    /// is measured against — so hand-logged reading is neither counted twice nor thrown away.
-    /// Zero when it cannot be expressed as a percentage: pages logged and no page count known.
-    /// Worked out, and stopped at the whole book, by <see cref="Progress.AsPercent"/>, so it is
-    /// the same amount read the shelf shows.
-    /// </summary>
-    private async Task<decimal> AmountReadAsPercentAsync(
-        LibraryEntry entry,
-        int? catalogPageCount,
-        CancellationToken cancellationToken)
-    {
-        var totals = (await TotalsAsync([entry.Id], cancellationToken)).GetValueOrDefault(entry.Id, ReadingTotals.Nothing);
-
-        return Progress.AsPercent(totals, entry.EffectivePageCount(catalogPageCount)) ?? 0m;
-    }
-
-    private Task AnnounceIfChangedAsync(
-        LibraryEntry entry,
-        ReadingStatus previousStatus,
-        DateTimeOffset now,
-        CancellationToken cancellationToken) =>
-        previousStatus == entry.Status
-            ? Task.CompletedTask
-            : events.PublishAsync(
-                new ReadingStatusChanged(
-                    entry.Id,
-                    entry.ReaderId,
-                    entry.BookId,
-                    previousStatus.ToString(),
-                    entry.Status.ToString(),
-                    now),
-                cancellationToken);
+    /// <summary>Everything logged against one entry, by unit.</summary>
+    private async Task<ReadingTotals> TotalsOfAsync(LibraryEntry entry, CancellationToken cancellationToken) =>
+        (await TotalsAsync([entry.Id], cancellationToken)).GetValueOrDefault(entry.Id, ReadingTotals.Nothing);
 
     /// <summary>
     /// Changes a session the reader already logged. The correction is stated in

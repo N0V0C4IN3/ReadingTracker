@@ -1,0 +1,65 @@
+/* How soon a jacket counts as already to hand rather than arrived. coverArrival.js reads it, and
+   the shimmer waits as long, so a jacket from the cache never has the shimmer flash before it. */
+:root {
+    --cover-beat: 120ms;
+}
+
+/*
+    A shelf card's jacket on its way. js/coverArrival.js marks each one with its stage (data-cover:
+    loading, arrived, ready, failed); this draws them. The jacket's shape is held from the first
+    frame (app.css: the strip on a desk, a 2 : 3 box on a phone), so all that changes as it lands is
+    what fills that shape. Under every jacket lies the book's initial (ShelfEntry.razor): hidden
+    while the jacket covers it, a shimmer while the jacket is coming, the initial itself if the
+    jacket never comes, as a book with no cover shows.
+*/
+
+.entry__cover:has(> img) > .entry__cover-placeholder {
+    visibility: hidden;
+}
+
+/* The shimmer is the loading cards' own: this placeholder is one of .bone's selectors (app.css).
+   It shows a beat late, for the reason given at --cover-beat, and fills the jacket's shape square
+   cornered as the jacket does; the shape itself is what is rounded. The beat is an animation's
+   delay, not a transition's: a card just drawn has no earlier style for a transition to start
+   from, and its shimmer would show at once. */
+.entry__cover:has(> img[data-cover="loading"]) > .entry__cover-placeholder {
+    visibility: visible;
+    animation: fade 240ms var(--ease-out) var(--cover-beat) both, shimmer 1.8s linear infinite;
+    color: transparent;
+    border-radius: 0;
+}
+
+.entry__cover > img[data-cover="loading"] {
+    opacity: 0;
+}
+
+/* Fades in over the shimmer's colour, held still now, rather than over a hole. */
+.entry__cover:has(> img[data-cover="arrived"]) > .entry__cover-placeholder {
+    visibility: visible;
+    color: transparent;
+    background: var(--fill);
+}
+
+.entry__cover > img[data-cover="arrived"] {
+    animation: fade 320ms var(--ease-out) both;
+}
+
+.entry__cover:has(> img[data-cover="failed"]) > .entry__cover-placeholder {
+    visibility: visible;
+}
+
+.entry__cover > img[data-cover="failed"] {
+    visibility: hidden;
+}
+
+/* A phone's card bands its top with the jacket blurred (app.css), from the same picture: it comes
+   in with the jacket rather than snapping on before it or after it. */
+@media (max-width: 40rem) {
+    .entry:not(.entry--pending, .device)::before {
+        transition: opacity 320ms var(--ease-out);
+    }
+
+    .entry:has(> .entry__cover > img[data-cover="loading"])::before {
+        opacity: 0;
+    }
+}

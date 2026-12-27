@@ -47,11 +47,23 @@ public sealed class BatchBookLookupTests(CatalogApiFixture fixture)
     [Fact]
     public async Task Rejects_a_request_that_asks_for_an_unreasonable_number_of_books()
     {
-        var tooMany = string.Join("&", Enumerable.Range(0, 201).Select(_ => $"ids={Guid.NewGuid()}"));
+        var tooMany = string.Join("&", Enumerable.Range(0, 101).Select(_ => $"ids={Guid.NewGuid()}"));
 
         var response = await fixture.CreateClient().GetAsync($"/api/books?{tooMany}");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_full_lookup_fits_in_the_address_a_server_reads()
+    {
+        var full = string.Join("&", Enumerable.Range(0, 100).Select(_ => $"ids={Guid.NewGuid()}"));
+
+        var response = await fixture.CreateClient().GetAsync($"/api/books?{full}");
+
+        // The test server has no such limit; Kestrel refuses a request line past 8 KB.
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True($"GET /api/books?{full} HTTP/1.1\r\n".Length <= 8192);
     }
 
     private static async Task<Guid> AddBookAsync(HttpClient client, string title, string isbn)

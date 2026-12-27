@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace ReadingTracker.Web.Services;
 
 /// <summary>How the page writes the numbers Library hands it.</summary>
@@ -18,9 +20,12 @@ public static class Figures
         {
             0m when pages > 0m => "under a page",
             1m => "1 page",
-            _ => $"{whole} pages",
+            _ => $"{Whole(whole)} pages",
         };
     }
+
+    /// <summary>A large figure to the nearest whole one, with its thousands apart as English has them: "6,213".</summary>
+    public static string Whole(decimal value) => Math.Round(value, MidpointRounding.AwayFromZero).ToString("N0", CultureInfo.InvariantCulture);
 
     public static string Days(int days) => days == 1 ? "1 day" : $"{days} days";
 

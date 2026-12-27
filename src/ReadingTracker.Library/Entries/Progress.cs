@@ -37,15 +37,55 @@ public static class Progress
     }
 
     /// <summary>
-    /// How much of the book a reader has read, as a percentage: the baseline a device's first
-    /// report is measured against, so hand-logged reading is neither counted twice nor thrown
-    /// away. Never past the whole book, which is where the total shown stops too. Null when it
-    /// cannot be said as a percentage: pages logged and no page count known.
+    /// How much of the book a reader has read, as a percentage. Never past the whole book, which
+    /// is where the total shown stops too. Null when it cannot be said as a percentage: pages
+    /// logged and no page count known.
     /// </summary>
     public static decimal? AsPercent(ReadingTotals totals, int? totalPages) =>
         totals.In(TrackingMethod.Percentage, totalPages) is { } read
             ? Capped(read, TrackingMethod.Percentage, totalPages)
             : null;
+
+    /// <summary>
+    /// The same to one decimal, for a display with room for it. Rounding is held off the two ends
+    /// as the whole percent's is (<see cref="WholePercent"/>): 100 means the whole book.
+    /// </summary>
+    public static decimal? ToOneDecimal(ReadingTotals totals, int? totalPages)
+    {
+        if (totals.Pages > 0m && totalPages is not > 0)
+        {
+            return null;
+        }
+
+        var exact = totals.Percent + (totalPages is > 0 ? Math.Min(totals.Pages, totalPages.Value) * 100m / totalPages.Value : 0m);
+
+        return HeldOffTheEnds(exact, step: 0.1m);
+    }
+
+    /// <summary>
+    /// What a device's report is measured against: the furthest point already counted, as a
+    /// percent (ADR-0015). A book tracked in percent is measured against Amount read, so after a
+    /// report Amount read is what the device said and paging back then reading on counts nothing
+    /// twice; a re-read on the device records nothing until it passes it. A book tracked in pages
+    /// is measured against the last Bookmark, or Amount read before there is one, so hand-logged
+    /// reading is neither counted twice nor thrown away.
+    ///
+    /// Where Amount read cannot be put as a percent (pages logged against a book nobody knows the
+    /// length of) the Bookmark stands in, then zero. For a book tracked in percent that is the old
+    /// rule, which can count paging back twice; with no length anywhere, it is the best there is.
+    /// </summary>
+    public static decimal BookmarkBaseline(TrackingMethod method, decimal? previousBookmark, decimal? amountReadAsPercent) =>
+        method is TrackingMethod.Percentage
+            ? amountReadAsPercent ?? previousBookmark ?? 0m
+            : previousBookmark ?? amountReadAsPercent ?? 0m;
+
+    /// <summary>
+    /// Whether <see cref="BookmarkBaseline"/> needs the book's length to come out right: when it
+    /// is measured against Amount read (tracked in percent, or no Bookmark yet) and some of that
+    /// was logged in pages, which only the length turns into a percent.
+    /// </summary>
+    public static bool BaselineNeedsLength(TrackingMethod method, decimal? previousBookmark, ReadingTotals totals) =>
+        totals.Pages > 0m && (method is TrackingMethod.Percentage || previousBookmark is null);
 
     private static ReadingProgress Reached(decimal amountRead, TrackingMethod unit, int? totalPages)
     {
@@ -95,10 +135,12 @@ public static class Progress
     /// So 100 means the whole book and nothing less, which is what lets a client ask "have you
     /// finished?" on the strength of it without ever asking someone who has a chapter to go.
     /// </summary>
-    private static int WholePercent(decimal exact) => exact switch
+    private static int WholePercent(decimal exact) => (int)HeldOffTheEnds(exact, step: 1m);
+
+    private static decimal HeldOffTheEnds(decimal exact, decimal step) => exact switch
     {
-        <= 0m => 0,
-        >= 100m => 100,
-        _ => Math.Clamp((int)Math.Round(exact, MidpointRounding.AwayFromZero), 1, 99),
+        <= 0m => 0m,
+        >= 100m => 100m,
+        _ => Math.Clamp(Math.Round(exact / step, MidpointRounding.AwayFromZero) * step, step, 100m - step),
     };
 }

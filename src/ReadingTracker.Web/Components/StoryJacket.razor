@@ -1,0 +1,34 @@
+@using ReadingTracker.Web.Services
+
+@*
+    A book's jacket on a card of Your stats: its cover, over a plain jacket with the title on it
+    that shows while the cover is on its way, and if it never comes. As wide as --jacket says.
+
+    Drawn larger than on the shelf, it says how many pixels wide with Width: the larger cover comes
+    in over the shelf's own, which the browser already has, so there is no wait and no gap if it fails.
+*@
+<span class="jacket" aria-hidden="true">
+    <span>@(Title ?? "A book")</span>
+    @if (Cover is { } cover && _failed != cover)
+    {
+        <img src="@cover" alt="" @onerror="() => _failed = cover" />
+    }
+    @if (Width is { } width && LargeCover.Of(Cover, width) is { } large && _failedLarge != large)
+    {
+        <img src="@large" alt="" @onerror="() => _failedLarge = large" />
+    }
+</span>
+
+@code {
+    [Parameter]
+    public string? Title { get; set; }
+
+    [Parameter]
+    public string? Cover { get; set; }
+
+    [Parameter]
+    public int? Width { get; set; }
+
+    private string? _failed;
+    private string? _failedLarge;
+}

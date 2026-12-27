@@ -1,0 +1,67 @@
+/* A Book's public page (Pages/PublicBook.razor). Its book half is the Book page's (.book in app.css);
+   this is its jacket's held place and the foot, where somebody keeps it or signs in to. */
+
+/* Held: the initial at a jacket's shape from the first frame, the picture laid over it when it
+   lands (BookHead), so a page opened cold does not jump by a jacket's height. */
+.book__cover--held {
+    position: relative;
+}
+
+.book__cover--held > img {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    object-fit: cover;
+}
+
+.public-book__shelf {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line);
+    animation: rise 420ms var(--ease-out) backwards;
+    animation-delay: 140ms;
+}
+
+.public-book__shelf > p {
+    margin: 0;
+}
+
+.public-book__open {
+    text-align: center;
+    text-decoration: none;
+}
+
+@media (min-width: 40.0625rem) {
+    .public-book__shelf {
+        align-items: flex-start;
+    }
+}
+
+/* Who sent it (ADR-0020): above the book, in the jacket's accent, the name in the ink. */
+.public-book__recommended {
+    display: inline-block;
+    margin: 0 0 1.1rem;
+    padding: 0.4rem 0.85rem;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 0.92rem;
+    animation: rise 420ms var(--ease-out) backwards;
+}
+
+.public-book__recommended strong {
+    color: var(--ink);
+    font-weight: 650;
+}
+
+@media (max-width: 40rem) {
+    .public-book__recommended {
+        display: block;
+        width: fit-content;
+        margin-inline: auto;
+    }
+}

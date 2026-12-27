@@ -3,8 +3,8 @@
 // Two things are taken from the cover. The washes — the three broad fields of colour in the
 // mesh behind the page (see body's background-image in app.css) — become the cover's three
 // most present colours, at the tints the theme already uses. And the accent — buttons, the
-// status, the progress bar, the monogram — becomes the cover's most saturated colour, deep on
-// light and pale on dark, and taken further where it needs to be to read on a card (see
+// status, the progress bar, the monogram — becomes the cover's most saturated colour, made
+// pale, and paler still where it needs to be to read on a card (see
 // paint). Everything else is left to the theme; the ink never changes.
 //
 // The colours are read here rather than in Catalog because the reading is cheap — forty pixels
@@ -15,8 +15,7 @@
 // What was read is kept in localStorage by book, so a page revisited is painted from the first
 // frame and only re-read afterwards; on a first visit the colours glide in a beat after the
 // page appears, once the cover arrives (the tokens are registered in app.css so that they can,
-// and data-jacket on <html> is what switches the transition on). Both are per theme: the same
-// jacket gives a pale accent on dark and a deep one on light.
+// and data-jacket on <html> is what switches the transition on).
 
 const STORAGE = "readingtracker.palette.";
 const root = document.documentElement;
@@ -24,7 +23,6 @@ const washNames = ["--wash-accent", "--wash-warm", "--wash-cool"];
 const accentNames = ["--accent", "--accent-hover", "--accent-soft", "--accent-ink"];
 
 let current = null;   // the colours read from the cover on screen, or null
-let observer = null;
 
 // --- colour arithmetic -----------------------------------------------------------------------
 
@@ -132,20 +130,15 @@ function read(bitmap) {
 
 // --- painting the page -----------------------------------------------------------------------
 
-const isDark = () => root.getAttribute("data-theme") !== "light";
-
 function paint() {
     if (!current) { return; }
-    const dark = isDark();
 
     // The washes as tints — the mesh is a tint of the page, not a picture — with their
-    // lightness and saturation brought to where the theme keeps its own: pale on dark, and on
-    // light both deeper and more vivid, since a tint on a pale ground is not seen otherwise.
-    // Fainter on light than on dark: on a ground that pale, fields any stronger read as blotches.
-    const tints = dark ? [17, 13, 13] : [9, 8, 7];
+    // lightness and saturation brought to where the theme keeps its own.
+    const tints = [17, 13, 13];
     current.washes.forEach((c, i) => {
-        const l = dark ? clamp(c.l, 0.58, 0.78) : clamp(c.l, 0.45, 0.6);
-        const s = dark ? clamp(c.s, 0.35, 0.7) : clamp(c.s, 0.6, 0.9);
+        const l = clamp(c.l, 0.58, 0.78);
+        const s = clamp(c.s, 0.35, 0.7);
         root.style.setProperty(washNames[i], `rgb(${hslToRgb(c.h, s, l).join(" ")} / ${tints[i]}%)`);
     });
 
@@ -154,35 +147,32 @@ function paint() {
         return;
     }
 
-    // The accent's job is contrast: pale on dark, deep on light, whatever the jacket's own
-    // lightness. The hue is the jacket's; on light the saturation is pushed, since a deep
-    // colour at the theme's quiet saturation reads as mud on a pale ground.
+    // The accent's job is contrast: pale on dark, whatever the jacket's own lightness. The hue is
+    // the jacket's.
     //
-    // A fixed lightness is not a fixed contrast, though: at the same lightness a yellow or a cyan
-    // is far brighter to the eye than a blue, and on a white card a yellow at 0.38 measured 2.2:1.
-    // So from that starting lightness it goes on deepening (on light) or paling (on dark) until
+    // A fixed lightness is not a fixed contrast, though: at the same lightness a blue is far darker
+    // to the eye than a yellow or a cyan. So from that starting lightness it goes on paling until
     // it reaches 4.6:1 against both the page and the card. The accent is drawn on either — a
     // link on the bare page, the figure on a card — and on everything between: a sheer card, or
     // its own soft tint under the monogram. Those two are the extremes, so clearing both clears
     // the lot, and the tenth over 4.5:1 (the figure for body-size text) is for the mesh showing
-    // through. Many hues are there already and do not move; the bright ones go to an olive or a
-    // teal of their own hue.
+    // through. Many hues are there already and do not move.
     const { h } = current.accent;
-    const s = dark ? clamp(current.accent.s, 0.35, 0.55) : clamp(current.accent.s, 0.6, 0.85);
+    const s = clamp(current.accent.s, 0.35, 0.55);
     const grounds = [tokenColour("--page"), tokenColour("--card")].filter(Boolean);
     const reads = l => grounds.every(ground => contrast(hslToRgb(h, s, l), ground) >= 4.6);
-    let l = dark ? 0.68 : 0.38;
-    while (!reads(l) && l > 0.15 && l < 0.9) {
-        l += dark ? 0.01 : -0.01;
+    let l = 0.68;
+    while (!reads(l) && l < 0.9) {
+        l += 0.01;
     }
     const base = hslToRgb(h, s, l);
-    const hover = hslToRgb(h, s, dark ? l + 0.06 : l - 0.05);
-    const ink = hslToRgb(h, s, dark ? 0.12 : 1);
+    const hover = hslToRgb(h, s, l + 0.06);
+    const ink = hslToRgb(h, s, 0.12);
     root.style.setProperty("--accent", `rgb(${base.join(" ")})`);
     root.style.setProperty("--accent-hover", `rgb(${hover.join(" ")})`);
-    root.style.setProperty("--accent-soft", `rgb(${base.join(" ")} / ${dark ? 15 : 11}%)`);
+    root.style.setProperty("--accent-soft", `rgb(${base.join(" ")} / 15%)`);
     root.style.setProperty("--accent-ink", `rgb(${ink.join(" ")})`);
-    root.style.setProperty("--wash-accent", `rgb(${base.join(" ")} / ${dark ? 17 : 9}%)`);
+    root.style.setProperty("--wash-accent", `rgb(${base.join(" ")} / 17%)`);
 }
 
 function remember(bookId, palette) {
@@ -200,10 +190,7 @@ function recall(bookId) {
 
 // --- what Book.razor calls -------------------------------------------------------------------
 
-/**
- * Paints the page from what was read of this book's cover last time, if anything was, and
- * watches the theme so the colours are worked out again when it is switched.
- */
+/** Paints the page from what was read of this book's cover last time, if anything was. */
 export function begin(bookId) {
     current = recall(bookId);
     paint();
@@ -211,9 +198,6 @@ export function begin(bookId) {
     // The transition is switched on a frame after what was remembered has been painted, so
     // that is on screen at once and only what comes after it glides.
     requestAnimationFrame(() => requestAnimationFrame(() => root.setAttribute("data-jacket", "")));
-
-    observer ??= new MutationObserver(paint);
-    observer.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
 }
 
 /** Reads the cover's bytes, paints the page from them, and keeps what was read for next time. */
@@ -241,6 +225,4 @@ export function end() {
     current = null;
     root.removeAttribute("data-jacket");
     washNames.concat(accentNames).forEach(name => root.style.removeProperty(name));
-    observer?.disconnect();
-    observer = null;
 }

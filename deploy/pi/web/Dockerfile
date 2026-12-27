@@ -28,6 +28,20 @@ RUN case "$PUBLIC_ORIGIN" in \
  && printf '{ "Gateway": { "BaseAddress": "%s/" } }\n' "${PUBLIC_ORIGIN%/}" \
       > src/ReadingTracker.Web/wwwroot/appsettings.Production.json
 
+# The stylesheets are asked for with their content's hash (css/app.css?v=…), so a browser can keep
+# them for good (nginx.conf) and still gets a changed one at once. A link this misses fails the
+# build: it would be a stylesheet asked about again on every visit, before anything is drawn.
+RUN cd src/ReadingTracker.Web/wwwroot \
+ && for sheet in css/*.css; do \
+      sed -i "s|href=\"$sheet\"|href=\"$sheet?v=$(sha256sum "$sheet" | cut -c1-10)\"|" index.html; \
+    done \
+ && ! grep -E 'href="css/[^"?]+"' index.html
+
+# The version (docs/releasing.md). MSBuild reads it from the environment as a property.
+ARG InformationalVersion
+# No version, no image: an image that says 0.0.0-dev or 1.0.0 on the pi would be a wrong answer
+# to "which build is this" (docs/releasing.md).
+RUN test -n "$InformationalVersion" || { echo "No version: set RT_VERSION from tools/version.sh (docs/deployment.md)." >&2; exit 1; }
 RUN dotnet publish src/ReadingTracker.Web/ReadingTracker.Web.csproj \
     --configuration Release --no-restore --output /published
 
@@ -44,6 +58,9 @@ FROM alpine:3.22 AS final
 RUN apk add --no-cache nginx nginx-mod-http-brotli \
  && ln -sf /dev/stdout /var/log/nginx/access.log \
  && ln -sf /dev/stderr /var/log/nginx/error.log
+# The image says which build it is (docs/releasing.md).
+ARG InformationalVersion
+LABEL org.opencontainers.image.version=$InformationalVersion
 COPY deploy/pi/web/nginx.conf /etc/nginx/http.d/default.conf
 COPY --from=policy /csp.conf /etc/nginx/csp.conf
 COPY --from=publish /published/wwwroot /usr/share/nginx/html

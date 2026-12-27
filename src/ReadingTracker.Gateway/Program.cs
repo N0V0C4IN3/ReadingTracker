@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using DotNetEnv;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -9,6 +8,9 @@ using ReadingTracker.Gateway;
 using ReadingTracker.Gateway.Covers;
 using ReadingTracker.Gateway.Devices;
 using ReadingTracker.Gateway.Persistence;
+using ReadingTracker.Gateway.Previews;
+using ReadingTracker.Gateway.Widget;
+using ReadingTracker.Shared;
 using Yarp.ReverseProxy.Forwarder;
 using Yarp.ReverseProxy.Transforms;
 
@@ -60,6 +62,17 @@ if (allowedOrigins is not { Length: > 0 })
 {
     throw new InvalidOperationException(
         "No AllowedOrigins are configured, so no browser could call the gateway. Set AllowedOrigins__0.");
+}
+
+// A widget's address is handed to a Reader whole (ADR-0018), so the Gateway has to know where the
+// world finds it. Not taken from the request, whose Host header is whatever the caller wrote.
+if (!Uri.TryCreate(builder.Configuration["PublicOrigin"], UriKind.Absolute, out var publicOrigin)
+    // "example.com:443" parses too, with the host for a scheme.
+    || publicOrigin.Scheme is not ("https" or "http"))
+{
+    throw new InvalidOperationException(
+        "No PublicOrigin is configured, so no widget could be told where to ask. Set PublicOrigin " +
+        "to the address the gateway is reached at, such as https://readingtracker.example.");
 }
 
 // The Gateway holds state of its own for the first time — DeviceTokens (ADR-0014) — and so, like
@@ -172,9 +185,25 @@ builder.Services.AddAuthorizationBuilder()
         // invents one.
         .RequireClaim(GoogleIdentity.SubjectClaim)
         .Build())
-    .AddInPersonPolicy();
+    .AddInPersonPolicy()
+    .AddPublicReadsPolicy();
 
 builder.Services.AddCoverFetching();
+
+// Where the services the Gateway asks for itself, rather than forwards to, are: the proxy's own.
+Uri ServiceAddress(string cluster) => new(
+    builder.Configuration[$"ReverseProxy:Clusters:{cluster}:Destinations:primary:Address"]
+        ?? throw new InvalidOperationException(
+            $"No address is configured for {cluster}. Set ReverseProxy__Clusters__{cluster}__Destinations__primary__Address."));
+
+var libraryAddress = ServiceAddress("library");
+
+// The widget's request carries no reader for the proxy to pass on.
+builder.Services.AddWidget(libraryAddress);
+
+// What a messenger is shown of a shared book's link (ADR-0021): Catalog asked for the Book,
+// Library for who recommends it, as nobody.
+builder.Services.AddPreviews(ServiceAddress("catalog"), libraryAddress);
 
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
@@ -188,7 +217,7 @@ builder.Services.AddReverseProxy()
         // The token was for us to check, not for the services behind us to hold.
         transform.ProxyRequest.Headers.Authorization = null;
 
-        if (transform.HttpContext.User.FindFirst(GoogleIdentity.SubjectClaim)?.Value is { } reader)
+        if (GoogleIdentity.ReaderOf(transform.HttpContext.User) is { } reader)
         {
             transform.ProxyRequest.Headers.Add(GoogleIdentity.ReaderHeader, reader);
         }
@@ -207,7 +236,7 @@ await GatewaySchema.MigrateAsync(app.Services);
 
 // Answers without a token: the platform has to be able to tell whether the Gateway is up
 // without holding a Google account.
-app.MapHealthChecks("/health").AllowAnonymous();
+app.MapVersionedHealthChecks().AllowAnonymous();
 
 if (devSignInEnabled)
 {
@@ -233,8 +262,15 @@ app.UseAuthorization();
 // Served here, not proxied: the table these read and write is the Gateway's own.
 app.MapDeviceEndpoints();
 
-// Served here too: a cover fetched on the browser's behalf, for the book page's colours.
+// Served here too: a cover fetched on the browser's behalf, for the book page's colours, or on
+// a linked device's, for the plugin's list of books to link to.
 app.MapCoverEndpoints();
+
+// And here: the figures a Reader's home screen widget asks for, with its token in the address.
+app.MapWidgetEndpoints(publicOrigin);
+
+// And here: a shared book's link as a messenger previews it, for the fetchers nginx sends here.
+app.MapPreviewEndpoints(publicOrigin);
 
 app.MapReverseProxy(proxy =>
     proxy.Use(async (context, next) =>

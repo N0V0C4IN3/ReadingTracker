@@ -6,9 +6,10 @@ public static class BookEndpoints
 {
     /// <summary>
     /// Enough for any one page of a reader's library, while stopping a single request from
-    /// asking for the whole table.
+    /// asking for the whole table. The ids come in the address, of which a server reads 8 KB: 200
+    /// of them are longer than that, and are refused before they get here.
     /// </summary>
-    private const int MaxBooksPerLookup = 200;
+    private const int MaxBooksPerLookup = 100;
 
     /// <summary>
     /// What a Book typed in by hand may be made of. Anyone signed in can add one, and one with
@@ -32,6 +33,7 @@ public static class BookEndpoints
         endpoints.MapGet("/api/books", async (
             [FromQuery] Guid[]? ids,
             BookCatalog catalog,
+            DetailsAhead ahead,
             CancellationToken cancellationToken) =>
         {
             if (ids is null || ids.Length == 0)
@@ -52,9 +54,12 @@ public static class BookEndpoints
 
             var books = await catalog.FindAllAsync(ids, cancellationToken);
 
+            // Books asked for by id are on somebody's shelf, and likely to be opened.
+            ahead.LookUp(books);
+
             // Ids matching nothing are simply absent: a caller rendering a list should not
             // lose every Book because one id went stale.
-            return Results.Ok(books.Select(BookResponse.From));
+            return Results.Ok(books.Select(book => ListedBookResponse.From(book, catalog.PageFor(book))));
         })
         .WithName("GetBooks");
 
@@ -300,6 +305,25 @@ public static class BookEndpoints
     {
         public static BookResponse From(Book book) =>
             new(book.Id, book.Title, book.Authors, book.Isbn, book.CoverUrl, book.TotalPages, book.Source.ToString());
+    }
+
+    /// <summary>
+    /// A Book among many, with its page at the provider it came from; null for one entered by
+    /// hand. Built from what is stored, so listing Books never asks a provider anything.
+    /// </summary>
+    private sealed record ListedBookResponse(
+        Guid Id,
+        string Title,
+        IReadOnlyList<string> Authors,
+        string? Isbn,
+        string? CoverUrl,
+        int? TotalPages,
+        string Source,
+        IReadOnlyList<string> Categories,
+        Uri? ProviderUrl)
+    {
+        public static ListedBookResponse From(ListedBook book, Uri? providerUrl) =>
+            new(book.Id, book.Title, book.Authors, book.Isbn, book.CoverUrl, book.TotalPages, book.Source.ToString(), book.Categories, providerUrl);
     }
 
     /// <summary>

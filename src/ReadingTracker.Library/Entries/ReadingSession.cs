@@ -102,4 +102,9 @@ public sealed record ReadingTotals(decimal Pages, decimal Percent)
 public sealed record ReadingProgress(decimal? AmountRead, TrackingMethod? Unit, int? PercentComplete);
 
 /// <summary>A ReadingSession with the part of its LibraryEntry that says which Book, and how long the reader's edition is.</summary>
-public sealed record SessionOnEntry(ReadingSession Session, Guid EntryId, Guid BookId, int? PageCountOverride);
+public sealed record SessionOnEntry(ReadingSession Session, Guid EntryId, Guid BookId, int? PageCountOverride)
+{
+    /// <summary>What it came to in pages, unrounded, given the Book's length in Catalog; see <see cref="UnitConversion.PagesRead"/>.</summary>
+    public decimal? PagesRead(int? catalogPageCount) =>
+        UnitConversion.PagesRead(Session.Amount, Session.Unit, LibraryEntry.EffectivePageCount(PageCountOverride, catalogPageCount));
+}

@@ -8,6 +8,7 @@ public static class LibraryEndpoints
     {
         endpoints.MapGet("/api/library", async (
             string? status,
+            Guid? bookId,
             HttpRequest request,
             ReadingLibrary library,
             CatalogClient catalog,
@@ -30,7 +31,9 @@ public static class LibraryEndpoints
                 filter = parsed;
             }
 
-            var entries = await library.ListAsync(readerId, filter, cancellationToken);
+            // Narrowed to one Book, for a page asking whether it is on the shelf: in the query,
+            // not after reading the whole shelf.
+            var entries = await library.ListAsync(readerId, filter, cancellationToken, ofBook: bookId);
 
             // One trip to Catalog for the whole shelf, not one per book. Best-effort: if
             // Catalog is unreachable the entries still come back, just without book details.
@@ -129,6 +132,28 @@ public static class LibraryEndpoints
                 : Results.NotFound();
         })
         .WithName("RemoveFromLibrary");
+
+        // One entry, said exactly as the listing says each of its entries. The Book page asks
+        // for its own book this way rather than for the whole shelf, which the browser would
+        // otherwise read in full on every page opened, to find one book in it.
+        endpoints.MapGet("/api/library/{entryId:guid}", async (
+            Guid entryId,
+            HttpRequest request,
+            ReadingLibrary library,
+            CatalogClient catalog,
+            CancellationToken cancellationToken) =>
+        {
+            if (Reader.From(request) is not { } readerId)
+            {
+                return LibraryProblems.NotSaidWhoIsAsking();
+            }
+
+            // Not there, or not this reader's: the same answer, as everywhere else.
+            return await library.FindAsync(readerId, entryId, cancellationToken) is { } entry
+                ? Results.Ok(await DescribeAsync(library, catalog, entry, cancellationToken))
+                : Results.NotFound();
+        })
+        .WithName("GetLibraryEntry");
 
         endpoints.MapPut("/api/library/{entryId:guid}/status", async (
             Guid entryId,
@@ -492,9 +517,12 @@ public static class LibraryEndpoints
                 return NotAPercentage();
             }
 
-            // The book is needed before the report, not just after it: a first report is measured
-            // against what the reader had already read, which takes the page count to express.
-            CatalogBook? book;
+            // The book is needed before the report, not just after it: a report may be measured
+            // against what the reader had already read, which can take the page count to express.
+            // "Catalog could not say" is not "the book has no length"; Library decides whether
+            // the report can do without it.
+            CatalogBook? book = null;
+            var catalogUnreachable = false;
 
             try
             {
@@ -502,21 +530,7 @@ public static class LibraryEndpoints
             }
             catch (HttpRequestException)
             {
-                // Best-effort once the Bookmark exists, as every other answer is. Before it
-                // exists, "Catalog could not say" must not be read as "the book has no length":
-                // that would measure hand-logged pages from zero and count them twice, and the
-                // Bookmark set by that mistake would never be measured again. The device tries
-                // later; a device is built for that.
-                if (entry.BookmarkPercent is null && entry.PageCountOverride is null)
-                {
-                    return Results.Problem(
-                        title: "The book's length could not be looked up",
-                        detail: "A first Bookmark report is measured against what has already been read, " +
-                                "which needs the book's page count, and Catalog could not be reached. Try again shortly.",
-                        statusCode: StatusCodes.Status503ServiceUnavailable);
-                }
-
-                book = null;
+                catalogUnreachable = true;
             }
 
             var (session, problem) = await library.ReportBookmarkAsync(
@@ -525,6 +539,7 @@ public static class LibraryEndpoints
                 percent,
                 body.OccurredAt,
                 book?.TotalPages,
+                catalogUnreachable,
                 cancellationToken);
 
             return problem switch
@@ -536,6 +551,11 @@ public static class LibraryEndpoints
                     detail: "The Bookmark moved while this report was being applied, so this one was not. " +
                             "Report the current position again.",
                     statusCode: StatusCodes.Status409Conflict),
+                BookmarkProblem.LengthUnavailable => Results.Problem(
+                    title: "The book's length could not be looked up",
+                    detail: "This report is measured against pages already logged, which needs the book's page count, " +
+                            "and Catalog could not be reached. Try again shortly.",
+                    statusCode: StatusCodes.Status503ServiceUnavailable),
                 _ => Results.Ok(new BookmarkReportResponse(
                     session is null
                         ? null
@@ -816,9 +836,10 @@ public static class LibraryEndpoints
         IReadOnlyList<string> Authors,
         string? Isbn,
         string? CoverUrl,
-        int? TotalPages)
+        int? TotalPages,
+        IReadOnlyList<string> Categories)
     {
         public static BookDetailsResponse From(CatalogBook book) =>
-            new(book.Title, book.Authors, book.Isbn, book.CoverUrl, book.TotalPages);
+            new(book.Title, book.Authors, book.Isbn, book.CoverUrl, book.TotalPages, book.Categories ?? []);
     }
 }

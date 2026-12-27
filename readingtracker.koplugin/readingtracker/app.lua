@@ -13,9 +13,12 @@
 --   read_preference(key), save_preference(key, value)
 --                               the plugin's own settings, across documents
 --   notify(text)                a passing notice
---   prompt(prompt, on_answer)   a question with choices; on_answer(choice_id or nil)
+--   prompt(prompt, on_answer)   a question with choices; on_answer(choice_id or nil); may carry
+--                               cover, image bytes to show with the question
 --   ask_text(form, on_submit)   a form of text fields; on_submit({ id = value } or nil)
---   pick(list, on_pick)         a list to choose from; on_pick(item_id or nil)
+--   pick(list, on_pick)         a list to choose from; on_pick(item_id or nil). A list of books
+--                               says covers = true, and each item may carry cover(), which
+--                               fetches its image bytes (or nil) when called
 --   send(request)               the network: status, body | nil, "offline"
 --
 -- The same env serves the plugin's updates; what they take besides is listed at the top of
@@ -181,6 +184,8 @@ end
 function App:offer_to_add(book, done)
   self.env:prompt({
     text = string.format('Add "%s" to your ReadingTracker library and sync progress?', book.title),
+    -- So the reader can see this is the book in their hands before they say yes.
+    cover = self:cover_of(book),
     choices = {
       { id = "yes", label = "Yes" },
       { id = "not_now", label = "Not now" },
@@ -261,10 +266,16 @@ end
 function App:pick_from(books, done)
   local items = {}
   for _, book in ipairs(books) do
-    table.insert(items, { id = book.id, text = book.title, detail = App.describe(book) })
+    table.insert(items, {
+      id = book.id,
+      text = book.title,
+      detail = App.describe(book),
+      -- Fetched only when the list shows the row: a page of results, not all of them.
+      cover = App.has_cover(book) and function() return self:cover_of(book) end or nil,
+    })
   end
 
-  self.env:pick({ title = "Which book is this?", items = items }, function(picked)
+  self.env:pick({ title = "Which book is this?", items = items, covers = true }, function(picked)
     for _, book in ipairs(books) do
       if book.id == picked then
         return self:shelve_and_link(book, done)
@@ -320,6 +331,20 @@ function App:add_by_hand(title, author, done)
 
     self:shelve_and_link(book, done)
   end)
+end
+
+-- A Book's cover as image bytes, or nil: no cover, offline, or the Gateway could not fetch it.
+-- A cover is a nicety, so a cover that cannot be had is shown as none, never complained about.
+function App:cover_of(book)
+  if not App.has_cover(book) then
+    return nil
+  end
+  local bytes = self.client:cover(book.coverUrl)
+  return bytes
+end
+
+function App.has_cover(book)
+  return type(book.coverUrl) == "string" and book.coverUrl ~= ""
 end
 
 -- "Author · 304 pages", or just the author when the length is unknown.

@@ -3,25 +3,30 @@
 ## What is deployed today
 
 Everything runs on a Raspberry Pi, reached through Tailscale Funnel at
-**https://readingtracker.tail03af11.ts.net**: the frontend, the services, Postgres and the broker
+**https://readingtracker.tail03af11.ts.net**: the frontend, the services and Postgres
 ([ADR-0012](adr/0012-self-host-on-a-raspberry-pi-behind-tailscale-funnel.md),
 [ADR-0016](adr/0016-the-pi-serves-the-frontend-too.md)). It ships by hand. Secrets are in an
 untracked `.env` beside `docker-compose.pi.yml` on the Pi.
 
-To deploy, on the Pi, in the repository's checkout there:
+To deploy, on the Pi, in the repository's checkout there (`master`, or a branch to try):
 
 ```sh
 git pull
+RT_VERSION=$(bash tools/version.sh) && export RT_VERSION && echo "building $RT_VERSION"
 docker compose -f docker-compose.pi.yml build --pull
-docker compose -f docker-compose.pi.yml up -d
-curl -s https://readingtracker.tail03af11.ts.net/health   # through the Funnel, as visitors reach it
+docker compose -f docker-compose.pi.yml up -d --remove-orphans
+curl -s https://readingtracker.tail03af11.ts.net/health   # through the Funnel; says the version
 ```
+
+`RT_VERSION` must be set in the same shell as the build: without it the build stops with "No
+version". It is not in `.env`, because it changes with every commit.
 
 `--pull` is how the .NET runtime gets its patches. The images are pinned to `10.0`, which
 Microsoft moves to each 10.0.x release, and Dependabot never offers a patch for a tag like that.
 `up --build` alone builds on the copy already on the Pi, so the runtime stays at whatever patch
 was there first. `build --pull` refreshes only the base images of the services the stack builds.
-Postgres, RabbitMQ and the Tailscale sidecar stay at the image they already have.
+Postgres and the Tailscale sidecar stay at the image they already have. `--remove-orphans` takes away
+the container of a service the file no longer has.
 
 Funnel sends every request to the `web` service. That is nginx: it serves the published frontend
 and passes `/api/` and `/health` on to the Gateway, so the app and the API share one origin. Its
@@ -97,6 +102,29 @@ Adding a provider that serves covers means nothing; adding one the *browser* has
 its origin in `connect-src`. `Permissions-Policy` turns off camera, microphone, geolocation and
 payment, none of which this application has any use for.
 
+## Link previews
+
+A shared Book's link (`/books/{id}?from=…`) previews in a messenger as a card in the app's look
+([ADR-0021](adr/0021-messengers-preview-a-shared-book-from-the-gateway.md)). nginx knows the
+messengers' fetchers by user agent (the `$previewer` map in `deploy/pi/web/nginx.conf`) and sends
+them to the Gateway's `/api/previews/books/{id}`, which answers with Open Graph tags; the picture
+those name is `/api/previews/books/{id}/card`, drawn by the Gateway with SkiaSharp.
+
+Locally the Gateway answers both directly, as a messenger would see them through nginx:
+
+```sh
+curl -s "http://localhost:5100/api/previews/books/<bookId>?from=<code>"
+curl -s -o card.png "http://localhost:5100/api/previews/books/<bookId>/card?from=<code>"
+```
+
+To try the rewrite itself, run the Pi's nginx locally as above and ask it as a fetcher:
+`curl -s -A TelegramBot http://localhost:5300/books/<bookId>`.
+
+On the Pi, through the Funnel, Telegram's @WebpageBot shows what Telegram makes of a link, and
+refreshes a preview it has kept; Facebook's Sharing Debugger does the same for Facebook and
+WhatsApp. Messengers keep previews for a long while, so a link shared before a change goes on
+showing the old one until refreshed there.
+
 ## Known rough edges
 
 **Cold start.** The frontend takes around eight seconds to first paint on a published Release
@@ -121,13 +149,6 @@ ReadingTracker could not be reached. `docker compose -f docker-compose.pi.yml re
 fixed it in seconds. The `funnel-watch` service in the compose file now does that unattended: it
 probes `/health` through public DNS (so through the ingress) once a minute and restarts the sidecar
 after three misses; `docker compose logs funnel-watch` shows every miss and restart.
-
-**A silent broker.** `/health` does not cover RabbitMQ, deliberately: a service that cannot reach
-the broker is still able to serve every request a reader makes, so reporting it unhealthy would
-take a working service out of rotation over a degraded feature. The cost is that a broken
-broker connection is invisible to every automated check there is. Adding a book and watching it
-reach the shelf is the manual test; a `degraded` health status that nothing acts
-on is the fix, if this ever bites.
 
 ## Google sign-in
 

@@ -1,0 +1,67 @@
+@using ReadingTracker.Web.Services
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+@*
+    Draws nothing. Hands the shelf's covers to js/coverWarm.js, which fetches them in the
+    background, so a tab opened for the first time finds its jackets already in the browser's
+    cache instead of waiting on the provider for each one. Whatever the shelf gains later (a book
+    added, the shelf loaded again) is handed over too; the script skips what it has already had.
+*@
+
+@code {
+    /// <summary>The reader's whole shelf, every tab of it; null while it loads.</summary>
+    [Parameter]
+    public IReadOnlyList<LibraryEntry>? Shelf { get; set; }
+
+    private Task<IJSObjectReference>? _module;
+
+    /// <summary>
+    /// The shelf last handed over. Home renders this on every keystroke in its search box, and the
+    /// shelf is a new list whenever it changes, so the same list is a render with nothing to say.
+    /// Which covers are new is the script's to work out; it remembers what it has had.
+    /// </summary>
+    private IReadOnlyList<LibraryEntry>? _handed;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Shelf is null || ReferenceEquals(Shelf, _handed))
+        {
+            return;
+        }
+
+        _handed = Shelf;
+        // One import, however many renders arrive while it is on its way.
+        _module ??= JS.InvokeAsync<IJSObjectReference>("import", "./js/coverWarm.js").AsTask();
+        try
+        {
+            await (await _module).InvokeVoidAsync("warm", ShelfCovers.Of(Shelf));
+        }
+        catch (JSException)
+        {
+            // Work the reader never sees, so a failure (the script not fetched over a flaky
+            // network, a page left open across a deploy) is not theirs to hear about either: each
+            // card still fetches its own jacket. The next changed shelf tries again, and disposing
+            // has nothing to let go of.
+            _module = null;
+            _handed = null;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await (await _module).DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page went with the circuit; there is nothing to let go of.
+        }
+    }
+}

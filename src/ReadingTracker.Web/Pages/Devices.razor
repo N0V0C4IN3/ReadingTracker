@@ -1,7 +1,6 @@
 @page "/devices"
 @using ReadingTracker.Web.Services
 @inject GatewayDevicesClient Gateway
-@inject IJSRuntime JS
 
 @*
     Where a Reader mints a DeviceToken for something that cannot sign in with Google — a Kindle
@@ -47,19 +46,14 @@
             @if (_minted is { } minted)
             {
                 @* The one and only showing. Reloading this page, or minting another, loses it for good. *@
-                <div class="panel token-reveal" role="status">
-                    <p><strong>@minted.Name</strong> is ready. Copy this token now — it will not be shown again.</p>
-                    <code class="token-reveal__secret">@minted.Token</code>
-                    <div class="session-form__actions">
-                        <button type="button" @onclick="CopyAsync">@(_copied ? "Copied" : "Copy token")</button>
-                        <button type="button" class="link-button" @onclick="Dismiss">Done</button>
-                    </div>
-                </div>
+                <SecretReveal Secret="@minted.Token" CopyLabel="Copy token" OnDone="() => _minted = null">
+                    <strong>@minted.Name</strong> is ready. Copy this token now — it will not be shown again.
+                </SecretReveal>
             }
 
             @if (_problem is { } problem)
             {
-                <p class="notice notice--bad">@Describe(problem)</p>
+                <p class="notice notice--bad">@problem.Said()</p>
             }
             else if (_devices is null)
             {
@@ -111,6 +105,8 @@
                 </ul>
             }
         </section>
+
+        <WidgetAddress />
     </Authorized>
 </AuthorizeView>
 
@@ -123,7 +119,6 @@
     private string _name = "";
     private string? _mintComplaint;
     private MintedDevice? _minted;
-    private bool _copied;
     private Guid? _revoking;
     private bool _working;
 
@@ -166,7 +161,6 @@
         _working = true;
         _mintComplaint = null;
         _minted = null;
-        _copied = false;
 
         var minted = await Gateway.MintAsync(_name.Trim(), CancellationToken.None);
 
@@ -184,37 +178,12 @@
                     ? string.Join(" ", minted.Reasons)
                     : "That name could not be used.",
                 DeviceProblem.TooManyRequests => "You are creating tokens faster than is sensible. Give it a minute.",
-                { } problem => Describe(problem),
+                { } problem => problem.Said(),
                 null => null,
             };
         }
 
         _working = false;
-    }
-
-    private async Task CopyAsync()
-    {
-        if (_minted is null)
-        {
-            return;
-        }
-
-        try
-        {
-            await JS.InvokeVoidAsync("navigator.clipboard.writeText", _minted.Token);
-            _copied = true;
-        }
-        catch (JSException)
-        {
-            // No clipboard here — an older browser, or a page not served securely. The token is
-            // still on the screen to be selected by hand.
-        }
-    }
-
-    private void Dismiss()
-    {
-        _minted = null;
-        _copied = false;
     }
 
     private async Task RevokeAsync(Guid deviceId)
@@ -257,15 +226,4 @@
             ? $"Last used today at {local:HH:mm} · {added}"
             : $"Last used {local:d MMM yyyy} · {added}";
     }
-
-    private static string Describe(DeviceProblem problem) => problem switch
-    {
-        DeviceProblem.NotSignedIn => "Your session has ended. Sign in again to manage your devices.",
-        DeviceProblem.NotInPerson => "Devices can only be managed from a signed-in browser, not from a device.",
-        DeviceProblem.GatewayUnreachable => "ReadingTracker could not be reached just now. Try again shortly.",
-        DeviceProblem.TooManyRequests => "Too many requests just now. Give it a minute.",
-        DeviceProblem.NoLongerThere => "That device is already gone.",
-        DeviceProblem.Refused => "That could not be done.",
-        _ => "Something went wrong.",
-    };
 }

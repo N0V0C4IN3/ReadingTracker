@@ -1,6 +1,7 @@
 @inherits LayoutComponentBase
 @implements IDisposable
 @using ReadingTracker.Web.Services
+@using ReadingTracker.Web.Pages
 @inject NavigationManager Navigation
 @inject Orientation Orientation
 
@@ -15,7 +16,8 @@
     it, on a page that was in the middle of signing in.
 
     And so does the shelf on a phone held on its side, which is a cover flow with the screen to
-    itself: turned upright, the phone has the bar again.
+    itself: turned upright, the phone has the bar again. Searching there, the shelf is a list, and
+    still goes without: with a keyboard up there is hardly room for the search.
 
     Every other page keeps it, signed in or not — including the one you land on after mistyping a
     URL, where the way home is the only thing on offer.
@@ -31,7 +33,27 @@
 }
 
 <main>
-    @Body
+    @*
+        The shelf, once opened, stays: hidden while another page shows, and shown again as it was
+        left, rather than built afresh. A shelf of fifty cards took a second to build on a desk and
+        several on a phone, every time a book's page was left for it (#287). Its route ("/",
+        Pages/Shelf.razor) only says where it is.
+    *@
+    @if (_shelfOpened)
+    {
+        <div class="shelf-kept" hidden="@(!_atRoot)">
+            <Home Showing="_atRoot" />
+        </div>
+    }
+    @if (!_atRoot)
+    {
+        @Body
+    }
+    @* The Book page's code, run once out of sight while the shelf shows, so the first book opened is not its first run. Leaving the shelf stops it; it starts again on coming back, until it has finished once. *@
+    @if (_signedIn && _atRoot)
+    {
+        <BookPageWarmUp />
+    }
 </main>
 
 @code {
@@ -40,6 +62,9 @@
 
     private bool _signedIn;
     private bool _atRoot;
+
+    /// <summary>Whether the shelf has been opened this visit, and so is kept (see main, above).</summary>
+    private bool _shelfOpened;
     private bool _signingIn;
 
     /// <summary>
@@ -56,6 +81,12 @@
         Navigation.LocationChanged += Moved;
         Orientation.Changed += StateHasChanged;
     }
+
+    /// <summary>
+    /// A new page arrives as a new Body, before Moved is told: placed now, the shelf is hidden and
+    /// the page drawn in one go, and its heading is there for FocusOnNavigate (App.razor).
+    /// </summary>
+    protected override void OnParametersSet() => Locate();
 
     protected override async Task OnParametersSetAsync()
     {
@@ -74,17 +105,18 @@
         var path = Navigation.ToBaseRelativePath(Navigation.Uri).TrimStart('/').Split('?', '#')[0];
 
         _atRoot = path.Length == 0;
+        _shelfOpened |= _atRoot;
         // The route Authentication.razor answers to: login, login-callback, logout and the rest.
         _signingIn = path.StartsWith("authentication", StringComparison.OrdinalIgnoreCase);
     }
 
     private void Moved(object? sender, LocationChangedEventArgs e)
     {
-        var wasBare = Bare;
+        var (wasBare, wasAtRoot) = (Bare, _atRoot);
 
         Locate();
 
-        if (wasBare != Bare)
+        if (wasBare != Bare || wasAtRoot != _atRoot)
         {
             StateHasChanged();
         }

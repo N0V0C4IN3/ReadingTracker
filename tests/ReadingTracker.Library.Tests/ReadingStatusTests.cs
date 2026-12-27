@@ -38,6 +38,25 @@ public sealed class ReadingStatusTests(LibraryApiFixture fixture)
     }
 
     [Fact]
+    public async Task Says_whether_one_book_is_on_my_shelf()
+    {
+        var client = fixture.ClientFor("one-book-reader");
+        await fixture.AddBookAsync(client);
+        var mine = await fixture.AddBookAsync(client);
+        var shelf = await client.GetFromJsonAsync<IReadOnlyList<Entry>>("/api/library");
+        var bookId = shelf!.Single(entry => entry.Id == mine).BookId;
+
+        // Somebody else having the same Book is nothing to do with my shelf.
+        await fixture.ClientFor("one-book-other").PostAsJsonAsync("/api/library", new { bookId });
+
+        var found = await client.GetFromJsonAsync<IReadOnlyList<Entry>>($"/api/library?bookId={bookId}");
+        var nothing = await client.GetFromJsonAsync<IReadOnlyList<Entry>>($"/api/library?bookId={Guid.NewGuid()}");
+
+        Assert.Equal(mine, Assert.Single(found!).Id);
+        Assert.Empty(nothing!);
+    }
+
+    [Fact]
     public async Task Says_where_the_book_stands_when_i_move_it()
     {
         var client = fixture.ClientFor("answers-reader");
@@ -54,27 +73,6 @@ public sealed class ReadingStatusTests(LibraryApiFixture fixture)
         Assert.Equal("A Book", entry.Book!.Title);
         Assert.Equal(150, entry.Progress!.AmountRead);
         Assert.Equal(50, entry.Progress.PercentComplete);
-    }
-
-    [Fact]
-    public async Task Announces_a_status_change_but_says_nothing_when_nothing_changed()
-    {
-        var client = fixture.ClientFor("announce-reader");
-        var entryId = await fixture.AddBookAsync(client);
-        await using var listener = await LibraryEventListener.StartAsync(fixture.RabbitMqConnectionString);
-
-        await client.PutAsJsonAsync($"/api/library/{entryId}/status", new { status = "Reading" });
-
-        var announced = await listener.NextAsync();
-        Assert.Equal(entryId, announced.LibraryEntryId);
-        Assert.Equal("announce-reader", announced.ReaderId);
-        Assert.Equal("WantToRead", announced.PreviousStatus);
-        Assert.Equal("Reading", announced.NewStatus);
-
-        // Setting the status it already has is not a change, so there is nothing to announce.
-        await client.PutAsJsonAsync($"/api/library/{entryId}/status", new { status = "Reading" });
-
-        Assert.Null(await listener.NextOrNullAsync(TimeSpan.FromSeconds(2)));
     }
 
     [Fact]

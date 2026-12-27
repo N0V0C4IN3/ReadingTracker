@@ -21,4 +21,14 @@
     <WarningsAsErrors>$(WarningsAsErrors);NU1903;NU1904</WarningsAsErrors>
   </PropertyGroup>
 
+  <PropertyGroup>
+    <!--
+      The version a build has when nobody stamped one: dotnet run, the tests, an IDE. Real builds
+      are stamped by the image builds' InformationalVersion argument, which tools/version.sh works
+      out from the release tags (docs/releasing.md) and MSBuild reads from the environment. The SDK adds the commit to the informational version where git can be
+      asked, so even an unstamped local build says which commit it is.
+    -->
+    <Version>0.0.0-dev</Version>
+  </PropertyGroup>
+
 </Project>
