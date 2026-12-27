@@ -16,8 +16,8 @@ nothing of any shelf can reach it.
   and the cover endpoint. Searching, listing Books, adding one, and all of Library still need a
   sign-in.
 - **The jacket comes through the cover endpoint**, which fetches only from the two hosts covers
-  come from, and the Internet Archive when Open Library sends it on there, and hands on only
-  plain pictures. A Book entered by hand stores whatever cover address its Reader typed, and loaded
+  come from, and Open Library's own collections on the Internet Archive when it is sent on
+  there, and hands on only plain pictures. A Book entered by hand stores whatever cover address its Reader typed, and loaded
   from there it would tell that server of everybody the link is sent to. The page's colours are
   read from the same bytes, which the browser has kept.
 - **The page asks with no token**, even when somebody is signed in: a stale one would be refused,

@@ -36,7 +36,7 @@
                 <div class="shelf__heading">
                     <h1>Your shelf</h1>
 
-                    @if (_entries is { Count: > 0 } || _filter is not null)
+                    @if (_entries is { Count: > 0 } || (_filter is not null && _problem is null))
                     {
                         @* Dimmed and out of reach while a search is on: the search spans every status,
                            so a status filter would only fight it. Clearing the search brings them back. *@
@@ -425,7 +425,7 @@
     /// <summary>
     /// Which status the shelf is narrowed to; null is everything. Opens on Reading — the books in
     /// hand are what a reader comes back for — unless there are none, in which case it opens on
-    /// everything: see OnParametersSetAsync.
+    /// everything: see OpenOnEverythingIfNothingIsOnTheGo.
     /// </summary>
     private string? _filter = OpensOn;
 
