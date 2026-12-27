@@ -17,8 +17,9 @@ namespace ReadingTracker.Gateway.Covers;
 /// A Book's public page (ADR-0019) shows its jacket from here, and wears its colours, so anybody
 /// may ask, signed in or not (PublicReads): a reader (in person or through a DeviceToken,
 /// ADR-0014) against their own pace, anyone else against their address's (ADR-0013). That is why
-/// the rest is so narrow: only the hosts covers come from, only images, only so large. This is
-/// not a general proxy and must not become one. Cached by the browser for a day, so a page
+/// the rest is so narrow: only the hosts covers come from, however a request is sent on, only
+/// pictures that are nothing but a picture, only so large, and told to the browser as no more than
+/// that. This is not a general proxy and must not become one. Cached by the browser for a day, so a page
 /// revisited does not fetch the jacket again.
 /// </summary>
 public static class CoverEndpoints
@@ -31,6 +32,29 @@ public static class CoverEndpoints
         "covers.openlibrary.org",
     };
 
+    /// <summary>
+    /// Where Open Library keeps its covers: it answers every one with an address on the Internet
+    /// Archive, which answers with the one of its machines that has it. Followed to, never asked for.
+    /// </summary>
+    private const string Archive = "archive.org";
+
+    /// <summary>How many times one cover may be sent on. Open Library's are, twice.</summary>
+    private const int MostHops = 5;
+
+    /// <summary>
+    /// What a cover may be: pictures and nothing more. Not any image/*, since an SVG can carry a
+    /// script, and this is the app's own origin.
+    /// </summary>
+    private static readonly HashSet<string> Pictures = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "image/jpeg",
+        "image/jpg",
+        "image/png",
+        "image/gif",
+        "image/webp",
+        "image/avif",
+    };
+
     /// <summary>A cover is a thumbnail. Anything past this is not one, whatever it claims to be.</summary>
     private const int MaxBytes = 2_000_000;
 
@@ -40,7 +64,9 @@ public static class CoverEndpoints
         {
             client.Timeout = TimeSpan.FromSeconds(10);
             client.DefaultRequestHeaders.UserAgent.ParseAdd("ReadingTracker/1.0");
-        });
+        })
+        // Where a host sends a request on to is checked as the host was (SendAsync), so not followed here.
+        .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
 
         return services;
     }
@@ -63,6 +89,9 @@ public static class CoverEndpoints
             }
 
             http.Response.Headers.CacheControl = "private, max-age=86400";
+            // Opened by itself, it is the picture it says it is, and can run nothing.
+            http.Response.Headers.XContentTypeOptions = "nosniff";
+            http.Response.Headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
 
             return Results.Bytes(cover.Bytes, cover.MediaType);
         })
@@ -73,7 +102,7 @@ public static class CoverEndpoints
     public sealed record Cover(ReadOnlyMemory<byte> Bytes, string MediaType);
 
     /// <summary>
-    /// A cover, held to what a cover is: from a cover host, an image, no larger than a thumbnail,
+    /// A cover, held to what a cover is: from a cover host, a picture, no larger than a thumbnail,
     /// and come within the client's time. Null for anything else, or when the host does not
     /// answer, stops answering, or answers too slowly. Throws only when the caller gave up.
     /// </summary>
@@ -92,12 +121,12 @@ public static class CoverEndpoints
 
         try
         {
-            using var response = await client.GetAsync(address, HttpCompletionOption.ResponseHeadersRead, patience.Token);
-            var mediaType = response.Content.Headers.ContentType?.MediaType;
+            using var response = await SendAsync(client, address, patience.Token);
+            var mediaType = response?.Content.Headers.ContentType?.MediaType;
 
-            if (!response.IsSuccessStatusCode
+            if (response is not { IsSuccessStatusCode: true }
                 || mediaType is null
-                || !mediaType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)
+                || !Pictures.Contains(mediaType)
                 || response.Content.Headers.ContentLength > MaxBytes)
             {
                 return null;
@@ -127,6 +156,41 @@ public static class CoverEndpoints
             return null;
         }
     }
+
+    /// <summary>
+    /// The answer to <paramref name="address"/>, followed to wherever its host sends it on to. Null
+    /// when that is not a place covers are kept, or it is sent on without end.
+    /// </summary>
+    private static async Task<HttpResponseMessage?> SendAsync(HttpClient client, Uri address, CancellationToken cancellationToken)
+    {
+        for (var hop = 0; hop <= MostHops; hop++)
+        {
+            var response = await client.GetAsync(address, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+
+            if ((int)response.StatusCode is not (301 or 302 or 303 or 307 or 308))
+            {
+                return response;
+            }
+
+            var location = response.Headers.Location;
+            response.Dispose();
+
+            if (location is null || !IsWhereCoversAreKept(address = new Uri(address, location)))
+            {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Whether a cover host may send a request on to <paramref name="address"/>.</summary>
+    private static bool IsWhereCoversAreKept(Uri address) =>
+        address.Scheme is "https" or "http"
+        && address.IsDefaultPort
+        && (Hosts.Contains(address.Host)
+            || address.Host.Equals(Archive, StringComparison.OrdinalIgnoreCase)
+            || address.Host.EndsWith("." + Archive, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Whether <paramref name="url"/> is on one of the hosts covers come from, and nowhere else.</summary>
     private static bool IsFromACoverHost(string? url, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Uri? cover) =>

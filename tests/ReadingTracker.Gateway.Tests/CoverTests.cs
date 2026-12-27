@@ -64,6 +64,87 @@ public sealed class CoverTests(GatewayFixture fixture)
         Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
     }
 
+    /// <summary>An SVG can carry a script, which opened at this address would run as the app's own.</summary>
+    [Fact]
+    public async Task Hands_back_no_image_that_can_carry_a_script()
+    {
+        CoverHostAnswers(HttpStatusCode.OK, "<svg xmlns='http://www.w3.org/2000/svg'/>"u8.ToArray(), "image/svg+xml");
+
+        var response = await fixture.ClientFor("reader")
+            .GetAsync($"/api/covers?url={Uri.EscapeDataString(GoogleCover)}");
+
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Tells_the_browser_to_take_the_cover_for_the_image_it_is_and_nothing_else()
+    {
+        CoverHostAnswers(HttpStatusCode.OK, Jpeg, "image/jpeg");
+
+        var response = await fixture.ClientFor("reader")
+            .GetAsync($"/api/covers?url={Uri.EscapeDataString(GoogleCover)}");
+
+        Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
+        Assert.Equal("default-src 'none'; sandbox", response.Headers.GetValues("Content-Security-Policy").Single());
+    }
+
+    /// <summary>Open Library keeps its covers on the Internet Archive, and answers with where each one is.</summary>
+    [Fact]
+    public async Task Follows_open_library_to_where_it_keeps_its_covers()
+    {
+        CoverHostSendsOnTo("https://archive.org/download/l_covers_0012/1.jpg", "https://ia800100.us.archive.org/view/1.jpg");
+
+        var response = await fixture.ClientFor("reader")
+            .GetAsync("/api/covers?url=" + Uri.EscapeDataString("https://covers.openlibrary.org/b/id/1-L.jpg"));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(Jpeg, await response.Content.ReadAsByteArrayAsync());
+        Assert.Equal(3, fixture.CoverHosts.Requests.Count);
+    }
+
+    [Theory]
+    [InlineData("https://internal.example/secret.png")]
+    [InlineData("http://192.168.0.1/secret.png")]
+    [InlineData("https://notarchive.org/secret.png")]
+    [InlineData("https://archive.org.example/secret.png")]
+    [InlineData("https://archive.org:8443/secret.png")]
+    [InlineData("file:///etc/passwd")]
+    public async Task Is_not_sent_anywhere_else_by_a_cover_host(string elsewhere)
+    {
+        CoverHostSendsOnTo(elsewhere);
+
+        var response = await fixture.ClientFor("reader")
+            .GetAsync($"/api/covers?url={Uri.EscapeDataString(GoogleCover)}");
+
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Equal(GoogleCover, fixture.CoverHosts.Requests.Single().RequestUri!.ToString());
+    }
+
+    [Fact]
+    public async Task Gives_up_on_a_cover_host_that_keeps_sending_it_on()
+    {
+        CoverHostSendsOnTo([.. Enumerable.Range(0, 50).Select(i => $"https://archive.org/download/{i}.jpg")]);
+
+        var response = await fixture.ClientFor("reader")
+            .GetAsync($"/api/covers?url={Uri.EscapeDataString(GoogleCover)}");
+
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.InRange(fixture.CoverHosts.Requests.Count, 2, 10);
+    }
+
+    /// <summary>Each request is sent on to the next of these addresses, and the last answers with a cover.</summary>
+    private void CoverHostSendsOnTo(params string[] addresses)
+    {
+        fixture.CoverHosts.Requests.Clear();
+        var next = 0;
+        fixture.CoverHosts.Respond = _ => next < addresses.Length
+            ? new HttpResponseMessage(HttpStatusCode.Found) { Headers = { Location = new Uri(addresses[next++]) } }
+            : new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new ByteArrayContent(Jpeg) { Headers = { ContentType = new MediaTypeHeaderValue("image/jpeg") } },
+            };
+    }
+
     [Fact]
     public async Task Says_the_host_failed_rather_than_passing_its_failure_off_as_a_cover()
     {
