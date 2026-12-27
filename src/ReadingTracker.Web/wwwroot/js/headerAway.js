@@ -9,67 +9,64 @@ const root = document.documentElement;
 // How far one way before it counts: a finger resting on the screen is never quite still.
 const DOWN = 16, UP = 10;
 
-// Further than this in one event is not a finger but the page being put somewhere. A flick that
-// quick is only counted from the next event on.
-const JUMP = 240;
+// Further than this in one event is not a finger. A flick that quick counts from the next event on.
+const LEAP = 240;
 
 // Where the page is, kept to its own length: Safari bounces past both ends, and coming back from the
 // foot is not scrolling up.
-const place = () => Math.min(Math.max(window.scrollY, 0), Math.max(root.scrollHeight - window.innerHeight, 0));
+const where = () => Math.min(Math.max(window.scrollY, 0), Math.max(root.scrollHeight - window.innerHeight, 0));
 
-let last = place();
-// Where the reader last turned round.
-let turned = last;
-let path = window.location.pathname;
+let away, last, address, length;
+// The furthest the reader has been up the page with the header there, or down it with the header away.
+let furthest;
 
-function show(shown) {
-    if (shown) {
-        delete root.dataset.header;
-    } else {
+function set(isAway) {
+    away = isAway;
+    if (away) {
         root.dataset.header = 'away';
+    } else {
+        delete root.dataset.header;
     }
 }
 
-/** The page was put here, by the browser or a script: counted from here, with the header there. */
-function settle() {
-    path = window.location.pathname;
-    last = turned = place();
-    show(true);
+/** The header is there, and what the reader scrolls counts from here. */
+function startHere() {
+    furthest = last = where();
+    address = window.location.href;
+    length = root.scrollHeight;
+    set(false);
 }
 
-window.addEventListener('scroll', () => {
-    const now = place();
-    const by = now - last;
+startHere();
 
-    if (window.location.pathname !== path) {
-        settle();
+window.addEventListener('scroll', () => {
+    const now = where();
+
+    // Another page, or the top of this one, where the header always is until its own height has gone by.
+    if (window.location.href !== address || now <= (document.querySelector('header')?.offsetHeight ?? 0)) {
+        startHere();
         return;
     }
 
-    if (Math.abs(by) > JUMP) {
-        last = turned = now;
-    } else if (by) {
-        if (by > 0 !== last > turned) {
-            turned = last;
-        }
-        last = now;
-    }
+    // Not the reader: a leap, a page that has changed its length under them (another tab's books), or
+    // one that Safari moves about behind the search window (js/findWindow.js, hold).
+    const moved = Math.abs(now - last) > LEAP || root.scrollHeight !== length || document.querySelector('.find.is-open');
+    furthest = moved ? now : away ? Math.max(furthest, now) : Math.min(furthest, now);
+    last = now;
+    length = root.scrollHeight;
 
-    // At the top it is always there, until its own height has gone by.
-    if (now <= (document.querySelector('header')?.offsetHeight ?? 0) || turned - now > UP) {
-        show(true);
-    } else if (now - turned > DOWN) {
-        show(false);
+    if (Math.abs(now - furthest) > (away ? UP : DOWN)) {
+        furthest = now;
+        set(!away);
     }
 }, { passive: true });
 
 // The shelf, put back where it was left (js/shelfPlace.js).
-document.addEventListener('shelfplaced', settle);
+document.addEventListener('shelfplaced', startHere);
 
 // A control in it reached with a keyboard is to be seen.
 document.addEventListener('focusin', e => {
     if (e.target.closest('header')) {
-        turned = last;
-        show(true);
+        startHere();
     }
 });

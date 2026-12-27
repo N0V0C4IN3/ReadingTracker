@@ -12,7 +12,8 @@ const shelfShows = () => document.querySelector('.shelf-kept')?.hidden === false
 // Called once the shelf is rendered again, so there is something to scroll.
 export function putBack() {
     window.scrollTo({ top: last, behavior: 'instant' });
-    // For a jacket flying home to its card (js/coverFlight.js), which lands once it is in place.
+    // For a jacket flying home to its card (js/coverFlight.js), which lands once it is in place, and
+    // for the header, which is there when the reader arrives (js/headerAway.js).
     document.dispatchEvent(new Event('shelfplaced'));
 }
 
@@ -80,6 +81,7 @@ export function standUp(entry) {
         } else {
             window.scrollTo({ top: to, behavior: 'instant' });
         }
+        document.dispatchEvent(new Event('shelfplaced'));
     };
 
     const sized = new ResizeObserver(place);
