@@ -5287,7 +5287,9 @@ main:has(.import) {
             strip and the bar are one colour.
         */
         background-color: var(--card);
-        transition: transform 260ms var(--ease-out), opacity 0s;
+        /* --ease both ways: --ease-out is most of the way there in its first frames, and on a bar
+           this short that reads as a jump. The fade is for the same reason. */
+        transition: transform 380ms var(--ease), opacity 200ms var(--ease);
     }
 
     /* Away while the reader scrolls down (js/headerAway.js). Clear once it is out, so that nothing
@@ -5295,7 +5297,7 @@ main:has(.import) {
     [data-header="away"] header {
         transform: translateY(-100%);
         opacity: 0;
-        transition: transform 220ms var(--ease), opacity 0s 220ms;
+        transition: transform 340ms var(--ease), opacity 200ms var(--ease) 140ms;
     }
 
     /* There, and at once, while one of its menus is open: the menu is a sheet fixed to the screen,
