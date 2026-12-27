@@ -30,6 +30,7 @@ All the values below are tokens that already exist on `:root`. Never hard-code a
   - A sheet opened over another sheet (a book's details from Settings' edition search) is one layer pair up: scrim 23, sheet 24 (`.preview--over`), so its scrim dims the sheet beneath.
   - The story of Your stats covers the page, header and all, at 30; its share sheet is 31 for the scrim and 32.
   - The search button is 10. The search window is a sheet's pair, scrim 21 and stage 22.
+  - The header is moved on a phone as the reader scrolls (`js/headerAway.js`). It holds still while it has a `.header-menu` in it, which is `position: fixed` there. Anything else that opens inside the header has to be added to that rule in `app.css`.
   - Mount an overlay beside the panel that opens it, never inside a sheet or a card: a transform, a backdrop filter or opacity below 1 on an ancestor makes a `position: fixed` overlay lay out against that ancestor instead of the screen, and its layers count only inside it. A card with a change in flight fades (`.entry--working`), except while a sheet is open from it.
 - **Nothing behind scrolls.** Add `html:has(<surface>:not(.is-leaving, .shelf-kept[hidden] *)) { overflow: hidden; }` (the shelf is kept, hidden, while another page shows, and nothing in it may lock that page) and `touch-action: none` on the scrim. Give the surface's own scroll area `overscroll-behavior: contain`.
 - Hide the phone's search button while a sheet is up: `body:has(<surface>) .search__fab { visibility: hidden; }`.

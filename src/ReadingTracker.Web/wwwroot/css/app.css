@@ -135,6 +135,7 @@
 @property --wash-cool { syntax: "<color>"; inherits: true; initial-value: rgb(86 132 176 / 7%); }
 @property --mesh-hue { syntax: "<number>"; inherits: false; initial-value: 0; }
 @property --mesh-glow { syntax: "<number>"; inherits: false; initial-value: 1; }
+@property --header-away { syntax: "<number>"; inherits: false; initial-value: 0; }
 @property --foot { syntax: "<color>"; inherits: false; initial-value: transparent; }
 
 /*
@@ -495,7 +496,8 @@ header {
 
 /*
     The bar's colour is a pane behind it rather than its own background (where the blur is
-    supported the pane carries that too, below), and the pane goes on up past the bar's top edge.
+    supported the pane carries that too, below), and the pane goes on up past the bar's top edge. On
+    a phone it is both: see the phone's header.
     Normally that is above the screen and nothing shows it. But a browser inside another app
     (Telegram's on iOS) shrinks its own top bar as the page scrolls, and WebKit moves a sticky bar
     after it, late: for a moment the header sits lower than the screen's new top, and the page
@@ -5209,12 +5211,15 @@ main:has(.import) {
         can sample only that element's box. The account menu hangs below the header, and with the
         blur on the header the menu's blur sampled nothing — the shelf's text came through the
         menu untouched, only tinted. A pseudo-element carries the header's blur instead, so the
-        header itself is not a root and the menu blurs the page it is actually over.
+        header itself is not a root and the menu blurs the page it is actually over. Not on a phone,
+        where the bar is opaque.
     */
-    header::before {
-        background: var(--card-raised);
-        -webkit-backdrop-filter: var(--blur);
-        backdrop-filter: var(--blur);
+    @media (min-width: 40.0625rem) {
+        header::before {
+            background: var(--card-raised);
+            -webkit-backdrop-filter: var(--blur);
+            backdrop-filter: var(--blur);
+        }
     }
 
     /* The status list, like the header's menus, is frosted glass over the shelf: sheerer than the
@@ -5276,6 +5281,35 @@ main:has(.import) {
         /* Lines the bar up with the page under it: the brand sat 24px in while the cards below
            started at 16px, so the two disagreed down the whole left edge. */
         padding: 0.7rem 1rem;
+        /*
+            Has to be background-color, and on the header itself: Safari on an iPhone takes the colour
+            of the strip behind the clock from it. The pane is cut off at the top of the window there,
+            and with only that the page showed in the strip, above the header. Opaque, so that the
+            strip and the bar are one colour.
+        */
+        background-color: var(--card);
+        /*
+            Away while the reader scrolls down (js/headerAway.js): 0 there, 1 gone, and clear by then,
+            so that nothing of it is left behind the clock. The number is what glides, not transform
+            and opacity: Safari on an iPhone gives those two to the compositor, and on this sticky bar,
+            under a moving finger, it drew only where they end. A number is worked out frame by frame.
+            --ease, because --ease-out is most of the way there in its first frames.
+        */
+        transform: translateY(calc(var(--header-away) * -100%));
+        opacity: calc((1 - var(--header-away)) * 2.5);
+        transition: --header-away 380ms var(--ease);
+    }
+
+    [data-header="away"] header {
+        --header-away: 1;
+    }
+
+    /* There, and at once, while one of its menus is open: the menu is a sheet fixed to the screen,
+       and inside anything that is moved it would be laid out against that instead. */
+    header:has(.header-menu) {
+        --header-away: 0;
+        transform: none;
+        transition: none;
     }
 
     header > a:first-child {
