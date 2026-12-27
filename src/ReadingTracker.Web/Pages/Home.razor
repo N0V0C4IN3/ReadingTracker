@@ -36,7 +36,7 @@
                 <div class="shelf__heading">
                     <h1>Your shelf</h1>
 
-                    @if (_entries is { Count: > 0 } || _filter is not null)
+                    @if (_entries is { Count: > 0 } || (_filter is not null && _problem is null))
                     {
                         @* Dimmed and out of reach while a search is on: the search spans every status,
                            so a status filter would only fight it. Clearing the search brings them back. *@
@@ -425,7 +425,7 @@
     /// <summary>
     /// Which status the shelf is narrowed to; null is everything. Opens on Reading — the books in
     /// hand are what a reader comes back for — unless there are none, in which case it opens on
-    /// everything: see OnParametersSetAsync.
+    /// everything: see OpenOnEverythingIfNothingIsOnTheGo.
     /// </summary>
     private string? _filter = OpensOn;
 
@@ -557,21 +557,28 @@
             await LoadShelfAsync(reader);
         }
 
-        // Nothing on the go — a new reader, or one between books — and the shelf opens on
-        // everything instead. An empty Reading tab is a poor first sight of a shelf with books on
-        // it, and a worse one of a shelf with none: the "add your first book" line lives on All.
-        // The whole shelf is already here, so this is a look at it rather than a second fetch.
-        // A tab the reader chose is theirs, though, empty or not.
-        if (!Memory.Remembers && StatusFiltered.Count == 0)
-        {
-            _filter = null;
-        }
+        OpenOnEverythingIfNothingIsOnTheGo();
 
         // The copy is on screen by now (Blazor draws at this first wait), and the place put back
         // once it is; Library's answer comes in behind it.
         if (drawnFromCopy)
         {
             await LoadShelfAsync(reader);
+        }
+    }
+
+    /// <summary>
+    /// Nothing on the go — a new reader, or one between books — and the shelf opens on
+    /// everything instead. An empty Reading tab is a poor first sight of a shelf with books on
+    /// it, and a worse one of a shelf with none: the "add your first book" line lives on All.
+    /// The whole shelf is already here, so this is a look at it rather than a second fetch.
+    /// A tab the reader chose is theirs, though, empty or not.
+    /// </summary>
+    private void OpenOnEverythingIfNothingIsOnTheGo()
+    {
+        if (!Memory.Remembers && _entries is not null && StatusFiltered.Count == 0)
+        {
+            _filter = null;
         }
     }
 
@@ -587,6 +594,14 @@
 
         if (_entries is null)
         {
+            // Still on its way, or it could not be had: then coming back asks for it again.
+            if (_problem is not null)
+            {
+                _problem = null;
+                await LoadShelfAsync(reader);
+                OpenOnEverythingIfNothingIsOnTheGo();
+            }
+
             return;
         }
 

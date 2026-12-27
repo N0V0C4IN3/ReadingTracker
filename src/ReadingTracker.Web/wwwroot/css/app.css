@@ -4066,7 +4066,8 @@ body:has(.preview) .search__fab {
         animation-duration: 260ms;
     }
 
-    /* A result of finding an edition opens at the half, as that search does (OpensAtHalf). */
+    /* Opened at the half by its script, so painted there from the first frame: a result of finding an
+       edition, as that search is (OpensAtHalf), and a book's Quotes. */
     .preview--half {
         height: 55dvh;
     }

@@ -139,19 +139,18 @@ public sealed class ShelfMemory
         return _entries;
     }
 
-    /// <summary>One list for both sides of a comparison, so it compares alike by reference.</summary>
-    private static readonly string[] NoAuthors = [];
-
     /// <summary>
-    /// Every field alike. A record's own equality would do but for the authors, a list, which it
-    /// compares by reference, and Library's every answer is a new list.
+    /// Every field alike. A record's own equality would do but for a Book's lists, its authors and
+    /// its categories, which it compares by reference, and Library's every answer is new lists.
     /// </summary>
     private static bool Same(LibraryEntry a, LibraryEntry b) =>
         a with { Book = null } == b with { Book = null }
         && (a.Book, b.Book) switch
         {
             (null, null) => true,
-            ({ } x, { } y) => x with { Authors = NoAuthors } == y with { Authors = NoAuthors } && x.Authors.SequenceEqual(y.Authors),
+            ({ } x, { } y) => x == y with { Authors = x.Authors, Categories = x.Categories }
+                && x.Authors.SequenceEqual(y.Authors)
+                && (x.Categories ?? []).SequenceEqual(y.Categories ?? []),
             _ => false,
         };
 
