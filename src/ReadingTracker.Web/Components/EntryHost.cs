@@ -35,6 +35,15 @@ public abstract class EntryHost : ComponentBase
     [Parameter]
     public EventCallback OnSignedOut { get; set; }
 
+    /// <summary>
+    /// Set for a book with no reader behind it, on the welcome page: what the entry becomes when a
+    /// status is picked, in Library's place, which is asked for nothing.
+    /// </summary>
+    [Parameter]
+    public Func<LibraryEntry, string, LibraryEntry>? Sample { get; set; }
+
+    protected bool IsSample => Sample is not null;
+
     protected bool Working { get; private set; }
 
     protected IReadOnlyList<string> Reasons { get; private set; } = [];
@@ -95,6 +104,12 @@ public abstract class EntryHost : ComponentBase
     {
         if (status == Entry.Status)
         {
+            return;
+        }
+
+        if (Sample is { } sample)
+        {
+            await Show(sample(Entry, status));
             return;
         }
 

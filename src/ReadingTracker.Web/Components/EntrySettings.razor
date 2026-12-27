@@ -1,6 +1,7 @@
 @using ReadingTracker.Web.Services
 @inject GatewayCatalogClient Catalog
 @inject IJSRuntime JS
+@inject WideScreen Wide
 @implements IAsyncDisposable
 
 @*
@@ -42,11 +43,11 @@
                 <TrackingSelect Id="@($"method-{Entry.Id}")" Value="@Entry.TrackingMethod" Disabled="Disabled" OnPick="PickTrackingMethodAsync" />
                 @* Switching is a display-time conversion, never a rewrite of past sessions —
                    each keeps the unit it was logged in. Saying so stops it looking lossy. *@
-                <p class="hint">Past sessions keep the unit they were logged in.</p>
+                <p class="hint">@Say.Units</p>
             </section>
 
             <section class="settings__item">
-                <label class="settings__label" for="@($"pages-{Entry.Id}")">Pages in your edition</label>
+                <label class="settings__label" for="@($"pages-{Entry.Id}")">@Say.PagesLabel</label>
                 <div class="settings__pages">
                     <input id="@($"pages-{Entry.Id}")" type="number" min="1" inputmode="numeric" @bind="_pageCount" @bind:event="oninput" disabled="@Disabled" />
                     <button type="button" @onclick="() => OnPageCount(_pageCount)" disabled="@(Disabled || _pageCount is not > 0 || _pageCount == CurrentPageCount)">Save</button>
@@ -59,11 +60,11 @@
                     }
                     else if (Entry.Book?.TotalPages is { } catalogued)
                     {
-                        <text>The catalog says @catalogued pages.</text>
+                        <text>@Say.Catalogued(catalogued)</text>
                     }
                     else
                     {
-                        <text>Nobody has a page count for this book, so percentages are unavailable until you set one.</text>
+                        <text>@Say.NoCount</text>
                     }
                 </p>
             </section>
@@ -77,9 +78,9 @@
                 <span class="settings__label">Edition</span>
                 <button type="button" class="status__trigger settings__find" @onclick="OpenEditionSearchAsync" disabled="@Disabled">
                     <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-                    Find a different one
+                    @Say.Find
                 </button>
-                <p class="hint">Your status, sessions and device link stay.</p>
+                <p class="hint">@Say.Stays</p>
             </section>
         </div>
 
@@ -239,6 +240,36 @@
     /// <summary>Points the entry at another Book. Answers whether it took; the search closes only when it did.</summary>
     [Parameter, EditorRequired]
     public required Func<Guid, Task<bool>> OnEdition { get; set; }
+
+    /// <summary>
+    /// Whether they are a shelf card's. On a wide shelf those stand three in a row across the card's
+    /// foot (css/wide.css), a third of a small card each, and are said in fewer words.
+    /// </summary>
+    [Parameter]
+    public bool OnCard { get; set; }
+
+    private Wording Say => OnCard && Wide.Is ? Wording.InARow : Wording.InFull;
+
+    private sealed record Wording(string Units, string PagesLabel, Func<int, string> Catalogued, string NoCount, string Find, string Stays)
+    {
+        public static readonly Wording InFull = new(
+            "Past sessions keep the unit they were logged in.",
+            "Pages in your edition",
+            pages => $"The catalog says {pages} pages.",
+            "Nobody has a page count for this book, so percentages are unavailable until you set one.",
+            "Find a different one",
+            "Your status, sessions and device link stay.");
+
+        public static readonly Wording InARow = new(
+            "Past sessions keep their unit",
+            "Pages",
+            pages => $"The catalog says {pages}",
+            "None yet: set one for percentages",
+            "Find another",
+            "Your sessions stay");
+    }
+
+    protected override void OnInitialized() => Wide.Changed += StateHasChanged;
 
     private int? _pageCount;
     private int? _shownPageCount;
@@ -474,6 +505,8 @@
 
     public async ValueTask DisposeAsync()
     {
+        Wide.Changed -= StateHasChanged;
+
         if (_lift is null)
         {
             return;

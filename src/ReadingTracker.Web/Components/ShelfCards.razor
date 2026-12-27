@@ -1,4 +1,6 @@
 @using ReadingTracker.Web.Services
+@inject WideScreen Wide
+@implements IDisposable
 
 @*
     The shelf's cards, upright: every book on the open tab, or every book a search finds, each a
@@ -14,6 +16,10 @@
     Keyed by the entry, so a card that merely changes keeps its element and does not arrive twice;
     its place among those shown rides on its slot as --at, so the cards arrive a beat apart, the
     way search results do.
+
+    On a wide shelf the first book in hand is the big card (ShelfView.Large), across the top of the
+    rest. It is the same card told so, and stands in the same place in the order, so a window made
+    wider or narrower moves nothing.
 *@
 
 @if (Query is not null)
@@ -44,6 +50,9 @@
     var shows = Visible.Select(entry => entry.Id).ToHashSet();
     var grouped = Tab is null && Query is null;
     var shown = 0;
+
+    var large = Wide.Is ? ShelfView.Large(cards, searching: Query is not null)?.Id : null;
+    var alsoReading = cards.Count(entry => entry.Status == "Reading") - 1;
 }
 
 <div class="entries">
@@ -61,14 +70,19 @@
 
         @if (grouped && (i == 0 || cards[i - 1].Status != entry.Status))
         {
-            <p class="group group--shelf" @key="entry.Status">@ReadingStatuses.Label(entry.Status) <span>· @cards.Count(other => other.Status == entry.Status)</span></p>
+            <p class="group group--shelf @(entry.Id == large ? "group--over-big" : null)" @key="entry.Status">@ReadingStatuses.Label(entry.Status) <span>· @cards.Count(other => other.Status == entry.Status)</span></p>
         }
-        <div class="entry-slot" @key="entry.Id" hidden="@(!on)" style="--at:@at">
+        <div class="entry-slot @(entry.Id == large ? "entry-slot--big" : null)" @key="entry.Id" hidden="@(!on)" style="--at:@at">
             <ShelfEntry Entry="entry"
+                        Big="entry.Id == large"
                         OnChanged="OnChanged"
                         OnRemoved="@(() => OnRemoved.InvokeAsync(entry.Id))"
                         OnSignedOut="OnSignedOut" />
         </div>
+        @if (on && entry.Id == large && alsoReading > 0)
+        {
+            <p class="group group--shelf" @key="@("also")">Also reading <span>· @alsoReading</span></p>
+        }
     }
 </div>
 
@@ -97,6 +111,10 @@
 
     [Parameter]
     public EventCallback OnSignedOut { get; set; }
+
+    protected override void OnInitialized() => Wide.Changed += StateHasChanged;
+
+    public void Dispose() => Wide.Changed -= StateHasChanged;
 
     /// <summary>The entries whose cards have been built, and are kept, shown or not.</summary>
     private readonly HashSet<Guid> _built = [];

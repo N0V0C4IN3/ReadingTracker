@@ -38,23 +38,28 @@ public sealed class GoalKeeperTests
     }
 
     private readonly Library _library = new();
+    private readonly ShelfChanges _shelf = new();
     private readonly List<TaskCompletionSource> _waits = [];
 
     /// <summary>A keeper that has been told of a goal of 24, and whose waits end only when the test says so.</summary>
     private async Task<GoalKeeper> KeeperAsync(int? books = 24)
     {
-        var http = new HttpClient(_library) { BaseAddress = new Uri("https://gateway.test/") };
-        var keeper = new GoalKeeper(new GatewayLibraryClient(http, new ShelfChanges(), TimeProvider.System), () =>
-        {
-            _waits.Add(new TaskCompletionSource());
-            return _waits[^1].Task;
-        });
-
+        var keeper = Keeper();
         var loading = keeper.LoadAsync();
         await _library.AnswerAsync(0, books);
         await loading;
         _library.Asked.Clear();
         return keeper;
+    }
+
+    private GoalKeeper Keeper()
+    {
+        var http = new HttpClient(_library) { BaseAddress = new Uri("https://gateway.test/") };
+        return new GoalKeeper(new GatewayLibraryClient(http, _shelf, TimeProvider.System), _shelf, () =>
+        {
+            _waits.Add(new TaskCompletionSource());
+            return _waits[^1].Task;
+        });
     }
 
     [Fact]
@@ -211,5 +216,40 @@ public sealed class GoalKeeperTests
         await Task.WhenAll(loads);
 
         Assert.Equal(16, keeper.Shown!.Finished);
+    }
+
+    [Fact]
+    public async Task Two_who_show_it_ask_once_and_both_hear_the_answer()
+    {
+        var keeper = Keeper();
+        var heard = 0;
+        keeper.Changed += () => heard++;
+
+        Task[] starts = [keeper.StartAsync(), keeper.StartAsync()];
+        await _library.AnswerAsync(0, 24);
+        await Task.WhenAll(starts);
+
+        Assert.Single(_library.Asked);
+        Assert.Equal((24, 1), (keeper.Shown!.Books, heard));
+    }
+
+    [Fact]
+    public async Task Started_it_asks_again_when_the_shelf_changes_until_it_is_put_away()
+    {
+        var keeper = Keeper();
+        var starting = keeper.StartAsync();
+        await _library.AnswerAsync(0, 24, finished: 14);
+        await starting;
+
+        var heard = new TaskCompletionSource();
+        keeper.Changed += heard.SetResult;
+        _shelf.Announce();
+        await _library.AnswerAsync(1, 24, finished: 15);
+        await heard.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(15, keeper.Shown!.Finished);
+
+        keeper.Dispose();
+        _shelf.Announce();
+        Assert.Equal(2, _library.Asked.Count);
     }
 }

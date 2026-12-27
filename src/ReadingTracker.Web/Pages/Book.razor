@@ -4,6 +4,8 @@
 @inject GatewayCatalogClient Catalog
 @inject NavigationManager Navigation
 @inject ShelfMemory Memory
+@inject WideScreen Wide
+@implements IDisposable
 
 @*
     The Book page: one LibraryEntry in full. Reached from the cover or title of a shelf card,
@@ -47,7 +49,7 @@
         </section>
     </NotAuthorized>
     <Authorized>
-        <section class="book">
+        <section class="book @(Wide.Is && _entry is not null ? "book--wide" : null)">
             <BookBack />
 
             @if (_entry is { } entry)
@@ -62,16 +64,14 @@
                              OnChanged="Changed"
                              OnRemoved="Removed"
                              OnSignedOut="SignedOut">
-                    <Head>
-                        <BookHead Title="@entry.Book?.Title"
-                                  Authors="entry.Book?.Authors"
-                                  CoverSrc="@entry.Book?.CoverUrl"
-                                  Book="_book"
-                                  Problem="_bookProblem"
-                                  EntryId="EntryId" />
-                    </Head>
+                    <Jacket>
+                        <BookJacket Title="@entry.Book?.Title" CoverSrc="@entry.Book?.CoverUrl" EntryId="EntryId" LargerWidth="Wide.Is ? 360 : null" />
+                    </Jacket>
+                    <Ident>
+                        <BookIdent Title="@entry.Book?.Title" Authors="entry.Book?.Authors" Book="_book" Problem="_bookProblem" />
+                    </Ident>
                     <ChildContent>
-                    <BookAbout Book="_book" Problem="_bookProblem" Facts="EditionFacts(entry).ToList()" Foldable />
+                        <BookAbout Book="_book" Problem="_bookProblem" Facts="EditionFacts(entry).ToList()" Foldable />
                     </ChildContent>
                 </BookReading>
             }
@@ -117,6 +117,10 @@
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
+
+    protected override void OnInitialized() => Wide.Changed += StateHasChanged;
+
+    public void Dispose() => Wide.Changed -= StateHasChanged;
 
     private LibraryEntry? _entry;
     private LibraryUnavailable? _problem;

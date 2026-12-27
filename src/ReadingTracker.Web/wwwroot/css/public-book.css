@@ -2,7 +2,7 @@
    this is its jacket's held place and the foot, where somebody keeps it or signs in to. */
 
 /* Held: the initial at a jacket's shape from the first frame, the picture laid over it when it
-   lands (BookHead), so a page opened cold does not jump by a jacket's height. */
+   lands (BookJacket), so a page opened cold does not jump by a jacket's height. */
 .book__cover--held {
     position: relative;
 }

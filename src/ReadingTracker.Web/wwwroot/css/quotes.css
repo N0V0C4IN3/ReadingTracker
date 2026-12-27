@@ -1,9 +1,8 @@
 /*
     A book's Quotes (QuoteSheet.razor): the passages the reader sent from their device, in a
-    sheet over the Book page. The sheet itself is the search result's (.preview): from the right
-    on a wide screen, up from the foot on a phone, with its glass, scrim, layers, grip, close and
-    arrive/leave motion. Only what is inside it is here, in the same tokens as app.css, which is
-    too long to take another feature.
+    sheet over the Book page. On a wide screen the sheet itself is the search result's (.preview),
+    from the right; on a phone it is the window the search is (css/sliding-window.css). Only what is
+    inside it is here, in the same tokens as app.css.
 
     A map of the book heads it: a line from the start to the end, a pin where each Quote falls,
     and a faint mark where the device last said the reader is. Under it the Quotes run down a
@@ -306,28 +305,6 @@
 }
 
 @media (max-width: 560px) {
-    /* Peeked, the sheet is its title and the map, which is the whole book at a glance. */
-    .preview--quotes {
-        --sheet-peek: 200px;
-    }
-
-    /* Close stands at the right of the grip's strip, over the title's row: room is kept for it.
-       The title drags the sheet with the grip (js/sheet.js), so it takes the grip's touch rules. */
-    .quotes__title {
-        padding: 0.35rem 4rem 0.6rem 1rem;
-        cursor: grab;
-        touch-action: none;
-        user-select: none;
-    }
-
-    .quotes__head {
-        margin: 0 1rem;
-    }
-
-    .preview--quotes .preview__body {
-        padding: 0.2rem 1rem 1rem;
-    }
-
     .quotes__row {
         grid-template-columns: 2.9rem minmax(0, 1fr);
         column-gap: 0.7rem;
@@ -337,4 +314,81 @@
         font-size: 0.98rem;
         line-height: 1.55;
     }
+}
+
+/* On a wide screen its glass is the page's own colour, as the header's is, so a jacket's page has a panel of its hue. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .preview--quotes:not(.sliding) {
+        background-color: var(--bar);
+    }
+}
+
+/* On a phone, in the window the search is (css/sliding-window.css). Its title and its map are what a
+   finger drags it by, and stand under the grip; Close is the search window's chevron, where it is there. */
+.quotes__down,
+.sliding .quotes__cross {
+    display: none;
+}
+
+.sliding .quotes__down {
+    display: block;
+}
+
+.preview--quotes.sliding > :not(.sliding__tint, .sliding__grip) {
+    position: relative;
+}
+
+.sliding .quotes__title {
+    position: relative;
+    padding: 1.35rem 4.25rem 0.5rem 1rem;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.sliding .quotes__head {
+    margin: 0;
+    padding: 0 1rem 0.9rem;
+    border-color: transparent;
+    cursor: grab;
+    touch-action: none;
+    transition: border-color var(--quick) var(--ease);
+}
+
+.sliding.is-under .quotes__head {
+    border-color: var(--line);
+}
+
+.preview--quotes.sliding .preview__close {
+    top: 1.35rem;
+    right: 0.75rem;
+    width: 2.9rem;
+    height: 2.9rem;
+}
+
+.preview--quotes.sliding .preview__close svg {
+    width: 1.15rem;
+    height: 1.15rem;
+}
+
+/* Room under the last row for the part of the window below the screen, and for the keyboard. */
+.preview--quotes.sliding .preview__body {
+    padding: 0.2rem 1rem calc(10rem + env(safe-area-inset-bottom) + var(--covered, 0px));
+    touch-action: pan-y;
+    scrollbar-width: none;
+}
+
+.preview--quotes.sliding .preview__body::-webkit-scrollbar {
+    display: none;
+}
+
+/* Closed for the reader (its last Quote deleted, the session over), it goes as the other sheets do. */
+.preview.sliding.is-leaving:not([data-gone]) {
+    animation: undock 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+/* Slid out already. */
+.preview--quotes[data-gone],
+.preview__scrim[data-gone] {
+    display: none;
 }

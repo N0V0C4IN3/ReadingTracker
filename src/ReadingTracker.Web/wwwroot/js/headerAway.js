@@ -51,7 +51,7 @@ window.addEventListener('scroll', () => {
     // Not the reader: a leap, a page that has changed its length under them (another tab's books), or
     // one that Safari moves about behind the search window (js/findWindow.js, hold). That window stays
     // open, hidden with the shelf, while a book opened from it shows: there the reader is scrolling.
-    const moved = Math.abs(now - last) > LEAP || root.scrollHeight !== length || document.querySelector('.find.is-open:not(.shelf-kept[hidden] *)');
+    const moved = Math.abs(now - last) > LEAP || root.scrollHeight !== length || document.querySelector('.find.is-open:not(.shelf-kept[hidden] *), .preview--quotes');
     furthest = moved ? now : away ? Math.max(furthest, now) : Math.min(furthest, now);
     last = now;
     length = root.scrollHeight;

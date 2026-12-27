@@ -84,6 +84,8 @@ else
 builder.Services.AddScoped<ShelfChanges>();
 builder.Services.AddScoped<ShelfMemory>();
 builder.Services.AddScoped<Orientation>();
+builder.Services.AddScoped<WideScreen>();
+builder.Services.AddScoped<GoalKeeper>();
 builder.Services.AddScoped<ImportJob>();
 
 // Now, and the Reader's zone: in WebAssembly the system clock is the browser's, so its local

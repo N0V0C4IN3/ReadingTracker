@@ -1,11 +1,10 @@
-// The book page in its jacket's colours.
+// A book's page in its jacket's colours, and the shelf's big card in its own.
 //
-// Two things are taken from the cover. The washes — the three broad fields of colour in the
-// mesh behind the page (see body's background-image in app.css) — become the cover's three
-// most present colours, at the tints the theme already uses. And the accent — buttons, the
-// status, the progress bar, the monogram — becomes the cover's most saturated colour, made
-// pale, and paler still where it needs to be to read on a card (see
-// paint). Everything else is left to the theme; the ink never changes.
+// Two things are taken from the cover. The washes — the broad fields of colour in the mesh behind
+// the page (--mesh in app.css) — become the cover's three most present colours. And the accent —
+// buttons, the progress bar, the monogram — becomes the cover's most saturated colour, made pale,
+// and paler still where it needs to be to read (see coloursOf), with a little of its hue in the
+// ground under it all. Everything else is left to the theme; the ink never changes.
 //
 // The colours are read here rather than in Catalog because the reading is cheap — forty pixels
 // across — and putting it there would mean a migration and a library to decode images for what
@@ -20,7 +19,8 @@
 const STORAGE = "readingtracker.palette.";
 const root = document.documentElement;
 const washNames = ["--wash-accent", "--wash-warm", "--wash-cool"];
-const accentNames = ["--accent", "--accent-hover", "--accent-soft", "--accent-ink"];
+const accentNames = ["--accent", "--accent-hover", "--accent-soft", "--accent-ink", "--ground"];
+const washTints = [30, 25, 18];   // percent, as strong as the page's own washes
 
 let current = null;   // the colours read from the cover on screen, or null
 
@@ -130,49 +130,68 @@ function read(bitmap) {
 
 // --- painting the page -----------------------------------------------------------------------
 
-function paint() {
-    if (!current) { return; }
+/**
+ * What a jacket gives whatever wears it: three washes as bare numbers ("r g b"), so each wearer picks
+ * their strength; and the accent, its hover, its soft tint, the ink on it and the ground under it, in
+ * the order of accentNames, or none where the jacket has no colour fit to be one.
+ */
+function coloursOf(palette) {
+    const washes = palette.washes.map(c => hslToRgb(c.h, clamp(c.s, 0.35, 0.7), clamp(c.l, 0.5, 0.72)).join(" "));
 
-    // The washes as tints — the mesh is a tint of the page, not a picture — with their
-    // lightness and saturation brought to where the theme keeps its own.
-    const tints = [17, 13, 13];
-    current.washes.forEach((c, i) => {
-        const l = clamp(c.l, 0.58, 0.78);
-        const s = clamp(c.s, 0.35, 0.7);
-        root.style.setProperty(washNames[i], `rgb(${hslToRgb(c.h, s, l).join(" ")} / ${tints[i]}%)`);
-    });
-
-    if (!current.accent) {
-        accentNames.forEach(name => root.style.removeProperty(name));
-        return;
+    if (!palette.accent) {
+        return { washes, accents: null };
     }
 
-    // The accent's job is contrast: pale on dark, whatever the jacket's own lightness. The hue is
-    // the jacket's.
-    //
-    // A fixed lightness is not a fixed contrast, though: at the same lightness a blue is far darker
-    // to the eye than a yellow or a cyan. So from that starting lightness it goes on paling until
-    // it reaches 4.6:1 against both the page and the card. The accent is drawn on either — a
-    // link on the bare page, the figure on a card — and on everything between: a sheer card, or
-    // its own soft tint under the monogram. Those two are the extremes, so clearing both clears
-    // the lot, and the tenth over 4.5:1 (the figure for body-size text) is for the mesh showing
-    // through. Many hues are there already and do not move.
-    const { h } = current.accent;
-    const s = clamp(current.accent.s, 0.35, 0.55);
+    // The accent's job is contrast: pale on dark, whatever the jacket's own lightness. A fixed
+    // lightness is not a fixed contrast, though: at the same lightness a blue is far darker to the
+    // eye than a yellow. So from 68% it goes on paling until it reaches 4.6:1 against both the page
+    // and a card, the extremes of what it is drawn on; the tenth over 4.5:1 is for the mesh showing
+    // through.
+    const { h } = palette.accent;
+    const s = clamp(palette.accent.s, 0.35, 0.55);
     const grounds = [tokenColour("--page"), tokenColour("--card")].filter(Boolean);
     const reads = l => grounds.every(ground => contrast(hslToRgb(h, s, l), ground) >= 4.6);
     let l = 0.68;
     while (!reads(l) && l < 0.9) {
         l += 0.01;
     }
-    const base = hslToRgb(h, s, l);
-    const hover = hslToRgb(h, s, l + 0.06);
-    const ink = hslToRgb(h, s, 0.12);
-    root.style.setProperty("--accent", `rgb(${base.join(" ")})`);
-    root.style.setProperty("--accent-hover", `rgb(${hover.join(" ")})`);
-    root.style.setProperty("--accent-soft", `rgb(${base.join(" ")} / 15%)`);
-    root.style.setProperty("--accent-ink", `rgb(${ink.join(" ")})`);
-    root.style.setProperty("--wash-accent", `rgb(${base.join(" ")} / 17%)`);
+    const base = hslToRgb(h, s, l).join(" ");
+
+    return {
+        washes,
+        accents: [
+            `rgb(${base})`,
+            `rgb(${hslToRgb(h, s, l + 0.06).join(" ")})`,
+            `rgb(${base} / 15%)`,
+            `rgb(${hslToRgb(h, s, 0.12).join(" ")})`,
+            `color-mix(in srgb, var(--page) 45%, hsl(${h} 34% 11%))`,
+        ],
+    };
+}
+
+function putOn(element, names, values) {
+    names.forEach((name, i) => values ? element.style.setProperty(name, values[i]) : element.style.removeProperty(name));
+}
+
+function paint() {
+    if (!current) { return; }
+
+    const { washes, accents } = coloursOf(current);
+    putOn(root, washNames, washes.map((rgb, i) => `rgb(${rgb} / ${washTints[i]}%)`));
+    putOn(root, accentNames, accents);
+}
+
+/** The colours of a cover's bytes, kept for next time; null where they are not an image after all. */
+async function readAndKeep(bookId, bytes) {
+    try {
+        const bitmap = await createImageBitmap(new Blob([bytes]));
+        const palette = read(bitmap);
+        bitmap.close();
+        remember(bookId, palette);
+        return palette;
+    } catch {
+        return null;
+    }
 }
 
 function remember(bookId, palette) {
@@ -188,7 +207,7 @@ function recall(bookId) {
     }
 }
 
-// --- what Book.razor calls -------------------------------------------------------------------
+// --- the page (JacketColours.razor) ----------------------------------------------------------
 
 /** Paints the page from what was read of this book's cover last time, if anything was. */
 export function begin(bookId) {
@@ -202,21 +221,8 @@ export function begin(bookId) {
 
 /** Reads the cover's bytes, paints the page from them, and keeps what was read for next time. */
 export async function apply(bookId, bytes) {
-    let bitmap;
-
-    try {
-        bitmap = await createImageBitmap(new Blob([bytes]));
-    } catch {
-        return;   // not an image after all; whatever was painted stays
-    }
-
-    try {
-        current = read(bitmap);
-    } finally {
-        bitmap.close();
-    }
-
-    remember(bookId, current);
+    // Not an image after all: whatever was painted stays.
+    current = await readAndKeep(bookId, bytes) ?? current;
     paint();
 }
 
@@ -226,3 +232,22 @@ export function end() {
     root.removeAttribute("data-jacket");
     washNames.concat(accentNames).forEach(name => root.style.removeProperty(name));
 }
+
+// --- one card (BigCard.razor) ----------------------------------------------------------------
+
+/**
+ * Puts a book's colours on the card an element is in and nothing else, as --jacket-*: from its
+ * cover's bytes, or, with none, from what was read of it before.
+ */
+export async function wear(inside, bookId, bytes) {
+    const palette = bytes ? await readAndKeep(bookId, bytes) : recall(bookId);
+    const element = inside?.closest(".entry");
+
+    if (!palette || !element) { return; }
+
+    const { washes, accents } = coloursOf(palette);
+    putOn(element, washNames.map(asWorn), washes);
+    putOn(element, accentNames.map(asWorn), accents);
+}
+
+const asWorn = name => name.replace("--", "--jacket-");

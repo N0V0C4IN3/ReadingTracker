@@ -25,58 +25,73 @@
     */
     color-scheme: dark;
 
+    /* The app's own sans, for everything a reader operates; and Besley (css/type.css), for a page's
+       title, the app's name, a book's title on its own page and the figure of how far it is read. */
+    --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --serif: Besley, Georgia, "Times New Roman", serif;
+
     --ink: #ededea;
-    --ink-soft: #a6aba8;
-    --ink-faint: #7c817f;
-    --page: #111314;
-    --card: #1c1f21;
-    --card-translucent: rgb(35 39 41 / 66%);
-    /* The shelf's cards, sheerer than a control, so the mesh still tells under the largest
-       surfaces on the page. */
-    --card-shelf: rgb(35 39 41 / 41%);
+    --ink-soft: #b4c2ba;
+    --ink-faint: #8fa298;
+    /* The green the pages lie on. --ground is what is painted: a book's page mixes its jacket's hue into
+       it (js/coverPalette.js), and --page stays what it was mixed from. */
+    --page: #0c1f17;
+    --ground: var(--page);
+    --card: #14251d;
+    --card-translucent: rgb(17 30 25 / 86%);
+    --card-shelf: rgb(17 30 25 / 86%);
     /* Sheerer than a card, for the search panel: it is a place to type rather than
        something to read, so it can let more of the page through than the shelf does. */
-    --card-sheer: rgb(35 39 41 / 42%);
-    --card-raised: rgb(28 31 33 / 72%);
-    /* The account menu: frosted glass. Sheer enough that the shelf under it shows as shapes, and
-       blurred (--blur-soft) enough that none of it can be read. */
-    --card-frosted: rgb(28 31 33 / 50%);
+    --card-sheer: rgb(17 30 25 / 60%);
+    --card-raised: rgb(22 52 40 / 90%);
+    /* Frosted glass: sheer enough that the shelf under it shows as shapes, and blurred (--blur-soft)
+       enough that none of it can be read. The words on it have inks of their own: see .status__menu. */
+    --card-frosted: rgb(14 42 31 / 50%);
     /* The phone card's band: its jacket blurred across the top (see .entry::before). The fade is
        measured down the card. --card-on-band is the status pill on it. */
     --band-blur: 18px;
     --band-saturate: 1.3;
     --band-warm-saturate: 0.7;
     --band-opacity: 0.5;
+    --band-cap: #a8a8a8;
     --band-fade-from: 4.875rem;
     --band-fade-to: 9.75rem;
-    --card-on-band: rgb(28 31 33 / 72%);
-    --line: rgb(255 255 255 / 8%);
-    --line-strong: rgb(255 255 255 / 16%);
+    --card-on-band: rgb(14 30 23 / 72%);
+    /* The header's glass: the page's own colour, so that the bar is one with it. */
+    --bar: color-mix(in srgb, var(--ground) 62%, transparent);
+    --line: rgb(190 230 205 / 13%);
+    --line-strong: rgb(200 235 215 / 20%);
     --fill: rgb(255 255 255 / 8%);
     --fill-hover: rgb(255 255 255 / 14%);
+    /* Green: a book in hand, and what can be done with it. */
     --accent: #8ec5a4;
-    --accent-hover: #a3d4b6;
-    --accent-soft: rgb(142 197 164 / 15%);
+    --accent-hover: #a6d3b8;
+    --accent-soft: rgb(142 197 164 / 16%);
     --accent-ink: #0f2318;
+    /* The accent on frosted glass, where a bright jacket may be behind it. */
+    --accent-on-glass: #b2e0c6;
     --danger: #e28a7c;
     --danger-soft: rgb(226 138 124 / 14%);
     --danger-fill: rgb(226 138 124 / 18%);
-    /* The amber: for a thing that has gone quiet — neither fine nor broken, so neither the accent
-       nor danger — and for a book read to the end, warm the way an old jacket is. */
-    --warn: #e6b260;
-    --warn-hover: #f0c47c;
-    --warn-soft: rgb(230 178 96 / 16%);
+    /* Amber: page titles, the open tab, Search, the year's goal, and a book read to the end. Also for a
+       thing that has gone quiet, neither fine nor broken. */
+    --amber: #f2b84b;
+    --amber-hover: #f7c96f;
+    --amber-soft: rgb(242 184 75 / 18%);
+    --amber-ink: #2a1a02;
     /* A status's own colour — green in hand, amber finished — for a list of statuses. Unlike the
        accent, a jacket never repaints these, so a row reads the same on every page. */
     --status-alive: #8ec5a4;
-    --status-done: #e6b260;
+    --status-done: var(--amber);
     /* How far the sticky header reaches down the page, for anything that must clear it. */
     --header-offset: 4.5rem;
-    /* The page's washes: the accent and two neighbours, an amber and a blue, all as tints: they
-       are what the cards sit against, not a picture. */
-    --wash-accent: rgb(142 197 164 / 17%);
-    --wash-warm: rgb(230 178 96 / 13%);
-    --wash-cool: rgb(120 160 210 / 13%);
+    /* The page's washes: the accent and two neighbours, an amber and a deeper green, all as tints: they
+       are what the cards sit against, not a picture. A jacket repaints them; the fourth, at the page's
+       foot, is always the green the welcome page ends in. */
+    --wash-accent: rgb(47 122 84 / 60%);
+    --wash-warm: rgb(242 184 75 / 19%);
+    --wash-cool: rgb(29 88 63 / 55%);
+    --wash-foot: rgb(76 109 34);
     --radius: 16px;
     --radius-sm: 10px;
     --blur: saturate(180%) blur(20px);
@@ -113,60 +128,15 @@
     always sets them. It is there because a registered property must have one.
 */
 @property --accent { syntax: "<color>"; inherits: true; initial-value: #8ec5a4; }
-@property --accent-hover { syntax: "<color>"; inherits: true; initial-value: #a3d4b6; }
-@property --accent-soft { syntax: "<color>"; inherits: true; initial-value: rgb(142 197 164 / 15%); }
+@property --accent-hover { syntax: "<color>"; inherits: true; initial-value: #a6d3b8; }
+@property --accent-soft { syntax: "<color>"; inherits: true; initial-value: rgb(142 197 164 / 16%); }
 @property --accent-ink { syntax: "<color>"; inherits: true; initial-value: #0f2318; }
-@property --wash-accent { syntax: "<color>"; inherits: true; initial-value: rgb(142 197 164 / 17%); }
-@property --wash-warm { syntax: "<color>"; inherits: true; initial-value: rgb(230 178 96 / 13%); }
-@property --wash-cool { syntax: "<color>"; inherits: true; initial-value: rgb(120 160 210 / 13%); }
-@property --mesh-hue { syntax: "<number>"; inherits: false; initial-value: 0; }
-@property --mesh-glow { syntax: "<number>"; inherits: false; initial-value: 1; }
+@property --wash-accent { syntax: "<color>"; inherits: true; initial-value: rgb(47 122 84 / 60%); }
+@property --wash-warm { syntax: "<color>"; inherits: true; initial-value: rgb(242 184 75 / 19%); }
+@property --wash-cool { syntax: "<color>"; inherits: true; initial-value: rgb(29 88 63 / 55%); }
+@property --ground { syntax: "<color>"; inherits: true; initial-value: #0c1f17; }
 @property --header-away { syntax: "<number>"; inherits: false; initial-value: 0; }
 @property --foot { syntax: "<color>"; inherits: false; initial-value: transparent; }
-
-/*
-    The mesh takes a shade of its own on each of the shelf's tabs. Its four fields of colour (on
-    body) keep their places and their lightness; only their hue moves, by a few degrees round
-    the wheel (oklch, so a shift is as strong in one colour as another), and switching tab glides
-    from one shade to the next, so the page changes with the choice rather than only the list
-    under it. All has a shade too (see below); off the shelf there are no tabs, and it drifts
-    home.
-
-    The shade is set, and glides, on the body, which paints the mesh, and nowhere else: its
-    properties are registered as not inherited. Set on :root and inherited, as they once were,
-    every frame of the 2.2-second glide restyled the whole page, a long shelf's every card with
-    it, and the shelf stuttered for two seconds after each tab was chosen (#285).
-
-    The settling splash paints the mesh too (KEEP IN STEP, on body), and must be in the body's
-    shade frame by frame, mid-glide included, or it shows the mesh in a shade of its own and
-    jumps when it goes. So while a splash is up, the body's shade is handed down to it, and only
-    to it: through the few elements between the two, each told to take its parent's.
-*/
-body {
-    transition:
-        --mesh-hue 2200ms var(--ease-out),
-        --mesh-glow 2200ms var(--ease-out);
-}
-
-:where(body *):has(.splash--settling),
-.splash--settling {
-    --mesh-hue: inherit;
-    --mesh-glow: inherit;
-}
-
-/*
-    All has a shade of its own too. Left unturned it was the one tab whose fields kept their
-    plain colours, and in the dark those read as the dullest of the set — next to its
-    neighbours, nearly black. It turns a little toward Reading's warmth and its fields glow a
-    little stronger (--mesh-glow scales how opaque they are), so it is of a piece with the rest
-    rather than the gap between them. Off the shelf the mesh still drifts home to no shift at all.
-*/
-:root:has(.chip--on[data-status="All"]) body { --mesh-hue: 14; --mesh-glow: 1.45; }
-:root:has(.chip--on[data-status="Reading"]) body { --mesh-hue: 28; }
-:root:has(.chip--on[data-status="WantToRead"]) body { --mesh-hue: 60; }
-:root:has(.chip--on[data-status="Finished"]) body { --mesh-hue: -38; }
-:root:has(.chip--on[data-status="OnHold"]) body { --mesh-hue: -18; }
-:root:has(.chip--on[data-status="Dropped"]) body { --mesh-hue: 95; }
 
 /*
     Only while a page is wearing a jacket, and only from the frame after it has put on what it
@@ -180,9 +150,16 @@ body {
         --accent-hover 900ms var(--ease-out),
         --accent-soft 900ms var(--ease-out),
         --accent-ink 900ms var(--ease-out),
+        --ground 1200ms var(--ease-out),
         --wash-accent 1200ms var(--ease-out),
         --wash-warm 1200ms var(--ease-out),
         --wash-cool 1200ms var(--ease-out);
+}
+
+/* A jacket's washes are lighter than the page's own, so the faintest words follow them. */
+:root[data-jacket] {
+    --ink-faint: #a3b4ab;
+    --accent-on-glass: var(--accent);
 }
 
 *,
@@ -192,8 +169,8 @@ body {
 }
 
 /*
-    Nothing is ever wider than the screen. The body's clip below is for the hero; this one is for
-    the viewport, which on a phone is the thing that matters: anything that pokes past the right
+    Nothing is ever wider than the screen. The body's clip below is for the welcome page's deck; this one is
+    for the viewport, which on a phone is the thing that matters: anything that pokes past the right
     edge — a tooltip laid out at opacity 0 was enough — and iOS lets the whole page pan across to
     it, sliding the sticky header out of line and leaving a strip of nothing beside it. The page
     that let it happen is fixed too, but a stray pixel should not be able to do that again.
@@ -216,20 +193,27 @@ html {
 
 body {
     margin: 0;
-    /* Lets the welcome screen's hero break out of the column to the full width of the window.
-       `clip` rather than `hidden` so the vertical axis stays visible and the header keeps
+    /* The welcome page's deck fans out past the window's edges. `clip` rather than `hidden` so the vertical axis stays visible and the header keeps
        sticking. */
     overflow-x: clip;
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family: var(--sans);
     line-height: 1.55;
     color: var(--ink);
-    background: var(--page);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+}
+
+/*
+    The page's colour and its mesh. The settling splash paints the same canvas over the page it is
+    covering, so that covering the page does not cover the mesh.
+*/
+body,
+.splash--settling {
     /*
-        Four broad fields of colour blended into one soft mesh — green, amber, blue, green — so the
-        translucent surfaces above have something to be translucent against wherever they sit on
-        the page, not only in the top corners. Fixed, so it does not slide about as the shelf
-        scrolls. Each field's hue is shifted by --mesh-hue, the shade of the shelf tab that is open
-        (see there); on All, and off the shelf, it is no shift at all.
+        Four broad fields of colour blended into one soft mesh, so the translucent surfaces above
+        have something to be translucent against wherever they sit on the page, not only in the top
+        corners. The same on every page and every tab, but for a book's page, which wears its
+        jacket's (js/coverPalette.js). Fixed, so it does not slide about as the shelf scrolls.
 
         On the body, and not on a fixed element of its own — that was tried. The body's background
         is the canvas: it is painted under every part of the screen the browser shows the page
@@ -244,26 +228,48 @@ body {
         the height. Where the mesh is fixed the two are the same thing; where Safari scrolls it,
         a share is a share of the whole page, and on a long shelf — All, most of all — 12% of it
         lies screens below the top, which was left all but bare.
-
-        KEEP IN STEP with .splash--settling, which paints this same canvas over the page it is
-        covering so that covering the page does not cover the mesh, and with the iPhone's rule
-        for both of them, after it.
     */
-    background-image:
-        radial-gradient(56rem 40rem at 12% 6rem, oklch(from var(--wash-accent) l c calc(h + var(--mesh-hue)) / calc(alpha * var(--mesh-glow))), transparent 66%),
-        radial-gradient(52rem 38rem at 88% 2rem, oklch(from var(--wash-warm) l c calc(h + var(--mesh-hue)) / calc(alpha * var(--mesh-glow))), transparent 66%),
-        radial-gradient(56rem 40rem at 76% 96%, oklch(from var(--wash-cool) l c calc(h + var(--mesh-hue)) / calc(alpha * var(--mesh-glow))), transparent 66%),
-        radial-gradient(48rem 34rem at 14% 100%, oklch(from var(--wash-accent) l c calc(h + var(--mesh-hue)) / calc(alpha * var(--mesh-glow))), transparent 66%);
+    --mesh:
+        radial-gradient(64% 40rem at 6% -6rem, var(--wash-accent), transparent 70%),
+        radial-gradient(56% 34rem at 98% -5rem, var(--wash-warm), transparent 68%),
+        radial-gradient(70% 46rem at 90% 98%, color-mix(in srgb, var(--wash-foot) 40%, transparent), transparent 70%),
+        radial-gradient(60% 40rem at 0% 88%, var(--wash-cool), transparent 70%);
+
+    background-color: var(--ground);
+    background-image: var(--mesh);
     background-attachment: fixed;
-    min-height: 100vh;
-    -webkit-font-smoothing: antialiased;
+}
+
+/*
+    An iPhone, at the very end of a page. There Safari has no more page to show behind its address bar
+    and fills the space with the canvas's colour, leaving the mesh out: a dark slab with a hard edge.
+    So over the last stretch of the page the mesh melts into one tint of itself, and that tint is the
+    colour Safari is given. The page's own colour is painted over it, under the mesh, everywhere else.
+    Only WebKit on iOS knows the property asked for; it scrolls the mesh whatever the attachment says.
+    One too old for the colours below keeps the plain page: they would leave it with no colour at all.
+*/
+@supports (-webkit-touch-callout: none) and (color: oklch(from red l c calc(h + 1) / 1)) {
+    body,
+    .splash--settling {
+        --foot: color-mix(in srgb, var(--ground), color-mix(in oklab, var(--wash-foot), rgb(from var(--wash-cool) r g b)) 25%);
+
+        background-color: var(--foot);
+        background-image:
+            linear-gradient(to top, var(--foot) 1rem, transparent 18rem),
+            var(--mesh),
+            linear-gradient(var(--ground), var(--ground));
+        background-attachment: scroll;
+    }
 }
 
 h1 {
     font-size: 1.75rem;
     margin: 0;
-    letter-spacing: -0.025em;
-    font-weight: 700;
+    font-family: var(--serif);
+    font-weight: 900;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+    color: var(--amber);
 }
 
 h2 {
@@ -297,70 +303,10 @@ a {
     white-space: nowrap;
 }
 
-/*
-    The loading curtain over the welcome screen: opaque, the page's own colour, holding the boot
-    animation while the deck's jackets arrive behind it.
-
-    A curtain rather than a switch, because the screen underneath is finished the whole time. When
-    the jackets are in, this fades and what is already there is simply uncovered — where swapping
-    one for the other could only ever be a cut.
-
-    Full width of the window, like the poster it covers: the reading column it sits in is narrower
-    than the hero, so matching the column would leave the poster showing down both sides.
-*/
-.welcome {
-    position: relative;
-}
-
-.welcome__curtain {
-    position: absolute;
-    top: 0;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 100vw;
-    height: 100vh;
-    z-index: 5;
-    display: grid;
-    place-items: center;
-    background: var(--page);
-    transition: opacity 500ms var(--ease-out);
-}
-
-.welcome__curtain--lifted {
-    opacity: 0;
-    /* Gone as far as the cursor is concerned the moment it starts to lift, so the sign-in button
-       underneath is never a click that lands on nothing. */
-    pointer-events: none;
-}
-
-/*
-    The welcome arrives in order — greeting, title, pitch, the way in, then the deck — instead of
-    the whole page appearing at once behind a curtain that has just lifted. Each is a few frames
-    behind the one above it, which is enough to read as a sequence without anybody waiting on it.
-
-    It is keyed to the curtain lifting rather than to the component mounting, because the page is
-    built and painted long before it is shown: run on mount, the whole thing would play behind the
-    curtain and be over before anyone saw it.
-*/
 @keyframes rise {
     from { opacity: 0; transform: translateY(0.65rem); }
     to { opacity: 1; transform: none; }
 }
-
-.welcome--shown .hero__greeting,
-.welcome--shown .hero__title,
-.welcome--shown .hero__pitch,
-.welcome--shown .hero__actions,
-.welcome--shown .flow,
-.welcome--shown .pitch {
-    animation: rise 560ms var(--ease-out) both;
-}
-
-.welcome--shown .hero__title { animation-delay: 70ms; }
-.welcome--shown .hero__pitch { animation-delay: 140ms; }
-.welcome--shown .hero__actions { animation-delay: 210ms; }
-.welcome--shown .flow { animation-delay: 180ms; }
-.welcome--shown .pitch { animation-delay: 300ms; }
 
 /* Header ------------------------------------------------------------------ */
 
@@ -398,28 +344,21 @@ header::before {
     background: var(--card);
 }
 
-/*
-    The brand is an eyebrow, not a headline: small capitals, spaced, in the faint ink. The page's
-    own heading is the loud thing on the screen, and a wordmark set at the same weight was
-    competing with it from a bar that is on every page.
-*/
 header > a:first-child {
-    font-size: 0.72rem;
-    font-weight: 650;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    font: 700 20px/1.55 var(--serif);
+    letter-spacing: -0.02em;
     text-decoration: none;
-    color: var(--ink-faint);
+    color: var(--ink);
     transition: color var(--quick) var(--ease);
 }
 
 header > a:first-child:hover {
-    color: var(--ink);
+    color: var(--amber);
 }
 
 /*
-    The year's goal, in the bar's free middle: the figure and a short bar, quiet as the brand
-    beside it until the cursor asks. A button, so it can be tapped for the menu
+    The year's goal, in the bar's free middle: the figure and a short bar, in the goal's
+    amber. A button, so it can be tapped for the menu
     (css/goal.css), anchored under the badge.
 */
 .goal {
@@ -448,9 +387,13 @@ header > a:first-child:hover {
     color: var(--ink);
 }
 
+.goal__figure {
+    color: var(--amber);
+}
+
 .goal__of {
     font-weight: 500;
-    color: var(--ink-faint);
+    color: var(--ink-soft);
 }
 
 .goal__track {
@@ -662,6 +605,7 @@ header > a:first-child:hover {
 .book__title {
     font-size: 1.55rem;
     line-height: 1.15;
+    color: var(--ink);
     text-wrap: balance;
 }
 
@@ -1109,8 +1053,8 @@ a.entry__cover {
     height: 2rem;
     padding: 0;
     border-radius: 50%;
-    background: var(--accent-soft);
-    color: var(--accent);
+    background: var(--amber);
+    color: var(--amber-ink);
     font-size: 0.9rem;
     font-weight: 700;
     display: inline-grid;
@@ -1119,6 +1063,12 @@ a.entry__cover {
 
 .account__monogram:hover:not(:disabled),
 .account__monogram[aria-expanded="true"] {
+    background: var(--amber-hover);
+    color: var(--amber-ink);
+}
+
+/* On a book's page it wears the jacket's colours, with the rest of the page. */
+:root[data-jacket] .account__monogram {
     background: var(--accent);
     color: var(--accent-ink);
 }
@@ -1411,6 +1361,17 @@ button.danger:hover:not(:disabled) {
     background: var(--accent-hover);
 }
 
+/* What is amber whatever the page's accent: the open tab, the year's goal, Search, and a page's one button. */
+.filters,
+.goal,
+.search__fab,
+:is(.search-row, .library-offer, .devices__mint) .button--primary {
+    --accent: var(--amber);
+    --accent-hover: var(--amber-hover);
+    --accent-soft: var(--amber-soft);
+    --accent-ink: var(--amber-ink);
+}
+
 .filters {
     display: flex;
     flex-wrap: wrap;
@@ -1697,41 +1658,6 @@ button.danger:hover:not(:disabled) {
 
         KEEP IN STEP with the mesh on body.
     */
-    background-color: var(--page);
-    background-image:
-        radial-gradient(56rem 40rem at 12% 6rem, oklch(from var(--wash-accent) l c calc(h + var(--mesh-hue)) / calc(alpha * var(--mesh-glow))), transparent 66%),
-        radial-gradient(52rem 38rem at 88% 2rem, oklch(from var(--wash-warm) l c calc(h + var(--mesh-hue)) / calc(alpha * var(--mesh-glow))), transparent 66%),
-        radial-gradient(56rem 40rem at 76% 96%, oklch(from var(--wash-cool) l c calc(h + var(--mesh-hue)) / calc(alpha * var(--mesh-glow))), transparent 66%),
-        radial-gradient(48rem 34rem at 14% 100%, oklch(from var(--wash-accent) l c calc(h + var(--mesh-hue)) / calc(alpha * var(--mesh-glow))), transparent 66%);
-    background-attachment: fixed;
-}
-
-/*
-    An iPhone, at the very end of a page. There Safari has no more page to show behind its address bar
-    and fills the space with the canvas's colour, leaving the mesh out: a dark slab with a hard edge.
-    So over the last stretch of the page the mesh melts into one tint of itself, and that tint is the
-    colour Safari is given. The page's own colour is painted over it, under the mesh, everywhere else.
-    The loading screen paints the same canvas over the page, so it ends the same way.
-    Only WebKit on iOS knows the property asked for; it scrolls the mesh whatever the attachment says.
-    One too old for the colours below keeps the plain page: they would leave it with no colour at all.
-*/
-@supports (-webkit-touch-callout: none) and (color: oklch(from red l c calc(h + 1) / 1)) {
-    body,
-    .splash--settling {
-        --foot: color-mix(in srgb, var(--page), color-mix(in oklab,
-            oklch(from var(--wash-accent) l c calc(h + var(--mesh-hue)) / 1),
-            oklch(from var(--wash-cool) l c calc(h + var(--mesh-hue)) / 1)) 15%);
-
-        background-color: var(--foot);
-        background-image:
-            linear-gradient(to top, var(--foot) 1rem, transparent 18rem),
-            radial-gradient(56rem 40rem at 12% 6rem, oklch(from var(--wash-accent) l c calc(h + var(--mesh-hue)) / calc(alpha * var(--mesh-glow))), transparent 66%),
-            radial-gradient(52rem 38rem at 88% 2rem, oklch(from var(--wash-warm) l c calc(h + var(--mesh-hue)) / calc(alpha * var(--mesh-glow))), transparent 66%),
-            radial-gradient(56rem 40rem at 76% 96%, oklch(from var(--wash-cool) l c calc(h + var(--mesh-hue)) / calc(alpha * var(--mesh-glow))), transparent 66%),
-            radial-gradient(48rem 34rem at 14% 100%, oklch(from var(--wash-accent) l c calc(h + var(--mesh-hue)) / calc(alpha * var(--mesh-glow))), transparent 66%),
-            linear-gradient(var(--page), var(--page));
-        background-attachment: scroll;
-    }
 }
 
 /* The download is finished by the time this draws; the bar says so rather than restarting. */
@@ -1741,8 +1667,7 @@ button.danger:hover:not(:disabled) {
 
 .splash__title {
     margin: 0;
-    font-weight: 700;
-    font-size: 1.1rem;
+    font: 700 1.25rem/1.55 var(--serif);
     letter-spacing: -0.02em;
 }
 
@@ -1762,36 +1687,6 @@ button.danger:hover:not(:disabled) {
     border-radius: 999px;
     background: var(--accent);
     transition: width 200ms var(--ease);
-}
-
-/* Welcome ----------------------------------------------------------------- */
-
-/*
-    Full width of the window for the deck's sake: its jackets fan out well past the reading column
-    on a wide screen, and clipped at the column's edge the deck would look cut out of a photograph.
-    The card inside keeps to the column, like everything else the app reads in.
-*/
-.hero {
-    position: relative;
-    overflow: hidden;
-    width: 100vw;
-    margin: 0 calc(50% - 50vw);
-}
-
-/*
-    The way in, as a card: the shelf's own glass, edge and shadow, so the welcome is a shelf with
-    one card on it. Centred inside, because the deck below is centred: text ranged left over a deck
-    ranged centre reads as two things that happened to land on the same page.
-*/
-.hero__card {
-    width: min(49.5rem, 100% - 2.5rem);
-    margin: 0 auto;
-    padding: clamp(1.6rem, 3vw, 2.4rem) 1.25rem clamp(1.5rem, 3vw, 2.2rem);
-    text-align: center;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--card-shelf);
-    box-shadow: var(--shadow);
 }
 
 /* Cover flow --------------------------------------------------------------- */
@@ -2146,121 +2041,6 @@ button.danger:hover:not(:disabled) {
 .cover--4 { background: #d9b8b1; color: #402724; }
 .cover--5 { background: #cfc8a6; color: #38341f; }
 
-/* The same small spaced capitals as the header's wordmark. */
-.hero__greeting {
-    margin: 0 0 0.6rem;
-    font-size: 0.72rem;
-    font-weight: 650;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--ink-faint);
-}
-
-.hero__title {
-    font-size: clamp(2.6rem, 9vw, 4.25rem);
-    line-height: 0.95;
-    letter-spacing: -0.04em;
-    font-weight: 800;
-    margin: 0;
-}
-
-.hero__pitch {
-    margin: 1rem auto 0;
-    font-size: clamp(1.05rem, 2.6vw, 1.35rem);
-    line-height: 1.35;
-    max-width: 30ch;
-    color: var(--ink-soft);
-}
-
-.hero__actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 0.6rem;
-    margin-top: 1.5rem;
-}
-
-/* The one filled action on the page, in the accent, the same shape as Log reading on a card. */
-.hero__actions button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.55rem;
-    padding: 0.7rem 1.5rem;
-    font-size: 1.02rem;
-    font-weight: 600;
-    border-radius: 12px;
-    background: var(--accent);
-    color: var(--accent-ink);
-}
-
-.hero__actions button:hover:not(:disabled) {
-    background: var(--accent-hover);
-}
-
-.hero__actions button svg {
-    width: 1rem;
-    height: 1rem;
-    flex: 0 0 auto;
-}
-
-.hero__actions input {
-    padding: 0.7rem 0.9rem;
-    border-radius: 12px;
-}
-
-.hero__actions [role="alert"] {
-    flex-basis: 100%;
-    font-size: 0.85rem;
-    color: var(--ink-soft);
-}
-
-.pitch {
-    max-width: 34rem;
-    margin: 3rem auto;
-    text-align: center;
-    font-size: clamp(1.1rem, 3vw, 1.4rem);
-    line-height: 1.45;
-    letter-spacing: -0.015em;
-    color: var(--ink-soft);
-}
-
-.saying {
-    margin: 0;
-}
-
-.saying__text {
-    margin: 0;
-    font-style: italic;
-    quotes: "\201C" "\201D";
-}
-
-/* Typographer's quotes round the words, hung so the text still aligns with what is above. */
-.saying__text::before {
-    content: open-quote;
-    margin-left: -0.45em;
-}
-
-.saying__text::after {
-    content: close-quote;
-}
-
-/* The saying itself is what is set large; the name is a footnote, upright and smaller. */
-.saying__author {
-    margin-top: 0.7rem;
-    font-size: 0.7em;
-    letter-spacing: 0.02em;
-    color: var(--ink);
-}
-
-.saying__author cite {
-    font-style: normal;
-}
-
-.saying__author::before {
-    content: "— ";
-}
-
 /* Shelf ------------------------------------------------------------------- */
 
 .shelf__heading {
@@ -2268,6 +2048,15 @@ button.danger:hover:not(:disabled) {
     flex-direction: column;
     gap: 0.85rem;
     margin-bottom: 1.25rem;
+}
+
+.shelf__heading h1 {
+    letter-spacing: -0.04em;
+}
+
+.shelf .shelf__heading h1 {
+    font-size: 34px;
+    line-height: 44px;
 }
 
 .entries {
@@ -2382,15 +2171,25 @@ button.danger:hover:not(:disabled) {
 }
 
 /*
+    In hand: the figure, the bar and Log reading are in a colour that warms as the book goes on
+    (--warmth, from ShelfEntry; Warmth says which). Its status dot stays green.
+*/
+.entry--inhand {
+    --accent: var(--warmth);
+    --accent-hover: color-mix(in srgb, var(--warmth), #fff 18%);
+    --accent-soft: color-mix(in srgb, var(--warmth) 17%, transparent);
+}
+
+/*
     Read to the end: the card's accent turns to the amber and the cover goes warm and a little
     faded, like a jacket that has been on the shelf a while. Colour is a book alive, grey one set
     aside, warm one done — the same trick as parked, so a reader who has learnt one has learnt
     the other. The figure is a word rather than a number, so it is set a size down from one.
 */
 .entry--finished {
-    --accent: var(--warn);
-    --accent-hover: var(--warn-hover);
-    --accent-soft: var(--warn-soft);
+    --accent: var(--amber);
+    --accent-hover: var(--amber-hover);
+    --accent-soft: var(--amber-soft);
 }
 
 .entry--finished .entry__cover {
@@ -2644,15 +2443,13 @@ button.danger:hover:not(:disabled) {
 }
 
 /*
-    The trigger's dot takes the card's accent, which already agrees with the standing — green
-    (or the jacket's colour, on the Book page) for a book in hand, grey parked, amber finished.
-    A list's dots cannot: on a parked card the accent is grey, and the reader choosing there
-    still needs to see which rows are the live ones. So lists carry the statuses' own colours.
+    A status is said in its own colours wherever it stands, on a card and in a list alike: green in
+    hand, amber finished, grey set aside. Not in the card's accent, which warms as a book goes on.
 */
 
 .status__trigger--wanttoread,
-.status__trigger--reading { --dot: var(--accent); }
-.status__trigger--finished { --dot: var(--warn); }
+.status__trigger--reading { --dot: var(--status-alive); }
+.status__trigger--finished { --dot: var(--amber); }
 .status__trigger--onhold,
 .status__trigger--dropped { --dot: var(--ink-faint); }
 
@@ -2741,12 +2538,25 @@ button.danger:hover:not(:disabled) {
     background: var(--fill);
 }
 
-/* The row the book is on, tinted in its own dot's colour. */
+/* On glass, over a bright jacket: the quiet words, the green and the amber are lighter. */
+.status__menu,
+.header-menu,
+.share__panel,
+.preview,
+.find__window {
+    --ink-soft: #d0dbd5;
+    --ink-faint: #bccac2;
+    --accent: var(--accent-on-glass);
+    --status-alive: #b2e0c6;
+    --status-done: #ffd27d;
+}
+
+/* The row the book is on: washed in its dot's colour, which its dot and its tick keep. */
 .status__row--on,
 .status__row--on:hover:not(:disabled),
 .status__row--on:focus-visible {
     background: color-mix(in srgb, var(--dot) 13%, transparent);
-    color: var(--dot);
+    color: var(--ink);
     font-weight: 600;
 }
 
@@ -2754,6 +2564,7 @@ button.danger:hover:not(:disabled) {
     width: 0.9em;
     height: 0.9em;
     margin-left: auto;
+    color: var(--dot);
 }
 
 /* Pulled out to the card's edge, so a row of quiet actions lines up with the title above it. */
@@ -4067,7 +3878,7 @@ body:has(.preview) .search__fab {
     }
 
     /* Opened at the half by its script, so painted there from the first frame: a result of finding an
-       edition, as that search is (OpensAtHalf), and a book's Quotes. */
+       edition, as that search is (OpensAtHalf). */
     .preview--half {
         height: 55dvh;
     }
@@ -4496,8 +4307,8 @@ body:has(.preview) .search__fab {
 
 .pill--quiet,
 .pill--warn {
-    background: var(--warn-soft);
-    color: var(--warn);
+    background: var(--amber-soft);
+    color: var(--amber);
 }
 
 .pill--neverused,
@@ -5095,16 +4906,14 @@ main:has(.import) {
         can sample only that element's box. The account menu hangs below the header, and with the
         blur on the header the menu's blur sampled nothing — the shelf's text came through the
         menu untouched, only tinted. A pseudo-element carries the header's blur instead, so the
-        header itself is not a root and the menu blurs the page it is actually over. Not on a phone,
-        where the bar is opaque.
+        header itself is not a root and the menu blurs the page it is actually over.
     */
-    @media (min-width: 40.0625rem) {
-        header::before {
-            background: var(--card-raised);
-            -webkit-backdrop-filter: var(--blur);
-            backdrop-filter: var(--blur);
-        }
+    header::before {
+        background: var(--bar);
+        -webkit-backdrop-filter: var(--blur);
+        backdrop-filter: var(--blur);
     }
+
 
     /* The status list, like the header's menus, is frosted glass over the shelf: sheerer than the
        header and blurred less, so the shelf shows through as shapes that cannot be read. */
@@ -5149,11 +4958,6 @@ main:has(.import) {
         padding: var(--main-pad-top) 1rem 5.5rem;
     }
 
-    .hero__card {
-        width: calc(100% - 2rem);
-        padding-inline: 1rem;
-    }
-
     /*
         One row, always: the brand takes up the slack and whatever is at the other end -- the
         monogram, or the sign-in control when nobody is -- travels against the right edge. The bar
@@ -5168,8 +4972,8 @@ main:has(.import) {
         /*
             Has to be background-color, and on the header itself: Safari on an iPhone takes the colour
             of the strip behind the clock from it. The pane is cut off at the top of the window there,
-            and with only that the page showed in the strip, above the header. Opaque, so that the
-            strip and the bar are one colour.
+            and with only that the page showed in the strip, above the header. So the bar's glass is
+            tinted here, and the pane only blurs (Translucency, above).
         */
         background-color: var(--card);
         /*
@@ -5182,6 +4986,16 @@ main:has(.import) {
         transform: translateY(calc(var(--header-away) * -100%));
         opacity: calc((1 - var(--header-away)) * 2.5);
         transition: --header-away 380ms var(--ease);
+    }
+
+    @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+        header {
+            background-color: var(--bar);
+        }
+
+        header::before {
+            background: none;
+        }
     }
 
     [data-header="away"] header {
@@ -5198,6 +5012,12 @@ main:has(.import) {
 
     header > a:first-child {
         margin-right: auto;
+    }
+
+    @media (max-width: 360px) {
+        header > a:first-child {
+            font-size: 16px;
+        }
     }
 
     /* On a phone the figure alone is the badge: the bar has no room and the figure says it. */
@@ -5251,7 +5071,9 @@ main:has(.import) {
         position: absolute;
         inset: 0 0 auto;
         height: var(--band-fade-to);
-        background: var(--cover, var(--accent-soft)) center / cover;
+        /* Nothing in the jacket lighter than --band-cap: the title and authors are read over a white one too. */
+        background: linear-gradient(var(--band-cap) 0 0), var(--cover, var(--accent-soft)) center / cover;
+        background-blend-mode: darken;
         filter: blur(var(--band-blur)) saturate(var(--band-saturate));
         opacity: var(--band-opacity);
         clip-path: inset(0 round calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0);
@@ -5474,7 +5296,7 @@ main:has(.import) {
     .filters .chip--on,
     .filters .chip--on:hover:not(:disabled) {
         background: none;
-        color: var(--ink);
+        color: var(--accent);
         border-bottom-color: var(--accent);
     }
 
@@ -5612,7 +5434,7 @@ main:has(.import) {
         display: none;
     }
 
-    /* Every sheet's grip: the search's, a book's details, an edition's, the Quotes'. */
+    /* Every sheet's grip: the search's, a book's details, an edition's. */
     .search__grip {
         display: flex;
     }
@@ -5759,6 +5581,9 @@ main:has(.import) {
         padding: 0.5rem 1rem calc(1rem + env(safe-area-inset-bottom));
         border-radius: 18px 18px 0 0;
         background: var(--card-frosted);
+        /* Lighter on glass, as in the menus. */
+        --ink-soft: #d0dbd5;
+        --ink-faint: #bccac2;
         -webkit-backdrop-filter: var(--blur-soft);
         backdrop-filter: var(--blur-soft);
         box-shadow: var(--shadow-lifted);

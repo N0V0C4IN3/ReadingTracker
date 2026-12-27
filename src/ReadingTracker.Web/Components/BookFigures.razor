@@ -1,0 +1,51 @@
+@using ReadingTracker.Web.Services
+
+@*
+    The wide Book page's row of figures: the percentage, the bar with what it comes to in pages, and
+    the pace beside them. The same facts as PaceStripe, which says them in tiles on anything narrower,
+    from the same place (ReadingPace). A book not begun has none, and no row.
+*@
+
+@if (Finished || Entry.AmountRead is not AmountRead.NotStarted)
+{
+    var today = DateOnly.FromDateTime(DateTime.Now);
+    var pace = Sessions is null ? null : ReadingPace.Of(Entry, Sessions, today, TimeZoneInfo.Local);
+    var percent = Finished ? 100 : Entry.AmountRead.PercentComplete;
+    var coming = pace is null ? "is-coming" : null;
+
+    <div class="book-figures">
+        <strong class="book-figures__percent">@(percent is { } p ? $"{p}%" : "—")</strong>
+        <div class="book-figures__bar">
+            <p>@Figures.PagesOf(Entry)</p>
+            <div class="progress__track" role="progressbar" aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100" aria-label="How much of this book you have read">
+                <div class="progress__fill" style="width: @(percent ?? 0)%"></div>
+            </div>
+        </div>
+        <dl class="figures">
+            @if (pace is null or { NothingLogged: false })
+            {
+                <div class="@coming"><dt>pages a day</dt><dd>@(pace?.PagesADay is { } rate ? Figures.Rate(rate) : "—")</dd></div>
+                <div class="@coming"><dt>@(pace?.DaysRead == 1 ? "day read" : "days read")</dt><dd>@(pace?.DaysRead?.ToString() ?? "—")</dd></div>
+            }
+            @if (Finished)
+            {
+                <div><dt>finished</dt><dd>@(Entry.FinishedOn is { } on ? Figures.Day(on, today) : "—")</dd></div>
+            }
+            else
+            {
+                <div class="@coming"><dt>finish at this pace</dt><dd>@(pace?.FinishOn is { } on ? Figures.Day(on, today) : "—")</dd></div>
+            }
+        </dl>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public required LibraryEntry Entry { get; set; }
+
+    /// <summary>The book's sessions; null until they have come.</summary>
+    [Parameter]
+    public IReadOnlyList<ReadingSessionView>? Sessions { get; set; }
+
+    private bool Finished => Entry.Status == "Finished";
+}

@@ -9,22 +9,22 @@ namespace ReadingTracker.Gateway.Previews;
 internal static class DarkTheme
 {
     /// <summary>--page</summary>
-    public static readonly SKColor Page = new(0x11, 0x13, 0x14);
+    public static readonly SKColor Page = new(0x0c, 0x1f, 0x17);
 
     /// <summary>--card</summary>
-    public static readonly SKColor Card = new(0x1c, 0x1f, 0x21);
+    public static readonly SKColor Card = new(0x14, 0x25, 0x1d);
 
     /// <summary>--card-frosted: the card at half strength over what is behind it.</summary>
-    public static readonly SKColor CardFrosted = new(0x1c, 0x1f, 0x21, 128);
+    public static readonly SKColor CardFrosted = new(0x0e, 0x2a, 0x1f, 128);
 
     /// <summary>--ink</summary>
     public static readonly SKColor Ink = new(0xed, 0xed, 0xea);
 
     /// <summary>--ink-soft</summary>
-    public static readonly SKColor InkSoft = new(0xa6, 0xab, 0xa8);
+    public static readonly SKColor InkSoft = new(0xb4, 0xc2, 0xba);
 
     /// <summary>--ink-faint</summary>
-    public static readonly SKColor InkFaint = new(0x7c, 0x81, 0x7f);
+    public static readonly SKColor InkFaint = new(0x8f, 0xa2, 0x98);
 
     /// <summary>--accent</summary>
     public static readonly SKColor Accent = new(0x8e, 0xc5, 0xa4);

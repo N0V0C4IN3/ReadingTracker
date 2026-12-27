@@ -114,8 +114,8 @@ for (const size of sizes) {
 
     try {
         await page.goto(new URL(path, APP).href, { waitUntil: 'networkidle', timeout: 60000 });
-        // Dev sign-in asks for the reader by a form (Layout/DevSignInForm.razor).
-        const devSignIn = page.getByRole('button', { name: 'Sign in (dev)' });
+        // On the welcome page, a wide one having it twice, or in the header of any other (Layout/DevSignInForm.razor).
+        const devSignIn = page.getByRole('button', { name: 'Sign in (dev)' }).first();
         if (await devSignIn.isVisible().catch(() => false)) {
             await devSignIn.click();
             await page.waitForLoadState('networkidle');
