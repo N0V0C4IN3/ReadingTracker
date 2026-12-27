@@ -76,7 +76,7 @@ public static class PreviewEndpoints
             http.Response.Headers.CacheControl = reached ? "public, max-age=600" : "no-store";
 
             return Results.Content(
-                shown is null ? WelcomePage(page, new Uri(publicOrigin, "api/previews/card")) : BookPage(shown, page, new Uri(publicOrigin, shown.CardPath)),
+                shown is null ? WelcomePage(page, new Uri(publicOrigin, $"api/previews/card?v={PreviewCard.Design}")) : BookPage(shown, page, new Uri(publicOrigin, shown.CardPath)),
                 "text/html; charset=utf-8");
         })
         .WithName("PreviewBook")

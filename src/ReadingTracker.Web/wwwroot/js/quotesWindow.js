@@ -14,7 +14,7 @@ let current = null;
 
 /* The phone's own back closes it: a step in the browser's history at the page's own address, which
    Blazor is not told of (index.html asks onQuotesBack before Blazor hears). `page` and `index` are
-   whose page it was: its main content, and its place in Blazor's own count of the pages visited. */
+   whose page it was: its section, which both its layouts are in, and its place in Blazor's own count of the pages visited. */
 let stepped = false, skipping = 0, page = null, index = 0;
 
 const indexOf = state => state?._index ?? 0;
@@ -22,7 +22,7 @@ const indexOf = state => state?._index ?? 0;
 function stepIn() {
     if (!stepped) {
         stepped = true;
-        page = document.querySelector('.quotes-preview');
+        page = document.querySelector('section.book');
         index = indexOf(history.state);
         history.pushState({ ...history.state, quotes: true }, '');
     }

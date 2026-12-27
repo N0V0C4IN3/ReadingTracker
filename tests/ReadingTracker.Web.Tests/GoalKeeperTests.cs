@@ -206,6 +206,40 @@ public sealed class GoalKeeperTests
     }
 
     [Fact]
+    public async Task A_count_that_came_during_a_clear_stays_when_none_follows_it()
+    {
+        var keeper = await KeeperAsync();
+
+        var clearing = keeper.ChooseNowAsync(null);
+        var counting = keeper.LoadAsync();
+        await _library.AnswerAsync(1, 24, finished: 15);
+        await counting;
+        await _library.AnswerAsync(0, HttpStatusCode.NoContent);
+        await _library.AnswerAsync(2, HttpStatusCode.ServiceUnavailable);
+        await clearing;
+
+        Assert.Equal((null, 15), (keeper.Shown!.Books, keeper.Shown.Finished));
+    }
+
+    [Fact]
+    public async Task A_save_of_the_last_readers_does_not_land_on_the_next()
+    {
+        var keeper = Keeper();
+        var first = keeper.StartAsync("a");
+        await _library.AnswerAsync(0, 24);
+        await first;
+
+        var saving = keeper.ChooseNowAsync(30);
+        var second = keeper.StartAsync("b");
+        await _library.AnswerAsync(2, 12, finished: 2);
+        await second;
+        await _library.AnswerAsync(1, 30);
+        await saving;
+
+        Assert.Equal((12, 2), (keeper.Shown!.Books, keeper.Shown.Finished));
+    }
+
+    [Fact]
     public async Task An_older_answer_never_lands_over_a_newer_one()
     {
         var keeper = await KeeperAsync();

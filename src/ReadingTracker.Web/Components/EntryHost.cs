@@ -108,7 +108,9 @@ public abstract class EntryHost : ComponentBase
         }
         finally
         {
+            // Said at once: an error of Library's own goes on up from here, and redraws nothing.
             SessionsMissed = Sessions is null;
+            StateHasChanged();
         }
     }
 
