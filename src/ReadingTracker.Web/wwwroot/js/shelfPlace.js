@@ -1,24 +1,17 @@
 // Where the reader is on the shelf, for going back to it after a visit to another page, or after
-// the cover flow of a phone on its side
-// (Services/ShelfPlaceKeeper.cs): how far the page is scrolled, how far the results are scrolled
-// inside the search dock, and the dock's height where it is a sheet (js/sheet.js's data-sheet).
+// the cover flow of a phone on its side (Services/ShelfPlaceKeeper.cs): how far the page is
+// scrolled. A phone's search window left open keeps its own place (js/findWindow.js).
 
-export function where(dock) {
-    return {
-        page: window.scrollY,
-        results: dock?.querySelector('.search__found')?.scrollTop ?? 0,
-        size: dock?.dataset.sheet ?? null,
-    };
-}
+// Noted as the shelf scrolls and not measured when it is left: the browser going back or forward has
+// put the other page's scroll in by then. The welcome screen counts too: a reader who signs in where
+// another signed out starts at the top.
+let last = window.scrollY;
 
-// Puts the reader back where where() found them. Called once the shelf and its results are
-// rendered again, and the dock attached at its old height, so there is something to scroll.
-export function returnTo(dock, place) {
-    const found = dock?.querySelector('.search__found');
-    if (found) {
-        found.scrollTop = place.results;
-    }
-    window.scrollTo({ top: place.page, behavior: 'instant' });
+const shelfShows = () => document.querySelector('.shelf-kept')?.hidden === false;
+
+// Called once the shelf is rendered again, so there is something to scroll.
+export function putBack() {
+    window.scrollTo({ top: last, behavior: 'instant' });
     // For a jacket flying home to its card (js/coverFlight.js), which lands once it is in place.
     document.dispatchEvent(new Event('shelfplaced'));
 }
@@ -50,6 +43,9 @@ let settle = null;
 noteWidth();
 window.addEventListener('scroll', () => {
     noteWidth();
+    if (shelfShows()) {
+        last = window.scrollY;
+    }
     if (!settle && isUpright() && listShows()) {
         upright = window.scrollY;
     }

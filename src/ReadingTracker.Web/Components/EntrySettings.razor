@@ -12,8 +12,8 @@
     the screen over a scrim, the way the status list and the log form do. Finding an edition is a
     second view of the same panel rather than more of it: the library's search, in the main
     search's field and cards, with the results scrolling inside it, so a long list never pushes
-    the page (or the sheet) past the screen. On a phone that view is the shelf search's own kind
-    of sheet: the field at its foot, and a grip that drags it between a peek, a half and nearly
+    the page (or the sheet) past the screen. On a phone that view is a dragged sheet:
+    the field at its foot, and a grip that drags it between a peek, a half and nearly
     full (js/sheet.js). A result opens in the main search's own sheet (BookPreview) to look at
     before switching to it, at the half as this search is.
 *@
@@ -100,7 +100,7 @@
         <div class="settings__search">
             <label class="search__field">
                 <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-                <input @ref="_queryBox" placeholder="Title, author or ISBN" aria-label="Find your edition"
+                <input @ref="_queryBox" placeholder="Title, author or ISBN" aria-label="Find your edition" maxlength="@BookSearch.MaxQueryLength"
                        @bind="_editionQuery" @bind:event="oninput" @onkeydown="SearchEditionOnEnterAsync"
                        disabled="@Disabled" />
                 @if (_editionQuery.Length > 0)

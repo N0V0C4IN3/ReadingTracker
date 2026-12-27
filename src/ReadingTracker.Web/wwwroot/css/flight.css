@@ -13,8 +13,9 @@
     animation-duration: 220ms;
 }
 
-/* To or from the cover flow the page is left out of the transition, which would draw the leaning
-   jackets flat in Safari: only the flying jacket is in it (js/coverFlight.js). */
-.is-flying--deck {
+/* To or from the cover flow, and always on an iPhone, the page is left out of the transition: Safari
+   would draw the leaning jackets flat, and the page only as far as its address bar. Only the flying
+   jacket is in it (js/coverFlight.js). */
+.is-flying--live {
     view-transition-name: none;
 }

@@ -1,0 +1,731 @@
+/*
+    The phone's search window (Components/FindBook.razor, moved by js/findWindow.js): the shelf as a
+    list, narrowed as the reader types, with the library's books under it, and a book's page that
+    takes the list's place in the same window.
+
+    Nothing here animates but transform and opacity, and the window never changes size: its foot runs
+    on under the keyboard and Safari's address bar. It is glass that is painted, not live: the covers
+    behind it are drawn small and stretched into .find__tint as it opens. A backdrop filter is worked
+    out again on every frame of a slide, and that was the stutter.
+*/
+
+/*
+    Part of the page rather than fixed to the screen: Safari on an iPhone cuts what is fixed off at the
+    top of its address bar, and shows the page under the bar. The script lays the stage and the scrim
+    at the reader's place in the page. Closed, the stage has no height and clips the window to nothing:
+    the page is never longer for it, and wherever the window was left, none of it can be seen.
+*/
+.find__stage {
+    --find-top: calc(env(safe-area-inset-top) + 3.9rem);
+
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    z-index: 22;
+    height: 0;
+    overflow: hidden;
+    overflow: clip;
+    pointer-events: none;
+}
+
+/* On its side the phone has no header to stop under, and no height to spare. */
+.find__stage[data-sideways] {
+    --find-top: 0.5rem;
+}
+
+/* Their heights are measured the moment they are given (fit), and asked for less motion the app gives
+   every change a transition, if a short one: measured in it, they are still nothing. */
+.find__stage,
+.find__scrim,
+.find__window {
+    transition-property: none;
+}
+
+.find.is-open .find__stage {
+    height: calc(100vh + 7rem);
+    height: calc(100lvh + 7rem);
+}
+
+.find__scrim {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    z-index: 21;
+    height: 0;
+    background: #000;
+    opacity: 0;
+    pointer-events: none;
+    touch-action: none;
+    will-change: opacity;
+}
+
+.find.is-open .find__scrim {
+    height: calc(100vh + 14rem);
+    height: calc(100lvh + 14rem);
+    pointer-events: auto;
+}
+
+.find__window {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--find-top);
+    height: calc(100vh - var(--find-top) + 8rem);
+    height: calc(100lvh - var(--find-top) + 8rem);
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    border-width: 1px 0 0;
+    border-radius: 22px 22px 0 0;
+    background-color: var(--card);
+    background-image:
+        radial-gradient(30rem 22rem at 8% 0, var(--wash-accent), transparent 70%),
+        radial-gradient(28rem 20rem at 96% 14rem, var(--wash-warm), transparent 70%),
+        radial-gradient(30rem 26rem at 70% 90%, var(--wash-cool), transparent 70%);
+    box-shadow: 0 -10px 30px rgb(0 0 0 / 18%);
+    transform: translate3d(0, 110vh, 0);
+    will-change: transform;
+}
+
+.find.is-open .find__window {
+    pointer-events: auto;
+}
+
+.find__tint {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100vh;
+    opacity: 0.2;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(#000 55%, transparent);
+    mask-image: linear-gradient(#000 55%, transparent);
+}
+
+[data-theme="light"] .find__tint {
+    opacity: 0.13;
+}
+
+.find [hidden] {
+    display: none !important;
+}
+
+.find button {
+    touch-action: manipulation;
+}
+
+/* The two pages: the list, and a book ------------------------------------- */
+
+.find__pane {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    contain: layout paint style;
+    will-change: transform, opacity;
+}
+
+.find__pane.is-away {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* A book's page ends where the screen does, so its foot can be reached. */
+.find__pane--book {
+    bottom: auto;
+    height: calc(100vh - var(--find-top));
+    height: calc(100dvh - var(--find-top));
+}
+
+.find__pane--book.is-away {
+    opacity: 1;
+    transform: translate3d(100%, 0, 0);
+}
+
+.find__grip {
+    position: absolute;
+    z-index: 2;
+    top: 0.55rem;
+    left: calc(50% - 1.25rem);
+    width: 2.5rem;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--line-strong);
+    pointer-events: none;
+}
+
+/*
+    A layer of its own. Safari on an iPhone lays the view that draws a field's cursor over the whole of
+    the layer the field is in, and a swipe that lands on that view is given to the page and not to the
+    list under it. So the field's layer is this strip, and the list is not in it.
+*/
+.find__head {
+    flex: none;
+    will-change: transform;
+    padding: 0 0.75rem 0.7rem 1rem;
+    border-bottom: 1px solid transparent;
+    cursor: grab;
+    touch-action: none;
+    transition: border-color var(--quick) var(--ease);
+}
+
+.find__pane.is-under .find__head {
+    border-color: var(--line);
+}
+
+.find__line {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-top: 1.35rem;
+}
+
+.find__pane--book .find__head {
+    padding-left: 0.5rem;
+}
+
+.find__pane--book .find__line {
+    justify-content: space-between;
+}
+
+.find__scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    scrollbar-width: none;
+}
+
+.find__scroll::-webkit-scrollbar {
+    display: none;
+}
+
+/* A hair taller than its box, always: a list with nothing to scroll hands the finger to the page. */
+.find__in {
+    box-sizing: border-box;
+    min-height: calc(100% + 1px);
+    max-width: 40rem;
+    margin-inline: auto;
+}
+
+/* The field --------------------------------------------------------------- */
+
+.find__field {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    height: 2.9rem;
+    border-radius: 14px;
+    background: var(--fill);
+    box-shadow: inset 0 0 0 1px transparent;
+    transition: box-shadow 200ms var(--ease);
+}
+
+.find__field:focus-within {
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.find__field > svg {
+    position: absolute;
+    left: 0.9rem;
+    width: 1.1rem;
+    height: 1.1rem;
+    color: var(--ink-soft);
+    pointer-events: none;
+}
+
+.find__field input,
+.find__field input:focus-visible {
+    width: 100%;
+    height: 100%;
+    padding: 0 2.8rem 0 2.6rem;
+    border: 0;
+    border-radius: 14px;
+    outline: 0;
+    background: none;
+    box-shadow: none;
+    /* Under 16 pixels, Safari zooms the page in to the field. */
+    font-size: 1.0625rem;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.find__field input::placeholder {
+    color: var(--ink-soft);
+}
+
+.find__clear,
+.find__clear:hover:not(:disabled) {
+    background: none;
+}
+
+.find__clear {
+    position: absolute;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 2.9rem;
+    height: 2.9rem;
+    padding: 0;
+    transition: opacity var(--quick) var(--ease), transform 220ms var(--ease-out);
+}
+
+.find__field input:placeholder-shown ~ .find__clear {
+    opacity: 0;
+    transform: scale(0.6);
+    pointer-events: none;
+}
+
+.find__clear i {
+    display: grid;
+    place-items: center;
+    width: 1.2rem;
+    height: 1.2rem;
+    border-radius: 50%;
+    background: var(--ink-faint);
+    color: var(--page);
+}
+
+.find__clear svg {
+    width: 0.75rem;
+    height: 0.75rem;
+}
+
+.find__close {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.9rem;
+    height: 2.9rem;
+    padding: 0;
+    border-radius: 50%;
+}
+
+.find__close svg {
+    width: 1.15rem;
+    height: 1.15rem;
+}
+
+/* The list ---------------------------------------------------------------- */
+
+/* Room under the last row for the part of the window below the screen, and for the keyboard. */
+.find__in--list {
+    padding: 0.15rem 1rem calc(13rem + env(safe-area-inset-bottom) + var(--find-covered, 0px));
+}
+
+.find .group {
+    margin: 0;
+    padding: 0.7rem 0 0.35rem;
+    color: var(--ink-soft);
+}
+
+.find__row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 4.85rem;
+}
+
+.find__row::after {
+    content: "";
+    position: absolute;
+    left: 3.35rem;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.find__open,
+.find__open:hover:not(:disabled),
+.find__open:active:not(:disabled) {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.5rem 0;
+    border-radius: 12px;
+    background: none;
+    color: inherit;
+    font-weight: inherit;
+    text-align: left;
+    text-decoration: none;
+    transform: none;
+    -webkit-touch-callout: none;
+}
+
+.find__open > * {
+    pointer-events: none;
+}
+
+.find__row::before {
+    content: "";
+    position: absolute;
+    inset: 2px 0;
+    border-radius: 12px;
+    background: var(--fill);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 260ms var(--ease);
+}
+
+.find__row.is-pressed::before {
+    opacity: 1;
+    transition-duration: 40ms;
+}
+
+.find__jacket {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 3.75rem;
+    overflow: hidden;
+    border-radius: 5px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+}
+
+.find__jacket img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* On its way, the initial stands in for it, and it fades in as it lands (js/coverArrival.js). */
+.find__jacket img:is([data-cover="loading"], [data-cover="failed"]) {
+    opacity: 0;
+}
+
+.find__jacket img[data-cover="arrived"] {
+    animation: fade 260ms var(--ease-out) both;
+}
+
+.find__words {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.find__words > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.find__words strong {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.find__words span {
+    font-size: 0.86rem;
+    line-height: 1.42;
+    color: var(--ink-soft);
+}
+
+.find__words .find__status {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.find__add,
+.find__add:hover:not(:disabled),
+.find__add:disabled {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.9rem;
+    height: 2.9rem;
+    margin-right: -0.35rem;
+    padding: 0;
+    background: none;
+    opacity: 1;
+}
+
+.find__add i {
+    display: grid;
+    place-items: center;
+    width: 2.15rem;
+    height: 2.15rem;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent);
+    transition: background-color 200ms var(--ease), color 200ms var(--ease), opacity 200ms var(--ease);
+}
+
+.find__add svg {
+    grid-area: 1 / 1;
+    width: 1.05rem;
+    height: 1.05rem;
+    transition: opacity var(--quick) var(--ease), transform 260ms var(--ease-out);
+}
+
+.find__add-tick {
+    opacity: 0;
+    transform: scale(0.4);
+}
+
+.find__add.is-adding i {
+    opacity: 0.5;
+}
+
+.find__add.is-on i {
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+.find__add.is-on .find__add-tick {
+    opacity: 1;
+    transform: none;
+}
+
+.find__add.is-on .find__add-plus {
+    opacity: 0;
+    transform: rotate(90deg);
+}
+
+.find__ask,
+.find__ask:hover:not(:disabled) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    min-height: 3rem;
+    margin: 0.8rem 0 0.4rem;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.find__ask svg {
+    flex: none;
+    width: 1.05rem;
+    height: 1.05rem;
+}
+
+.find__ask span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.find__none {
+    margin: 0;
+    padding: 1rem 0 0.3rem;
+    color: var(--ink-soft);
+}
+
+/* Rows on their way from the library. */
+.find__ghost .find__jacket,
+.find__ghost b {
+    background: var(--fill);
+    animation: find-breathe 1.2s ease-in-out infinite alternate;
+}
+
+.find__ghost {
+    gap: 0.85rem;
+}
+
+.find__ghost b {
+    width: 58%;
+    height: 0.8rem;
+    border-radius: 5px;
+}
+
+.find__ghost b + b {
+    width: 36%;
+    margin-top: 0.55rem;
+}
+
+@keyframes find-breathe {
+    to { opacity: 0.45; }
+}
+
+/* A book's page ----------------------------------------------------------- */
+
+.find__back,
+.find__back:hover:not(:disabled) {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-width: 0;
+    height: 2.9rem;
+    padding: 0 0.8rem 0 0.4rem;
+    background: none;
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.find__back svg {
+    flex: none;
+    width: 1.2rem;
+    height: 1.2rem;
+}
+
+.find__back span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.find__in--book {
+    padding: 0.35rem 1.25rem 1.5rem;
+    text-align: center;
+}
+
+.find__in--book .find__jacket {
+    width: 8rem;
+    height: 12rem;
+    margin: 0 auto;
+    border-radius: 9px;
+    font-size: 2.4rem;
+    box-shadow: 0 10px 28px rgb(0 0 0 / 34%);
+}
+
+.find__title {
+    margin: 1.1rem 0 0;
+    font-size: 1.35rem;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+}
+
+.find__by {
+    margin: 0.3rem 0 0;
+    font-size: 0.95rem;
+    color: var(--ink-soft);
+}
+
+.find__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0.7rem 0.15rem 0;
+    padding: 0.2rem 0.7rem;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 0.82rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.find__pill--status {
+    background: var(--fill);
+    color: var(--ink);
+}
+
+.find__categories {
+    margin: 0.75rem 0 0;
+    font-size: 0.82rem;
+    color: var(--ink-faint);
+    animation: fade 260ms var(--ease-out) backwards;
+}
+
+.find__in--book > :is(.book__reveal, .find__waiting) {
+    text-align: left;
+}
+
+/* The words fade in where the bones stood, rather than opening a box: nothing under them to push. */
+.find__in--book .book__reveal,
+.find__in--book .book__edition {
+    transition: none;
+    animation: none;
+}
+
+.find__waiting b {
+    display: block;
+    width: 100%;
+    height: 0.8rem;
+    margin-top: 0.75rem;
+}
+
+.find__waiting b:first-child {
+    margin-top: 1.4rem;
+}
+
+.find__waiting b:last-child {
+    width: 62%;
+}
+
+.find__foot {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    width: 100%;
+    max-width: 40rem;
+    box-sizing: border-box;
+    margin-inline: auto;
+    padding: 0.75rem 1rem calc(0.9rem + env(safe-area-inset-bottom) + var(--find-lift, 0px));
+    border-top: 1px solid var(--line);
+    touch-action: none;
+}
+
+.find__foot > .notice {
+    margin: 0;
+}
+
+.find__foot > .button--primary,
+.find__page {
+    min-height: 3.1rem;
+    margin: 0;
+    border-radius: 12px;
+    font-size: 1.02rem;
+    font-weight: 600;
+}
+
+/* Added, the way to the book's own page: a link, since that is where it goes, drawn as a button. */
+.find__page {
+    display: grid;
+    place-items: center;
+    background: var(--accent-soft);
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.find__added {
+    margin: 0;
+    font-size: 0.9rem;
+    text-align: center;
+    color: var(--ink-soft);
+    animation: fade 260ms var(--ease-out) backwards;
+}
+
+/* On its side the phone is wide, and short: what can be done goes side by side. */
+[data-sideways] .find__foot {
+    flex-flow: row wrap;
+    align-items: center;
+}
+
+[data-sideways] .find__foot > :is(.button--primary, .find__page, .preview__statuses) {
+    flex: 1 1 0;
+}
+
+[data-sideways] .find__foot > :is(.notice, .find__added) {
+    flex: 1 0 100%;
+}
+
+[data-sideways] .find__in--book .find__jacket {
+    width: 5rem;
+    height: 7.5rem;
+}
+

@@ -243,6 +243,26 @@ public class ShelfMemoryTests
     }
 
     [Fact]
+    public void A_book_added_when_library_could_not_be_asked_again_is_on_the_kept_shelf_once()
+    {
+        var dune = Entry();
+        var added = Entry("Middlemarch");
+        var memory = Keeping(dune);
+
+        memory.Add(added);
+
+        Assert.Equal([dune, added], memory.Add(added)!);
+        Assert.Equal([dune, added], memory.ShelfOf("kirill")!);
+        Assert.Equal([dune, added], memory.Freshen("kirill", [Again(dune), Again(added)], memory.Asking())!);
+    }
+
+    [Fact]
+    public void A_book_added_with_no_shelf_kept_waits_for_library_to_list_it()
+    {
+        Assert.Null(new ShelfMemory().Add(Entry()));
+    }
+
+    [Fact]
     public void Another_reader_recalls_nothing_of_the_kept_shelf()
     {
         var dune = Entry();

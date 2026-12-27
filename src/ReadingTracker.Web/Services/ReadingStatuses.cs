@@ -26,6 +26,12 @@ public static class ReadingStatuses
     public static bool NotBegun(LibraryEntry entry) =>
         entry.Status == OnAdding && entry.AmountRead is AmountRead.NotStarted && entry.Bookmark is null;
 
+    /// <summary>Where a book stands, in a line: its status, and how far through it the reader is while they are reading it.</summary>
+    public static string Standing(LibraryEntry entry) =>
+        entry is { Status: "Reading", AmountRead.PercentComplete: { } percent }
+            ? $"{Label(entry.Status)} · {percent}%"
+            : Label(entry.Status);
+
     public static string Label(string status) => status switch
     {
         "WantToRead" => "Want to read",
