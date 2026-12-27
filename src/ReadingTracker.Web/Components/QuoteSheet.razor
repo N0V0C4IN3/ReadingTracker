@@ -21,7 +21,7 @@
 *@
 
 <button type="button" class="preview__scrim" tabindex="-1" aria-hidden="true" @onclick="CloseAsync"></button>
-<aside class="preview preview--quotes" role="dialog" aria-modal="true" aria-labelledby="@_titleId" @onkeydown="CloseOnEscape" @ref="_sheetEl">
+<aside class="preview preview--half preview--quotes" role="dialog" aria-modal="true" aria-labelledby="@_titleId" @onkeydown="CloseOnEscape" @ref="_sheetEl">
     <button type="button" class="search__grip" aria-label="Resize the quotes"></button>
     <div class="preview__bar">
         @* On a phone the title drags the sheet with the grip (js/sheet.js): it is what a thumb takes hold of. *@
