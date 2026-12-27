@@ -225,7 +225,7 @@ public sealed class GoalKeeperTests
         var heard = 0;
         keeper.Changed += () => heard++;
 
-        Task[] starts = [keeper.StartAsync(), keeper.StartAsync()];
+        Task[] starts = [keeper.StartAsync("a"), keeper.StartAsync("a")];
         await _library.AnswerAsync(0, 24);
         await Task.WhenAll(starts);
 
@@ -237,7 +237,7 @@ public sealed class GoalKeeperTests
     public async Task Started_it_asks_again_when_the_shelf_changes_until_it_is_put_away()
     {
         var keeper = Keeper();
-        var starting = keeper.StartAsync();
+        var starting = keeper.StartAsync("a");
         await _library.AnswerAsync(0, 24, finished: 14);
         await starting;
 
@@ -251,5 +251,26 @@ public sealed class GoalKeeperTests
         keeper.Dispose();
         _shelf.Announce();
         Assert.Equal(2, _library.Asked.Count);
+    }
+
+    [Fact]
+    public async Task Another_reader_signed_in_starts_from_nothing_of_the_last_ones()
+    {
+        var keeper = Keeper();
+        var first = keeper.StartAsync("a");
+        await _library.AnswerAsync(0, 24, finished: 14);
+        await first;
+        var choice = keeper.ChooseAsync(30);
+
+        var second = keeper.StartAsync("b");
+        Assert.Null(keeper.Shown);
+
+        _waits[0].SetResult();
+        await choice;
+        Assert.Empty(_library.Changes);
+
+        await _library.AnswerAsync(1, 12, finished: 2);
+        await second;
+        Assert.Equal((12, 2), (keeper.Shown!.Books, keeper.Shown.Finished));
     }
 }

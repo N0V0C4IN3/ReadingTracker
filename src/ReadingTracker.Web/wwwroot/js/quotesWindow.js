@@ -13,12 +13,17 @@ const phone = window.matchMedia('(max-width: 560px)');
 let current = null;
 
 /* The phone's own back closes it: a step in the browser's history at the page's own address, which
-   Blazor is not told of (index.html asks onQuotesBack before Blazor hears). */
-let stepped = false, skipping = 0;
+   Blazor is not told of (index.html asks onQuotesBack before Blazor hears). `page` and `index` are
+   whose page it was: its main content, and its place in Blazor's own count of the pages visited. */
+let stepped = false, skipping = 0, page = null, index = 0;
+
+const indexOf = state => state?._index ?? 0;
 
 function stepIn() {
     if (!stepped) {
         stepped = true;
+        page = document.querySelector('.quotes-preview');
+        index = indexOf(history.state);
         history.pushState({ ...history.state, quotes: true }, '');
     }
 }
@@ -44,7 +49,17 @@ window.readingTracker.onQuotesBack = e => {
         skipping--;
         return true;
     }
-    if (stepped && !e.state?.quotes) {
+    // To another page, over the ones between: Blazor takes it there, and the window goes with its page.
+    const here = Boolean(page?.isConnected) && indexOf(e.state) === index;
+    if (!here) {
+        stepped = false;
+    }
+    // Forward, to a window since closed: there is nothing to go forward to.
+    if (e.state?.quotes && !stepped) {
+        skip();
+        return here;
+    }
+    if (stepped) {
         stepped = false;
         // A swipe back from the phone's edge has already shown the step: to move again would be twice.
         current?.close(0, e.hasUAVisualTransition);
@@ -87,6 +102,9 @@ function attach(sheet, scrim, dotnet) {
         scroller: '.preview__body',
         typing: 'textarea',
         closed() {
+            if (life.signal.aborted) {
+                return;
+            }
             // It has left already: js/motion.js has nothing to play out.
             sheet.dataset.gone = scrim.dataset.gone = '';
             stepOut();

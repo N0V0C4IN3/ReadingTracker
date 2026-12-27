@@ -51,6 +51,9 @@ public abstract class EntryHost : ComponentBase
     /// <summary>The entry's sessions, once asked for; null until then and after a change that stales them.</summary>
     protected IReadOnlyList<ReadingSessionView>? Sessions { get; private set; }
 
+    /// <summary>Whether the sessions were last asked for and did not come, which is not the same as on their way.</summary>
+    protected bool SessionsMissed { get; private set; }
+
     /// <summary>
     /// Whether reading can be logged against this book: only while it is being read or waiting
     /// to be. A finished, paused or abandoned book is not being read, so the host offers the
@@ -94,10 +97,19 @@ public abstract class EntryHost : ComponentBase
 
     protected void ClearReasons() => Reasons = [];
 
-    protected Task LoadSessionsAsync()
+    protected async Task LoadSessionsAsync()
     {
         Sessions = null;
-        return RunAsync(token => Library.GetSessionsAsync(Entry.Id, token), sessions => Sessions = sessions);
+        SessionsMissed = false;
+
+        try
+        {
+            await RunAsync(token => Library.GetSessionsAsync(Entry.Id, token), sessions => Sessions = sessions);
+        }
+        finally
+        {
+            SessionsMissed = Sessions is null;
+        }
     }
 
     protected async Task ChangeStatusAsync(string status)

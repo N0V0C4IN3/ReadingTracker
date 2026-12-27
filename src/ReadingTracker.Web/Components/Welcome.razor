@@ -180,6 +180,12 @@
         {
             _line = await _module.InvokeAsync<IJSObjectReference>("start", _page);
         }
+
+        if (_gone)
+        {
+            // Left while it was on its way, with nothing here yet for the page to put away.
+            await DisposeAsync();
+        }
     }
 
     /// <summary>

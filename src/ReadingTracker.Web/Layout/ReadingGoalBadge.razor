@@ -67,9 +67,9 @@
     /// <summary>Asked for once somebody is signed in; before that the answer would be a 401.</summary>
     protected override async Task OnParametersSetAsync()
     {
-        if (AuthState is { } pending && (await pending).User.Identity?.IsAuthenticated is true)
+        if (AuthState is { } pending && (await pending).User is { Identity.IsAuthenticated: true } user)
         {
-            await Keeper.StartAsync();
+            await Keeper.StartAsync(Readers.IdOf(user));
         }
     }
 

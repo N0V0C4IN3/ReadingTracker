@@ -10,10 +10,6 @@
         padding: 16px max(48px, (100% - 1640px) / 2);
     }
 
-    header::before {
-        background: color-mix(in srgb, var(--ground) 62%, transparent);
-    }
-
     .account__monogram {
         width: 36px;
         height: 36px;
@@ -199,10 +195,6 @@
 
     .shelf .entries > .group--shelf:first-child {
         margin-top: 0;
-    }
-
-    .shelf .entries > .group--over-big {
-        display: none;
     }
 
     .shelf .entry-slot:not(.entry-slot--big) .entry__actions {

@@ -141,9 +141,9 @@ public static class PreviewEndpoints
     {
         public string? Byline => Book.Authors is { Count: > 0 } authors ? string.Join(", ", authors) : null;
 
-        /// <summary>Changes with anything the picture shows, so a messenger asks for it again.</summary>
+        /// <summary>Changes with anything the picture shows, and with how it is drawn, so a messenger asks for it again.</summary>
         public string Version => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-            $"{Book.Title}\n{Byline}\n{Book.CoverUrl}\n{RecommendedBy}")))[..12].ToLowerInvariant();
+            $"{Book.Title}\n{Byline}\n{Book.CoverUrl}\n{RecommendedBy}\n{PreviewCard.Design}")))[..12].ToLowerInvariant();
 
         public string CardPath =>
             $"api/previews/books/{Book.Id}/card?{(Code is null ? "" : $"from={Uri.EscapeDataString(Code)}&")}v={Version}";

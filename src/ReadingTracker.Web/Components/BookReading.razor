@@ -38,7 +38,7 @@
                 @Ident
                 @Status
             </div>
-            <BookFigures Entry="Entry" Sessions="Sessions" />
+            <BookFigures Entry="Entry" Sessions="Sessions" Missed="SessionsMissed" />
             @Said
             @LogForm
             @FinishAsked
@@ -336,6 +336,20 @@ else
 
     /// <summary>The classes that colour a book set aside or read to the end — see the card.</summary>
     private string? Standing => Parked ? "entry--parked" : Finished ? "entry--finished" : null;
+
+    private bool _laidWide;
+
+    /// <summary>
+    /// The two layouts are two pages to Blazor, so a correction open in the history goes when the window
+    /// is taken past the breakpoint, and with it its say over the reasons.
+    /// </summary>
+    protected override void OnParametersSet()
+    {
+        if (_laidWide != Wide.Is)
+        {
+            (_laidWide, _correcting) = (Wide.Is, false);
+        }
+    }
 
     protected override Task OnInitializedAsync() => Task.WhenAll(LoadSessionsAsync(), LoadQuotesAsync());
 

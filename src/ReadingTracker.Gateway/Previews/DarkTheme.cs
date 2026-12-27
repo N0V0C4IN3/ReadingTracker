@@ -14,7 +14,7 @@ internal static class DarkTheme
     /// <summary>--card</summary>
     public static readonly SKColor Card = new(0x14, 0x25, 0x1d);
 
-    /// <summary>--card-frosted: the card at half strength over what is behind it.</summary>
+    /// <summary>--card-frosted: at half strength over what is behind it.</summary>
     public static readonly SKColor CardFrosted = new(0x0e, 0x2a, 0x1f, 128);
 
     /// <summary>--ink</summary>
@@ -28,4 +28,10 @@ internal static class DarkTheme
 
     /// <summary>--accent</summary>
     public static readonly SKColor Accent = new(0x8e, 0xc5, 0xa4);
+
+    /// <summary>--wash-accent, --wash-warm and --wash-cool, which a jacket's own colours take the place of.</summary>
+    public static readonly SKColor[] Washes = [new(47, 122, 84, 153), new(242, 184, 75, 48), new(29, 88, 63, 140)];
+
+    /// <summary>--wash-foot at the strength the mesh has it: the app's own under every page, a jacket's too.</summary>
+    public static readonly SKColor WashFoot = new(76, 109, 34, 102);
 }

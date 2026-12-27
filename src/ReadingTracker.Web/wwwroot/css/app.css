@@ -586,9 +586,11 @@ header > a:first-child:hover {
     box-shadow: var(--shadow);
 }
 
+/* A jacket's shape until the picture says its own, so nothing under it jumps when it lands. */
 .book__cover img {
     display: block;
     width: 100%;
+    aspect-ratio: auto 2 / 3;
 }
 
 .book__ident {
@@ -1644,20 +1646,8 @@ button.danger:hover:not(:disabled) {
        middle of signing in is worse than that. */
     z-index: 25;
     min-height: 100vh;
-    /*
-        The body's own canvas, painted again, rather than a flat fill of var(--page). What this
-        covers it covers completely, and a flat fill covers the mesh along with everything else.
-        On the Book page that showed: the nearest positioned ancestor is the 40rem column, so
-        the wait was a slab of bare page colour down the middle with the mesh still there either
-        side of it. And the mesh is not idle during that wait — the jacket's colours are gliding
-        into it (see the registered properties above), which is the only thing on screen that is
-        about the book being waited for.
-
-        Attached to the viewport, as on the body, so the four fields land in the same places
-        whatever this happens to be sitting in and its edges do not show.
-
-        KEEP IN STEP with the mesh on body.
-    */
+    /* Its canvas is the body's own, mesh and all (.splash--settling, with body): a flat fill here would be a
+       slab of bare colour down the middle of a book's page while its jacket's colours glide in either side. */
 }
 
 /* The download is finished by the time this draws; the bar says so rather than restarting. */
@@ -2446,13 +2436,8 @@ button.danger:hover:not(:disabled) {
     A status is said in its own colours wherever it stands, on a card and in a list alike: green in
     hand, amber finished, grey set aside. Not in the card's accent, which warms as a book goes on.
 */
-
 .status__trigger--wanttoread,
-.status__trigger--reading { --dot: var(--status-alive); }
-.status__trigger--finished { --dot: var(--amber); }
-.status__trigger--onhold,
-.status__trigger--dropped { --dot: var(--ink-faint); }
-
+.status__trigger--reading,
 .status__row--wanttoread,
 .status__row--reading,
 .preview__status--wanttoread,
@@ -2461,10 +2446,13 @@ button.danger:hover:not(:disabled) {
 .find__status--reading,
 .import__tone--wanttoread,
 .import__tone--reading { --dot: var(--status-alive); }
+.status__trigger--finished,
 .status__row--finished,
 .preview__status--finished,
 .find__status--finished,
 .import__tone--finished { --dot: var(--status-done); }
+.status__trigger--onhold,
+.status__trigger--dropped,
 .status__row--onhold,
 .status__row--dropped,
 .find__status--onhold,

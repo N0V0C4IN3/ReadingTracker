@@ -20,7 +20,7 @@ const STORAGE = "readingtracker.palette.";
 const root = document.documentElement;
 const washNames = ["--wash-accent", "--wash-warm", "--wash-cool"];
 const accentNames = ["--accent", "--accent-hover", "--accent-soft", "--accent-ink", "--ground"];
-const washTints = [30, 25, 18];   // percent, as strong as the page's own washes
+const washTints = [30, 25, 18];   // percent. The Gateway's link previews read a cover as this file does (Previews/JacketPalette.cs).
 
 let current = null;   // the colours read from the cover on screen, or null
 

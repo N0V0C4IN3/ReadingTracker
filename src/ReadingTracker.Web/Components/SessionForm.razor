@@ -25,13 +25,13 @@
     than a sheet over it, whose slider moves and whose buttons are out of reach.
 *@
 
-@if (Sheet && !IsSample)
+@if (Sheet)
 {
     <button type="button" class="sheet__scrim" tabindex="-1" aria-hidden="true" @onclick="OnCancel"></button>
 }
 
 <div class="panel @(Sheet ? "sheet" : null)" @ref="_panel" @onkeydown="CancelOnEscape">
-    @if (Sheet && Title is { } title)
+    @if (Existing is null && Title is { } title)
     {
         <p class="sheet__title">Log reading <span class="sheet__book">@title</span></p>
     }
@@ -130,15 +130,15 @@
     private ElementReference _panel;
     private IJSObjectReference? _lift;
 
-    /// <summary>A new log is a sheet on a phone; a correction is not.</summary>
-    private bool Sheet => Existing is null;
+    /// <summary>A new log is a sheet on a phone; a correction is not, nor a sample.</summary>
+    private bool Sheet => Existing is null && !IsSample;
 
     private Task CancelOnEscape(KeyboardEventArgs e) => e.Key == "Escape" ? OnCancel.InvokeAsync() : Task.CompletedTask;
 
     /// <summary>Kept above an iOS keyboard, which comes up over the foot of the screen (js/liftSheet.js).</summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && Sheet && !IsSample)
+        if (firstRender && Sheet)
         {
             _lift = await JS.InvokeAsync<IJSObjectReference>("import", "./js/liftSheet.js");
             await _lift.InvokeVoidAsync("attach", _panel);

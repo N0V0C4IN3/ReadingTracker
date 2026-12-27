@@ -103,11 +103,7 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 
 - **Colours.** Green ground, gold for what is the app's own: page titles, the open tab, Search, the year's goal, Finished (`--amber`, `--amber-hover`, `--amber-soft`, `--amber-ink`). `--accent` is the reading colour: the shelf's green, a jacket's hue on its page, or a book's own warmth on its card. A page's ground is `--ground`, never `--page`, which is what a jacket's hue is mixed into. The Gateway's link previews keep a copy of these tokens (`Previews/DarkTheme.cs`).
 - **The headings' font.** `var(--serif)`, Besley at 700 or 900, for page and book titles and the large figures. `css/type.css` serves it from `wwwroot/fonts/`; it has no Cyrillic, so those titles are in Georgia. Everything a reader operates stays in the system sans.
-- **Status colours.** Every status dot reads `--dot`, and there are two schemes for setting it, both in one place in `app.css`:
-  - **A list of statuses** (`.status__row--*`, `.preview__status--*`, `.import__tone--*`) uses the statuses' own tokens: `--status-alive` (want to read, reading), `--status-done` (finished), `--ink-faint` (on hold, dropped).
-  - **A card's own status** (`.status__trigger--*`) uses the card's `--accent`, which a jacket can repaint, plus `--amber` and `--ink-faint`.
-
-  Add a new list's class to the first group's selectors (and to the ring rule under it). Don't write the colours again.
+- **Status colours.** Every status dot reads `--dot`, set in one place in `app.css` from the statuses' own tokens, on a card and in a list alike: `--status-alive` (want to read, reading), `--status-done` (finished), `--ink-faint` (on hold, dropped). Never from `--accent`, which a jacket repaints. Add a new list's class to those selectors (and to the ring rule under them). Don't write the colours again.
 - **Pop-ups, menus and sheets.** See `ui-overlays.md`.
 - **A capped, scrolling list.** An item whose `overflow` is not visible may be squeezed below its content in a flex column with a capped height, rather than the column scrolling: give the list's items `flex-shrink: 0`.
 - **Show more / Show less.** A fold toggle is the pill `.book__more` on a `link-button`: the book's description uses it ("Read more"), and so does the history (`SessionHistory`, which unfolds into `.days--scrolling` and says which way it is with `aria-expanded`). Use the same pill, not a plain link, and give a new one `aria-expanded` too.

@@ -27,13 +27,14 @@
     pointer-events: none;
 }
 
-/* The page's colour is on the root, so Safari's bounce past either end shows it too. */
-html:has(.welcome),
-body:has(.welcome) {
+/* The page's colour is on the root, so Safari's bounce past either end shows it too. Only while it shows:
+   the layout keeps it, hidden, behind a page opened after it. */
+html:has(.welcome:not(.shelf-kept[hidden] *)),
+body:has(.welcome:not(.shelf-kept[hidden] *)) {
     background: var(--welcome, #0d2a1f);
 }
 
-main:has(.welcome) {
+main:has(.welcome:not(.shelf-kept[hidden] *)) {
     max-width: none;
     padding: 0;
 }
@@ -308,19 +309,12 @@ main:has(.welcome) {
     list-style: none;
 }
 
-/* The log form is a sheet over the page on a phone. Here it is a card in it. */
 .welcome__card .stats__tile:hover {
     transform: none;
 }
 
-.welcome__card > .sheet {
-    position: static;
-    max-height: none;
+.welcome__card > .panel {
     padding: .5rem 1.1rem 1.1rem;
-    overflow: visible;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    animation: none;
 }
 
 /* The narrowest phones: "Page 186 of 490" and its two buttons are wider than the card. */

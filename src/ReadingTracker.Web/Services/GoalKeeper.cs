@@ -20,6 +20,9 @@ public sealed class GoalKeeper(GatewayLibraryClient library, ShelfChanges shelf,
 
     private Task? _started;
 
+    /// <summary>Whose goal it is.</summary>
+    private string? _reader;
+
     /// <summary>
     /// The number of the latest question asked, and of the one whose answer is showing. An import
     /// announces after every book, so several asks can be in flight at once, and their answers can
@@ -42,17 +45,24 @@ public sealed class GoalKeeper(GatewayLibraryClient library, ShelfChanges shelf,
     /// <summary>
     /// Asks Library for the goal the first time, and from then on again whenever the shelf says
     /// something changed (a status that took, an entry removed, an import's books), so the number
-    /// never lags what the reader just did. Safe to call more than once.
+    /// never lags what the reader just did. Safe to call more than once. Another reader, signed in where
+    /// the last one was, starts from nothing: neither their goal nor a choice of theirs is this one's.
     /// </summary>
-    public Task StartAsync()
+    public Task StartAsync(string? reader)
     {
         if (_started is null)
         {
             shelf.Changed += Reload;
-            _started = LoadAsync();
+        }
+        else if (reader != _reader)
+        {
+            (_goal, _wanted, Problem) = (null, null, null);
+            _showing = _asking;
+            _started = null;
         }
 
-        return _started;
+        _reader = reader;
+        return _started ??= LoadAsync();
     }
 
     private void Reload() => _ = LoadAsync();
@@ -149,6 +159,7 @@ public sealed class GoalKeeper(GatewayLibraryClient library, ShelfChanges shelf,
 
     private async Task<string?> SetAsync(int books)
     {
+        var reader = _reader;
         var answer = await AskAsync(() => library.SetGoalAsync(_goal!.Year, books, CancellationToken.None));
 
         if (answer is not { Ok: true })
@@ -156,26 +167,32 @@ public sealed class GoalKeeper(GatewayLibraryClient library, ShelfChanges shelf,
             return Said(answer?.Problem, answer?.Reasons);
         }
 
-        Keep(answer.Value!);
+        Keep(answer.Value!, reader);
         return null;
     }
 
     private async Task<string?> ClearAsync()
     {
-        var answer = await AskAsync(() => library.ClearGoalAsync(_goal!.Year, CancellationToken.None));
+        var (reader, cleared) = (_reader, _goal! with { Books = null });
+        var answer = await AskAsync(() => library.ClearGoalAsync(cleared.Year, CancellationToken.None));
 
         if (answer is not { Ok: true })
         {
             return Said(answer?.Problem, answer?.Reasons);
         }
 
-        Keep(_goal! with { Books = null });
+        Keep(cleared, reader);
         return null;
     }
 
     /// <summary>A goal just saved outranks any ask made before it, still on its way with the old one.</summary>
-    private void Keep(ReadingGoal goal)
+    private void Keep(ReadingGoal goal, string? reader)
     {
+        if (reader != _reader)
+        {
+            return;
+        }
+
         _showing = ++_asking;
         _goal = goal;
     }

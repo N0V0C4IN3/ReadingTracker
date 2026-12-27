@@ -34,7 +34,7 @@
             @* One row, like the search box: a name and the one thing to do with it. *@
             <div class="devices__mint">
                 <label class="visually-hidden" for="device-name">Name</label>
-                <input id="device-name" type="text" maxlength="100" placeholder="Name a device, e.g. my e-reader" @bind="_name" @bind:event="oninput" @onkeydown="MintOnEnterAsync" />
+                <input id="device-name" type="text" maxlength="100" placeholder="Name, e.g. my e-reader" @bind="_name" @bind:event="oninput" @onkeydown="MintOnEnterAsync" />
                 <button type="button" class="button--primary" @onclick="MintAsync" disabled="@(_working || string.IsNullOrWhiteSpace(_name))">Create a token</button>
             </div>
 

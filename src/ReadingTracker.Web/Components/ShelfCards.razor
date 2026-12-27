@@ -68,9 +68,10 @@
 
         var at = on ? shown++ : 0;
 
-        @if (grouped && (i == 0 || cards[i - 1].Status != entry.Status))
+        @* The big card needs no heading over it: it is plainly what is being read. *@
+        @if (grouped && entry.Id != large && (i == 0 || cards[i - 1].Status != entry.Status))
         {
-            <p class="group group--shelf @(entry.Id == large ? "group--over-big" : null)" @key="entry.Status">@ReadingStatuses.Label(entry.Status) <span>· @cards.Count(other => other.Status == entry.Status)</span></p>
+            <p class="group group--shelf" @key="entry.Status">@ReadingStatuses.Label(entry.Status) <span>· @cards.Count(other => other.Status == entry.Status)</span></p>
         }
         <div class="entry-slot @(entry.Id == large ? "entry-slot--big" : null)" @key="entry.Id" hidden="@(!on)" style="--at:@at">
             <ShelfEntry Entry="entry"

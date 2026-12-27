@@ -34,7 +34,7 @@
     }
 
     .book--wide > .share {
-        top: -14px;
+        top: -11px;
         right: -12px;
         left: auto;
     }
@@ -209,9 +209,7 @@
     }
 
     .book-figures .figures {
-        display: flex;
         gap: 32px;
-        margin: 0;
     }
 
     .book-figures .figures dt {

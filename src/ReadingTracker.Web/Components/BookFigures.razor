@@ -11,7 +11,7 @@
     var today = DateOnly.FromDateTime(DateTime.Now);
     var pace = Sessions is null ? null : ReadingPace.Of(Entry, Sessions, today, TimeZoneInfo.Local);
     var percent = Finished ? 100 : Entry.AmountRead.PercentComplete;
-    var coming = pace is null ? "is-coming" : null;
+    var coming = pace is null && !Missed;
 
     <div class="book-figures">
         <strong class="book-figures__percent">@(percent is { } p ? $"{p}%" : "—")</strong>
@@ -24,16 +24,16 @@
         <dl class="figures">
             @if (pace is null or { NothingLogged: false })
             {
-                <div class="@coming"><dt>pages a day</dt><dd>@(pace?.PagesADay is { } rate ? Figures.Rate(rate) : "—")</dd></div>
-                <div class="@coming"><dt>@(pace?.DaysRead == 1 ? "day read" : "days read")</dt><dd>@(pace?.DaysRead?.ToString() ?? "—")</dd></div>
+                <Figure Label="pages a day" Value="@(pace?.PagesADay is { } rate ? Figures.Rate(rate) : null)" Coming="coming" />
+                <Figure Label="@(pace?.DaysRead == 1 ? "day read" : "days read")" Value="@pace?.DaysRead?.ToString()" Coming="coming" />
             }
             @if (Finished)
             {
-                <div><dt>finished</dt><dd>@(Entry.FinishedOn is { } on ? Figures.Day(on, today) : "—")</dd></div>
+                <Figure Label="finished" Value="@(Entry.FinishedOn is { } on ? Figures.Day(on, today) : null)" />
             }
             else
             {
-                <div class="@coming"><dt>finish at this pace</dt><dd>@(pace?.FinishOn is { } on ? Figures.Day(on, today) : "—")</dd></div>
+                <Figure Label="finish at this pace" Value="@(pace?.FinishOn is { } on ? Figures.Day(on, today) : null)" Coming="coming" />
             }
         </dl>
     </div>
@@ -46,6 +46,10 @@
     /// <summary>The book's sessions; null until they have come.</summary>
     [Parameter]
     public IReadOnlyList<ReadingSessionView>? Sessions { get; set; }
+
+    /// <summary>Whether they were asked for and did not come.</summary>
+    [Parameter]
+    public bool Missed { get; set; }
 
     private bool Finished => Entry.Status == "Finished";
 }
