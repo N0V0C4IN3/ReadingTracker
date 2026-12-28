@@ -156,20 +156,6 @@ main:has(.welcome:not(.shelf-kept[hidden] *)) {
     position: relative;
     inset: auto;
     margin-top: calc(var(--cover-w) * -.476);
-    gap: 3px;
-    color: #fff;
-}
-
-.welcome .flow__caption strong {
-    font: 700 24px/1.15 var(--serif);
-    letter-spacing: -.025em;
-}
-
-.welcome .flow__caption span {
-    font: 500 16.5px/1.3 var(--sans);
-    letter-spacing: 0;
-    text-transform: none;
-    color: inherit;
 }
 
 /* On a phone the deck is five whole jackets, ending where the sign-in button does. Five are 2.7 jackets
@@ -424,14 +410,6 @@ main:has(.welcome:not(.shelf-kept[hidden] *)) {
 
     .welcome .flow__caption {
         margin-top: calc(var(--cover-w) * -.417);
-    }
-
-    .welcome .flow__caption strong {
-        font-size: 30px;
-    }
-
-    .welcome .flow__caption span {
-        font-size: 18px;
     }
 
     .welcome__way {

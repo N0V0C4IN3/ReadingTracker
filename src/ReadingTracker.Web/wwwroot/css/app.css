@@ -1904,12 +1904,13 @@ button.danger:hover:not(:disabled) {
 
 .flow__caption strong {
     font-family: Georgia, "Times New Roman", serif;
-    font-size: 1.15rem;
+    font-size: 1.05rem;
     font-weight: 600;
     letter-spacing: -0.01em;
 }
 
 .flow__caption span {
+    font-family: var(--sans);
     font-size: 0.7rem;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -5917,10 +5918,6 @@ main:has(.flow--shelf:not(.shelf-kept[hidden] *)) {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-
-.flow--shelf .flow__caption strong {
-    font-size: 1.05rem;
 }
 
 /*
