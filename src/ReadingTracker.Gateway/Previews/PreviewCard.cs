@@ -334,7 +334,7 @@ public static class PreviewCard
         return font.ContainsGlyphs(text);
     }
 
-    /// <summary>A font with its letters set closer than they come, by <paramref name="Spacing"/> of its size.</summary>
+    /// <summary>A font with its letters set closer or wider than they come, by <paramref name="Spacing"/> of its size.</summary>
     private readonly record struct Lettering(SKFont Font, float Spacing = 0)
     {
         public float Measure(string text) =>

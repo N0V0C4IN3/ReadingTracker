@@ -20,8 +20,8 @@
     const REMEMBERED = "readingtracker.reader";   // KEEP IN STEP with Services/RememberedReader.cs
 
     // The name, in the units of the logo's viewBox; on screen 100 of them are 1em (css/splash.css). The
-    // marker is 9 wide and said here by its middle: KEEP IN STEP with its x in index.html and in
-    // Components/Logo.razor, or the name jumps as it is put down.
+    // marker is 9 wide and said here by its middle: KEEP IN STEP with its x in index.html, in
+    // Components/Logo.razor, or the name jumps as it is put down, and in the Gateway's Previews/Logo.svg.
     // r: the right edge of R. gap: between R and T alone. mark: the marker at rest. t, tEnd: T's edges.
     const NAME = { width: 1310.87, r: 122.67, gap: 30, mark: 662.2, t: 677.2, tEnd: 780.33 };
     // Where each letter ends. The first seven are "Reading".
@@ -555,28 +555,36 @@
 
     // The book the address shares (Pages/PublicBook.razor), if it does, and the Gateway's answer about it.
     const shared = window.parent === window && /^\/books\/([\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})\/?$/i.exec(location.pathname)?.[1].toLowerCase();
-    let asked = shared && askForBook();
+    let sharedAnswer = shared && askForBook();
 
     /** Dresses the page as it was last time or for the wait, and has the book's colours found. */
     function askForBook() {
-        const wear = look => Object.entries(look).forEach(([name, value]) => root.style.setProperty(name, value));
-        let look;
+        // Time enough to wait behind the site's own download on a slow connection: the Gateway answers in ten
+        // seconds. It is for a connection that has died.
+        const LONGEST_WAIT = 60000;
+        // The same origin, but for the local stack's site: KEEP IN STEP with appsettings.json.
+        const gateway = location.host === "localhost:5200" ? "http://localhost:5100/" : document.baseURI;
+        const ask = (path, read) => fetch(gateway + path, { priority: "high", signal: AbortSignal.timeout(LONGEST_WAIT) })
+            .then(answer => answer.ok ? read(answer) : null)
+            .catch(() => null);
+
+        let worn = UNKNOWN;
         try {
-            look = JSON.parse(localStorage.getItem(PALETTE + shared))?.look;
+            worn = JSON.parse(localStorage.getItem(PALETTE + shared))?.look ?? UNKNOWN;
         } catch {
             // No storage: a first time.
         }
-        wear(look ?? UNKNOWN);
+        Object.entries(worn).forEach(([name, value]) => root.style.setProperty(name, value));
 
-        // The same origin, but for the local stack's site: KEEP IN STEP with appsettings.json.
-        const gateway = location.host === "localhost:5200" ? "http://localhost:5100/" : document.baseURI;
-        // Where this fails the app is told there is nothing, and asks again itself, to say what is wrong.
-        const book = fetch(`${gateway}api/books/${shared}`, { priority: "high" })
-            .then(answer => answer.ok ? answer.json() : null)
-            .catch(() => null);
+        // Where this fails the app is told there is nothing, and asks again itself, to say what is wrong. It asks for
+        // the cover again too, as for any page, and has it from what the browser kept.
+        const book = ask(`api/books/${shared}`, answer => answer.json());
+        const cover = book.then(found => found?.coverUrl
+            ? ask(`api/covers?url=${encodeURIComponent(found.coverUrl)}`, answer => answer.arrayBuffer())
+            : null);
         import(new URL("js/coverPalette.js", document.baseURI))
-            .then(palette => palette.find(shared, book, gateway))
-            .catch(() => wear({ "--header-read": "", "--header-left": "" }));
+            .then(palette => palette.find(shared, cover))
+            .catch(() => Object.keys(worn).forEach(name => root.style.removeProperty(name)));
         return book;
     }
 
@@ -584,8 +592,8 @@
     Object.assign(window.readingTracker, {
         // The book already asked for here, for the first who wants it: the page would be asking a second time.
         sharedBook: bookId => {
-            const book = bookId === shared ? asked : null;
-            asked = null;
+            const book = bookId === shared ? sharedAnswer : null;
+            sharedAnswer = null;
             return book;
         },
         // Not in a frame: that is the sign-in library asking Google who is here, with nobody watching.

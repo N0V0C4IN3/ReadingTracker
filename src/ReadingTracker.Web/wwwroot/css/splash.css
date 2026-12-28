@@ -14,7 +14,7 @@
 
 /* The logo ---------------------------------------------------------------- */
 
-/* Its outlines are in index.html, once (#wm-reading, #wm-tracker). The box is a little taller than the letters: the marker is. */
+/* Its outlines are in index.html (#wm-reading, #wm-tracker). The box is a little taller than the letters: the marker is. */
 .wordmark {
     display: block;
     width: 100%;

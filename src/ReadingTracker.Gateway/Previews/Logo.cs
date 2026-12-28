@@ -6,7 +6,7 @@ namespace ReadingTracker.Gateway.Previews;
 
 /// <summary>
 /// The app's logo as the preview card paints it (Logo.svg): "Reading", the marker, "Tracker". Each is
-/// one shape, so that where two letters touch, a see-through colour is not laid on twice.
+/// one shape and one colour; the colours are given here, not in the file.
 /// </summary>
 internal static class Logo
 {
@@ -19,7 +19,7 @@ internal static class Logo
     /// <summary>What each part is painted in.</summary>
     public readonly record struct Colours(SKColor Read, SKColor Left, SKColor Marker);
 
-    /// <summary>In white, for the card's own colours to show through: a book's cover and title are what is seen first.</summary>
+    /// <summary>In white, for the card's own colours to show through: a book's cover and title are what is seen first. KEEP IN STEP with UNKNOWN in the web frontend's js/opening.js.</summary>
     public static readonly Colours SeeThrough = new(SKColors.White.WithAlpha(102), SKColors.White.WithAlpha(71), SKColors.White.WithAlpha(102));
 
     /// <summary>As the header of a page with no jacket on it has it.</summary>

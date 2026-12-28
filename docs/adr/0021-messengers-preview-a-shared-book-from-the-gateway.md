@@ -25,9 +25,9 @@ the picture.**
   the washes of the jacket's colours (`JacketPalette`, the same reading as `js/coverPalette.js`),
   the frosted card, the cover or its initial, the title and author, and "Ana recommends" in the
   jacket's accent. The logo above them is a see-through white, the same on every book, so that the
-  cover and the title are seen first; ReadingTracker's own card has it in gold and green. The title is in Besley 900 with the letter spacing of the title on the book's
-  page, so the picture and the page it opens match; everything else is in Inter. Both are built
-  into the Gateway, so the card does not depend on the fonts of the machine it runs on. The page's
+  cover and the title are seen first; ReadingTracker's own card has it in gold and green. The title
+  is in Besley 900 with the letter spacing of the title on the book's page, so the picture and the
+  page it opens match; everything else is in Inter. Both are built into the Gateway, so the card does not depend on the fonts of the machine it runs on. The page's
   copy of Besley has only Latin. The Gateway's has Greek and Cyrillic too, but a title with a letter
   of either is drawn whole in Inter, so that it is never in two fonts and never in a Besley the page
   does not show. A title, author or name in a script Inter does not have (Chinese, Arabic, emoji)

@@ -289,20 +289,19 @@ public sealed class PreviewTests(GatewayFixture fixture)
     [InlineData("wm-tracker", "left")]
     public void Draws_the_logo_from_the_same_outlines_as_the_web_frontend(string there, string here)
     {
-        var src = new DirectoryInfo(AppContext.BaseDirectory);
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
 
-        while (!Directory.Exists(Path.Combine(src.FullName, "src", "ReadingTracker.Web")))
+        while (!Directory.Exists(Path.Combine(root.FullName, "src", "ReadingTracker.Web")))
         {
-            src = src.Parent ?? throw new InvalidOperationException("Not run from inside the repository.");
+            root = root.Parent ?? throw new InvalidOperationException("Not run from inside the repository.");
         }
 
-        string Read(params string[] path) => File.ReadAllText(Path.Combine([src.FullName, "src", .. path]));
+        string Read(params string[] path) => File.ReadAllText(Path.Combine([root.FullName, "src", .. path]));
         var word = Regex.Match(Read("ReadingTracker.Web", "wwwroot", "index.html"), $"""<g id="{there}">(.*?)</g>""", RegexOptions.Singleline).Value;
         var letters = string.Concat(Regex.Matches(word, """ d="([^"]+)" """.TrimEnd()).Select(letter => letter.Groups[1].Value));
 
         Assert.NotEmpty(letters);
-        Assert.Contains($"""id="{here}" """, Read("ReadingTracker.Gateway", "Previews", "Logo.svg"));
-        Assert.Contains($"""d="{letters}" """.TrimEnd(), Read("ReadingTracker.Gateway", "Previews", "Logo.svg"));
+        Assert.Contains($"""<path id="{here}" d="{letters}"/>""", Read("ReadingTracker.Gateway", "Previews", "Logo.svg"));
     }
 
     /// <summary>How strong a white laid over <paramref name="ground"/> makes <paramref name="seen"/>, from 0 to 1.</summary>
