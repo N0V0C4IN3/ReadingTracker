@@ -73,8 +73,8 @@
     --danger: #e28a7c;
     --danger-soft: rgb(226 138 124 / 14%);
     --danger-fill: rgb(226 138 124 / 18%);
-    /* Amber: page titles, the open tab, Search, the year's goal, and a book read to the end. Also for a
-       thing that has gone quiet, neither fine nor broken. */
+    /* Amber: page titles, the open tab, Search, the header's own colour, and a book read to the end. Also
+       for a thing that has gone quiet, neither fine nor broken. */
     --amber: #f2b84b;
     --amber-hover: #f7c96f;
     --amber-soft: rgb(242 184 75 / 18%);
@@ -365,8 +365,8 @@ header > .logo {
 }
 
 /*
-    The year's goal, in the bar's free middle: the figure and a short bar, in the goal's
-    amber. A button, so it can be tapped for the menu
+    The year's goal, in the bar's free middle: the figure and a short bar, in the header's
+    colour. A button, so it can be tapped for the menu
     (css/goal.css), anchored under the badge.
 */
 .goal {
@@ -396,7 +396,7 @@ header > .logo {
 }
 
 .goal__figure {
-    color: var(--amber);
+    color: var(--accent);
 }
 
 .goal__of {
@@ -1070,6 +1070,8 @@ a.entry__cover {
     font-weight: 700;
     display: inline-grid;
     place-items: center;
+    /* A button's own fade would trail behind the header's colours as they glide. */
+    transition: none;
 }
 
 .account__monogram:hover:not(:disabled),
@@ -1366,17 +1368,8 @@ button.danger:hover:not(:disabled) {
     background: var(--accent-hover);
 }
 
-/* The year's goal is the header's colour: amber, or a jacket's. */
-.goal {
-    --amber: var(--header-read);
-    --amber-hover: color-mix(in srgb, var(--header-read), #fff 18%);
-    --amber-soft: color-mix(in srgb, var(--header-read) 18%, transparent);
-    --amber-ink: var(--header-ink);
-}
-
-/* What is amber whatever the page's accent: the open tab, the year's goal, Search, and a page's one button. */
+/* What is amber whatever the page's accent: the open tab, Search, and a page's one button. */
 .filters,
-.goal,
 .search__fab,
 :is(.search-row, .library-offer, .devices__mint) .button--primary {
     --accent: var(--amber);

@@ -134,7 +134,7 @@
     }
 
     .goal--ring .goal__badge .goal__done {
-        stroke: var(--amber);
+        stroke: var(--accent);
         stroke-linecap: round;
         transform: rotate(-90deg);
         transform-origin: 50% 50%;

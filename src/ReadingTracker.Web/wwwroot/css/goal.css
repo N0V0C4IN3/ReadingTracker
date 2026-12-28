@@ -4,9 +4,13 @@
     that opens it is in app.css.
 */
 
-/* The menu is glass, which gives what is on it the page's accent; the goal keeps its own. */
+/* The goal is in the header's colour: on the bar, and on its menu's glass, which has an accent of its own. */
+.goal,
 .goal .header-menu {
-    --accent: var(--amber);
+    --accent: var(--header-read);
+    --accent-hover: color-mix(in srgb, var(--header-read), #fff 18%);
+    --accent-soft: color-mix(in srgb, var(--header-read) 18%, transparent);
+    --accent-ink: var(--header-ink);
 }
 
 .goal__now {
