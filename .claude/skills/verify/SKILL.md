@@ -21,7 +21,7 @@ node tools/dev/shot.mjs --click ".entry__title a" --click ".days__all" --name hi
 2. Chrome DevTools: `emulate` with `390x844x3,mobile,touch` (`,landscape` for a phone on its side), then `navigate_page` to `http://localhost:5200/` with `ignoreCache`.
 3. Sign in without editing config: pass the text of `tools/dev/dev-sign-in.js` as `initScript` on the navigation (its header says why), then press **Sign in (dev)** on the welcome page (a wide one has it twice: take the first).
 
-The shelf shows ghost cards for a few seconds while Library answers; wait for real cards (poll for `.search__fab` or a book link) before driving.
+The shelf shows ghost cards for a few seconds while Library answers; wait for real cards (poll for `.search__fab` or a book link, and for `#opening` to be gone) before driving.
 
 ## Flows worth driving
 

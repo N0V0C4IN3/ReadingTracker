@@ -70,8 +70,8 @@
 
     /// <summary>
     /// The welcome screen — the root of the site with nobody signed in — and the sign-in round
-    /// trip. While the answer to "is anyone signed in" is still coming, this is true — the boot
-    /// screen has no more use for a header than the welcome screen it becomes. And the shelf on a
+    /// trip. While the answer to "is anyone signed in" is still coming, this is true — the
+    /// loading screen has no more use for a header than the welcome screen it becomes. And the shelf on a
     /// phone on its side.
     /// </summary>
     private bool Bare => (_atRoot && (!_signedIn || Orientation.Sideways)) || _signingIn;

@@ -107,7 +107,14 @@
 /* Under it, the page's own logo waits for the one on its way, and the welcome page's curtain is not wanted. Nor
    is any other wait: a screen reader would hear of the same loading twice. */
 #opening ~ #app .wordmark {
-    visibility: hidden;
+    opacity: 0;
+}
+
+/* Back in the very frame the opening goes. With reduced motion everything has a transition, if a short one
+   (app.css), and that alone would leave the first picture without a logo. So not visibility either: each of
+   its letters would have a transition of its own. */
+.wordmark {
+    transition: none;
 }
 
 #opening ~ #app :is(.splash, .welcome__curtain) {
