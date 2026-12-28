@@ -195,8 +195,11 @@ function paint() {
 
 // The transition is switched on a frame after what is on the page now has been painted, so that is on
 // screen at once and only what comes after it glides.
-function glideFromHere() {
-    requestAnimationFrame(() => requestAnimationFrame(() => root.setAttribute("data-jacket", "")));
+function glideFromHere(then) {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        root.setAttribute("data-jacket", "");
+        then?.();
+    }));
 }
 
 /** The colours of a cover's bytes, kept for next time; null where they are not an image after all. */
@@ -239,7 +242,12 @@ let shown = null;
 export async function find(bookId, cover) {
     shown = bookId;
     current = recall(bookId);
-    glideFromHere();
+    // Remembered from before there was a look to put on: the page is still dressed for the wait.
+    glideFromHere(() => {
+        if (current && bookId === shown) {
+            paint();
+        }
+    });
 
     const bytes = await cover;
     if (bytes) {
