@@ -4,7 +4,7 @@
     that opens it is in app.css.
 */
 
-/* The menu is glass, which gives what is on it the page's accent; the goal keeps its amber. */
+/* The menu is glass, which gives what is on it the page's accent; the goal keeps its own. */
 .goal .header-menu {
     --accent: var(--amber);
 }

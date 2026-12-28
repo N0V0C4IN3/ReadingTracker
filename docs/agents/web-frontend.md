@@ -54,7 +54,7 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | Progress bar, pace stripe, pages chart | `ProgressBar`, `PaceStripe`, `PagesChart`. Wide, a book's figures are a row instead: `BookFigures` on its page, `BigCard` on the shelf's large card, both from `ReadingPace` |
 | A device's row; a tile of Your stats | `DeviceRow`, `StatsTile` |
 | The welcome page: the deck, the line down it, and the app's own cards with nobody behind them | `Welcome`, with `WelcomeSamples` and `js/welcomeLine.js`. A card is a sample when its host is (`EntryHost.Sample`, `SessionForm.Sample`): it changes on the page and asks the Gateway for nothing |
-| The logo, as wide as what it is put in; `Full` for all gold, as a full loading bar is | `Logo`. Its outlines are in `index.html`, once, and its colours in `css/splash.css` (`--amber` for what is read, `--unread`, `--marker`). The icons are `mark*.png` and `mark.svg`: give a new one a new name, because phones keep an old icon under its old address |
+| The logo, as wide as what it is put in; `Full` for all gold, as a full loading bar is | `Logo`. Its outlines are in `index.html`, once, and its colours are the header's (`--header-read`, `--header-left` in `css/app.css`) and `--marker`. The icons are `mark*.png` and `mark.svg`: give a new one a new name, because phones keep an old icon under its old address |
 | The busy placeholder, for every wait after the first: a loading picture over the full gold name | `Settling`. It carries `data-waiting`, which is how `js/opening.js` knows the page is not ready: a wait drawn any other way needs that attribute too |
 | Whether somebody has signed in on this device, which decides how the next visit opens and nothing else | `RememberedReader` (`SeenAsync` from the layout, `ForgetAsync` on signing out) |
 | Fetching the shelf's covers in the background, so a tab opened for the first time has its jackets | `CoverWarmer` (once, on the shelf), driving `js/coverWarm.js` |
@@ -65,7 +65,7 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | Getting, replacing and revoking the widget URL (the Devices page's foot) | `WidgetAddress` |
 | A book from the top: its jacket (`Held` keeps its place on a page opened cold), then title, byline, categories | `BookJacket` and `BookIdent` (the Book page, which `BookReading` lays out twice, and a Book's public page) |
 | A cover's larger picture faded in over the small one | `LargerCover` |
-| A page in its book's jacket colours, put back when it is left | `JacketColours` (driving `js/coverPalette.js`) |
+| A page in its book's jacket colours, its header too, put back when it is left | `JacketColours` (driving `js/coverPalette.js`). What sits in the header takes its colour from `--header-read`, `--header-left` and `--header-ink`, not from `--amber`, so a jacket repaints it |
 | The back chevron at the top left of a page about one book | `BookBack` |
 | Share on the Book page: its button mirroring the back arrow, and the panel that names who recommends it and sends the link | `BookShare`, which opens `SharePanel` (styles in `css/share.css`) |
 | "Ana recommends this book" on a Book's public page, asked of Library by the link's code | `RecommendedBy` |

@@ -8,8 +8,7 @@
 */
 
 :root {
-    /* The logo's two colours that are its own. What has been read is --amber. */
-    --unread: #6fae8e;
+    /* Its other two are the header's: --header-read and --header-left (css/app.css). */
     --marker: #f6f3ea;
 }
 
@@ -24,9 +23,9 @@
 }
 
 .wordmark__read,
-.wordmark--full .wordmark__left { fill: var(--amber); }
+.wordmark--full .wordmark__left { fill: var(--header-read); }
 .wordmark__left,
-.wordmark--empty .wordmark__read { fill: var(--unread); }
+.wordmark--empty .wordmark__read { fill: var(--header-left); }
 .wordmark__marker { fill: var(--marker); }
 
 /* The loading screen ------------------------------------------------------ */

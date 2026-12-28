@@ -248,7 +248,7 @@
 
         const draw = now => {
             h1.style.backgroundImage = lines.map(({ letters }) => `linear-gradient(90deg,${letters.map(({ left, starts }, n) => {
-                const colour = `color-mix(in srgb,var(--amber) ${Math.round(clamp((now - starts) / EACH) * 100)}%,var(--unread))`;
+                const colour = `color-mix(in srgb,var(--amber) ${Math.round(clamp((now - starts) / EACH) * 100)}%,var(--header-left))`;
                 return `${colour} ${n ? left : 0}px,${colour} ${n + 1 < letters.length ? `${letters[n + 1].left}px` : "100%"}`;
             }).join()})`).join();
         };

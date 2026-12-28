@@ -4,7 +4,8 @@
 // the page (--mesh in app.css) — become the cover's three most present colours. And the accent —
 // buttons, the progress bar, the monogram — becomes the cover's most saturated colour, made pale,
 // and paler still where it needs to be to read (see coloursOf), with a little of its hue in the
-// ground under it all. Everything else is left to the theme; the ink never changes.
+// ground under it all. The header is in the accent too, "Tracker" in a softer shade of it. Everything
+// else is left to the theme; the ink never changes.
 //
 // The colours are read here rather than in Catalog because the reading is cheap — forty pixels
 // across — and putting it there would mean a migration and a library to decode images for what
@@ -20,6 +21,7 @@ const STORAGE = "readingtracker.palette.";
 const root = document.documentElement;
 const washNames = ["--wash-accent", "--wash-warm", "--wash-cool"];
 const accentNames = ["--accent", "--accent-hover", "--accent-soft", "--accent-ink", "--ground"];
+const headerNames = ["--header-read", "--header-left", "--header-ink"];
 const washTints = [30, 25, 18];   // percent. The Gateway's link previews read a cover as this file does (Previews/JacketPalette.cs).
 
 let current = null;   // the colours read from the cover on screen, or null
@@ -173,11 +175,23 @@ function putOn(element, names, values) {
     names.forEach((name, i) => values ? element.style.setProperty(name, values[i]) : element.style.removeProperty(name));
 }
 
+/**
+ * The header's colours, in the order of headerNames: the accent, a softer shade of it, and the ink on it.
+ * A jacket with no colour fit to be one gives the theme's accent, which is what its page is in.
+ */
+function headerOf(accents) {
+    const [accent, ink, ground] = accents
+        ? [accents[0], accents[3], accents[4]]
+        : ["var(--accent)", "var(--accent-ink)", "var(--page)"];
+    return [accent, `color-mix(in srgb, ${accent} 74%, ${ground})`, ink];
+}
+
 /** The page in the current colours; with none, in the theme's own. */
 function paint() {
     const { washes, accents } = current ? coloursOf(current) : {};
     putOn(root, washNames, washes?.map((rgb, i) => `rgb(${rgb} / ${washTints[i]}%)`));
     putOn(root, accentNames, accents);
+    putOn(root, headerNames, current && headerOf(accents));
 }
 
 /** The colours of a cover's bytes, kept for next time; null where they are not an image after all. */
