@@ -17,21 +17,23 @@
     a reader can be tried: a status picked, the slider moved. Everything else on them is out of reach,
     and nothing here asks the Gateway for anything.
 
-    The page waits for its jackets behind the boot screen's own animation (the curtain), because on a
-    cold visit they can be a moment behind the runtime: the last half second of the wait belongs to
-    the wait, not to the page. It is built and painted underneath the whole time, which is what lets
-    the two cross-fade. The cards come after that, one at a time, so they hold up nothing.
+    The page waits for its jackets behind the loading screen (the curtain), because on a cold visit
+    they can be a moment behind the runtime: the last half second of the wait belongs to the wait, not
+    to the page. It is built and painted underneath the whole time, which is what lets the two
+    cross-fade. On the first page of a visit the opening is over it instead, and brings in the title,
+    the button and the deck itself (js/opening.js, welcomeArrives). The cards come after that, one at a
+    time, so they hold up nothing.
 *@
 
 <div class="welcome">
     <div class="welcome__curtain @(_dressed ? "welcome__curtain--lifted" : null)" aria-hidden="@(_dressed ? "true" : null)">
-        <Settling />
+        <Settling Waiting="!_dressed" />
     </div>
 
     <div @ref="_page">
         @* Not a header element: the app's own header has rules and a script (js/headerAway.js) that would take it for theirs. *@
         <div class="welcome__bar">
-            <b>ReadingTracker</b>
+            <Logo />
         </div>
 
         <section class="welcome__top">
@@ -150,12 +152,13 @@
 
     private void Picked(LibraryEntry entry) => _wanted = entry;
 
-    /// <summary>The jackets are in: the page is shown, and only then are the cards built, a frame apart. Together they held it still.</summary>
+    /// <summary>The jackets are in: the page is shown, and only once the opening is over are the cards built, a frame apart. They held it still.</summary>
     private async Task Dressed()
     {
         _dressed = true;
         StateHasChanged();
         await Task.Delay(50);
+        await JS.InvokeVoidAsync("readingTracker.opened");
 
         while (_cards < _steps.Count && !_gone)
         {

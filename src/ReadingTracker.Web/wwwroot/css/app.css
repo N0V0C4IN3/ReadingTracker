@@ -204,11 +204,12 @@ body {
 }
 
 /*
-    The page's colour and its mesh. The settling splash paints the same canvas over the page it is
-    covering, so that covering the page does not cover the mesh.
+    The page's colour and its mesh. The settling splash and the opening (css/splash.css) paint the
+    same canvas over the page they are covering, so that covering the page does not cover the mesh.
 */
 body,
-.splash--settling {
+.splash--settling,
+.opening__ground {
     /*
         Four broad fields of colour blended into one soft mesh, so the translucent surfaces above
         have something to be translucent against wherever they sit on the page, not only in the top
@@ -250,7 +251,8 @@ body,
 */
 @supports (-webkit-touch-callout: none) and (color: oklch(from red l c calc(h + 1) / 1)) {
     body,
-    .splash--settling {
+    .splash--settling,
+    .opening__ground {
         --foot: color-mix(in srgb, var(--ground), color-mix(in oklab, var(--wash-foot), rgb(from var(--wash-cool) r g b)) 25%);
 
         background-color: var(--foot);
@@ -344,16 +346,11 @@ header::before {
     background: var(--card);
 }
 
-header > a:first-child {
-    font: 700 20px/1.55 var(--serif);
-    letter-spacing: -0.02em;
-    text-decoration: none;
-    color: var(--ink);
-    transition: color var(--quick) var(--ease);
-}
-
-header > a:first-child:hover {
-    color: var(--amber);
+/* The logo (Components/Logo.razor), home. The padding is for a finger: the name is 20px tall. */
+header > .logo {
+    flex: none;
+    width: 170px;
+    padding-block: 5px;
 }
 
 /*
@@ -1379,305 +1376,6 @@ button.danger:hover:not(:disabled) {
     display: flex;
     flex-wrap: wrap;
     gap: 0.4rem;
-}
-
-/* Boot -------------------------------------------------------------------- */
-
-/*
-    What is on screen while the WebAssembly runtime downloads — before there is an application to
-    render anything. It is the first thing anyone sees on a cold visit, so it is centred and it
-    says how far along it is, rather than sitting in the top-left corner saying "Loading…".
-*/
-.splash {
-    /* One pace for the page turn and the falling books, so the two waits never drift apart. */
-    --cycle: 2s;
-
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 1.25rem;
-    padding: 2rem;
-}
-
-/*
-    A book being read: two pale pages, a spine, and one leaf lifting off the right-hand page,
-    turning over, and settling on the left. The leaf fades into the left page once it has landed
-    rather than snapping back to start again, so the loop has no seam; the next leaf fades in on
-    the right. Seen from above, on a short perspective, so the turn has some depth to it.
-*/
-.splash__book {
-    position: relative;
-    width: 3.8rem;
-    height: 2.5rem;
-    perspective: 14rem;
-}
-
-/* The spine: a hairline of page colour between the two halves. */
-.splash__book::before {
-    content: "";
-    position: absolute;
-    left: calc(50% - 1px);
-    top: 0;
-    bottom: 0;
-    width: 2px;
-    background: var(--page);
-    z-index: 1;
-}
-
-.splash__page {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 50%;
-    background: var(--accent);
-    opacity: 0.3;
-}
-
-.splash__page--left { left: 0; border-radius: 3px 1px 1px 3px; }
-.splash__page--right { right: 0; border-radius: 1px 3px 3px 1px; }
-
-.splash__leaf {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 50%;
-    width: 50%;
-    border-radius: 1px 3px 3px 1px;
-    background: var(--accent);
-    transform-origin: left center;
-    animation: turn var(--cycle) var(--ease) infinite;
-}
-
-@keyframes turn {
-    0%        { transform: rotateY(0deg); opacity: 0; }
-    10%       { transform: rotateY(0deg); opacity: 1; }
-    55%       { transform: rotateY(-180deg); opacity: 1; }
-    70%       { transform: rotateY(-180deg); opacity: 1; }
-    88%, 100% { transform: rotateY(-180deg); opacity: 0; }
-}
-
-/*
-    Three waits, one chosen at random ---------------------------------------
-
-    The page turn above is no longer the only one. index.html draws all three and picks one on the
-    first paint, writing the answer to the root element; every screen drawn afterwards — the boot
-    screen and each Settling — reads that same answer, so a reader gets one wait per visit rather
-    than a different one each time something loads. Picking per-component would break the thing
-    Settling exists to protect: the handover from the runtime's screen to the app's is invisible
-    only while both are showing the same shape.
-
-    No attribute at all leaves the page turn showing. That is what a blocked script, a cached
-    index.html from before this, or a reader with JavaScript off will get, and it is exactly what
-    was here before — the random pick is an embellishment on a screen that already worked.
-*/
-.splash__stack,
-.splash__reader {
-    display: none;
-}
-
-:root[data-loader="stack"] .splash__book { display: none; }
-:root[data-loader="stack"] .splash__stack { display: flex; }
-
-:root[data-loader="reader"] .splash__book { display: none; }
-:root[data-loader="reader"] .splash__reader { display: block; }
-
-/*
-    Books landing on a pile. Everything is in em against the one font-size below, so the whole
-    thing is resized by changing that single value.
-
-    Nothing between this and the screen edge may clip: a book begins its fall 2.6em above the pile,
-    which is outside this box. On the splash there is nothing but empty page up there.
-*/
-.splash__stack {
-    flex-direction: column-reverse;
-    align-items: center;
-    justify-content: flex-start;
-    /* Air between the books. Tighter than this and five of them read as one
-       hatched block rather than as five things that were put down separately. */
-    gap: 0.2em;
-    height: 2.75em;
-    font-size: 1rem;
-}
-
-/*
-    One green, the page turn's own, so the two are plainly the same app talking. Every book stays
-    level — nothing rotates. With neither colour nor tilt telling them apart, that work is done by
-    width and by where each comes to rest (--x), and no two agree: a pile squared up in the hand
-    but not in the eye.
-
-    The offsets alternate, and they are just big enough to be read as alternating. Too small and
-    they average out into a pile that merely looks slightly off-centre; too big and the pile stops
-    being a pile and becomes a zigzag, which is a pattern rather than an accident. This is the
-    middle of that: the eye follows the lean from book to book — the thing that says somebody put
-    these down one at a time — while the stack still reads as sitting on one spot. The two sides
-    get different magnitudes as well, so the leans do not answer each other exactly.
-
-    No curve on the shorthand; the drop sets its own below.
-*/
-/*
-    The lean is `left` on a relatively positioned book, not a translateX inside the keyframes.
-    Two reasons. It keeps the animated property to translateY and opacity alone, which is the pair
-    a browser is happiest handing to the compositor — a transform whose value is built out of a
-    custom property is the kind of thing that quietly stops qualifying. And it separates the two
-    ideas: where a book sits is a static fact about that book, and the only thing the animation is
-    for is the falling.
-*/
-.splash__stack-book {
-    position: relative;
-    height: 0.34em;
-    border-radius: 0.08em;
-    background: var(--accent);
-    animation: stack var(--cycle) infinite;
-}
-
-/*
-    The cycle is the page turn's own (--cycle, on .splash), so the two waits keep the same pace
-    whichever one a visit draws. It was 1.6s, which read as hurried next to it: the books came
-    down in a rush and were gone again. The stagger is 0.12s, in proportion. It is still drawn over waits that
-    are frequently short — a book's details arrive in a few hundred milliseconds — so the pile
-    is down by 0.96s rather than the 0.78s it was, but the first book is landing at 0.6s, which
-    is soon enough that a short wait still shows books arriving and not only falling.
-*/
-.splash__stack-book:nth-child(1) { width: 2.4em; left: -0.26em; animation-delay: 0s; }
-.splash__stack-book:nth-child(2) { width: 2.0em; left:  0.32em; animation-delay: 0.12s; }
-.splash__stack-book:nth-child(3) { width: 2.6em; left: -0.34em; animation-delay: 0.24s; }
-.splash__stack-book:nth-child(4) { width: 1.8em; left:  0.22em; animation-delay: 0.36s; }
-.splash__stack-book:nth-child(5) { width: 2.2em; left: -0.3em;  animation-delay: 0.48s; }
-
-/*
-    Straight down, from two and a half book-heights of clear air, on a curve that accelerates: a
-    thing that slows as it nears the ground is being lowered onto it, not dropped. No sideways
-    drift either — each book falls plumb onto its own spot, which is what makes the off-centre
-    landings read as a pile rather than as a slide-in.
-
-    Smoother than it was in two ways. The fall starts more gently and gathers less speed, so the
-    book meets the pile at a pace the eye can follow instead of arriving at a snap; and the
-    settle is a shallower, longer rise and return, each leg on a curve that eases at both ends,
-    so the book comes to rest rather than bounces. A hold, then a slow fade, so nothing pops.
-*/
-@keyframes stack {
-    0%        { opacity: 0; transform: translateY(-2.6em);
-                animation-timing-function: cubic-bezier(0.4, 0, 0.8, 0.5); }
-    30%       { opacity: 1; transform: translateY(0);
-                animation-timing-function: var(--ease-out); }
-    38%       { transform: translateY(-0.07em);
-                animation-timing-function: var(--ease); }
-    48%       { transform: translateY(0); }
-    78%       { opacity: 1; transform: translateY(0); }
-    90%, 100% { opacity: 0; transform: translateY(0.3em); }
-}
-
-/*
-    A page setting itself on an e-reader — the device this app already knows about, in DeviceTokens
-    and the KOReader plugin. The boot screen's own three values, applied to a device instead of a
-    book: the still part in accent held back to the same 0.3 the pages use, the moving part in
-    accent at full like the leaf, and --page for the gap between them.
-*/
-.splash__reader {
-    position: relative;
-    width: 2.5em;
-    height: 3.4em;
-    /* The deeper chin an e-reader has. */
-    padding: 0.22em 0.22em 0.5em;
-    border-radius: 0.2em;
-    font-size: 0.8rem;
-}
-
-/* The bezel is a layer of its own rather than the box's background, so holding it back to a tint
-   does not drag the screen and the type back with it. */
-.splash__reader::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    border-radius: inherit;
-    background: var(--accent);
-    opacity: 0.3;
-}
-
-.splash__screen {
-    position: relative;
-    z-index: 1;
-    display: block;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    border-radius: 0.04em;
-    background: var(--page);
-}
-
-.splash__line {
-    position: absolute;
-    left: 0.16em;
-    height: 0.1em;
-    border-radius: 0.05em;
-    background: var(--accent);
-    transform-origin: left center;
-    /* Shortened with the stack, and for the same reason: the page has to finish setting itself
-       inside the wait it is drawn over, or a reader only ever sees the first two lines. */
-    animation: render 1.6s var(--ease-out) infinite;
-}
-
-/* Ragged down the right, the way set type is. */
-.splash__line:nth-child(1) { top: 0.3em;  width: 1.5em;  animation-delay: 0s; }
-.splash__line:nth-child(2) { top: 0.62em; width: 1.15em; animation-delay: 0.09s; }
-.splash__line:nth-child(3) { top: 0.94em; width: 1.4em;  animation-delay: 0.18s; }
-.splash__line:nth-child(4) { top: 1.26em; width: 0.95em; animation-delay: 0.27s; }
-.splash__line:nth-child(5) { top: 1.58em; width: 1.3em;  animation-delay: 0.36s; }
-
-@keyframes render {
-    0%, 4%    { transform: scaleX(0); opacity: 0; }
-    20%, 76%  { transform: scaleX(1); opacity: 1; }
-    88%, 100% { transform: scaleX(1); opacity: 0; }
-}
-
-/*
-    The same wait, once the application is running. Identical to the boot screen on purpose — see
-    Components/Settling.razor — so the handover from the runtime's own screen to this one cannot be
-    seen. It inherits everything from .splash; the only difference is that it is laid over a page
-    that already exists, so it fills the window rather than the document.
-*/
-.splash--settling {
-    position: absolute;
-    inset: 0;
-    /* Over the header, which is the only other thing with a z-index this high: a loading screen
-       with a bar across its top is two screens, and the bar's Sign in button on a page in the
-       middle of signing in is worse than that. */
-    z-index: 25;
-    min-height: 100vh;
-    /* Its canvas is the body's own, mesh and all (.splash--settling, with body): a flat fill here would be a
-       slab of bare colour down the middle of a book's page while its jacket's colours glide in either side. */
-}
-
-/* The download is finished by the time this draws; the bar says so rather than restarting. */
-.splash__fill--settled {
-    width: 100%;
-}
-
-.splash__title {
-    margin: 0;
-    font: 700 1.25rem/1.55 var(--serif);
-    letter-spacing: -0.02em;
-}
-
-.splash__track {
-    width: min(15rem, 60vw);
-    height: 4px;
-    border-radius: 999px;
-    background: var(--fill-hover);
-    overflow: hidden;
-}
-
-/* The runtime publishes its progress as a percentage on the document; this is that number, drawn.
-   The fallback keeps a sliver visible before the first update arrives. */
-.splash__fill {
-    height: 100%;
-    width: var(--blazor-load-percentage, 5%);
-    border-radius: 999px;
-    background: var(--accent);
-    transition: width 200ms var(--ease);
 }
 
 /* Cover flow --------------------------------------------------------------- */
@@ -4881,6 +4579,8 @@ main:has(.import) {
     background: var(--danger-soft);
     color: var(--danger);
     border-top: 1px solid var(--danger);
+    /* Over the opening: the app may stop before the page under it is ready. */
+    z-index: 101;
 }
 
 /* Translucency ------------------------------------------------------------ */
@@ -5002,13 +4702,13 @@ main:has(.import) {
         transition: none;
     }
 
-    header > a:first-child {
+    header > .logo {
         margin-right: auto;
     }
 
     @media (max-width: 360px) {
-        header > a:first-child {
-            font-size: 16px;
+        header > .logo {
+            width: 140px;
         }
     }
 

@@ -4,6 +4,7 @@
 @using ReadingTracker.Web.Pages
 @inject NavigationManager Navigation
 @inject Orientation Orientation
+@inject RememberedReader Remembered
 
 @*
     The welcome screen goes without the bar across the top. It has the application's name and the way
@@ -25,7 +26,7 @@
 @if (!Bare)
 {
     <header>
-        <a href="">ReadingTracker</a>
+        <a href="" class="logo"><Logo /></a>
         <ImportBadge />
         <ReadingGoalBadge />
         <LoginDisplay />
@@ -98,6 +99,8 @@
         var state = await pending;
 
         _signedIn = state.User.Identity?.IsAuthenticated ?? false;
+
+        await Remembered.SeenAsync(_signedIn);
     }
 
     private void Locate()

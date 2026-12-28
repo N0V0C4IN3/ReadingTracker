@@ -4,6 +4,7 @@
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject IOptions<DevSignInOptions> DevSignIn
 @inject GatewayDevicesClient Devices
+@inject RememberedReader Remembered
 
 @*
     Who is signed in, and the way in or out.
@@ -126,6 +127,8 @@
     /// </summary>
     private async Task SignOut()
     {
+        await Remembered.ForgetAsync();
+
         // Registered only when dev sign-in is enabled, so this is what tells the two apart.
         if (AuthenticationStateProvider is DevAuthenticationStateProvider dev)
         {
