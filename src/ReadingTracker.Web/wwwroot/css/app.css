@@ -1081,6 +1081,30 @@ a.entry__cover {
     color: var(--header-ink);
 }
 
+/* Nobody signed in: a person on a soft ground, in the same circle. */
+.account__monogram--nobody {
+    position: relative;
+    background: color-mix(in srgb, var(--header-read) 18%, transparent);
+    color: var(--header-read);
+}
+
+.account__monogram--nobody:is(:hover, :active):not(:disabled) {
+    background: color-mix(in srgb, var(--header-read) 28%, transparent);
+    color: var(--header-read);
+}
+
+/* 44px for a finger, past the circle's edge, so the bar is no taller for it. */
+.account__monogram--nobody::after {
+    content: "";
+    position: absolute;
+    inset: calc((100% - 44px) / 2);
+}
+
+.account__monogram svg {
+    width: 20px;
+    height: 20px;
+}
+
 /* The menu it opens: css/menu.css. */
 
 /*

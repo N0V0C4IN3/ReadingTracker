@@ -1,0 +1,11 @@
+@inject NavigationManager Navigation
+
+@*
+    "Sign in" as a word in a sentence, on a page that is only there for a reader. Signing in through
+    it comes back to that page: the address alone would end on the shelf.
+*@
+<a href="authentication/login" @onclick="SignIn" @onclick:preventDefault>Sign in</a>
+
+@code {
+    private void SignIn() => Navigation.NavigateToLogin("authentication/login");
+}
