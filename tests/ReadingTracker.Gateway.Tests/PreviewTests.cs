@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text.RegularExpressions;
 using ReadingTracker.Gateway.Previews;
 using SkiaSharp;
 
@@ -42,7 +43,7 @@ public sealed class PreviewTests(GatewayFixture fixture)
     }
 
     private static string Tag(string page, string property) =>
-        System.Text.RegularExpressions.Regex.Match(page, $"""(?:property|name)="{property}" content="([^"]*)" """.TrimEnd()).Groups[1].Value;
+        Regex.Match(page, $"""(?:property|name)="{property}" content="([^"]*)" """.TrimEnd()).Groups[1].Value;
 
     [Fact]
     public async Task Names_the_book_and_who_recommends_it_in_tags_a_messenger_reads()
@@ -259,6 +260,54 @@ public sealed class PreviewTests(GatewayFixture fixture)
 
         Assert.Equal(other.Pixels, one.Pixels);
     }
+
+    [Fact]
+    public void Lets_the_card_show_through_the_logo_on_a_books_picture()
+    {
+        foreach (var cover in new byte[]?[] { null, Png(40, 60, SKColors.DarkGreen), Png(40, 60, SKColors.White), Png(40, 60, SKColors.Crimson) })
+        {
+            using var card = SKBitmap.Decode(PreviewCard.DrawBook(new("Frankenstein", "Mary Shelley", RecommendedBy: null, cover)));
+
+            // In the stem of the R and of the T, and the bare card just under each.
+            Assert.Equal(0.40f, WhiteOver(card.GetPixel(455, 120), card.GetPixel(455, 134)), 0.02f);
+            Assert.Equal(0.28f, WhiteOver(card.GetPixel(578, 120), card.GetPixel(578, 134)), 0.02f);
+        }
+    }
+
+    [Fact]
+    public void Has_the_logo_in_its_own_colours_on_readingtrackers_picture()
+    {
+        using var card = SKBitmap.Decode(PreviewCard.DrawWelcome());
+
+        Assert.Equal(new SKColor(0xf2, 0xb8, 0x4b), card.GetPixel(152, 268));
+        Assert.Equal(new SKColor(0xf6, 0xf3, 0xea), card.GetPixel(402, 268));
+        Assert.Equal(new SKColor(0x6f, 0xae, 0x8e), card.GetPixel(430, 268));
+    }
+
+    [Theory]
+    [InlineData("wm-reading", "read")]
+    [InlineData("wm-tracker", "left")]
+    public void Draws_the_logo_from_the_same_outlines_as_the_web_frontend(string there, string here)
+    {
+        var src = new DirectoryInfo(AppContext.BaseDirectory);
+
+        while (!Directory.Exists(Path.Combine(src.FullName, "src", "ReadingTracker.Web")))
+        {
+            src = src.Parent ?? throw new InvalidOperationException("Not run from inside the repository.");
+        }
+
+        string Read(params string[] path) => File.ReadAllText(Path.Combine([src.FullName, "src", .. path]));
+        var word = Regex.Match(Read("ReadingTracker.Web", "wwwroot", "index.html"), $"""<g id="{there}">(.*?)</g>""", RegexOptions.Singleline).Value;
+        var letters = string.Concat(Regex.Matches(word, """ d="([^"]+)" """.TrimEnd()).Select(letter => letter.Groups[1].Value));
+
+        Assert.NotEmpty(letters);
+        Assert.Contains($"""id="{here}" """, Read("ReadingTracker.Gateway", "Previews", "Logo.svg"));
+        Assert.Contains($"""d="{letters}" """.TrimEnd(), Read("ReadingTracker.Gateway", "Previews", "Logo.svg"));
+    }
+
+    /// <summary>How strong a white laid over <paramref name="ground"/> makes <paramref name="seen"/>, from 0 to 1.</summary>
+    private static float WhiteOver(SKColor seen, SKColor ground) =>
+        (seen.Red + seen.Green + seen.Blue - ground.Red - ground.Green - ground.Blue) / (765f - ground.Red - ground.Green - ground.Blue);
 
     /// <summary>A title no font here has, which is left off: a card with nothing where the title goes.</summary>
     private const string Undrawn = "森";

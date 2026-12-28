@@ -9,9 +9,9 @@ namespace ReadingTracker.Gateway.Previews;
 /// <summary>
 /// The picture a messenger shows under a shared book's link (ADR-0021), in the app's look on its
 /// dark theme: the jacket's colours as the mesh behind (JacketPalette), the frosted card on it,
-/// the cover on the card, and the title and author beside it, with the recommender's name above
-/// them in the jacket's accent when the link names one. 1200×630, the size Open Graph previewers
-/// crop least.
+/// the cover on the card, and the title and author beside it under the logo, with the recommender's
+/// name above them in the jacket's accent when the link names one. 1200×630, the size Open Graph
+/// previewers crop least.
 ///
 /// The title is in Besley where it can be (TitleFace), and everything else in Inter, which has
 /// Latin, Greek and Cyrillic. Words in any other script would draw as empty boxes, so they are left
@@ -26,7 +26,7 @@ public static class PreviewCard
     /// Raised with any change to how the card is drawn. It is part of a card's address
     /// (PreviewEndpoints), so one kept by a messenger in the old look is not shown for the new.
     /// </summary>
-    public const int Design = 3;
+    public const int Design = 4;
 
     /// <summary>What ReadingTracker says of itself, on its own card and wherever a book says nothing.</summary>
     public const string Tagline = "Keep track of the books you read, and share the ones you love.";
@@ -62,7 +62,7 @@ public static class PreviewCard
     /// <summary>ReadingTracker's own card, for an address that names no book.</summary>
     public static byte[] DrawWelcome() => Draw(JacketPalette.Theme, cover: null, (canvas, card) =>
     {
-        Wordmark(canvas, card.Left + 80, card.MidY - 30, 40, DarkTheme.Ink);
+        Logo.Draw(canvas, card.Left + 80, card.MidY - 30, 520, Logo.Full);
         using var font = new SKFont(Regular.Value, 32);
         using var ink = new SKPaint { Color = DarkTheme.InkSoft, IsAntialias = true };
         canvas.DrawText(Tagline, card.Left + 80, card.MidY + 40, SKTextAlign.Left, font, ink);
@@ -221,7 +221,7 @@ public static class PreviewCard
     {
         var y = column.Top;
 
-        Wordmark(canvas, column.Left, y + 20, 20, DarkTheme.InkFaint);
+        Logo.Draw(canvas, column.Left, y + 20, 230, Logo.SeeThrough);
         y += 64;
 
         using var nameFont = new SKFont(SemiBold.Value, 26);
@@ -308,14 +308,6 @@ public static class PreviewCard
         return top + 54;
     }
 
-    /// <summary>READINGTRACKER spaced out, as the header sets it.</summary>
-    private static void Wordmark(SKCanvas canvas, float x, float baseline, float size, SKColor colour)
-    {
-        using var font = new SKFont(SemiBold.Value, size);
-        using var ink = new SKPaint { Color = colour, IsAntialias = true };
-        new Lettering(font, 0.16f).Draw(canvas, "READINGTRACKER", x, baseline, ink);
-    }
-
     /// <summary>
     /// The words as they are drawn: an accent joined to its letter, every space one that all the
     /// fonts here have, and the invisible characters a name may keep (ADR-0020) gone. A font draws
@@ -342,7 +334,7 @@ public static class PreviewCard
         return font.ContainsGlyphs(text);
     }
 
-    /// <summary>A font with its letters set closer or wider than they come, by <paramref name="Spacing"/> of its size.</summary>
+    /// <summary>A font with its letters set closer than they come, by <paramref name="Spacing"/> of its size.</summary>
     private readonly record struct Lettering(SKFont Font, float Spacing = 0)
     {
         public float Measure(string text) =>
