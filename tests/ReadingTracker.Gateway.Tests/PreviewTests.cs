@@ -250,6 +250,8 @@ public sealed class PreviewTests(GatewayFixture fixture)
     [InlineData("Pourquoi\u202F?", "Pourquoi\u00A0?")]
     [InlineData("\uFEFFLes Mise\u0301rables", "Les Misérables")]
     [InlineData("War\tand\u200B Peace", "War and Peace")]
+    [InlineData("Word™\uFE0F", "Word™")]
+    [InlineData("Broken\uFFFE", Undrawn)]
     public void Draws_a_title_with_no_box_for_what_cannot_be_seen_and_its_accents_in_place(string title, string plain)
     {
         using var one = Card(title);

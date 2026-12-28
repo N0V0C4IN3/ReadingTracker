@@ -225,7 +225,7 @@ public static class PreviewCard
         y += 64;
 
         using var nameFont = new SKFont(SemiBold.Value, 26);
-        y = content.RecommendedBy is { Length: > 0 } name && Drawable(SemiBold.Value, name)
+        y = content.RecommendedBy is { } name && !string.IsNullOrWhiteSpace(name) && Drawable(SemiBold.Value, name)
             ? Recommended(canvas, column, y, name, nameFont, accent) + 30
             : y + 18;
 
@@ -326,13 +326,21 @@ public static class PreviewCard
         text is null ? null : string.Concat(text.EnumerateRunes().Select(rune => Rune.GetUnicodeCategory(rune) switch
         {
             UnicodeCategory.Format => "",
+            // How the character before is to look, as text or as an emoji.
+            _ when rune.Value is >= 0xFE00 and <= 0xFE0F => "",
+            // Not a character at all, and Normalize throws at it: as one that no font here has.
+            _ when rune.Value is 0xFFFE => "\uFFFD",
             UnicodeCategory.SpaceSeparator when rune.Value is 0x00A0 or 0x2007 or 0x202F => "\u00A0",
             UnicodeCategory.SpaceSeparator or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator or UnicodeCategory.Control => " ",
             _ => rune.ToString(),
         })).Normalize();
 
     /// <summary>Whether the font has everything in <paramref name="text"/>, once Plain.</summary>
-    private static bool Drawable(SKTypeface face, string text) => face.ContainsGlyphs(text);
+    private static bool Drawable(SKTypeface face, string text)
+    {
+        using var font = new SKFont(face);
+        return font.ContainsGlyphs(text);
+    }
 
     /// <summary>A font with its letters set closer or wider than they come, by <paramref name="Spacing"/> of its size.</summary>
     private readonly record struct Lettering(SKFont Font, float Spacing = 0)

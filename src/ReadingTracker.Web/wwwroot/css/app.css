@@ -1081,6 +1081,8 @@ a.entry__cover {
     color: var(--header-ink);
 }
 
+/* The menu it opens: css/menu.css. */
+
 /* Nobody signed in: a person on a soft ground, in the same circle. */
 .account__monogram--nobody {
     position: relative;
@@ -1100,12 +1102,10 @@ a.entry__cover {
     inset: calc((100% - 44px) / 2);
 }
 
-.account__monogram svg {
+.account__monogram--nobody svg {
     width: 20px;
     height: 20px;
 }
-
-/* The menu it opens: css/menu.css. */
 
 /*
     A switch of the kind a phone has: a pill track with a knob that slides to the far end and

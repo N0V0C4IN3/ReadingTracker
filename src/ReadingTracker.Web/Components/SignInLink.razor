@@ -1,11 +1,27 @@
+@using Microsoft.Extensions.Options
+@using ReadingTracker.Web.Services
+@inject AuthenticationStateProvider Auth
+@inject IOptions<DevSignInOptions> DevSignIn
 @inject NavigationManager Navigation
 
 @*
-    "Sign in" as a word in a sentence, on a page that is only there for a reader. Signing in through
-    it comes back to that page: the address alone would end on the shelf.
+    The way in, as words in a sentence. Signing in through it comes back to the page it is on: the
+    address alone would end on the shelf. With dev sign-in (ADR-0009), whose own page leads nowhere,
+    that is without leaving it, as the default reader.
 *@
-<a href="authentication/login" @onclick="SignIn" @onclick:preventDefault>Sign in</a>
+<a href="authentication/login" @onclick="SignIn" @onclick:preventDefault>@ChildContent</a>
 
 @code {
-    private void SignIn() => Navigation.NavigateToLogin("authentication/login");
+    [Parameter, EditorRequired]
+    public RenderFragment? ChildContent { get; set; }
+
+    private async Task SignIn()
+    {
+        if (Auth is DevAuthenticationStateProvider dev && await dev.SignInAsync(DevSignIn.Value.DefaultReaderId))
+        {
+            return;
+        }
+
+        Navigation.NavigateToLogin("authentication/login");
+    }
 }
