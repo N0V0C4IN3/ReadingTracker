@@ -3,7 +3,7 @@
 
     The loading screen is what is on screen while the WebAssembly runtime downloads, before there is an
     application to render anything: the logo, in the middle, with its marker blinking like a cursor.
-    index.html draws it for the first wait, where js/opening.js types it or splits it open, and
+    index.html draws it for the first wait, where js/opening.js plays it, and
     Components/Settling.razor for every one after.
 */
 
@@ -116,7 +116,8 @@
 
 /*
     The name in pieces, so that it can move (js/opening.js). Measured in the outlines' own units, 100 to
-    the em. The stage stands at the marker; what is left of it is cut off there, and so is what is right.
+    the em. The stage stands at the marker; what is left of it is cut off there, and so is what is right,
+    but for .stage__whole.
 */
 #opening .splash__name {
     font-size: calc(var(--name-w) / 13.11);

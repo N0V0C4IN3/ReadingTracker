@@ -28,12 +28,12 @@
 
     // Milliseconds.
     const SPLIT = 800, PAUSE = 120;
-    const WHOLE = 600, LEAST = 240;                // following a download that came at once, and the least a part of it takes
-    const HURRIED = 40, SETTLES = 70;              // a letter, with another waiting and without
+    const WHOLE = 600, LEAST = 240;                // the whole name, if the download came at once; and the least any step takes
+    const SETTLES = 70;                            // a typed letter that comes alone
     const QUIET = 300, BLINK = 900;                // how long without a letter until the marker blinks
     const LONGEST_HOLD = 300, STEADY_FRAME = 40;   // see painted()
 
-    // A cubic is a bezier with its handles at the thirds. SOFTLY is the first and then the second.
+    // A cubic is a bezier with its handles at the thirds. softly() is the first and then the second.
     const IN = "cubic-bezier(.3333,0,.6667,0)", OUT = "cubic-bezier(.3333,1,.6667,1)";
     const softly = (from, middle, to) => [{ ...from, easing: IN }, { ...middle, offset: .5, easing: OUT }, to];
 
@@ -41,18 +41,10 @@
     const still = window.readingTracker.prefersStillness();
     const mix = (from, to, k) => from + (to - from) * k;
     const clamp = x => Math.max(0, Math.min(1, x));
-    const span = (x, from, to) => clamp((x - from) / (to - from));
-    const soft = x => x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2;   // what SOFTLY draws
+    const soft = x => x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2;   // what softly() draws
     const at = x => `translateX(${x / 100}em)`;
 
     const nextFrame = () => new Promise(requestAnimationFrame);
-
-    // A movement that starts at a time of the page's clock, and stays where it ends.
-    function starting(when, node, frames, timing) {
-        const animation = node.animate(frames, { fill: "forwards", ...timing });
-        animation.startTime = when;
-        return animation;
-    }
 
     const el = (name, ...inside) => {
         const div = document.createElement("div");
@@ -116,7 +108,7 @@
 
         const timing = { duration: SPLIT, fill: "both" };
         const when = ms => ms / SPLIT;
-        const opening = (node, look) => node.animate([
+        const split = (node, look) => node.animate([
             { transform: look(0, 0) },
             { offset: when(60), transform: look(0, 0), easing: OUT },
             { offset: when(300), transform: look(0, 1) },
@@ -124,10 +116,10 @@
             { offset: when(625), transform: look(.5, 1), easing: OUT },
             { transform: look(1, 1) },
         ], timing);
-        const move = (node, place) => opening(node, (o, p) => at(place(o, p)));
+        const move = (node, place) => split(node, (o, p) => at(place(o, p)));
 
-        const split = [
-            opening(lens, o => `scale(${mix(2.1, 1, o)})`),
+        const moves = [
+            split(lens, o => `scale(${mix(2.1, 1, o)})`),
             move(stage, markAt),
             move(r, (o, p) => rAt(o, p) - markAt(o)),
             move(fromR, (o, p) => rAt(o, p) + NAME.r - markAt(o)),
@@ -143,7 +135,7 @@
         const breath = breathe(mark, .3, 1200);
 
         return {
-            drawn: split[0].finished,
+            drawn: moves[0].finished,
             complete: () => rest(mark, breath),
             flight: 480,
             ground: [0, 400],
@@ -157,7 +149,7 @@
     /** The name, following the download one of three ways: picked once a page load, and told how much has come. */
     function reader(name) {
         const ways = [fromTheMiddle, typed, opensUp], way = ways[Math.floor(Math.random() * ways.length)](name);
-        const come = () => clamp((parseFloat(root.style.getPropertyValue("--blazor-load-percentage")) || 0) / 100);
+        const downloaded = () => clamp((parseFloat(root.style.getPropertyValue("--blazor-load-percentage")) || 0) / 100);
 
         // Told in a frame, whose time its movements then start from. That frame hands them to the browser, so
         // scripts cannot stop between the two, and all of them keep the same time.
@@ -165,7 +157,7 @@
         const follow = () => {
             asked ??= requestAnimationFrame(() => {
                 asked = undefined;
-                way.reach(come());
+                way.reach(downloaded());
             });
         };
         const progress = new MutationObserver(follow);
@@ -176,10 +168,10 @@
         return {
             async complete() {
                 progress.disconnect();
-                cancelAnimationFrame(asked);
                 await nextFrame();
                 way.reach(1);
-                await way.finish();
+                await way.there();
+                way.finish();
             },
             flight: 360,
             ground: [200, 420],
@@ -188,8 +180,9 @@
     }
 
     // Moves each node smoothly to how much has come: [node, what it looks like with so much of it here, 0 to 1].
-    // One movement a node (see typed), made again from where it was when more comes.
-    function following(looks) {
+    // Once scripts stop, the browser starts neither a node's second movement nor, in older Safaris, one that still
+    // waits on a delay. So each node has one, with any wait inside it, made again from where it was when more comes.
+    function following(looks, { least = LEAST, detail = 40 } = {}) {
         let playing, from = 0, to = 0;
         looks.forEach(([node, look]) => Object.assign(node.style, look(0)));
 
@@ -200,10 +193,12 @@
                 }
                 const old = playing;
                 [from, to] = [mix(from, to, old?.[0].effect.getComputedTiming().progress ?? 0), part];
-                const steps = Math.ceil((to - from) * 40), duration = Math.max(LEAST, (to - from) * WHOLE);
-                playing = looks.map(([node, look]) => starting(document.timeline.currentTime, node,
-                    Array.from({ length: steps + 1 }, (_, k) => look(mix(from, to, k / steps))), { duration }));
+                const steps = Math.ceil((to - from) * detail), duration = Math.max(least, (to - from) * WHOLE);
+                playing = looks.map(([node, look]) => node.animate(
+                    Array.from({ length: steps + 1 }, (_, k) => look(mix(from, to, k / steps))), { duration, fill: "forwards" }));
+                playing.forEach(animation => { animation.startTime = document.timeline.currentTime; });
                 old?.forEach(animation => animation.cancel());
+                return duration;
             },
             there: () => playing[0].finished,
         };
@@ -213,8 +208,8 @@
     function fromTheMiddle(name) {
         const BEAT = 1500;
         const pairs = colour => Array.from({ length: READ }, (_, k) =>
-            el("stage__pair", letters(READ - k, READ - k, colour), letters(READ + 1 + k, READ + 1 + k, colour)));
-        const glow = pairs("glow"), lit = pairs(), unlit = el("stage__pair", letters(1, ALL, "dim"), ...glow);
+            el("stage__row", letters(READ - k, READ - k, colour), letters(READ + 1 + k, READ + 1 + k, colour)));
+        const glow = pairs("glow"), lit = pairs(), unlit = el("stage__row", letters(1, ALL, "dim"), ...glow);
         const row = el("stage__row", unlit, ...lit), { stage, mark } = stageOf(el("stage__whole", row)), bar = mark.firstChild;
 
         stage.style.transform = at(NAME.mark);
@@ -229,13 +224,12 @@
         // Each pair a little after the one before: begun in the past, so that none has a wait.
         glow.forEach((pair, k) => beat(pair, high => ({ opacity: high }), (k * .075 - .9) * BEAT));
 
-        const { reach, there } = following(lit.map((pair, k) => [pair, part => ({ opacity: soft(clamp(part * READ - k)) })]));
+        const follow = following(lit.map((pair, k) => [pair, part => ({ opacity: soft(clamp(part * READ - k)) })]));
         return {
-            reach,
-            async finish() {
-                await there();
+            ...follow,
+            finish() {
                 rest(bar, beats);
-                // From under the edges of the letters, which are then the logo's own.
+                // The dim name would show round the edges of the letters.
                 unlit.animate([{ opacity: 1 }, { opacity: 0 }], { duration: PAUSE, fill: "forwards" });
             },
         };
@@ -247,8 +241,12 @@
         const eading = letters(2, READ), tail = Array.from({ length: ALL - READ - 1 }, (_, k) => letters(READ + 2 + k, READ + 2 + k));
         const outR = el("stage__row", letters(1, 1), eading), outT = el("stage__row", letters(READ + 1, READ + 1), ...tail);
         const reading = el("stage__row", outR), tracker = el("stage__row", outT);
-        const { stage, mark } = stageOf(leftOf(reading), rightOf(tracker)), lens = el("stage__lens", stage);
+        const cut = leftOf(reading), { stage, mark } = stageOf(cut, rightOf(tracker)), lens = el("stage__lens", stage);
         name.append(lens);
+
+        // At the marker's left edge, not its middle: a letter cut there would show through as the marker breathes.
+        const EDGE = 4.5;
+        cut.style.transform = at(-EDGE);
 
         const slide = (node, px) => node.animate([{ transform: at(px) }, { offset: .15, transform: at(px), easing: OUT }, { transform: at(0) }], { duration: 260, fill: "both" });
         slide(outR, NAME.r + NAME.gap);
@@ -256,26 +254,21 @@
         const breath = breathe(mark, .5, 0);
 
         // A letter after T comes in as the room for it opens.
-        const come = (part, n) => soft(span(part * (NAME.width - NAME.tEnd + 30), ENDS[n - 2] - NAME.tEnd + 8, ENDS[n - 1] - NAME.tEnd + 26));
-        const { reach, there } = following([
+        const span = (x, from, to) => clamp((x - from) / (to - from));
+        const shownOf = (part, n) => soft(span(part * (NAME.width - NAME.tEnd + 30), ENDS[n - 2] - NAME.tEnd + 8, ENDS[n - 1] - NAME.tEnd + 26));
+        const follow = following([
             [lens, part => ({ transform: `scale(${mix(1.55, 1, part)})` })],
             [stage, part => ({ transform: at(markAt(part)) })],
-            [reading, part => ({ transform: at(rAt(part, 1) - markAt(part)) })],
+            [reading, part => ({ transform: at(rAt(part, 1) - markAt(part) + EDGE) })],
             [tracker, part => ({ transform: at(tAt(part, 1) - NAME.t - markAt(part)) })],
             // Not a sliver of it before it opens.
             [eading, part => ({ opacity: span(part, 0, .03) })],
             ...tail.map((letter, k) => [letter, part => {
-                const here = come(part, READ + 2 + k);
+                const here = shownOf(part, READ + 2 + k);
                 return { opacity: here, transform: at(-16 * (1 - here)) };
             }]),
         ]);
-        return {
-            reach,
-            async finish() {
-                await there();
-                rest(mark, breath);
-            },
-        };
+        return { ...follow, finish: () => rest(mark, breath) };
     }
 
     /** The name, typed, with the marker for a cursor: a letter for every fourteenth of the download. */
@@ -291,69 +284,39 @@
         const row = ENDS.map((_, n) => letters(n + 1, n + 1));
         const reading = el("stage__row", ...row.slice(0, READ)), tracker = el("stage__row", ...row.slice(READ));
         const { stage, mark } = stageOf(leftOf(reading), el("stage__whole", tracker));
-
-        row.forEach(letter => { letter.style.opacity = 0; });
-        stage.style.transform = at(marker(0));
-        reading.style.transform = at(-caret(0));
         tracker.style.transform = at(-NAME.mark);
         name.append(stage);
 
-        // When each letter is down, one straight after another from when they began: idle time is not counted.
-        const down = [0], coming = [];
-        let began = -Infinity, moving = [], blinking;
-
         // Solid until there has been no letter for a while, then on and off, a half each.
+        let blinking;
         const blink = after => {
             blinking?.cancel();
             blinking = mark.animate([{ opacity: 1 }, { opacity: 1, offset: .499 }, { opacity: .12, offset: .5 }, { opacity: .12 }],
                 { delay: after + QUIET, duration: BLINK, iterations: Infinity });
         };
 
-        // A letter's wait is part of its movement: Safari may not start one that has a delay while scripts are stopped.
-        const comes = n => {
-            const offset = down[n - 1] / down[n], away = { opacity: 0, transform: at(n <= READ ? 0 : -22) }, here = { opacity: 1, transform: at(0) };
-            return starting(began, row[n - 1],
-                [away, { ...away, offset, easing: OUT }, ...(n <= READ ? [{ ...here, offset }] : []), here], { duration: down[n] });
-        };
-
-        // Every letter still to come is given to the browser at once. It carries on by itself only with one
-        // movement of a node at a time, so more letters mean the whole of it again, from where it was.
-        const typeTo = count => {
-            const first = down.length;
-            if (count < first) {
-                return;
-            }
-            const now = document.timeline.currentTime, last = first - 1;
-            began = Math.max(began, now - down[last]);
-            if (last > 0 && began + down[last - 1] > now) {
-                // The last one given has not begun, and now another waits behind it.
-                down[last] = down[last - 1] + HURRIED;
-                coming.pop().cancel();
-                coming.push(comes(last));
-            }
-            for (let n = first; n <= count; n++) {
-                down.push(down[n - 1] + (n < count ? HURRIED : SETTLES));
-            }
-
-            const old = moving, duration = down.at(-1);
-            const move = (node, place) => starting(began, node,
-                down.map((ms, n) => ({ offset: ms / duration, transform: at(place(n)), easing: OUT })), { duration });
-            moving = [move(stage, marker), move(reading, n => -caret(n))];
-            old.forEach(animation => animation.cancel());
-
-            for (let n = first; n <= count; n++) {
-                coming.push(comes(n));
-            }
-            blink(began + down[count - 1] - now);
-        };
+        // With so many letters down, the last of them perhaps still coming.
+        const settled = x => 1 - (1 - x) ** 3;
+        const between = (place, x) => mix(place(Math.floor(x)), place(Math.ceil(x)), settled(x % 1));
+        const follow = following([
+            [stage, part => ({ transform: at(between(marker, part * ALL)) })],
+            [reading, part => ({ transform: at(-between(caret, part * ALL)) })],
+            ...row.map((letter, n) => [letter, part => {
+                const here = clamp(part * ALL - n);
+                return n < READ ? { opacity: clamp(here * 4), transform: at(0) } : { opacity: settled(here), transform: at(-22 * (1 - settled(here))) };
+            }]),
+        ], { least: SETTLES, detail: ALL * 4 });
 
         blink(0);
         return {
-            reach: part => typeTo(Math.floor(part * ALL + 1e-6)),
-            finish() {
-                blinking.cancel();
-                return moving[0].finished;
+            ...follow,
+            reach(part) {
+                const takes = follow.reach(Math.floor(part * ALL + 1e-6) / ALL);
+                if (takes) {
+                    blink(takes);
+                }
             },
+            finish: () => blinking.cancel(),
         };
     }
 
@@ -485,10 +448,10 @@
     }
 
     /** The name flies to the page's logo while the page shows from under it. */
-    async function land(way, { splash, name, ground }, putBack) {
+    async function land(opening, { splash, name, ground }, putBack) {
         const logo = logoUnder(splash);
         const from = name.getBoundingClientRect(), to = logo?.getBoundingClientRect();
-        const over = Math.max(way.flight, way.ground[1]);
+        const over = Math.max(opening.flight, opening.ground[1]);
 
         // Set up now and held at their first frames, so that they all start together, on a page already drawn.
         const held = [];
@@ -502,15 +465,15 @@
             return animation;
         };
 
-        const sheet = play(ground, [{ opacity: getComputedStyle(ground).opacity }, { opacity: 0 }], ...way.ground);
+        const sheet = play(ground, [{ opacity: getComputedStyle(ground).opacity }, { opacity: 0 }], ...opening.ground);
         if (logo) {
             const dx = to.left + to.width / 2 - from.left - from.width / 2, dy = to.top + to.height / 2 - from.top - from.height / 2;
             const look = k => ({ transform: `translate(${dx * k}px,${dy * k}px) scale(${mix(1, to.width / from.width, k)})` });
-            play(name, softly(look(0), look(.5), look(1)), 0, way.flight);
+            play(name, softly(look(0), look(.5), look(1)), 0, opening.flight);
         } else {
-            play(name, [{ opacity: 1 }, { opacity: 0 }], 0, way.flight);
+            play(name, [{ opacity: 1 }, { opacity: 0 }], 0, opening.flight);
         }
-        const more = way.alongside?.(play, logo, putBack);
+        const more = opening.alongside?.(play, logo, putBack);
 
         await painted();
         held.forEach(animation => animation.play());
@@ -521,12 +484,12 @@
                 await nextFrame();
                 now = clock();
 
-                if (now >= way.taps) {
+                if (now >= opening.taps) {
                     splash.style.pointerEvents = "none";
                 }
                 if (logo?.isConnected) {
                     // The page may still be settling: a scrollbar turning up moves the logo being flown to.
-                    const seen = logo.getBoundingClientRect(), k = clamp(now / way.flight);
+                    const seen = logo.getBoundingClientRect(), k = clamp(now / opening.flight);
                     name.style.translate = `${(seen.left - to.left) * k}px ${(seen.top - to.top) * k}px`;
                 }
             }
@@ -557,13 +520,13 @@
                 await ready();
                 return;
             }
-            const way = (!known && location.pathname === "/" ? visitor : reader)(name);
+            const opening = (!known && location.pathname === "/" ? visitor : reader)(name);
             drawn.remove();
 
-            await way.drawn;
+            await opening.drawn;
             await ready();
-            await way.complete();
-            await land(way, { splash, name, ground }, putBack);
+            await opening.complete();
+            await land(opening, { splash, name, ground }, putBack);
         } catch (problem) {
             // The opening is only a way in: whatever became of it, the page shows once it is there.
             console.error("The opening stopped:", problem);
