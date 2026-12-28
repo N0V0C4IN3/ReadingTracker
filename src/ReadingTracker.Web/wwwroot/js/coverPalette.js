@@ -173,11 +173,10 @@ function putOn(element, names, values) {
     names.forEach((name, i) => values ? element.style.setProperty(name, values[i]) : element.style.removeProperty(name));
 }
 
+/** The page in the current colours; with none, in the theme's own. */
 function paint() {
-    if (!current) { return; }
-
-    const { washes, accents } = coloursOf(current);
-    putOn(root, washNames, washes.map((rgb, i) => `rgb(${rgb} / ${washTints[i]}%)`));
+    const { washes, accents } = current ? coloursOf(current) : {};
+    putOn(root, washNames, washes?.map((rgb, i) => `rgb(${rgb} / ${washTints[i]}%)`));
     putOn(root, accentNames, accents);
 }
 
@@ -209,8 +208,12 @@ function recall(bookId) {
 
 // --- the page (JacketColours.razor) ----------------------------------------------------------
 
-/** Paints the page from what was read of this book's cover last time, if anything was. */
+/** The book the page is about; null once it is over. */
+let shown = null;
+
+/** Paints the page from what was read of this book's cover last time, if anything was. The page may have been another book's. */
 export function begin(bookId) {
+    shown = bookId;
     current = recall(bookId);
     paint();
 
@@ -221,16 +224,20 @@ export function begin(bookId) {
 
 /** Reads the cover's bytes, paints the page from them, and keeps what was read for next time. */
 export async function apply(bookId, bytes) {
-    // Not an image after all: whatever was painted stays.
-    current = await readAndKeep(bookId, bytes) ?? current;
-    paint();
+    const palette = await readAndKeep(bookId, bytes);
+
+    // Not an image after all, or the page is another book's by now: whatever was painted stays.
+    if (palette && bookId === shown) {
+        current = palette;
+        paint();
+    }
 }
 
 /** The page is over: the theme's own colours come back for whatever is next. */
 export function end() {
-    current = null;
+    shown = current = null;
     root.removeAttribute("data-jacket");
-    washNames.concat(accentNames).forEach(name => root.style.removeProperty(name));
+    paint();
 }
 
 // --- one card (BigCard.razor) ----------------------------------------------------------------
