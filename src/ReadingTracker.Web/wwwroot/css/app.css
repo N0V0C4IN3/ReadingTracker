@@ -275,6 +275,7 @@ body,
     }
 }
 
+/* KEEP IN STEP with the title on a shared link's picture: the Gateway's PreviewCard, whose Design goes up with it. */
 h1 {
     font-size: 1.75rem;
     margin: 0;

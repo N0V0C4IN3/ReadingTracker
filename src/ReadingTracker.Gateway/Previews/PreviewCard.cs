@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Reflection;
 using System.Text;
@@ -12,10 +13,9 @@ namespace ReadingTracker.Gateway.Previews;
 /// them in the jacket's accent when the link names one. 1200×630, the size Open Graph previewers
 /// crop least.
 ///
-/// The title is in Besley, as on the book's page, and everything else in Inter. The page's Besley
-/// has only Latin, so a title with any other letter is whole in Inter, which has Greek and Cyrillic.
-/// Words in any other script would draw as empty boxes, so they are left off the picture instead:
-/// the messenger shows them in the tags beside it anyway.
+/// The title is in Besley where it can be (TitleFace), and everything else in Inter, which has
+/// Latin, Greek and Cyrillic. Words in any other script would draw as empty boxes, so they are left
+/// off the picture instead: the messenger shows them in the tags beside it anyway.
 /// </summary>
 public static class PreviewCard
 {
@@ -47,6 +47,8 @@ public static class PreviewCard
 
     public static byte[] DrawBook(BookContent content)
     {
+        content = content with { Title = Plain(content.Title), Byline = Plain(content.Byline), RecommendedBy = Plain(content.RecommendedBy) };
+
         using var cover = content.Cover is { } bytes ? Decode(bytes) : null;
         var palette = cover is null ? JacketPalette.Theme : JacketPalette.Of(cover);
 
@@ -205,7 +207,7 @@ public static class PreviewCard
             canvas.DrawRect(place, ground);
             using var font = new SKFont(Bold.Value, 150);
 
-            if (Initial(title) is { } initial && Drawable(font, initial))
+            if (Initial(title) is { } initial && Drawable(Bold.Value, initial))
             {
                 using var ink = new SKPaint { Color = accent, IsAntialias = true };
                 canvas.DrawText(initial, place.MidX, place.MidY + font.Size * 0.36f, SKTextAlign.Center, font, ink);
@@ -223,7 +225,7 @@ public static class PreviewCard
         y += 64;
 
         using var nameFont = new SKFont(SemiBold.Value, 26);
-        y = content.RecommendedBy is { } name && Drawable(nameFont, name)
+        y = content.RecommendedBy is { Length: > 0 } name && Drawable(SemiBold.Value, name)
             ? Recommended(canvas, column, y, name, nameFont, accent) + 30
             : y + 18;
 
@@ -244,7 +246,7 @@ public static class PreviewCard
 
         using var bylineFont = new SKFont(Regular.Value, 30);
 
-        if (content.Byline is { Length: > 0 } byline && Drawable(bylineFont, byline))
+        if (content.Byline is { Length: > 0 } byline && Drawable(Regular.Value, byline))
         {
             using var bylineInk = new SKPaint { Color = DarkTheme.InkSoft, IsAntialias = true };
             y += 24 + 30;
@@ -253,26 +255,17 @@ public static class PreviewCard
     }
 
     /// <summary>
-    /// The one font a title is drawn in: Besley when every letter is Latin and in it, else Inter,
-    /// else none. Never two in one title. The file here has Cyrillic as well, which the web
-    /// frontend's copy does not: in Besley, such a title would not match the page it opens.
+    /// The one font a title is drawn in: Besley when it has every letter and none is Greek or
+    /// Cyrillic, else Inter, else none. Never two in one title. The file here has those two
+    /// alphabets, but the web frontend's copy does not: in Besley, such a title would not match
+    /// the page it opens.
     /// </summary>
-    public static SKTypeface? TitleFace(string title)
-    {
-        return title.EnumerateRunes().All(LatinIfLetter) && Has(Besley.Value) ? Besley.Value
-            : Has(Bold.Value) ? Bold.Value
-            : null;
+    public static SKTypeface? TitleFace(string title) =>
+        !title.Any(GreekOrCyrillic) && Drawable(Besley.Value, title) ? Besley.Value
+        : Drawable(Bold.Value, title) ? Bold.Value
+        : null;
 
-        bool Has(SKTypeface face)
-        {
-            using var font = new SKFont(face);
-            return Drawable(font, title);
-        }
-    }
-
-    /// <summary>Not a letter of another alphabet: Latin's are up to U+024F, and the accented ones at U+1E00.</summary>
-    private static bool LatinIfLetter(Rune rune) =>
-        !Rune.IsLetter(rune) || rune.Value is <= 0x024F or (>= 0x1E00 and <= 0x1EFF);
+    private static bool GreekOrCyrillic(char letter) => letter is >= '\u0370' and <= '\u052F';
 
     /// <summary>Sets the font to the largest of the title's sizes at which it wraps to three lines; else to the smallest, the third line shortened.</summary>
     private static List<string> TitleLines(Lettering title, string text, float width)
@@ -320,27 +313,26 @@ public static class PreviewCard
     {
         using var font = new SKFont(SemiBold.Value, size);
         using var ink = new SKPaint { Color = colour, IsAntialias = true };
-        var spacing = size * 0.16f;
-
-        foreach (var letter in "READINGTRACKER")
-        {
-            var text = letter.ToString();
-            canvas.DrawText(text, x, baseline, SKTextAlign.Left, font, ink);
-            x += font.MeasureText(text) + spacing;
-        }
+        new Lettering(font, 0.16f).Draw(canvas, "READINGTRACKER", x, baseline, ink);
     }
 
     /// <summary>
-    /// Whether the font has every letter of <paramref name="text"/>. The invisible characters a name
-    /// may keep (ADR-0020) draw as nothing in any font, so they are not asked about.
+    /// The words as they are drawn: an accent joined to its letter, every space one that all the
+    /// fonts here have, and the invisible characters a name may keep (ADR-0020) gone. A font draws
+    /// one it lacks as an empty box, like any other.
     /// </summary>
-    private static bool Drawable(SKFont font, string text)
-    {
-        var visible = string.Concat(text.EnumerateRunes()
-            .Where(r => Rune.GetUnicodeCategory(r) is not (UnicodeCategory.Format or UnicodeCategory.Control or UnicodeCategory.SpaceSeparator)));
+    [return: NotNullIfNotNull(nameof(text))]
+    private static string? Plain(string? text) =>
+        text is null ? null : string.Concat(text.EnumerateRunes().Select(rune => Rune.GetUnicodeCategory(rune) switch
+        {
+            UnicodeCategory.Format => "",
+            UnicodeCategory.SpaceSeparator when rune.Value is 0x00A0 or 0x2007 or 0x202F => "\u00A0",
+            UnicodeCategory.SpaceSeparator or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator or UnicodeCategory.Control => " ",
+            _ => rune.ToString(),
+        })).Normalize();
 
-        return visible.Length == 0 || font.ContainsGlyphs(visible);
-    }
+    /// <summary>Whether the font has everything in <paramref name="text"/>, once Plain.</summary>
+    private static bool Drawable(SKTypeface face, string text) => face.ContainsGlyphs(text);
 
     /// <summary>A font with its letters set closer or wider than they come, by <paramref name="Spacing"/> of its size.</summary>
     private readonly record struct Lettering(SKFont Font, float Spacing = 0)

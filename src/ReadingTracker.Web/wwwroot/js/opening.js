@@ -28,7 +28,7 @@
 
     // Milliseconds.
     const SPLIT = 800, PAUSE = 120;
-    const WHOLE = 600, LEAST = 240;                // the whole name, if the download came at once; and the least any step takes
+    const WHOLE = 600, LEAST = 240;                // the whole name, if the download came at once; and the least a step takes, but a typed one
     const SETTLES = 70;                            // a typed letter that comes alone
     const QUIET = 300, BLINK = 900;                // how long without a letter until the marker blinks
     const LONGEST_HOLD = 300, STEADY_FRAME = 40;   // see painted()
@@ -182,7 +182,7 @@
     // Moves each node smoothly to how much has come: [node, what it looks like with so much of it here, 0 to 1].
     // Once scripts stop, the browser starts neither a node's second movement nor, in older Safaris, one that still
     // waits on a delay. So each node has one, with any wait inside it, made again from where it was when more comes.
-    function following(looks, { least = LEAST, detail = 40 } = {}) {
+    function following(looks, least = LEAST) {
         let playing, from = 0, to = 0;
         looks.forEach(([node, look]) => Object.assign(node.style, look(0)));
 
@@ -193,7 +193,7 @@
                 }
                 const old = playing;
                 [from, to] = [mix(from, to, old?.[0].effect.getComputedTiming().progress ?? 0), part];
-                const steps = Math.ceil((to - from) * detail), duration = Math.max(least, (to - from) * WHOLE);
+                const steps = Math.ceil((to - from) * ALL * 4), duration = Math.max(least, (to - from) * WHOLE);
                 playing = looks.map(([node, look]) => node.animate(
                     Array.from({ length: steps + 1 }, (_, k) => look(mix(from, to, k / steps))), { duration, fill: "forwards" }));
                 playing.forEach(animation => { animation.startTime = document.timeline.currentTime; });
@@ -303,9 +303,9 @@
             [reading, part => ({ transform: at(-between(caret, part * ALL)) })],
             ...row.map((letter, n) => [letter, part => {
                 const here = clamp(part * ALL - n);
-                return n < READ ? { opacity: clamp(here * 4), transform: at(0) } : { opacity: settled(here), transform: at(-22 * (1 - settled(here))) };
+                return n < READ ? { opacity: clamp(here * 4) } : { opacity: settled(here), transform: at(-22 * (1 - settled(here))) };
             }]),
-        ], { least: SETTLES, detail: ALL * 4 });
+        ], SETTLES);
 
         blink(0);
         return {
