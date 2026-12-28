@@ -26,13 +26,16 @@
 .wordmark__left { fill: var(--header-left); }
 .wordmark__marker { fill: var(--marker); }
 
+/* Not here yet, and the light that goes through it (js/opening.js, fromTheMiddle). */
+.wordmark__dim { fill: #284a3c; }
+.wordmark__glow { fill: #4e7c67; }
+
 /* The loading screen ------------------------------------------------------ */
 
 .splash {
     /* In vw, which a scrollbar turning up halfway does not change: in % the name would step aside. */
     --name-w: min(460px, 78vw);
     --name-h: calc(var(--name-w) * 158 / 1311);
-    --name-top: calc(var(--middle) - var(--name-h) / 2);
     --middle: 50vh;
 
     position: relative;
@@ -47,7 +50,7 @@
 
 .splash__name {
     position: absolute;
-    top: var(--name-top);
+    top: calc(var(--middle) - var(--name-h) / 2);
     left: calc(50vw - var(--name-w) / 2);
     width: var(--name-w);
     height: var(--name-h);
@@ -124,6 +127,13 @@
 .stage__lens {
     position: absolute;
     inset: 0;
+}
+
+/* Of no size: its letters are placed from where it is moved to. */
+.stage__row {
+    position: absolute;
+    top: 0;
+    left: 0;
 }
 
 .stage__letters {
