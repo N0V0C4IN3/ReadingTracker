@@ -32,12 +32,10 @@
         @* Not a header element: the app's own header has rules and a script (js/headerAway.js) that would take it for theirs. *@
         <div class="welcome__bar">
             <b>ReadingTracker</b>
-            <button type="button" class="welcome__go welcome__go--quiet" @onclick="SignIn">Sign in</button>
         </div>
 
         <section class="welcome__top">
             <h1>From the first page to the last</h1>
-            <p class="welcome__pitch">Track what you are reading, and how far through it you are.</p>
             @WayIn("welcome__go--amber")
             <CoverFlow Dressed="Dressed" />
         </section>

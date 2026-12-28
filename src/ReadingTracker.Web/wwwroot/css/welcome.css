@@ -49,7 +49,6 @@ main:has(.welcome:not(.shelf-kept[hidden] *)) {
 
 .welcome h1,
 .welcome h2,
-.welcome__pitch,
 .welcome__words p,
 .welcome__end p {
     margin: 0;
@@ -59,12 +58,13 @@ main:has(.welcome:not(.shelf-kept[hidden] *)) {
     white-space: nowrap;
 }
 
+/* No letter-spacing: any at all, and a browser drops the font's own "fi" and runs the f into the i's dot. */
 .welcome h1 {
     color: var(--amber);
     font-size: min(56px, 14.4vw);
     font-weight: 900;
     line-height: .96;
-    letter-spacing: -.05em;
+    letter-spacing: 0;
     text-wrap: balance;
 }
 
@@ -106,14 +106,6 @@ main:has(.welcome:not(.shelf-kept[hidden] *)) {
     color: var(--amber);
 }
 
-.welcome__go--quiet,
-.welcome__go--quiet:hover:not(:disabled) {
-    min-height: 44px;
-    background: rgb(255 255 255 / 18%);
-    color: #fff;
-    font-size: 15.5px;
-}
-
 .welcome__go:hover:not(:disabled) {
     filter: brightness(1.07);
 }
@@ -128,10 +120,6 @@ main:has(.welcome:not(.shelf-kept[hidden] *)) {
     font-size: 18px;
 }
 
-.welcome__bar .welcome__go {
-    display: none;
-}
-
 /* On a phone the button is under the deck. */
 .welcome__top {
     display: grid;
@@ -142,11 +130,6 @@ main:has(.welcome:not(.shelf-kept[hidden] *)) {
 
 .welcome__top h1 {
     padding-inline: 16px;
-}
-
-.welcome__top .welcome__pitch {
-    display: none;
-    font: 500 21px/1.45 var(--sans);
 }
 
 /* Over the deck: a jacket's button reaches down past its reflection, unseen, and took the tap. */
@@ -399,10 +382,9 @@ main:has(.welcome:not(.shelf-kept[hidden] *)) {
    card under 460px in a window the app takes for a desk's, and its text would run into itself. */
 @media (min-width: 40.0625rem) {
     .welcome h1 {
-        max-width: 9em;
+        max-width: 9.5em;
         margin-inline: auto;
         font-size: min(100px, 8vw);
-        letter-spacing: -.045em;
     }
 
     .welcome h2 {
@@ -410,17 +392,11 @@ main:has(.welcome:not(.shelf-kept[hidden] *)) {
     }
 
     .welcome__bar {
-        justify-content: space-between;
-        align-items: center;
-        padding: 26px min(72px, 5vw);
+        padding: 26px 16px;
     }
 
     .welcome__bar b {
         font-size: 20px;
-    }
-
-    .welcome__bar .welcome__go {
-        display: inline-flex;
     }
 
     .welcome__top {
@@ -429,15 +405,10 @@ main:has(.welcome:not(.shelf-kept[hidden] *)) {
         padding-top: 16px;
     }
 
-    .welcome__top .welcome__pitch {
-        display: block;
-        padding-inline: 24px;
-    }
-
     .welcome__top .welcome__go {
         order: 0;
         min-height: 52px;
-        margin: 0;
+        margin: 20px 0 0;
     }
 
     .welcome .flow {
