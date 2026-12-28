@@ -1,5 +1,6 @@
 @using ReadingTracker.Web.Services
 @inherits EntryHost
+@inject WideScreen Wide
 
 @*
     The reading half of the Book page: everything the reader has done with this book and
@@ -11,20 +12,66 @@
 
     The status is a change this half owns but does not sit here: it stands at the right end of
     the page's head, level with the title, the way it does on the card. So the page hands the
-    head over — the cover and the title — and this draws it with the status beside it, then the
+    head over — the jacket and the words — and this draws it with the status beside it, then the
     rest of the page's own content, then the reading.
+
+    On a wide window (WideScreen) the same pieces stand in columns: the jacket and what is done to
+    the book at the left; the words, the figures and then two columns of the rest at the right. Each
+    piece is written once, below, and the two layouts only place them, in the order they are seen,
+    which is the order the keyboard and a screen reader take them in.
 
     Unlike the card, the sessions are always wanted here — the page draws them — so they are
     loaded with the page and kept fresh through every change.
 *@
 
-<div class="book__head">
-    @Head
-    @* Where the book stands colours the select, and the page's own cover and title stay as
-       they are, so the standing is scoped to the select alone. *@
-    <div class="book__status @Standing">
-        <StatusSelect Entry="Entry" Disabled="Working" OnPick="ChangeStatusAsync" />
+@if (Wide.Is)
+{
+    <div class="book-wide @(Working ? "entry--working" : null) @(Parked ? "entry--parked" : null)">
+        <div class="book-wide__side">
+            @Jacket
+            @LogOpener
+            @Device
+            <div class="book-wide__ops">@Ops</div>
+        </div>
+        <div class="book-wide__main">
+            <div class="book-wide__top">
+                @Ident
+                @Status
+            </div>
+            <BookFigures Entry="Entry" Sessions="Sessions" Missed="SessionsMissed" />
+            @Said
+            @LogForm
+            @FinishAsked
+            @SettingsPanel
+            @RemoveAsked
+            <div class="book-wide__two">
+                <div class="book-wide__col">
+                    <section>
+                        <h2 class="group">About</h2>
+                        @ChildContent
+                    </section>
+                    @if (Sessions is { Count: > 0 })
+                    {
+                        <PagesChart Sessions="Sessions" />
+                    }
+                </div>
+                @if (Sessions is { Count: > 0 } || _quotes is { Count: > 0 })
+                {
+                    <div class="book-wide__col">
+                        @QuotesTaste
+                        @History
+                    </div>
+                }
+            </div>
+        </div>
     </div>
+}
+else
+{
+<div class="book__head">
+    @Jacket
+    @Ident
+    @Status
 </div>
 
 @ChildContent
@@ -32,56 +79,18 @@
 <div class="reading @(Working ? "entry--working" : null) @Standing">
     <PaceStripe Entry="Entry" Sessions="Sessions" />
 
-    @* Where the e-reader last was — the card says it under its bar; here the same line goes
-       under the stripe, since the page has no bar of its own. See ProgressBar.razor. *@
-    @if (!Finished && Entry.Bookmark is { } bookmark)
-    {
-        <p class="progress__device">
-            On your device: <strong>@Figures.Trim(bookmark.Percent)%</strong>
-            <span class="progress__device-when">@bookmark.ReportedAt.ToLocalTime().ToString("d MMM, HH:mm")</span>
-        </p>
-    }
+    @Device
 
     @if (Logging)
     {
         <div class="reading__actions">
-            <LogButton Open="_panel == Panel.Log"
-                       Starting="NotBegun"
-                       Disabled="Working"
-                       OnClick="() => Toggle(Panel.Log)" />
+            @LogOpener
         </div>
     }
 
-    @* Settings says them itself: on a phone its sheet covers this page, and a reason said only
-       here would go unread. *@
-    @if (Reasons.Count > 0 && !_correcting && _panel != Panel.Settings)
-    {
-        <ul class="entry__reasons" role="alert">
-            @foreach (var reason in Reasons)
-            {
-                <li>@reason</li>
-            }
-        </ul>
-    }
-
-    @if (_panel == Panel.Log && Logging)
-    {
-        <SessionForm Unit="@Entry.TrackingMethod"
-                     EffectivePageCount="Entry.EffectivePageCount"
-                     Amount="Entry.AmountRead"
-                     Title="@Entry.Book?.Title"
-                     SubmitLabel="Log it"
-                     OnSubmit="LogAsync"
-                     OnCancel="Close" />
-    }
-
-    @if (_panel == Panel.Finished)
-    {
-        <FinishPrompt Title="@Title"
-                      Disabled="Working"
-                      OnFinish="FinishAsync"
-                      OnNotYet="Close" />
-    }
+    @Said
+    @LogForm
+    @FinishAsked
 
     @* A book with nothing logged has no chart and no history: each would only say so. *@
     @if (Sessions is { Count: > 0 })
@@ -89,76 +98,15 @@
         <PagesChart Sessions="Sessions" />
     }
 
-    @*
-        The Quotes, a taste of them: the first two the book holds, as the sheet's timeline draws
-        them, and the way into the rest. Tapping one opens the sheet on it. A book with none has
-        no section, since there is nothing here to open (ADR-0017: they come from a device).
-    *@
-    @if (_quotes is { Count: > 0 } quotes)
-    {
-        <section class="quotes-preview">
-            <h2 class="group history__eyebrow">Quotes <span>· @quotes.Count</span></h2>
-            <ol class="quotes__list">
-                @foreach (var quote in quotes.Take(Previewed))
-                {
-                    <QuoteRow Quote="quote" OpensSheet PickId="@PickId(quote.Id)" OnPick="() => OpenQuotes(quote.Id)" @key="quote.Id" />
-                }
-            </ol>
-            <button type="button"
-                    id="@AllId"
-                    class="link-button book__more quotes-preview__all"
-                    aria-haspopup="dialog"
-                    aria-expanded="@(_quotesOpen ? "true" : "false")"
-                    @onclick="() => OpenQuotes(null)">
-                @AllQuotes(quotes.Count)
-            </button>
-        </section>
-    }
+    @QuotesTaste
+    @History
 
-    @if (Sessions is { Count: > 0 } logged)
-    {
-        <section class="history">
-            <h2 class="group history__eyebrow">
-                History <span>· @(logged.Count == 1 ? "1 session" : $"{logged.Count} sessions")</span>
-            </h2>
-            <SessionHistory Sessions="Sessions"
-                            Unit="@Entry.TrackingMethod"
-                            Reasons="Reasons"
-                            OnCorrectDay="CorrectDayAsync"
-                            OnDeleteDay="DeleteDayAsync"
-                            OnEditingChanged="EditingChanged" />
-        </section>
-    }
+    <div class="reading__foot">@Ops</div>
 
-    <div class="reading__foot">
-        <button type="button" class="link-button" @onclick="() => Toggle(Panel.Settings)" disabled="@Working">
-            Settings
-        </button>
-        <button type="button" class="link-button link-button--danger" @onclick="() => Toggle(Panel.Remove)" disabled="@Working">
-            Remove from shelf
-        </button>
-    </div>
-
-    @if (_panel == Panel.Settings)
-    {
-        <EntrySettings Entry="Entry"
-                       Disabled="Working"
-                       Reasons="Reasons"
-                       OnTrackingMethod="ChangeTrackingMethodAsync"
-                       OnPageCount="SetPageCountAsync"
-                       OnEdition="UseEditionAsync"
-                       OnClose="Close"
-                       Title="@Title" />
-    }
-
-    @if (_panel == Panel.Remove)
-    {
-        <RemovePrompt Title="@Title"
-                      Disabled="Working"
-                      OnRemove="RemoveAsync"
-                      OnKeep="Close" />
-    }
+    @SettingsPanel
+    @RemoveAsked
 </div>
+}
 
 @* Beside the reading rather than in it: the reading fades while a change is in flight, and a
    sheet inside something faded is laid out against it instead of the screen. *@
@@ -175,11 +123,175 @@
 }
 
 @code {
-    /// <summary>The page's head — the cover and the title — drawn here so the status can stand beside it.</summary>
-    [Parameter, EditorRequired]
-    public required RenderFragment Head { get; set; }
+    // The page's pieces, each named, for the two layouts above to place.
 
-    /// <summary>The rest of the page's own content, between the head and the reading.</summary>
+    private RenderFragment Status =>
+        @* Where the book stands colours the select, and the page's own cover and title stay as they
+           are, so the standing is scoped to the select alone. *@
+        @<div class="book__status @Standing">
+            <StatusSelect Entry="Entry" Disabled="Working" OnPick="ChangeStatusAsync" />
+        </div>;
+
+    private RenderFragment LogOpener =>
+        @<text>
+            @if (Logging)
+            {
+                <LogButton Open="_panel == Panel.Log"
+                           Starting="NotBegun"
+                           Disabled="Working"
+                           OnClick="() => Toggle(Panel.Log)" />
+            }
+        </text>;
+
+    private RenderFragment Device =>
+        @<text>
+            @* Where the e-reader last was — the card says it under its bar; here the same line goes
+               under the stripe, since the page has no bar of its own. See ProgressBar.razor. *@
+            @if (!Finished && Entry.Bookmark is { } bookmark)
+            {
+                <p class="progress__device">
+                    On your device: <strong>@Figures.Trim(bookmark.Percent)%</strong>
+                    <span class="progress__device-when">@bookmark.ReportedAt.ToLocalTime().ToString("d MMM, HH:mm")</span>
+                </p>
+            }
+        </text>;
+
+    private RenderFragment Said =>
+        @<text>
+            @* Settings says them itself: on a phone its sheet covers this page, and a reason said only
+               here would go unread. *@
+            @if (Reasons.Count > 0 && !_correcting && _panel != Panel.Settings)
+            {
+                <ul class="entry__reasons" role="alert">
+                    @foreach (var reason in Reasons)
+                    {
+                        <li>@reason</li>
+                    }
+                </ul>
+            }
+        </text>;
+
+    private RenderFragment LogForm =>
+        @<text>
+            @if (_panel == Panel.Log && Logging)
+            {
+                <SessionForm Unit="@Entry.TrackingMethod"
+                             EffectivePageCount="Entry.EffectivePageCount"
+                             Amount="Entry.AmountRead"
+                             Title="@Entry.Book?.Title"
+                             SubmitLabel="Log it"
+                             OnSubmit="LogAsync"
+                             OnCancel="Close" />
+            }
+        </text>;
+
+    private RenderFragment FinishAsked =>
+        @<text>
+            @if (_panel == Panel.Finished)
+            {
+                <FinishPrompt Title="@Title"
+                              Disabled="Working"
+                              OnFinish="FinishAsync"
+                              OnNotYet="Close" />
+            }
+        </text>;
+
+    private RenderFragment QuotesTaste =>
+        @<text>
+            @*
+                The Quotes, a taste of them: the first two the book holds, as the sheet's timeline draws
+                them, and the way into the rest. Tapping one opens the sheet on it. A book with none has
+                no section, since there is nothing here to open (ADR-0017: they come from a device).
+            *@
+            @if (_quotes is { Count: > 0 } quotes)
+            {
+                <section class="quotes-preview">
+                    <h2 class="group history__eyebrow">Quotes <span>· @quotes.Count</span></h2>
+                    <ol class="quotes__list">
+                        @foreach (var quote in quotes.Take(Previewed))
+                        {
+                            <QuoteRow Quote="quote" OpensSheet PickId="@PickId(quote.Id)" OnPick="() => OpenQuotes(quote.Id)" @key="quote.Id" />
+                        }
+                    </ol>
+                    <button type="button"
+                            id="@AllId"
+                            class="link-button book__more quotes-preview__all"
+                            aria-haspopup="dialog"
+                            aria-expanded="@(_quotesOpen ? "true" : "false")"
+                            @onclick="() => OpenQuotes(null)">
+                        @AllQuotes(quotes.Count)
+                    </button>
+                </section>
+            }
+        </text>;
+
+    private RenderFragment History =>
+        @<text>
+            @if (Sessions is { Count: > 0 } logged)
+            {
+                <section class="history">
+                    <h2 class="group history__eyebrow">
+                        History <span>· @(logged.Count == 1 ? "1 session" : $"{logged.Count} sessions")</span>
+                    </h2>
+                    <SessionHistory Sessions="Sessions"
+                                    AtFirst="DaysAtFirst"
+                                    Unit="@Entry.TrackingMethod"
+                                    Reasons="Reasons"
+                                    OnCorrectDay="CorrectDayAsync"
+                                    OnDeleteDay="DeleteDayAsync"
+                                    OnEditingChanged="EditingChanged" />
+                </section>
+            }
+        </text>;
+
+    private RenderFragment SettingsPanel =>
+        @<text>
+            @if (_panel == Panel.Settings)
+            {
+                <EntrySettings Entry="Entry"
+                               Disabled="Working"
+                               Reasons="Reasons"
+                               OnTrackingMethod="ChangeTrackingMethodAsync"
+                               OnPageCount="SetPageCountAsync"
+                               OnEdition="UseEditionAsync"
+                               OnClose="Close"
+                               Title="@Title" />
+            }
+        </text>;
+
+    private RenderFragment RemoveAsked =>
+        @<text>
+            @if (_panel == Panel.Remove)
+            {
+                <RemovePrompt Title="@Title"
+                              Disabled="Working"
+                              OnRemove="RemoveAsync"
+                              OnKeep="Close" />
+            }
+        </text>;
+
+    private RenderFragment Ops =>
+        @<text>
+            <button type="button" class="link-button" @onclick="() => Toggle(Panel.Settings)" disabled="@Working">
+                Settings
+            </button>
+            <button type="button" class="link-button link-button--danger" @onclick="() => Toggle(Panel.Remove)" disabled="@Working">
+                Remove from shelf
+            </button>
+        </text>;
+
+    /// <summary>The book's jacket, at the head of the page (<see cref="BookJacket"/>).</summary>
+    [Parameter, EditorRequired]
+    public required RenderFragment Jacket { get; set; }
+
+    /// <summary>The title, the byline and the categories (<see cref="BookIdent"/>), which the status stands beside.</summary>
+    [Parameter, EditorRequired]
+    public required RenderFragment Ident { get; set; }
+
+    /// <summary>How many days of history show before Show more: a wide page has room for six, or four under Quotes.</summary>
+    private int DaysAtFirst => !Wide.Is ? SessionDays.ShownAtFirst : _quotes is { Count: > 0 } ? 4 : 6;
+
+    /// <summary>What the book is about, between the head and the reading.</summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
@@ -224,6 +336,20 @@
 
     /// <summary>The classes that colour a book set aside or read to the end — see the card.</summary>
     private string? Standing => Parked ? "entry--parked" : Finished ? "entry--finished" : null;
+
+    private bool _laidWide;
+
+    /// <summary>
+    /// The two layouts are two pages to Blazor, so a correction open in the history goes when the window
+    /// is taken past the breakpoint, and with it its say over the reasons.
+    /// </summary>
+    protected override void OnParametersSet()
+    {
+        if (_laidWide != Wide.Is)
+        {
+            (_laidWide, _correcting) = (Wide.Is, false);
+        }
+    }
 
     protected override Task OnInitializedAsync() => Task.WhenAll(LoadSessionsAsync(), LoadQuotesAsync());
 

@@ -4,23 +4,21 @@ namespace ReadingTracker.Gateway.Previews;
 
 /// <summary>
 /// The jacket's colours, as the Book page wears them on the dark theme: three washes for the mesh
-/// behind it and one accent. The reading is js/coverPalette.js's, done here for a preview image,
+/// behind it, the ground under them and one accent. The reading is js/coverPalette.js's, done here for a preview image,
 /// which no browser draws (ADR-0021): the cover drawn forty pixels wide, its pixels counted into
 /// coarse buckets, and the washes and the accent picked from those the same way. Keep the two
 /// alike; a change of rule there is a change here.
 /// </summary>
-public sealed record JacketPalette(SKColor[] Washes, SKColor Accent)
+public sealed record JacketPalette(SKColor[] Washes, SKColor Accent, SKColor Ground)
 {
     /// <summary>The dark theme's own, for a book with no cover or a cover that cannot be read.</summary>
-    public static JacketPalette Theme { get; } = new(
-        [new SKColor(142, 197, 164, 43), new SKColor(230, 178, 96, 33), new SKColor(120, 160, 210, 33)],
-        DarkTheme.Accent);
+    public static JacketPalette Theme { get; } = new(DarkTheme.Washes, DarkTheme.Accent, DarkTheme.Page);
 
     private static readonly SKColor Page = DarkTheme.Page;
     private static readonly SKColor Card = DarkTheme.Card;
 
-    /// <summary>The washes' strength, as a share of 255: the page's 17%, 13% and 13%.</summary>
-    private static readonly byte[] Tints = [43, 33, 33];
+    /// <summary>The washes' strength, as a share of 255: the page's 30%, 25% and 18% (washTints).</summary>
+    private static readonly byte[] Tints = [77, 64, 46];
 
     public static JacketPalette Of(SKBitmap cover)
     {
@@ -97,24 +95,20 @@ public sealed record JacketPalette(SKColor[] Washes, SKColor Accent)
             .FirstOrDefault();
 
         var washColours = washes
-            .Select((c, i) => ToColour(c.H, Math.Clamp(c.S, 0.35, 0.7), Math.Clamp(c.L, 0.58, 0.78)).WithAlpha(Tints[i]))
+            .Select((c, i) => ToColour(c.H, Math.Clamp(c.S, 0.35, 0.7), Math.Clamp(c.L, 0.5, 0.72)).WithAlpha(Tints[i]))
             .ToArray();
 
         if (accent is not { } picked)
         {
-            return new JacketPalette(washColours, Theme.Accent);
+            return new JacketPalette(washColours, Theme.Accent, Theme.Ground);
         }
 
-        // The first wash is the accent's own, at the page's 17%, as --wash-accent is there.
-        var accentColour = AccentFrom(picked);
-        washColours[0] = accentColour.WithAlpha(Tints[0]);
-
-        return new JacketPalette(washColours, accentColour);
+        return new JacketPalette(washColours, AccentFrom(picked), Mixed(Page, 0.45, ToColour(picked.H, 0.34, 0.11)));
     }
 
     /// <summary>
     /// Pale on dark, at the jacket's hue, and paled further until it reads at 4.6:1 on both the
-    /// page and a card: the Book page's rule (coverPalette.js, paint).
+    /// page and a card: the Book page's rule (coverPalette.js, coloursOf).
     /// </summary>
     private static SKColor AccentFrom(Hsl jacket)
     {
@@ -127,6 +121,14 @@ public sealed record JacketPalette(SKColor[] Washes, SKColor Accent)
         }
 
         return ToColour(jacket.H, s, l);
+    }
+
+    /// <summary>So much of one colour in another, as color-mix does it in sRGB.</summary>
+    private static SKColor Mixed(SKColor a, double share, SKColor b)
+    {
+        byte Channel(byte x, byte y) => (byte)Math.Round(x * share + y * (1 - share));
+
+        return new SKColor(Channel(a.Red, b.Red), Channel(a.Green, b.Green), Channel(a.Blue, b.Blue));
     }
 
     private readonly record struct Hsl(double H, double S, double L);

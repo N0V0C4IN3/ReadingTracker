@@ -23,7 +23,7 @@ public sealed class IsbnSearchTests(CatalogApiFixture fixture)
                 "pageCount": 604,
                 "imageLinks": {
                   "smallThumbnail": "http://books.google.com/books/content?id=B1hSG45JCX4C&printsec=frontcover&img=1&zoom=5",
-                  "thumbnail": "http://books.google.com/books/content?id=B1hSG45JCX4C&printsec=frontcover&img=1&zoom=1"
+                  "thumbnail": "http://books.google.com/books/content?id=B1hSG45JCX4C&printsec=frontcover&img=1&zoom=1&edge=curl"
                 }
               }
             }
@@ -50,7 +50,7 @@ public sealed class IsbnSearchTests(CatalogApiFixture fixture)
         Assert.Equal(["Frank Herbert"], book.Authors);
         Assert.Equal("9780441013593", book.Isbn);
         Assert.Equal(604, book.TotalPages);
-        Assert.False(string.IsNullOrWhiteSpace(book.CoverUrl));
+        Assert.Equal("http://books.google.com/books/content?id=B1hSG45JCX4C&printsec=frontcover&img=1&zoom=1", book.CoverUrl);
     }
 
     [Fact]

@@ -304,7 +304,7 @@ public static class BookEndpoints
         string Source)
     {
         public static BookResponse From(Book book) =>
-            new(book.Id, book.Title, book.Authors, book.Isbn, book.CoverUrl, book.TotalPages, book.Source.ToString());
+            new(book.Id, book.Title, book.Authors, book.Isbn, CoverAddress.Plain(book.CoverUrl), book.TotalPages, book.Source.ToString());
     }
 
     /// <summary>
@@ -323,7 +323,7 @@ public static class BookEndpoints
         Uri? ProviderUrl)
     {
         public static ListedBookResponse From(ListedBook book, Uri? providerUrl) =>
-            new(book.Id, book.Title, book.Authors, book.Isbn, book.CoverUrl, book.TotalPages, book.Source.ToString(), book.Categories, providerUrl);
+            new(book.Id, book.Title, book.Authors, book.Isbn, CoverAddress.Plain(book.CoverUrl), book.TotalPages, book.Source.ToString(), book.Categories, providerUrl);
     }
 
     /// <summary>
@@ -351,7 +351,7 @@ public static class BookEndpoints
             lookup.Book.Title,
             lookup.Book.Authors,
             lookup.Book.Isbn,
-            lookup.Book.CoverUrl,
+            CoverAddress.Plain(lookup.Book.CoverUrl),
             lookup.Book.TotalPages,
             lookup.Book.Source.ToString(),
             // Cleaned when it was stored, and again on the way out: a Book cached before the

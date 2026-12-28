@@ -4,6 +4,11 @@
     that opens it is in app.css.
 */
 
+/* The menu is glass, which gives what is on it the page's accent; the goal keeps its amber. */
+.goal .header-menu {
+    --accent: var(--amber);
+}
+
 .goal__now {
     display: flex;
     align-items: center;
@@ -54,6 +59,7 @@
 }
 
 .goal__ring strong {
+    font-family: var(--serif);
     font-size: 1.6rem;
     font-weight: 700;
     letter-spacing: -0.03em;

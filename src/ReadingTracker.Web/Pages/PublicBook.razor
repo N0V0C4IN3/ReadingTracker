@@ -39,11 +39,8 @@
     {
 
         <div class="book__head">
-            <BookHead Title="@book.Title"
-                      Authors="book.Authors"
-                      CoverSrc="@(book.CoverUrl is { } cover ? Catalog.CoverAddress(cover) : null)"
-                      Book="book"
-                      Held />
+            <BookJacket Title="@book.Title" CoverSrc="@(book.CoverUrl is { } cover ? Catalog.CoverAddress(cover) : null)" Held />
+            <BookIdent Title="@book.Title" Authors="book.Authors" Book="book" />
         </div>
 
         <BookAbout Book="book" Facts="BookText.EditionFacts(book.TotalPages, readersOwnCount: false, book.Isbn).ToList()" Foldable />

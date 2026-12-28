@@ -1,0 +1,27 @@
+@* One figure of a wide page's row, under its name (.figures, css/wide.css): a dash where there is none, which a screen reader hears as PaceStripe says it. *@
+
+<div class="@(Coming ? "is-coming" : null)">
+    <dt>@Label</dt>
+    <dd>
+        @if (Value is not null)
+        {
+            @Value
+        }
+        else
+        {
+            <span aria-hidden="true">—</span><span class="visually-hidden">not known yet</span>
+        }
+    </dd>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public required string Label { get; set; }
+
+    [Parameter]
+    public string? Value { get; set; }
+
+    /// <summary>Still being asked for: its place is held, and nothing shown in it.</summary>
+    [Parameter]
+    public bool Coming { get; set; }
+}
