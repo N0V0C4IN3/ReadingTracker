@@ -3,6 +3,7 @@
 @inject GatewayCatalogClient Catalog
 @inject GatewayLibraryClient Library
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 @*
     A Book's public page (ADR-0019): the Book itself, for anybody with its address, signed in or
@@ -142,7 +143,10 @@
 
             if (bookId is { } id)
             {
-                var (book, problem) = await Catalog.GetBookAsync(id, CancellationToken.None, anonymously: true);
+                // On the link's own load js/opening.js has asked for it, before there was an app.
+                var (book, problem) = await JS.InvokeAsync<CatalogBook?>("readingTracker.sharedBook", id) is { } asked
+                    ? (asked, null)
+                    : await Catalog.GetBookAsync(id, CancellationToken.None, anonymously: true);
 
                 if (_bookId != id)
                 {

@@ -15,7 +15,8 @@
 // What was read is kept in localStorage by book, so a page revisited is painted from the first
 // frame and only re-read afterwards; on a first visit the colours glide in a beat after the
 // page appears, once the cover arrives (the tokens are registered in app.css so that they can,
-// and data-jacket on <html> is what switches the transition on).
+// and data-jacket on <html> is what switches the transition on). A shared link does not wait for
+// the app to ask: js/opening.js has the colours found as the site loads (find).
 
 const STORAGE = "readingtracker.palette.";
 const root = document.documentElement;
@@ -177,12 +178,25 @@ function putOn(element, names, values) {
     names.forEach((name, i) => values ? element.style.setProperty(name, values[i]) : element.style.removeProperty(name));
 }
 
+/** What a page in these colours sets, token by token. */
+function lookOf(palette) {
+    const { washes, accents } = coloursOf(palette);
+    const look = washes.map((rgb, i) => [washNames[i], `rgb(${rgb} / ${washTints[i]}%)`]);
+    accents?.forEach((value, i) => look.push([accentNames[i], value]));
+    headerWorn.forEach((value, i) => look.push([headerNames[i], value]));
+    return Object.fromEntries(look);
+}
+
 /** The page in the current colours; with none, in the theme's own. */
 function paint() {
-    const { washes, accents } = current ? coloursOf(current) : {};
-    putOn(root, washNames, washes?.map((rgb, i) => `rgb(${rgb} / ${washTints[i]}%)`));
-    putOn(root, accentNames, accents);
-    putOn(root, headerNames, current && headerWorn);
+    const look = current ? lookOf(current) : {}, names = [...washNames, ...accentNames, ...headerNames];
+    putOn(root, names, names.map(name => look[name] ?? ""));
+}
+
+// The transition is switched on a frame after what is on the page now has been painted, so that is on
+// screen at once and only what comes after it glides.
+function glideFromHere() {
+    requestAnimationFrame(() => requestAnimationFrame(() => root.setAttribute("data-jacket", "")));
 }
 
 /** The colours of a cover's bytes, kept for next time; null where they are not an image after all. */
@@ -198,8 +212,9 @@ async function readAndKeep(bookId, bytes) {
     }
 }
 
+// With the look it gives a page: js/opening.js puts that on before the first paint, which is before this file can have come.
 function remember(bookId, palette) {
-    try { localStorage.setItem(STORAGE + bookId, JSON.stringify(palette)); } catch { /* then next time is a first time */ }
+    try { localStorage.setItem(STORAGE + bookId, JSON.stringify({ ...palette, look: lookOf(palette) })); } catch { /* then next time is a first time */ }
 }
 
 function recall(bookId) {
@@ -216,15 +231,52 @@ function recall(bookId) {
 /** The book the page is about; null once it is over. */
 let shown = null;
 
+/** Milliseconds until a cover that does not come is one that cannot be had: a little more than the Gateway gives it. */
+const LONGEST_WAIT = 15000;
+
+/** The address of its cover, if find() is reading that or has read it. */
+let found = null;
+
+/**
+ * A shared link's colours, found while the site loads (js/opening.js, which has asked for the book and dressed
+ * the page for the wait). With no book, no cover or none that can be read, the page goes to the theme's own.
+ */
+export async function find(bookId, asked, gateway) {
+    shown = bookId;
+    current = recall(bookId);
+    if (current) {
+        paint();
+    }
+    glideFromHere();
+
+    const cover = (await asked)?.coverUrl;
+    if (cover && bookId === shown) {
+        found = cover;
+    }
+    const palette = cover && await fetch(`${gateway}api/covers?url=${encodeURIComponent(cover)}`, { priority: "high", signal: AbortSignal.timeout(LONGEST_WAIT) })
+        .then(answer => answer.ok ? answer.arrayBuffer() : null)
+        .then(bytes => bytes && readAndKeep(bookId, bytes))
+        .catch(() => null);
+
+    if (bookId === shown) {
+        found = palette ? cover : null;
+        current = palette || current;
+        paint();
+    }
+}
+
+/** Whether the page has this cover's colours from find(), or is about to. */
+export const isFound = (bookId, coverUrl) => bookId === shown && coverUrl === found;
+
 /** Paints the page from what was read of this book's cover last time, if anything was. The page may have been another book's. */
 export function begin(bookId) {
+    // find() is on it.
+    if (bookId === shown) { return; }
+
     shown = bookId;
     current = recall(bookId);
     paint();
-
-    // The transition is switched on a frame after what was remembered has been painted, so
-    // that is on screen at once and only what comes after it glides.
-    requestAnimationFrame(() => requestAnimationFrame(() => root.setAttribute("data-jacket", "")));
+    glideFromHere();
 }
 
 /** Reads the cover's bytes, paints the page from them, and keeps what was read for next time. */
@@ -240,7 +292,7 @@ export async function apply(bookId, bytes) {
 
 /** The page is over: the theme's own colours come back for whatever is next. */
 export function end() {
-    shown = current = null;
+    shown = current = found = null;
     root.removeAttribute("data-jacket");
     paint();
 }

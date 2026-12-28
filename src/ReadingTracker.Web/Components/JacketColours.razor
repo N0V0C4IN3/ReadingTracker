@@ -51,6 +51,13 @@
 
         _painting = coverUrl;
         var key = Key;
+
+        // A shared link's were found while the site was loading (js/opening.js).
+        if (await (await PaletteAsync()).InvokeAsync<bool>("isFound", key, coverUrl))
+        {
+            return;
+        }
+
         var bytes = await Catalog.GetCoverAsync(coverUrl, CancellationToken.None, Anonymously);
 
         // Left, or moved on to another book or another cover, before the cover came.

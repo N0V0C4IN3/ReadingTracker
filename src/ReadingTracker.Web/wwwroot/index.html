@@ -238,6 +238,9 @@
             // the answer if js/opening.js, which gives the real one, did not come.
             opened: () => {},
 
+            // The book a shared link names, if js/opening.js has asked for it. This is the answer if that did not come.
+            sharedBook: () => null,
+
             // Resolves once every jacket in the deck has settled — arrived, or given up — so they
             // can be shown as one picture instead of appearing in whatever order the network
             // happens to deliver them. The drawn jackets underneath hold the shape meanwhile.

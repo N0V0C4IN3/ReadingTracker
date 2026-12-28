@@ -29,6 +29,9 @@
 /* Not here yet, and the light that goes through it (js/opening.js, fromTheMiddle). */
 .wordmark__dim { fill: #284a3c; }
 .wordmark__glow { fill: #4e7c67; }
+/* A shared book's name is not green, and may be in no colour yet. */
+.splash--shared .wordmark__dim { fill: color-mix(in srgb, var(--header-left) 45%, transparent); }
+.splash--shared .wordmark__glow { fill: color-mix(in srgb, var(--header-left) 80%, transparent); }
 
 /* The loading screen ------------------------------------------------------ */
 

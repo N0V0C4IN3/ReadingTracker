@@ -11,6 +11,8 @@
 // whole, which carries on through that. Two things are drawn by the frame, both in the landing, when the
 // runtime is up: the title's colours, and a small correction if the logo moves while it is flown to.
 //
+// A shared book's name is in the book's own colours, which are found while the site loads (#344).
+//
 // The app's side of it: whatever is still waiting carries data-waiting (Components/Settling.razor), and
 // the page is ready when nothing does. If this file does not come, the loading screen stays in #app
 // and Blazor replaces it.
@@ -209,7 +211,8 @@
         const BEAT = 1500;
         const pairs = colour => Array.from({ length: READ }, (_, k) =>
             el("stage__row", letters(READ - k, READ - k, colour), letters(READ + 1 + k, READ + 1 + k, colour)));
-        const glow = pairs("glow"), lit = pairs(), unlit = el("stage__row", letters(1, ALL, "dim"), ...glow);
+        const dim = pairs("dim"), glow = pairs("glow"), lit = pairs();
+        const under = dim.map((pair, k) => el("stage__row", pair, glow[k])), unlit = el("stage__row", ...under);
         const row = el("stage__row", unlit, ...lit), { stage, mark } = stageOf(el("stage__whole", row)), bar = mark.firstChild;
 
         stage.style.transform = at(NAME.mark);
@@ -224,7 +227,12 @@
         // Each pair a little after the one before: begun in the past, so that none has a wait.
         glow.forEach((pair, k) => beat(pair, high => ({ opacity: high }), (k * .075 - .9) * BEAT));
 
-        const follow = following(lit.map((pair, k) => [pair, part => ({ opacity: soft(clamp(part * READ - k)) })]));
+        const litOf = (part, k) => soft(clamp(part * READ - k));
+        const follow = following([
+            ...lit.map((pair, k) => [pair, part => ({ opacity: litOf(part, k) })]),
+            // A shared book's name may be see-through: the dim one under it makes way, or both would be seen.
+            ...(shared ? under.map((pair, k) => [pair, part => ({ opacity: 1 - litOf(part, k) })]) : []),
+        ]);
         return {
             ...follow,
             finish() {
@@ -512,6 +520,7 @@
 
         try {
             splash.id = "opening";
+            splash.classList.toggle("splash--shared", !!shared);
             splash.prepend(ground);
             app().before(splash);
 
@@ -538,8 +547,47 @@
         }
     }
 
+    // --- a shared link -----------------------------------------------------------------------
+
+    const PALETTE = "readingtracker.palette.";    // KEEP IN STEP with js/coverPalette.js
+    // Until the book's colours are known: see-through, as on the link's preview picture (the Gateway's Logo.cs).
+    const UNKNOWN = { "--header-read": "rgb(255 255 255 / 40%)", "--header-left": "rgb(255 255 255 / 28%)" };
+
+    // The book the address shares (Pages/PublicBook.razor), if it does, and the Gateway's answer about it.
+    const shared = window.parent === window && /^\/books\/([\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})\/?$/i.exec(location.pathname)?.[1].toLowerCase();
+    let asked = shared && askForBook();
+
+    /** Dresses the page as it was last time or for the wait, and has the book's colours found. */
+    function askForBook() {
+        const wear = look => Object.entries(look).forEach(([name, value]) => root.style.setProperty(name, value));
+        let look;
+        try {
+            look = JSON.parse(localStorage.getItem(PALETTE + shared))?.look;
+        } catch {
+            // No storage: a first time.
+        }
+        wear(look ?? UNKNOWN);
+
+        // The same origin, but for the local stack's site: KEEP IN STEP with appsettings.json.
+        const gateway = location.host === "localhost:5200" ? "http://localhost:5100/" : document.baseURI;
+        // Where this fails the app is told there is nothing, and asks again itself, to say what is wrong.
+        const book = fetch(`${gateway}api/books/${shared}`, { priority: "high" })
+            .then(answer => answer.ok ? answer.json() : null)
+            .catch(() => null);
+        import(new URL("js/coverPalette.js", document.baseURI))
+            .then(palette => palette.find(shared, book, gateway))
+            .catch(() => wear({ "--header-read": "", "--header-left": "" }));
+        return book;
+    }
+
     let opened;
     Object.assign(window.readingTracker, {
+        // The book already asked for here, for the first who wants it: the page would be asking a second time.
+        sharedBook: bookId => {
+            const book = bookId === shared ? asked : null;
+            asked = null;
+            return book;
+        },
         // Not in a frame: that is the sign-in library asking Google who is here, with nobody watching.
         open: () => { opened ??= window.parent === window ? run() : undefined; },
         opened: () => opened,
