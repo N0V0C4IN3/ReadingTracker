@@ -11,8 +11,8 @@
 
     It is the loading screen of wwwroot/index.html with the name already full: one shape for every wait
     of the visit. The first is index.html's own, which stays over the app until the page is ready
-    (js/opening.js), so there is no moment at which this has to match it. data-waiting is how it knows:
-    a page with one of these on it is not ready.
+    (js/opening.js), so the two are never swapped in sight; only the pictures are the same. data-waiting
+    is how it knows: a page with one of these on it is not ready.
 *@
 
 <div class="splash splash--settling" data-waiting="@Waiting">

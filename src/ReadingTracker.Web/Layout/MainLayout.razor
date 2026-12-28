@@ -100,6 +100,8 @@
 
         _signedIn = state.User.Identity?.IsAuthenticated ?? false;
 
+        // Drawn before the browser is told: the header is what the opening lands on.
+        StateHasChanged();
         await Remembered.SeenAsync(_signedIn);
     }
 

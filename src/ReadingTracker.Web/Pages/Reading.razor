@@ -29,7 +29,8 @@
         <p class="notice">Sign in to see your stats.</p>
     </NotAuthorized>
     <Authorized>
-        <section class="stats">
+        @* A story in the address is what is opened, so a first load waits for it (js/opening.js). *@
+        <section class="stats" data-waiting="@(AskedCard is not null && _story is null && !_failed)">
             <div class="stats__heading">
                 <h1 tabindex="-1" @ref="_heading">Your stats</h1>
                 <nav class="stats__years" aria-label="Year">
