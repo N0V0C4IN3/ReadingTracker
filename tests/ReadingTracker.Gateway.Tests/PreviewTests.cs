@@ -203,6 +203,47 @@ public sealed class PreviewTests(GatewayFixture fixture)
         Assert.Equal((1200, 630), (card.Width, card.Height));
     }
 
+    [Theory]
+    [InlineData("Frankenstein", "Besley")]
+    [InlineData("Les Misérables", "Besley")]
+    [InlineData("Válka s mloky: Čapek", "Besley")]
+    [InlineData("“It’s 1984…” — Orwell & co.", "Besley")]
+    [InlineData("Преступление и наказание", "Inter")]
+    [InlineData("Мастер и Margarita", "Inter")]
+    [InlineData("Οδύσσεια", "Inter")]
+    [InlineData("ノルウェイの森", null)]
+    [InlineData("Frankenstein 森", null)]
+    public void Sets_a_title_whole_in_besley_or_in_inter_or_leaves_it_off(string title, string? family) =>
+        Assert.Equal(family, PreviewCard.TitleFace(title)?.FamilyName.Split(' ')[0]);
+
+    [Theory]
+    [InlineData("It")]
+    [InlineData("The Strange Case of Dr Jekyll and Mr Hyde, with Other Fables, Collected Letters and a Long Afterword by the Editor of the First Edition")]
+    [InlineData("Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft, Donaudampfschifffahrtsgesellschaftskapitän")]
+    public void Keeps_a_title_clear_of_the_authors_line_and_the_cards_edge(string title)
+    {
+        using var with = Card(title);
+        // The same card with a title no font here has, which is left off: what differs is the title.
+        using var without = Card("森");
+        var drawn = Differing(with, without);
+
+        Assert.True(drawn.Left >= 445, $"The title starts at {drawn.Left}, over the cover.");
+        Assert.True(drawn.Right <= 1100, $"The title runs to {drawn.Right}, past its column.");
+        Assert.True(drawn.Bottom <= 520, $"The title reaches down to {drawn.Bottom}, to the author's line at its lowest.");
+
+        static SKBitmap Card(string title) =>
+            SKBitmap.Decode(PreviewCard.DrawBook(new(title, Byline: null, RecommendedBy: "Ana", Cover: Png(40, 60, SKColors.DarkGreen))));
+    }
+
+    /// <summary>The box round every pixel two pictures of one size do not share.</summary>
+    private static SKRectI Differing(SKBitmap one, SKBitmap other)
+    {
+        var (a, b) = (one.Pixels, other.Pixels);
+        var at = Enumerable.Range(0, a.Length).Where(i => a[i] != b[i]).Select(i => (X: i % one.Width, Y: i / one.Width)).ToList();
+
+        return new SKRectI(at.Min(p => p.X), at.Min(p => p.Y), at.Max(p => p.X), at.Max(p => p.Y));
+    }
+
     [Fact]
     public async Task Draws_the_card_without_a_cover_that_broke_off_on_its_way()
     {
