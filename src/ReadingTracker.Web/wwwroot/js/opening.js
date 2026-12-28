@@ -1,5 +1,6 @@
 // How the site opens (#343). A visitor sees R | T split open into the name; anybody else sees the name
-// at once, as the loading bar. Either way the name then flies to the page's own logo.
+// typed, a letter for every fourteenth of the download. Either way it is then the finished logo, and
+// flies to the page's own.
 //
 // The loading screen in index.html is lifted out of #app before the first paint and laid over it, so
 // Blazor replaces an empty box underneath, and one element lives from the first paint to the landing.
@@ -17,14 +18,18 @@
     const REMEMBERED = "readingtracker.reader";   // KEEP IN STEP with Services/RememberedReader.cs
 
     // The name, in the units of the logo's viewBox; on screen 100 of them are 1em (css/splash.css). The
-    // marker is 9 wide and said here by its middle: KEEP IN STEP with its x in index.html (EMPTY) and
-    // in Components/Logo.razor (mark, FULL), or the name jumps as it is picked up or put down.
+    // marker is 9 wide and said here by its middle: KEEP IN STEP with its x in index.html and in
+    // Components/Logo.razor, or the name jumps as it is put down.
     // r: the right edge of R. gap: between R and T alone. mark: the marker at rest. t, tEnd: T's edges.
     const NAME = { width: 1310.87, r: 122.67, gap: 30, mark: 662.2, t: 677.2, tEnd: 780.33 };
-    const EMPTY = -6, FULL = NAME.width + 4;       // where a reader's marker starts and ends
+    // Where each letter ends. The first seven are "Reading".
+    const ENDS = [122.7, 206.2, 297.2, 395.3, 452.9, 555.3, 647.2, 780.3, 866.1, 957.1, 1038.4, 1141.5, 1223.1, NAME.width];
+    const READ = 7, ALL = ENDS.length;
 
     // Milliseconds.
     const SPLIT = 800, PAUSE = 120;
+    const HURRIED = 40, SETTLES = 70;              // a letter, with another waiting and without
+    const QUIET = 300, BLINK = 900;                // how long without a letter until the marker blinks
     const LONGEST_HOLD = 300, STEADY_FRAME = 40;   // see painted()
 
     // A cubic is a bezier with its handles at the thirds. SOFTLY is the first and then the second.
@@ -44,34 +49,31 @@
         return div;
     };
 
-    // Letters of the name in one colour, each in its place: a copy of the loading screen's own with the
-    // rest taken out. All of them, unless some are named.
-    const lettersOf = drawn => (colour, ...parts) => {
-        const svg = drawn.cloneNode(true);
-        svg.removeAttribute("class");
-        for (const piece of [...svg.children]) {
-            const part = piece.getAttribute("href")?.replace("#wm-", "");
-            if (part && (parts.length === 0 || parts.includes(part))) {
-                piece.setAttribute("class", `wordmark__${colour}`);
-            } else {
-                piece.remove();
-            }
+    // Letters of the name, each in its place and its colour: from one to another, counted from 1.
+    function letters(from, to) {
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", "0 -8 1311 158");
+        for (let n = from; n <= to; n++) {
+            const use = document.createElementNS(svg.namespaceURI, "use");
+            use.setAttribute("href", `#wm-${n}`);
+            use.setAttribute("class", n <= READ ? "wordmark__read" : "wordmark__left");
+            svg.append(use);
         }
         return el("stage__letters", svg);
-    };
+    }
 
     // An edge the letters are cut at: they show on one side of it only, and are placed from it.
     const leftOf = (...inside) => el("stage__left", el("stage__edge", ...inside));
     const rightOf = (...inside) => el("stage__right", ...inside);
 
-    // The marker, with what shows to its left and to its right. The whole of it moves with the marker.
+    // The marker, with what is to its left and to its right. The whole of it moves with the marker.
     function stageOf(left, right) {
         const mark = el("stage__mark", el("stage__bar"));
-        return { stage: el("stage", leftOf(...left), rightOf(...right), mark), mark };
+        return { stage: el("stage", left, right, mark), mark };
     }
 
     /** R | T, opening into the name. */
-    function visitor(name, letters) {
+    function visitor(name) {
         const t = NAME.tEnd - NAME.t, rest = NAME.width - NAME.tEnd + 20;
         const first = (NAME.width - t - NAME.r - NAME.gap) / 2;   // R | T alone, centred
 
@@ -82,9 +84,9 @@
 
         // "eading" keeps to the marker and is uncovered from R's right edge; "racker" keeps to T and is
         // uncovered from T's right edge, as far as it has opened.
-        const R = letters("read", "r"), eading = letters("read", "eading"), fromR = rightOf(eading);
-        const T = letters("left", "t"), racker = letters("left", "racker"), upTo = leftOf(racker), fromT = rightOf(upTo);
-        const { stage, mark } = stageOf([fromR, R], [fromT, T]);
+        const R = letters(1, 1), eading = letters(2, READ), fromR = rightOf(eading);
+        const T = letters(READ + 1, READ + 1), racker = letters(READ + 2, ALL), upTo = leftOf(racker), fromT = rightOf(upTo);
+        const { stage, mark } = stageOf(leftOf(fromR, R), rightOf(fromT, T));
         const lens = el("stage__lens", stage);
         name.append(lens);
 
@@ -114,17 +116,14 @@
             // Not a sliver of the rest of the name before it opens.
             ...[fromR, fromT].map(node => node.animate([{ opacity: 0 }, { opacity: 0, offset: when(450) }, { opacity: 1, offset: when(451) }, { opacity: 1 }], timing)),
         ];
-        if (still) {
-            split.forEach(a => a.finish());
-        }
-        const breath = still ? null : mark.animate([{ opacity: 1, easing: "ease-in-out" }, { opacity: .3, easing: "ease-in-out" }, { opacity: 1 }],
+        const breath = mark.animate([{ opacity: 1, easing: "ease-in-out" }, { opacity: .3, easing: "ease-in-out" }, { opacity: 1 }],
             { delay: 1200, duration: 1700, iterations: Infinity });
 
         return {
             drawn: split[0].finished,
             complete() {
                 const opacity = getComputedStyle(mark).opacity;
-                breath?.cancel();
+                breath.cancel();
                 mark.animate([{ opacity }, { opacity: 1 }], PAUSE);
             },
             flight: 480,
@@ -136,36 +135,80 @@
         };
     }
 
-    /** The name as the loading bar: gold up to the marker, green after it. */
-    function reader(name, letters) {
-        const read = letters("read"), left = letters("left");
-        const { stage } = stageOf([read], [left]);
+    /** The name, typed as the site downloads, with the marker for a cursor. */
+    function reader(name) {
+        // Where the text ends with n letters down, a little air after each of the first word's; the marker
+        // goes no further than its place between the words. The text is centred, so all of it moves over.
+        const end = n => n === 0 ? 0 : n < READ ? ENDS[n - 1] + 9 : n === READ ? NAME.mark : ENDS[n - 1];
+        const caret = n => Math.min(end(n), NAME.mark);
+        const marker = n => caret(n) + (NAME.width - end(n)) / 2;
+
+        // "Reading" is cut at the marker, so each letter comes out from behind it. The letters keep their
+        // places while the marker, and the cut with it, moves over them.
+        const row = ENDS.map((_, n) => letters(n + 1, n + 1));
+        const reading = el("stage__row", ...row.slice(0, READ)), tracker = el("stage__row", ...row.slice(READ));
+        const { stage, mark } = stageOf(leftOf(reading), el("stage__whole", tracker));
+
+        row.forEach(letter => { letter.style.opacity = 0; });
+        stage.style.transform = at(marker(0));
+        reading.style.transform = at(-caret(0));
+        tracker.style.transform = at(-NAME.mark);
         name.append(stage);
 
-        // The letters are held where they are while the marker, and the edges with it, moves over them.
-        const moving = [[stage, 1], [read, -1], [left, -1]];
-        const fillTo = (m, ms) => {
-            for (const [node, way] of moving) {
-                node.style.transition = ms && !still ? `transform ${ms}ms linear` : "none";
-                node.style.transform = at(way * m);
-            }
+        // When each letter is down, one straight after another from the first: idle time is not counted.
+        const down = [0];
+        let moving = [], blinking;
+
+        // Solid until there has been no letter for a while, then on and off, a half each.
+        const blink = after => {
+            blinking?.cancel();
+            blinking = mark.animate([{ opacity: 1 }, { opacity: 1, offset: .499 }, { opacity: .12, offset: .5 }, { opacity: .12 }],
+                { delay: after + QUIET, duration: BLINK, iterations: Infinity });
         };
 
-        let had = 0;
+        // Every letter still to come is given to the browser at once. It carries on by itself only with one
+        // movement of a node at a time, so more letters mean the whole of it again, from where it was.
+        const typeTo = count => {
+            const first = down.length;
+            if (count < first) {
+                return;
+            }
+            for (let n = first; n <= count; n++) {
+                down.push(down[n - 1] + (n < count ? HURRIED : SETTLES));
+            }
+            const old = moving, [before] = old, now = before?.currentTime ?? 0, total = down.at(-1);
+            const give = (node, frames, timing) => {
+                const animation = node.animate(frames, { fill: "forwards", ...timing });
+                if (before?.playState === "running" && before.startTime !== null) {
+                    animation.startTime = before.startTime;
+                } else {
+                    animation.currentTime = now;
+                }
+                return animation;
+            };
+            const move = (node, place) =>
+                give(node, down.map((ms, n) => ({ offset: ms / total, transform: at(place(n)), easing: OUT })), { duration: total });
+
+            moving = [move(stage, marker), move(reading, n => -caret(n))];
+            old.forEach(animation => animation.cancel());
+            for (let n = first; n <= count; n++) {
+                const timing = { delay: down[n - 1], duration: down[n] - down[n - 1] };
+                if (n <= READ) {
+                    give(row[n - 1], [{ opacity: 0 }, { opacity: 1, offset: .01 }, { opacity: 1 }], timing);
+                } else {
+                    give(row[n - 1], [{ opacity: 0, transform: at(-22) }, { opacity: 1, transform: "none" }], { ...timing, easing: OUT });
+                }
+            }
+            blink(down[count - 1] - now);
+        };
+
         const follow = () => {
             const percent = parseFloat(root.style.getPropertyValue("--blazor-load-percentage")) || 0;
-            if (percent > had) {
-                had = percent;
-                fillTo(mix(EMPTY, FULL, percent / 100), 200);
-                name.setAttribute("aria-valuenow", Math.round(percent));
-            }
+            typeTo(Math.min(ALL, Math.floor(percent / 100 * ALL + 1e-6)));
         };
         const progress = new MutationObserver(follow);
 
-        for (const [key, value] of Object.entries({ role: "progressbar", "aria-label": "Loading ReadingTracker", "aria-valuemin": 0, "aria-valuemax": 100 })) {
-            name.setAttribute(key, value);
-        }
-        fillTo(EMPTY);
+        blink(0);
         follow();
         progress.observe(root, { attributes: true, attributeFilter: ["style"] });
 
@@ -173,18 +216,13 @@
             drawn: Promise.resolve(),
             complete() {
                 progress.disconnect();
-                fillTo(FULL, PAUSE);
+                typeTo(ALL);
+                blinking.cancel();
+                return moving[0].finished;
             },
             flight: 360,
             ground: [200, 420],
             taps: 200,
-            // The marker settles between the two words as the name shrinks.
-            alongside(play, logo) {
-                for (const [node, way] of logo ? moving : []) {
-                    const look = m => ({ transform: at(way * m) });
-                    play(node, softly(look(FULL), look(mix(FULL, NAME.mark, .5)), look(NAME.mark)), 0, 360);
-                }
-            },
         };
     }
 
@@ -318,7 +356,7 @@
     }
 
     /** The name flies to the page's logo while the page shows from under it. */
-    async function land(way, { splash, name, ground, picture }, putBack) {
+    async function land(way, { splash, name, ground }, putBack) {
         const logo = logoUnder(splash);
         const from = name.getBoundingClientRect(), to = logo?.getBoundingClientRect();
         const over = Math.max(way.flight, way.ground[1]);
@@ -336,7 +374,6 @@
         };
 
         const sheet = play(ground, [{ opacity: getComputedStyle(ground).opacity }, { opacity: 0 }], ...way.ground);
-        play(picture, [{ opacity: 1 }, { opacity: 0 }], 0, 100);
         if (logo) {
             const dx = to.left + to.width / 2 - from.left - from.width / 2, dy = to.top + to.height / 2 - from.top - from.height / 2;
             const look = k => ({ transform: `translate(${dx * k}px,${dy * k}px) scale(${mix(1, to.width / from.width, k)})` });
@@ -344,7 +381,7 @@
         } else {
             play(name, [{ opacity: 1 }, { opacity: 0 }], 0, way.flight);
         }
-        const more = way.alongside(play, logo, putBack);
+        const more = way.alongside?.(play, logo, putBack);
 
         await painted();
         held.forEach(animation => animation.play());
@@ -378,30 +415,30 @@
             // No storage: nobody is remembered.
         }
 
-        const splash = app().querySelector(".splash");
-        const name = splash.querySelector(".splash__name"), picture = splash.querySelector(".splash__picture");
-        const ground = el("opening__ground"), putBack = [];
+        const splash = app().querySelector(".splash"), name = splash.querySelector(".splash__name");
+        const drawn = name.firstElementChild, ground = el("opening__ground"), putBack = [];
 
         try {
             splash.id = "opening";
             splash.prepend(ground);
             app().before(splash);
 
-            const visiting = !known && location.pathname === "/";
-            const drawn = name.querySelector("svg");
-            splash.classList.toggle("opening--visitor", visiting);
-            const way = (visiting ? visitor : reader)(name, lettersOf(drawn));
+            // With less motion asked for, the finished logo stays as it is until the page takes its place.
+            if (still) {
+                await ready();
+                return;
+            }
+            const way = (!known && location.pathname === "/" ? visitor : reader)(name);
             drawn.remove();
 
             await way.drawn;
             await ready();
-            way.complete();
-            if (!still) {
-                await land(way, { splash, name, ground, picture }, putBack);
-            }
+            await way.complete();
+            await land(way, { splash, name, ground }, putBack);
         } catch (problem) {
             // The opening is only a way in: whatever became of it, the page shows once it is there.
             console.error("The opening stopped:", problem);
+            name.replaceChildren(drawn);
             await ready();
         } finally {
             splash.remove();

@@ -32,7 +32,7 @@ public sealed class RememberedReader(IJSRuntime jsRuntime)
 
     /// <summary>
     /// The reader asked to sign out. A sign-in that merely ran out is not this: they are a reader still,
-    /// and see the loading bar on the way to signing in again.
+    /// and see the name typed on the way to signing in again.
     /// </summary>
     public Task ForgetAsync() => TryAsync("localStorage.removeItem", StorageKey);
 

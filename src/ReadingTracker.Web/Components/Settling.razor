@@ -9,38 +9,14 @@
     "wait a moment", and none of them is anything a reader can act on. One shape, centred, saying
     the same thing without words, is less to look at and less to read.
 
-    It is the loading screen of wwwroot/index.html with the name already full: one shape for every wait
-    of the visit. The first is index.html's own, which stays over the app until the page is ready
-    (js/opening.js), so the two are never swapped in sight; only the pictures are the same. data-waiting
-    is how it knows: a page with one of these on it is not ready.
+    It is the loading screen of wwwroot/index.html: the finished logo with its marker blinking, one shape
+    for every wait of the visit. The first wait is index.html's own, which stays over the app until the
+    page is ready (js/opening.js), so the two are never swapped in sight. data-waiting is how it knows: a
+    page with one of these on it is not ready.
 *@
 
 <div class="splash splash--settling" data-waiting="@Waiting">
-    @* All three pictures are drawn, and css/splash.css shows the one index.html picked for this visit. *@
-    <div class="splash__picture" aria-hidden="true">
-        <div class="splash__book">
-            <div class="splash__page splash__page--left"></div>
-            <div class="splash__page splash__page--right"></div>
-            <div class="splash__leaf"></div>
-        </div>
-        <div class="splash__stack">
-            <div class="splash__stack-book"></div>
-            <div class="splash__stack-book"></div>
-            <div class="splash__stack-book"></div>
-            <div class="splash__stack-book"></div>
-            <div class="splash__stack-book"></div>
-        </div>
-        <div class="splash__reader">
-            <div class="splash__screen">
-                <div class="splash__line"></div>
-                <div class="splash__line"></div>
-                <div class="splash__line"></div>
-                <div class="splash__line"></div>
-                <div class="splash__line"></div>
-            </div>
-        </div>
-    </div>
-    <div class="splash__name"><Logo Full /></div>
+    <div class="splash__name"><Logo /></div>
     <span class="visually-hidden" role="status">Loading</span>
 </div>
 
