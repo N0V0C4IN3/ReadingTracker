@@ -534,6 +534,7 @@
     font-size: 1.35rem;
     line-height: 1.25;
     letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
 }
 
 .find__by {

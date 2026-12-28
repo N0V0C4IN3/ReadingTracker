@@ -1948,6 +1948,7 @@ button.danger:hover:not(:disabled) {
     font-size: 0.95rem;
     line-height: 1.15;
     letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
 }
 
 .cover__rule {
