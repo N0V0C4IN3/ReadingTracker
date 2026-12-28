@@ -4,7 +4,7 @@
     sits on the page. The page's width is wide.css's.
 */
 
-/* Beside the arrow only where there is room for it. */
+/* Beside the arrow only where there is room for it: on a shared book's page it hangs in the margin at any width. */
 .book__back-word {
     display: none;
 }
@@ -29,7 +29,7 @@
         text-decoration: none;
     }
 
-    .book__back-word {
+    .book--wide > .book__back .book__back-word {
         display: inline;
     }
 
