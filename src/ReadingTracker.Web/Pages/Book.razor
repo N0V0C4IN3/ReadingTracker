@@ -32,7 +32,7 @@
 <PageTitle>@(_entry?.Book?.Title ?? "Your shelf") · ReadingTracker</PageTitle>
 
 @* Only once somebody is signed in, as before: a visitor told to sign in sees the theme's colours. *@
-@if (_asked)
+@if (_asked is not null)
 {
     <JacketColours Key="EntryId" CoverUrl="@_entry?.Book?.CoverUrl" />
 }
@@ -49,7 +49,8 @@
         </section>
     </NotAuthorized>
     <Authorized>
-        <section class="book @(Wide.Is && _entry is not null ? "book--wide" : null)">
+        @* Keyed: the browser's history can go from one book straight to another, and what was open or half written on the first is not the second's. *@
+        <section @key="EntryId" class="book @(Wide.Is && _entry is not null ? "book--wide" : null)">
             <BookBack />
 
             @if (_entry is { } entry)
@@ -62,7 +63,7 @@
                 *@
                 <BookReading Entry="entry"
                              OnChanged="Changed"
-                             OnRemoved="Removed"
+                             OnRemoved="() => Removed(entry.Id)"
                              OnSignedOut="SignedOut">
                     <Jacket>
                         <BookJacket Title="@entry.Book?.Title" CoverSrc="@entry.Book?.CoverUrl" EntryId="EntryId" LargerWidth="Wide.Is ? 360 : null" />
@@ -124,7 +125,9 @@
 
     private LibraryEntry? _entry;
     private LibraryUnavailable? _problem;
-    private bool _asked;
+
+    /// <summary>The entry last asked for; null until somebody is signed in. The address can become another's with the page still here.</summary>
+    private Guid? _asked;
 
     private CatalogBook? _book;
     private BookUnavailable? _bookProblem;
@@ -141,12 +144,14 @@
     /// <summary>Asked for once somebody is signed in; before that the answer would be a 401.</summary>
     protected override async Task OnParametersSetAsync()
     {
-        if (_asked || AuthState is not { } pending || (await pending).User is not { Identity.IsAuthenticated: true } user)
+        if (_asked == EntryId || AuthState is not { } pending || (await pending).User is not { Identity.IsAuthenticated: true } user)
         {
             return;
         }
 
-        _asked = true;
+        _asked = EntryId;
+        (_problem, _answered) = (null, false);
+        (_book, _bookProblem) = (null, null);
         var reader = Readers.IdOf(user);
 
         // A phone turned on its side here goes back to the cover flow at this book.
@@ -170,8 +175,14 @@
     /// </summary>
     private async Task LoadAsync()
     {
-        var asked = _changes;
-        var (fresh, problem) = await Library.GetEntryAsync(EntryId, CancellationToken.None);
+        var (asked, id) = (_changes, EntryId);
+        var (fresh, problem) = await Library.GetEntryAsync(id, CancellationToken.None);
+
+        // The page is another book's by now, and has asked for that one.
+        if (id != EntryId)
+        {
+            return;
+        }
 
         _answered = true;
 
@@ -211,7 +222,15 @@
 
     private async Task LoadDetailsAsync(Guid bookId)
     {
-        (_book, _bookProblem) = await Catalog.GetBookAsync(bookId, CancellationToken.None);
+        var id = EntryId;
+        var (book, problem) = await Catalog.GetBookAsync(bookId, CancellationToken.None);
+
+        if (id != EntryId)
+        {
+            return;
+        }
+
+        (_book, _bookProblem) = (book, problem);
         StateHasChanged();
     }
 
@@ -220,18 +239,26 @@
     /// <summary>Library answered a change with the entry as it now is; that is what the page shows.</summary>
     private void Changed(LibraryEntry fresh)
     {
-        _changes++;
-        _entry = fresh;
-
         // The shelf comes back drawn from what it kept (ShelfMemory), so it has the change too.
         Memory.Update(fresh);
+
+        // Not when the answer is about the book this page showed before.
+        if (fresh.Id == EntryId)
+        {
+            _changes++;
+            _entry = fresh;
+        }
     }
 
     /// <summary>The book is off the shelf, so its page is over; back to the shelf, where it is gone.</summary>
-    private void Removed()
+    private void Removed(Guid id)
     {
-        Memory.Drop(EntryId);
-        Navigation.NavigateTo("");
+        Memory.Drop(id);
+
+        if (id == EntryId)
+        {
+            Navigation.NavigateTo("");
+        }
     }
 
     private void SignedOut()

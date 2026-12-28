@@ -609,6 +609,7 @@ header > a:first-child:hover {
     line-height: 1.15;
     color: var(--ink);
     text-wrap: balance;
+    overflow-wrap: anywhere;
 }
 
 .book__authors {
@@ -2344,6 +2345,7 @@ button.danger:hover:not(:disabled) {
 .entry__title {
     line-height: 1.3;
     font-size: 1.05rem;
+    overflow-wrap: anywhere;
 }
 
 .entry__authors {
