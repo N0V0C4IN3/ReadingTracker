@@ -10,62 +10,81 @@
     Shown only to a signed-in Reader: the Devices page does not draw it otherwise.
 *@
 
-<section class="widget-address">
-    <h2>Home screen widget</h2>
-    <p class="muted">
-        An address your phone's widget can read your progress from: the books you are on, your
-        streak and last 30 days, your goal for the year and how many you have finished, and the
-        books you finished last. Anyone who has it can see those, and nothing else.
-    </p>
-
-    @if (_minted is { } minted)
-    {
-        <SecretReveal Secret="@minted.Url" CopyLabel="Copy URL" OnDone="() => _minted = null">
-            Your <strong>widget URL</strong> is ready. Copy it now — it will not be shown again.
-        </SecretReveal>
-    }
-
-    @if (_complaint is { } complaint)
-    {
-        <p class="entry__reasons" role="alert">@complaint</p>
-    }
-
-    @if (_widget is { CreatedAt: { } createdAt } widget)
-    {
-        @* A row like a device's above, with a phone for its glyph. *@
-        <div class="entry device">
-            <span class="device__glyph" aria-hidden="true">
-                <svg viewBox="0 0 22 30" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="1" width="16" height="28" rx="3" /><rect x="6" y="5" width="10" height="7" rx="1.5" /><path d="M9 25.5h4" stroke-linecap="round" /></svg>
-            </span>
-            <p class="device__name">Widget URL</p>
-            <p class="device__when">Made @createdAt.LocalDateTime.ToString("d MMM yyyy") · days in @widget.TimeZone</p>
-            <div class="device__state">
-                <button type="button" class="link-button" @onclick="() => _asking = Question.Replace" disabled="@(_working || _asking == Question.Replace)">New URL</button>
-                <button type="button" class="link-button link-button--danger" @onclick="() => _asking = Question.Revoke" disabled="@(_working || _asking == Question.Revoke)">Revoke</button>
-            </div>
-
-            @if (_asking is { } question)
-            {
-                <div class="panel panel--danger device__question">
-                    @if (question == Question.Replace)
-                    {
-                        <p>Make a new URL? The one your widget has now stops working at once. Days will follow this browser's timezone, @TimeZoneInfo.Local.Id.</p>
-                        <button type="button" class="danger" @onclick="MintAsync" disabled="@_working">Make a new one</button>
-                    }
-                    else
-                    {
-                        <p>Revoke the widget's URL? It stops working at once.</p>
-                        <button type="button" class="danger" @onclick="RevokeAsync" disabled="@_working">Revoke it</button>
-                    }
-                    <button type="button" class="link-button" @onclick="() => _asking = null" disabled="@_working">Keep it</button>
-                </div>
-            }
+<section class="devices__panel">
+    <div class="devices__stage devices__stage--widget"><WidgetPicture /></div>
+    <div class="devices__body">
+        <div class="devices__heading">
+            <h2>Home screen widget</h2>
+            <p class="muted">
+                An address your phone's widget reads your progress from. Anyone who has it can see your books,
+                streak and goal, and nothing else.
+            </p>
         </div>
-    }
-    else if (_widget is not null)
-    {
-        <button type="button" class="button--primary" @onclick="MintAsync" disabled="@_working">Get widget URL</button>
-    }
+
+        @if (_minted is { } minted)
+        {
+            <SecretReveal Secret="@minted.Url" CopyLabel="Copy URL" OnDone="() => _minted = null">
+                Your <strong>widget URL</strong> is ready. Copy it now — it will not be shown again.
+            </SecretReveal>
+        }
+
+        @if (_complaint is { } complaint)
+        {
+            <p class="entry__reasons" role="alert">@complaint</p>
+        }
+
+        @if (_widget is { CreatedAt: { } createdAt } widget)
+        {
+            var made = $"Made {createdAt.LocalDateTime:d MMM yyyy}";
+            @* A row like a device's, with a phone for its glyph. *@
+            <div class="devices__list">
+                <div class="device">
+                    <DeviceGlyph Phone />
+                    <p class="device__name">Widget URL</p>
+                    <p class="device__when">@made<span class="device__more-dates"> · days in @widget.TimeZone</span></p>
+                    <div class="device__actions">
+                        <button type="button" class="link-button" @onclick="() => _asking = Question.Replace" disabled="@(_working || _asking == Question.Replace)">New URL</button>
+                        <button type="button" class="link-button link-button--danger" @onclick="() => _asking = Question.Revoke" disabled="@(_working || _asking == Question.Revoke)">Revoke</button>
+                        <MoreMenu Label="What to do with the widget URL" MenuLabel="Widget URL" Rows="@Rows" Disabled="@_working">
+                            <Head>
+                                <DeviceGlyph Phone />
+                                <div>
+                                    <p class="device__name">Widget URL</p>
+                                    <p class="device__when">@made</p>
+                                    <p class="device__when">Days in @widget.TimeZone</p>
+                                </div>
+                            </Head>
+                        </MoreMenu>
+                    </div>
+
+                    @if (_asking is { } question)
+                    {
+                        <DeviceQuestion Label="@(question == Question.Replace ? "Make a new URL?" : "Revoke the widget's URL?")">
+                            @if (question == Question.Replace)
+                            {
+                                <p>Make a new URL? The one your widget has now stops working at once. Days will follow this browser's timezone, @TimeZoneInfo.Local.Id.</p>
+                                <button type="button" class="danger" @onclick="MintAsync" disabled="@_working">Make a new one</button>
+                            }
+                            else
+                            {
+                                <p>Revoke the widget's URL? It stops working at once.</p>
+                                <button type="button" class="danger" @onclick="RevokeAsync" disabled="@_working">Revoke it</button>
+                            }
+                            <button type="button" class="link-button" @onclick="() => _asking = null" disabled="@_working">Keep it</button>
+                        </DeviceQuestion>
+                    }
+                </div>
+            </div>
+        }
+        else if (_widget is not null)
+        {
+            <button type="button" class="button--primary" @onclick="MintAsync" disabled="@_working">Get widget URL</button>
+        }
+        else if (_complaint is null)
+        {
+            <p class="muted">Loading your widget URL…</p>
+        }
+    </div>
 </section>
 
 @code {
@@ -82,6 +101,13 @@
     private Question? _asking;
     private string? _complaint;
     private bool _working;
+
+    /// <summary>What the ⋯ offers on a phone, where the row has no room for the buttons.</summary>
+    private MoreRow[] Rows =>
+    [
+        new("Make a new URL", EventCallback.Factory.Create(this, () => _asking = Question.Replace), "The one your widget has now stops working"),
+        new("Revoke", EventCallback.Factory.Create(this, () => _asking = Question.Revoke), "The widget goes blank", Danger: true),
+    ];
 
     protected override async Task OnInitializedAsync()
     {

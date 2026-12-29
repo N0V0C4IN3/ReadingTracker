@@ -10,3 +10,10 @@ export function reveal(el) {
     const still = window.readingTracker?.prefersStillness?.() ?? false;
     el.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
 }
+
+// The same for what moves as it arrives, once it has: a panel growing its height open (motion.js) has
+// less to bring into view until then, and a menu unfolding is not yet where it will be.
+export async function revealGrown(el) {
+    await Promise.allSettled((el?.getAnimations() ?? []).map(animation => animation.finished));
+    reveal(el);
+}

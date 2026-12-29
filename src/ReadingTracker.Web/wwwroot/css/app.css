@@ -275,8 +275,10 @@ body,
     }
 }
 
-/* KEEP IN STEP with the title on a shared link's picture: the Gateway's PreviewCard, whose Design goes up with it. */
-h1 {
+/* KEEP IN STEP with the title on a shared link's picture: the Gateway's PreviewCard, whose Design goes up with it.
+   The Devices page is two things of one standing, so its second heading is set as its first. */
+h1,
+.devices__panel h2 {
     font-size: 1.75rem;
     margin: 0;
     font-family: var(--serif);
@@ -1830,7 +1832,6 @@ button.danger:hover:not(:disabled) {
     transform with it, and the hover lift below could never move it again.
 */
 .entries > .entry-slot > .entry,
-.entries > .device,
 .entries > .entry--pending {
     animation: rise 420ms var(--ease-out) backwards;
     animation-delay: calc(min(var(--at, 0), 8) * 45ms);
@@ -3899,107 +3900,6 @@ body:has(.preview) .search__fab {
 
 /* Page-level messages ----------------------------------------------------- */
 
-/* Devices ----------------------------------------------------------------- */
-
-/* The mint form is the search box's row: a field and the one filled action beside it. */
-.devices__mint {
-    display: flex;
-    gap: 0.5rem;
-    margin: 0 0 1rem;
-}
-
-.devices__mint input {
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-.devices__mint .button--primary {
-    flex: 0 0 auto;
-    padding-inline: 1.25rem;
-    font-weight: 600;
-}
-
-/* The shelf's stack of cards, as a list. */
-.devices .entries {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-/*
-    A device on the shelf: glyph, name and dates in the book card's places, and its state on the
-    right where the card's actions go. A grid rather than the entry's flex row, because the name
-    and the dates stack in one column while the glyph and the state span both.
-*/
-.device {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 0.15rem 1rem;
-    align-items: center;
-    padding: 0.85rem 1rem;
-}
-
-.device__glyph {
-    grid-column: 1;
-    grid-row: 1 / span 2;
-    display: grid;
-    place-items: center;
-    width: 2.6rem;
-    height: 3.2rem;
-    border-radius: 6px;
-    background: var(--fill);
-    color: var(--ink-soft);
-}
-
-.device__glyph svg {
-    width: 1.4rem;
-    height: 1.9rem;
-}
-
-.device__name {
-    grid-column: 2;
-    grid-row: 1;
-    margin: 0;
-    font-weight: 650;
-    line-height: 1.25;
-}
-
-.device__when {
-    grid-column: 2;
-    grid-row: 2;
-    margin: 0;
-    font-size: 0.83rem;
-    font-variant-numeric: tabular-nums;
-    color: var(--ink-soft);
-}
-
-.device__state {
-    grid-column: 3;
-    grid-row: 1 / span 2;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 0.35rem;
-}
-
-/* The revoke question drops under the whole row rather than squeezing in beside the name. */
-.device__question {
-    grid-column: 1 / -1;
-    margin-top: 0.5rem;
-}
-
-/* On a phone the state goes under the dates, with the pill first and Revoke at the end. */
-@media (max-width: 480px) {
-    .device__state {
-        grid-column: 2;
-        grid-row: 3;
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
-        margin-top: 0.4rem;
-    }
-}
-
 /* State said in a word and a colour: the accent for talking, amber for quiet, nothing for never. */
 .pill {
     display: inline-flex;
@@ -4773,7 +4673,7 @@ main:has(.import) {
         its end. Over it, the pieces that sit on the band are lifted above it by being positioned
         themselves; nothing else reaches the band, and the sheets the card opens are left alone.
     */
-    .entry:not(.entry--pending) {
+    .entry:not(.entry--pending, .device) {
         position: relative;
         display: grid;
         grid-template-columns: 4.75rem minmax(0, 1fr);

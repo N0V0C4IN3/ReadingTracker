@@ -1,0 +1,33 @@
+@inject IJSRuntime JS
+
+@*
+    What a row on the Devices page asks before it takes something away, dropped open under the row.
+    On a phone it is asked from a sheet that covered the row, which may be the lowest on the screen:
+    so once it has grown open it is brought into view, and focus, which was on what asked, goes to it.
+*@
+
+<div class="panel panel--danger device__question" role="group" aria-label="@Label" tabindex="-1" @ref="_question">
+    @ChildContent
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public required string Label { get; set; }
+
+    [Parameter, EditorRequired]
+    public required RenderFragment ChildContent { get; set; }
+
+    private ElementReference _question;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        await _question.FocusAsync(preventScroll: true);
+        var reveal = await JS.InvokeAsync<IJSObjectReference>("import", "./js/reveal.js");
+        await reveal.InvokeVoidAsync("revealGrown", _question);
+    }
+}

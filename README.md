@@ -57,7 +57,7 @@ Finished books say when, and sit in that order; the year's goal opens from the r
 
 A device token puts an e-reader on the shelf without a Google sign-in:
 
-![Your devices: a freshly minted token for My e-reader, shown once, and the device listed beside it with Never used](docs/screenshots/devices.png)
+![Your devices: two panels under pictures of an e-reader and a phone, with My e-reader listed as Never used and its freshly minted token shown once beneath, and the home screen widget beside them](docs/screenshots/devices.png)
 
 An export from Hardcover, Goodreads or StoryGraph lands in one go, and the shelf goes back out as one CSV all three take in:
 

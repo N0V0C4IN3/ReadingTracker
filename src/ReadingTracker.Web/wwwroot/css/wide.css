@@ -381,25 +381,10 @@
         color: transparent;
     }
 
-    /* Devices: the form at the left, the devices at the right. */
+    /* Devices: the e-readers at the left, the phone's widget at the right, as tall as each other. */
     .devices {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-        grid-template-rows: repeat(5, auto) 1fr;
-        column-gap: 56px;
-        align-items: start;
-    }
-
-    .devices > * {
-        grid-column: 1;
-    }
-
-    main:has(> .devices) > :not(.devices) {
-        max-width: calc((100% - 56px) / 2.15);
-    }
-
-    .devices > :is(.entries, .empty) {
-        grid-column: 2;
-        grid-row: 1 / span 6;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 28px;
     }
 }

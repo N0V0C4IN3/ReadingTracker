@@ -1,0 +1,19 @@
+@* What a row on the Devices page is of, small, where a book's cover would sit: an e-reader, or a phone with a widget on it. *@
+
+<span class="device__glyph" aria-hidden="true">
+    <svg viewBox="0 0 22 30" fill="none" stroke="currentColor" stroke-width="1.5">
+        @if (Phone)
+        {
+            <rect x="3" y="1" width="16" height="28" rx="3" /><rect x="6" y="5" width="10" height="7" rx="1.5" /><path d="M9 25.5h4" stroke-linecap="round" />
+        }
+        else
+        {
+            <rect x="1" y="1" width="20" height="28" rx="3" /><rect x="4" y="4" width="14" height="18" rx="1" />
+        }
+    </svg>
+</span>
+
+@code {
+    [Parameter]
+    public bool Phone { get; set; }
+}
