@@ -5,8 +5,8 @@ namespace ReadingTracker.Web.Components;
 
 /// <summary>
 /// Everything a reader can do to one LibraryEntry, for whatever is showing it: the shelf card
-/// and the Book page both inherit this and render the same panels — the status select, the
-/// session form, the history, the settings, the prompts — wired to the same changes.
+/// and the Book page both inherit this and wire the same changes to what each of them has. Both have
+/// the status, Log reading and the prompts; the history and the settings are on the Book page only.
 ///
 /// A change is a call to Library, then the entry it answered with handed up to whoever owns the
 /// list (<see cref="OnChanged"/>), which is what redraws the host. The answer is used directly:
@@ -199,28 +199,6 @@ public abstract class EntryHost : ComponentBase
             {
                 ReachedEnd();
             }
-        });
-
-    /// <summary>Corrects a session. True when it took; false when Library refused, so the form stays open.</summary>
-    protected async Task<bool> CorrectAsync(Guid sessionId, NewSession session)
-    {
-        var took = false;
-
-        await RunAsync(token => Library.CorrectSessionAsync(Entry.Id, sessionId, session, token), async corrected =>
-        {
-            took = true;
-            await ReloadSessionsAsync();
-            await Show(corrected.Entry);
-        });
-
-        return took;
-    }
-
-    protected Task DeleteSessionAsync(Guid sessionId) =>
-        RunAsync(token => Library.DeleteSessionAsync(Entry.Id, sessionId, token), async () =>
-        {
-            await ReloadSessionsAsync();
-            await RefreshAsync();
         });
 
     /// <summary>

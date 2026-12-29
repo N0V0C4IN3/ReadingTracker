@@ -30,7 +30,7 @@ function remember(el) {
     }
 }
 
-/** A button turned off as it was pressed (a history is being fetched) has lost the focus already: it is the nearest that says it is open. */
+/** A button turned off as it was pressed (its change is in flight) has lost the focus already: it is the nearest that says it is open. */
 function expanded(el) {
     for (let around = el.parentElement; around && around !== document.body; around = around.parentElement) {
         const button = [...around.querySelectorAll('button[aria-expanded="true"]')].find(b => !el.contains(b));
@@ -84,7 +84,26 @@ export function detach(el) {
     openers.delete(el);
     if (opener?.isConnected && (nowhere(at) || el.contains(at) || at.matches('.sheet__scrim, .popup__scrim'))) {
         opener.focus({ preventScroll: true });
+        whenOn(opener);
     }
+}
+
+/** A button still off while what was asked for is saved cannot take the focus: it gets it as it comes back on, unless something else has it by then. */
+function whenOn(button) {
+    if (!button.disabled) {
+        return;
+    }
+
+    const watch = new MutationObserver(() => {
+        if (!button.disabled) {
+            watch.disconnect();
+            if (nowhere(document.activeElement)) {
+                button.focus({ preventScroll: true });
+            }
+        }
+    });
+    watch.observe(button, { attributeFilter: ['disabled'] });
+    setTimeout(() => watch.disconnect(), 15000);
 }
 
 /** Keeps Tab inside an open sheet: from its last stop round to its first, and back. */

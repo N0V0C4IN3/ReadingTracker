@@ -14,8 +14,7 @@
 
     The latest few days show at first, since a history is read from the top and a long one
     would push everything under it away. "Show more" unfolds the rest into a list that scrolls in
-    its own box (in a phone's sheet, which scrolls already, the sheet carries them), and "Show
-    less" folds them away again; the days past the fold (day--more) grow open and fold shut as
+    its own box, and "Show less" folds them away again; the days past the fold (day--more) grow open and fold shut as
     they come and go, through js/motion.js. A day being corrected is never folded out of sight:
     a new day arriving above it unfolds the list, and "Show less" closes the form first.
 *@
@@ -80,7 +79,7 @@
     [Parameter]
     public IReadOnlyList<ReadingSessionView>? Sessions { get; set; }
 
-    /// <summary>How many days show before Show more. A wide Book page has room for more than a card or a phone.</summary>
+    /// <summary>How many days show before Show more. A wide Book page has room for more than a phone.</summary>
     [Parameter]
     public int AtFirst { get; set; } = SessionDays.ShownAtFirst;
 
@@ -110,6 +109,10 @@
     /// <summary>Raised with whether a correction is now under way, so the host can clear what it was saying and know where to say it next.</summary>
     [Parameter]
     public EventCallback<bool> OnEditingChanged { get; set; }
+
+    /// <summary>A form opened, or given up: the host puts away what it was saying of the last.</summary>
+    [Parameter]
+    public EventCallback OnStep { get; set; }
 
     private readonly string _listId = $"days-{Guid.NewGuid():N}";
 
@@ -156,13 +159,20 @@
 
     private static IReadOnlyList<Guid> Ids(SessionDay day) => day.Sessions.Select(session => session.Id).ToList();
 
-    private Task StartEditingAsync(SessionDay day)
+    private async Task StartEditingAsync(SessionDay day)
     {
         (_editing, _stated) = (day.Day, new StatedDay(day, Unit));
-        return OnEditingChanged.InvokeAsync(true);
+        await OnStep.InvokeAsync();
+        await OnEditingChanged.InvokeAsync(true);
     }
 
-    private Task CancelAsync()
+    private async Task CancelAsync()
+    {
+        await OnStep.InvokeAsync();
+        await CloseFormAsync();
+    }
+
+    private Task CloseFormAsync()
     {
         (_editing, _stated) = (null, null);
         return OnEditingChanged.InvokeAsync(false);
@@ -181,9 +191,10 @@
 
         try
         {
+            // Taken, and the host may still have something to say: an old log of the day that would not go.
             if (await OnCorrectDay!(stated.Replaces, stated.ToSession()))
             {
-                await CancelAsync();
+                await CloseFormAsync();
             }
         }
         finally

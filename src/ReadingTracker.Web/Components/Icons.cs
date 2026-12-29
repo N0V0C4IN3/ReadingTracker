@@ -11,7 +11,6 @@ public static class Icons
 {
     public static readonly RenderFragment Pen = Drawn("<path d=\"M5 19l1-4.5L16.5 4 20 7.5 9.5 18z\"/>");
     public static readonly RenderFragment Book = Drawn("<path d=\"M12 6.5C9.5 4.8 6.5 4.5 3.5 5v13.5c3-.5 6-.2 8.5 1.5 2.5-1.7 5.5-2 8.5-1.5V5c-3-.5-6-.2-8.5 1.5zM12 6.5V20\"/>");
-    public static readonly RenderFragment Clock = Drawn("<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 7v5.5l3.5 2\"/>");
     public static readonly RenderFragment Sliders = Drawn("<path d=\"M4 8h8M18 8h2M4 16h2M12 16h8\"/><circle cx=\"15\" cy=\"8\" r=\"2.6\"/><circle cx=\"9\" cy=\"16\" r=\"2.6\"/>");
     public static readonly RenderFragment Bin = Drawn("<path d=\"M4.5 7h15M9.5 7V4h5v3M6.5 7l1 13h9l1-13M10.5 11v5M13.5 11v5\"/>");
     public static readonly RenderFragment Search = Drawn("<circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"M15.5 15.5l5 5\"/>");

@@ -32,7 +32,7 @@ All the values below are tokens that already exist on `:root`. Never hard-code a
 - Layers:
   - The header is 20.
   - A sheet's scrim is 21, the sheet 22.
-  - A sheet over another sheet is one layer pair up, 23 and 24 (`Sheet`'s `Over`). Prefer a step in the sheet that is open (`Step`, `OnBack`) to a second one.
+  - No sheet opens over another: what one asks on the way is a step in it (`Step`, `OnBack`).
   - The story of Your stats covers the page, header and all, at 30; its share sheet is 31 for the scrim and 32.
   - The search button is 10. The search window is a sheet's pair, scrim 21 and stage 22.
   - The header is moved on a phone as the reader scrolls (`js/headerAway.js`). It holds still while it has a `.sheet` in it, which is `position: fixed` there. Anything else that opens inside the header has to be added to that rule in `app.css`.
@@ -42,7 +42,7 @@ All the values below are tokens that already exist on `:root`. Never hard-code a
 
 ## Phone: a sheet from the foot
 
-- **Breakpoint.** At `@media (max-width: 560px)` a surface becomes a bottom sheet, pinned `left/right/bottom: 0`, with `env(safe-area-inset-bottom)` in its bottom padding. The search window is the exception: once open it stays open however the phone is turned. The Quotes, turned on their side, are the side sheet.
+- **Breakpoint.** At `@media (max-width: 560px)` a surface becomes a sheet at the foot, `--sheet-gap` (10px) from the left, the right and the foot, clear of the home indicator. The search window is the exception: once open it stays open however the phone is turned. The Quotes, turned on their side, are the side sheet.
 - **One height.** A sheet is as high as what it holds, up to 44px under the clock; then its body scrolls between its head and its foot. `js/dismissSheet.js` drags it down by its head to close, keeps Tab in it and gives the focus back; `js/liftSheet.js` stands it above the keyboard with the field being typed in still in sight.
 - **Head, body, foot.** The head has the grip (`2.5rem × 4px`, `var(--line-strong)`), the round ✕ at the left, the title in the middle and what it is about under it. The foot has the one thing to do, its button saying what it will do ("Log 36 pages"), and stays in view.
 - **Steps.** Something asked on the way (Day and time, correcting a day, Find your edition) is a step of the same sheet: give `Step` another name and the glass grows or shrinks to it. A step with a way back has its arrow at the left and the ✕ at the right. Escape goes one step back; a drag or a tap on the scrim closes it all.
@@ -87,7 +87,7 @@ The search (`FindBook.razor`, `js/findWindow.js`, `css/find.css`) and a book's Q
   - `var(--ink-soft)` for secondary text.
   - `var(--ink-faint)` for tertiary text and labels.
   - On glass the two quiet inks are lighter (the first rule of `css/sheet.css`): add a new surface to it.
-- The one action is `.button--primary` (`var(--accent)`; `--gold` for finishing, `--red` for removing). There is one at a time: while a panel is open, the button that opened it is quiet. The rest are `.button` on soft glass, or `.link-button` in a sentence.
+- The one action is `.button--primary` (`var(--accent)`; `--gold` for finishing, `--red` for removing). There is one at a time: while a panel is open, the button that opened it is quiet. The rest are `.button` on soft glass.
 - **Menu rows.** `.list-row`: a pill of soft glass. The current one (`--on`) is tinted, ringed and ticked. Statuses are `StatusRows`.
 - **Statuses** always carry their dot (`.status__dot`, colours from `.status`):
   - Reading: solid `--status-alive`.

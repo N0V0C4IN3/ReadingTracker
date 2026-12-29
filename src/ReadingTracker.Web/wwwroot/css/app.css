@@ -72,7 +72,6 @@
     --accent-on-glass: #b2e0c6;
     --danger: #e28a7c;
     --danger-soft: rgb(226 138 124 / 14%);
-    --danger-fill: rgb(226 138 124 / 18%);
     /* Amber: page titles, the open tab, Search, the header's own colour, and a book read to the end. Also
        for a thing that has gone quiet, neither fine nor broken. */
     --amber: #f2b84b;
@@ -487,10 +486,8 @@ header > .logo::after {
 }
 
 /*
-    The way back is one chevron and no word — the word is there for a screen reader — a 2rem
-    square as quiet as a link-button: nothing at rest, the fill when pointed at. It was an
-    outlined pill, "← Back", on a line of its own above the head; the page has no outlined
-    control now but Read more. On a wide screen it hangs in the left margin outside the column,
+    The way back is one chevron in a round button, its word for a screen reader (a wide window
+    writes it out: book-wide.css). Where there is a margin it hangs in the left margin outside the column,
     level with the title, the way a running head sits outside a text block (see the min-width
     rule below); the column itself starts at the cover. Where there is no margin to hang in it
     stands in the flow above the head, its glyph on the cover's edge.
@@ -1731,12 +1728,12 @@ button:disabled {
 }
 
 /*
-    Not while a sheet is open from it. Anything below full opacity is a stacking context of its
+    Not while a sheet or a menu is open from it. Anything below full opacity is a stacking context of its
     own, so a sheet inside a dimmed card is dimmed with it and its layers only count among the
     card's own: it would drop under the header and the cards after it for as long as the change
     took. The sheet has its scrim; the card behind it can wait undimmed.
 */
-.entry--working:has(.sheet) {
+.entry--working:has(.sheet, .popup) {
     opacity: 1;
 }
 
@@ -2329,11 +2326,6 @@ button:disabled {
 
 .field input[type="number"] {
     width: 7rem;
-}
-
-.unit {
-    font-size: 0.85rem;
-    color: var(--ink-faint);
 }
 
 .hint {

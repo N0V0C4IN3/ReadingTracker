@@ -120,7 +120,12 @@
         }
 
         _stated = null;
-        await OnClose.InvokeAsync();
+
+        // The new amount is logged. If an old one would not go, the sheet stays, on the day, and says so.
+        if (Reasons.Count == 0)
+        {
+            await OnClose.InvokeAsync();
+        }
     }
 
     private async Task DeleteAsync()

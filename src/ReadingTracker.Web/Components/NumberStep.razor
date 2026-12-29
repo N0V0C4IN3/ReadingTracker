@@ -2,8 +2,8 @@
 
 <div class="step">
     <button type="button" class="round" aria-label="@($"One {Of} fewer")" disabled="@(Disabled || Value is not > 1)" @onclick="() => StepAsync(-1)">@Icons.Minus</button>
-    <input id="@Id" class="step__number" type="number" step="any" min="0" inputmode="@(Whole ? "numeric" : "decimal")" aria-label="@Label"
-           value="@Said" @oninput="TypedAsync" @onkeydown="EnterAsync" disabled="@Disabled" />
+    <input class="step__number" type="number" step="any" min="0" inputmode="@(Whole ? "numeric" : "decimal")" aria-label="@Label"
+           value="@(_typed ?? Said)" @key="_drawn" @oninput="TypedAsync" @onchange="() => _typed = null" @onkeydown="EnterAsync" disabled="@Disabled" />
     <button type="button" class="round" aria-label="@($"One {Of} more")" disabled="@Disabled" @onclick="() => StepAsync(1)">@Icons.Plus</button>
 </div>
 
@@ -14,9 +14,6 @@
     /// <summary>What it counts, for what − and + are called: "page", "percent".</summary>
     [Parameter]
     public string Of { get; set; } = "page";
-
-    [Parameter]
-    public string? Id { get; set; }
 
     /// <summary>Whether only a whole number makes sense, which is the keyboard a phone brings up.</summary>
     [Parameter]
@@ -38,12 +35,39 @@
     // A number field takes a point and nothing else, whatever the reader's language: "100,0" leaves it empty.
     private string? Said => Value?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
+    /// <summary>
+    /// What is in the field while it is being typed in. On the way to "12.5" a number field calls "12."
+    /// empty, so an empty one is left as it was drawn: drawn again, it would lose the "12".
+    /// </summary>
+    private string? _typed;
+
+    private decimal? _told;
+
+    /// <summary>Another number than was typed is a field drawn anew, also over one a reader has just emptied.</summary>
+    private int _drawn;
+
+    protected override void OnInitialized() => _told = Value;
+
+    protected override void OnParametersSet()
+    {
+        if (Value != _told)
+        {
+            (_told, _typed) = (Value, null);
+            _drawn++;
+        }
+    }
+
     private Task StepAsync(int by) => ValueChanged.InvokeAsync(Math.Max(1, decimal.Floor(Value ?? 0) + by));
 
-    private Task TypedAsync(ChangeEventArgs e) => ValueChanged.InvokeAsync(
-        decimal.TryParse(e.Value as string, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var typed)
+    private Task TypedAsync(ChangeEventArgs e)
+    {
+        var text = e.Value as string;
+        _typed = string.IsNullOrEmpty(text) ? _typed ?? Said : text;
+        _told = decimal.TryParse(text, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var typed)
             ? Whole ? decimal.Floor(typed) : typed
-            : null);
+            : null;
+        return ValueChanged.InvokeAsync(_told);
+    }
 
     private Task EnterAsync(KeyboardEventArgs e) => e.Key == "Enter" ? OnEnter.InvokeAsync() : Task.CompletedTask;
 }

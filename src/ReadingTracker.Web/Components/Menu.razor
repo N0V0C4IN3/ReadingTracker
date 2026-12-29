@@ -1,0 +1,126 @@
+@using ReadingTracker.Web.Services
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+@*
+    The frosted menu beside its button that a Popup is off a phone. A component of its own so that it
+    takes the focus and the keys whenever it appears, also when a phone turned on its side has it
+    take over from the Sheet.
+*@
+
+@* A tap anywhere else closes it; the scrim is what catches that tap. *@
+<button type="button" class="popup__scrim" tabindex="-1" aria-hidden="true" @onclick="OnClose"></button>
+<div class="popup @Class" role="dialog" aria-modal="true" aria-label="@Title" tabindex="-1" @onkeydown="CloseOnEscape" @onkeydown:stopPropagation @ref="_menu">
+    @if (Headed)
+    {
+        <div class="popup__head">
+            <div>
+                <h2>@Title</h2>
+                @if (Under is not null)
+                {
+                    <p>@Under</p>
+                }
+            </div>
+            @if (Crossed)
+            {
+                <CloseButton OnClick="OnClose" />
+            }
+        </div>
+    }
+    @ChildContent
+    @if (Foot is not null)
+    {
+        <div class="popup__foot">@Foot</div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string? Title { get; set; }
+
+    [Parameter]
+    public string? Under { get; set; }
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    [Parameter]
+    public bool Headed { get; set; } = true;
+
+    [Parameter]
+    public bool Crossed { get; set; }
+
+    [Parameter]
+    public bool Arrows { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public RenderFragment? Foot { get; set; }
+
+    private ElementReference _menu;
+    private IJSObjectReference? _module;
+    private bool _gone;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/dismissSheet.js");
+
+            // Closed while the script was on its way.
+            if (_gone)
+            {
+                await module.DisposeAsync();
+                return;
+            }
+
+            _module = module;
+            await _module.InvokeVoidAsync("openMenu", _menu);
+
+            if (Arrows)
+            {
+                await _module.InvokeVoidAsync("arrows", _menu);
+            }
+        }
+        catch (JSException)
+        {
+            // Without it there are no arrow keys; the scrim and Escape still close the menu.
+        }
+    }
+
+    /// <summary>To the menu itself, for when the control that had the focus has gone from it.</summary>
+    public ValueTask FocusAsync() => _menu.FocusAsync(preventScroll: true);
+
+    private Task CloseOnEscape(KeyboardEventArgs e) =>
+        e.Key == "Escape" ? OnClose.InvokeAsync() : Task.CompletedTask;
+
+    public async ValueTask DisposeAsync()
+    {
+        _gone = true;
+
+        if (_module is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _module.InvokeVoidAsync("detach", _menu);
+            await _module.DisposeAsync();
+        }
+        catch (Exception gone) when (gone is JSException or JSDisconnectedException)
+        {
+            // The menu's element went with the page before it could let go of it.
+        }
+    }
+}

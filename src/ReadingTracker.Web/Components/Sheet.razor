@@ -15,8 +15,8 @@
     The scrim and the drag always close everything; Escape goes one step.
 *@
 
-<button type="button" class="sheet__scrim @(Over ? "sheet__scrim--over" : null)" tabindex="-1" aria-hidden="true" @onclick="OnClose" @ref="_scrim"></button>
-<section class="sheet @(Over ? "sheet--over" : null) @Class"
+<button type="button" class="sheet__scrim" tabindex="-1" aria-hidden="true" @onclick="OnClose" @ref="_scrim"></button>
+<section class="sheet @Class"
          role="dialog" aria-modal="true" aria-label="@Named" aria-labelledby="@(Named is null ? _titleId : null)" tabindex="-1"
          @onkeydown="StepOnEscape" @onkeydown:stopPropagation @ref="_sheet">
     <div class="sheet__head" @ref="_head">
@@ -72,10 +72,6 @@
     /// <summary>Which step this is, for a sheet that has several.</summary>
     [Parameter]
     public string? Step { get; set; }
-
-    /// <summary>Opened over another sheet: one pair of layers up, so its scrim dims that one too.</summary>
-    [Parameter]
-    public bool Over { get; set; }
 
     [Parameter, EditorRequired]
     public EventCallback OnClose { get; set; }

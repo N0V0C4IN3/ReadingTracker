@@ -63,7 +63,7 @@
             {
                 <button type="button" class="button button--primary" @onclick="ShareAgainAsync">@Icons.Share Share</button>
             }
-            <button type="button" class="button @(_canShare ? null : "button button--primary")" @onclick="CopyAsync" @ref="_copy">
+            <button type="button" class="button @(_canShare ? null : "button--primary")" @onclick="CopyAsync" @ref="_copy">
                 @Icons.Copy @(_sent?.Copied == ShareOutcome.Copied ? "Copied" : "Copy link")
             </button>
         }

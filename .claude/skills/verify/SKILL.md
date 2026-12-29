@@ -27,7 +27,7 @@ The shelf shows ghost cards for a few seconds while Library answers; wait for re
 
 - **Anything that lists a reader's days (History, stats, the calendar)**: give the dev reader a year of reading first, or a list too short to fill its box hides what a long one does. `docker compose exec -T postgres sh -lc 'psql -U $POSTGRES_USER -d $POSTGRES_DB -v reader=dev-reader' < tools/dev/seed-reading.sql` (local only; `unseed-reading.sql` takes it away). Then open a book and press Show more.
 - **Shelf cards**: Want to Read (meta line, Start reading), Reading (figure and bar), Finished (Read and its date).
-- **Settings → Find a different one → a result**: the details sheet, Use this edition, on desktop and at phone width.
+- **A book's page → Settings → Find a different edition**: the results and More results, on desktop and at phone width.
 - **A phone text field, or what decides a phone's screen**: the keyboard check in `docs/agents/mobile-keyboard-check.md`.
 
 ## Gotchas

@@ -326,6 +326,12 @@
     font-size: 0.94rem;
 }
 
+@media (pointer: coarse) {
+    .pill-field {
+        font-size: 1rem;
+    }
+}
+
 .step__number {
     box-sizing: border-box;
     width: 5.75rem;

@@ -1,7 +1,6 @@
 @using ReadingTracker.Web.Services
 @inject PhoneScreen Phone
-@inject IJSRuntime JS
-@implements IAsyncDisposable
+@implements IDisposable
 
 @*
     What opens from a button and holds a short list or a small form (a status, the reading goal, the
@@ -18,31 +17,7 @@
 }
 else
 {
-    @* A tap anywhere else closes the menu; the scrim is what catches that tap. *@
-    <button type="button" class="popup__scrim" tabindex="-1" aria-hidden="true" @onclick="OnClose"></button>
-    <div class="popup @Class" role="dialog" aria-modal="true" aria-label="@Title" tabindex="-1" @onkeydown="CloseOnEscape" @onkeydown:stopPropagation @ref="_menu">
-        @if (Headed)
-        {
-            <div class="popup__head">
-                <div>
-                    <h2>@Title</h2>
-                    @if (Under is not null)
-                    {
-                        <p>@Under</p>
-                    }
-                </div>
-                @if (Crossed)
-                {
-                    <CloseButton OnClick="OnClose" />
-                }
-            </div>
-        }
-        @ChildContent
-        @if (Foot is not null)
-        {
-            <div class="popup__foot">@Foot</div>
-        }
-    </div>
+    <Menu Title="@Title" Under="@Under" Class="@Class" Headed="Headed" Crossed="Crossed" Arrows="Arrows" OnClose="OnClose" ChildContent="ChildContent" Foot="Foot" @ref="_menu" />
 }
 
 @code {
@@ -77,68 +52,12 @@ else
     public RenderFragment? Foot { get; set; }
 
     private Sheet? _sheet;
-    private ElementReference _menu;
-    private IJSObjectReference? _module;
-    private bool _gone;
+    private Menu? _menu;
 
     protected override void OnInitialized() => Phone.Changed += StateHasChanged;
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (!firstRender || Phone.Is)
-        {
-            return;
-        }
+    /// <summary>To what is open itself, for when the control that had the focus has gone from it.</summary>
+    public ValueTask FocusAsync() => (Phone.Is ? _sheet?.FocusAsync() : _menu?.FocusAsync()) ?? ValueTask.CompletedTask;
 
-        try
-        {
-            var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/dismissSheet.js");
-
-            // Closed while the script was on its way.
-            if (_gone)
-            {
-                await module.DisposeAsync();
-                return;
-            }
-
-            _module = module;
-            await _module.InvokeVoidAsync("openMenu", _menu);
-
-            if (Arrows)
-            {
-                await _module.InvokeVoidAsync("arrows", _menu);
-            }
-        }
-        catch (JSException)
-        {
-            // Without it there are no arrow keys; the scrim and Escape still close the menu.
-        }
-    }
-
-    /// <summary>To the menu itself, for when the control that had the focus has gone from it.</summary>
-    public ValueTask FocusAsync() => _sheet?.FocusAsync() ?? _menu.FocusAsync(preventScroll: true);
-
-    private Task CloseOnEscape(KeyboardEventArgs e) =>
-        e.Key == "Escape" ? OnClose.InvokeAsync() : Task.CompletedTask;
-
-    public async ValueTask DisposeAsync()
-    {
-        _gone = true;
-        Phone.Changed -= StateHasChanged;
-
-        if (_module is null)
-        {
-            return;
-        }
-
-        try
-        {
-            await _module.InvokeVoidAsync("detach", _menu);
-            await _module.DisposeAsync();
-        }
-        catch (Exception gone) when (gone is JSException or JSDisconnectedException)
-        {
-            // The menu's element went with the page before it could let go of it.
-        }
-    }
+    public void Dispose() => Phone.Changed -= StateHasChanged;
 }

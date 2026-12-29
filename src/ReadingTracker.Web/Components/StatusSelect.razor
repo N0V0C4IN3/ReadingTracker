@@ -22,7 +22,7 @@
     @if (_open)
     {
         <Popup Title="Reading status" Under="@Entry.Book?.Title" Headed="false" Arrows Class="status__menu" OnClose="() => _open = false">
-            <StatusRows Among="ReadingStatuses.All" Value="@Entry.Status" OnPick="PickAsync" />
+            <StatusRows Among="ReadingStatuses.All" Value="@(_picked ?? Entry.Status)" OnPick="PickAsync" />
             @if (_asked)
             {
                 <Problem Reasons="Reasons" />
@@ -50,12 +50,29 @@
     /// <summary>A status was picked here since the list opened, so what the host says is about that.</summary>
     private bool _asked;
 
+    /// <summary>The status on its way to Library: ticked already, and no other is taken meanwhile.</summary>
+    private string? _picked;
+
     private async Task PickAsync(string status)
     {
+        if (_picked is not null)
+        {
+            return;
+        }
+
         if (status != Entry.Status)
         {
-            _asked = true;
-            await OnPick.InvokeAsync(status);
+            (_asked, _picked) = (true, status);
+
+            try
+            {
+                await OnPick.InvokeAsync(status);
+            }
+            finally
+            {
+                _picked = null;
+            }
+
             _asked = Entry.Status != status && Reasons.Count > 0;
         }
 

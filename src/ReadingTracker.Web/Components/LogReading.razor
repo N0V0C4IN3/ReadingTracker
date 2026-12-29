@@ -57,8 +57,8 @@ else
                 }
             </div>
             <div class="logging__day">
-                <Choice T="DateOnly" Label="The day you read" Of="Days" Value="_said.On" OnPick="on => _said = _said with { On = on }" />
-                <input class="pill-field" type="date" aria-label="Another day" max="@Iso(Today)" value="@Iso(_said.On)" @onchange="e => _said = _said with { On = Picked(e, _said.On) }" />
+                <Choice T="DateOnly" Label="The day you read" Of="Days" Value="_said.On" OnPick="on => { _said = _said with { On = on }; LeaveDay(); }" />
+                <input class="pill-field" type="date" aria-label="Another day" max="@Iso(Today)" value="@Iso(_said.On)" @key="_dayDrawn" @onblur="LeaveDay" @onchange="e => _said = _said with { On = Picked(e, _said.On) }" />
                 <label class="panel__soft">
                     <input class="pill-field pill-field--minutes" type="number" min="1" inputmode="numeric" placeholder="Optional" value="@_said.Minutes" @onchange="e => _said = _said with { Minutes = Minutes(e) }" />
                     minutes
@@ -175,10 +175,10 @@ else
     /// <summary>The step after it, from that row.</summary>
     private RenderFragment DayAndTime =>
         @<text>
-            <Choice T="DateOnly" Label="The day you read" Of="Days" Value="_when!.On" OnPick="on => _when = _when with { On = on }" />
+            <Choice T="DateOnly" Label="The day you read" Of="Days" Value="_when!.On" OnPick="on => { _when = _when with { On = on }; LeaveDay(); }" />
             <label class="sheet__line">
                 Another day
-                <input class="pill-field" type="date" max="@Iso(Today)" value="@Iso(_when.On)" @onchange="e => _when = _when with { On = Picked(e, _when.On) }" />
+                <input class="pill-field" type="date" max="@Iso(Today)" value="@Iso(_when.On)" @key="_dayDrawn" @onblur="LeaveDay" @onchange="e => _when = _when with { On = Picked(e, _when.On) }" />
             </label>
             <p class="sheet__label">How long it took</p>
             <div class="step">
@@ -199,7 +199,7 @@ else
         </text>;
 
     private RenderFragment UseThisDay =>
-        @<button type="button" class="button button--primary" @onclick="UseWhen">Use this day</button>;
+        @<button type="button" class="button button--primary" disabled="@_dayRefused" @onclick="UseWhen">Use this day</button>;
 
     private RenderFragment PlaceRead =>
         @<text>
@@ -217,7 +217,7 @@ else
     private RenderFragment TrackBy =>
         @<Choice T="string" Label="Track by" Of="Units" Value="@(_switching ?? Unit)" OnPick="TrackByAsync" />;
 
-    private bool CanLog => Place.Amount > 0 && !_logging && _switching is null;
+    private bool CanLog => Place.Amount > 0 && !_logging && _switching is null && !_dayRefused;
 
     private RenderFragment Go =>
         @<button type="button" class="button button--primary" disabled="@(!CanLog && !IsSample)" @onclick="LogAsync">
@@ -280,9 +280,27 @@ else
 
     private static string Iso(DateOnly day) => day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 
+    /// <summary>The date field is empty or says a day to come. Nothing is logged until it says the day in use again.</summary>
+    private bool _dayRefused;
+
+    private int _dayDrawn;
+
     /// <summary>A date field emptied, or given a day to come, stays on the day it had.</summary>
-    private static DateOnly Picked(ChangeEventArgs e, DateOnly had) =>
-        DateOnly.TryParseExact(e.Value as string, "yyyy-MM-dd", out var on) && on <= Today ? on : had;
+    private DateOnly Picked(ChangeEventArgs e, DateOnly had)
+    {
+        _dayRefused = !DateOnly.TryParseExact(e.Value as string, "yyyy-MM-dd", out var on) || on > Today;
+        return _dayRefused ? had : on;
+    }
+
+    /// <summary>A refused day goes as the field is left, and not while it is still being typed.</summary>
+    private void LeaveDay()
+    {
+        if (_dayRefused)
+        {
+            _dayRefused = false;
+            _dayDrawn++;
+        }
+    }
 
     private static int? Minutes(ChangeEventArgs e) => int.TryParse(e.Value as string, out var minutes) && minutes > 0 ? minutes : null;
 

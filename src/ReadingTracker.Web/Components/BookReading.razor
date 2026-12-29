@@ -258,6 +258,7 @@ else
                                         Reasons="Reasons"
                                         OnCorrectDay="CorrectDayAsync"
                                         OnDeleteDay="DeleteDayAsync"
+                                        OnStep="ClearReasons"
                                         OnEditingChanged="EditingChanged" />
                     }
                 </section>
@@ -450,11 +451,7 @@ else
         ClearReasons();
     }
 
-    private void EditingChanged(bool correcting)
-    {
-        _correcting = correcting;
-        ClearReasons();
-    }
+    private void EditingChanged(bool correcting) => _correcting = correcting;
 
     protected override void Logged() => Close();
 

@@ -70,16 +70,6 @@
     --sheet-gap: 10px;
 }
 
-/* Over another sheet, or over a book's details. */
-.sheet__scrim--over,
-.sheet__scrim--over:hover:not(:disabled) {
-    z-index: 23;
-}
-
-.sheet--over {
-    z-index: 24;
-}
-
 /* As tall as there is room for, whatever it holds: a list still being fetched does not move its foot. */
 .sheet--tall {
     height: 100dvh;

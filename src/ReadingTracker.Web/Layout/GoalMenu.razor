@@ -50,7 +50,7 @@
         <Problem Reasons="[Problem]" />
     }
 
-    <button type="button" class="button @(Goal.Books is null ? "button button--primary" : null)"
+    <button type="button" class="button @(Goal.Books is null ? "button--primary" : null)"
             @onclick="() => ChooseNowAsync(Goal.Books is null ? GoalPace.FirstGoal(Goal.Finished) : null)">
         @(Goal.Books is null ? "Set a goal" : "No goal this year")
     </button>
