@@ -5,9 +5,9 @@
 @implements IAsyncDisposable
 
 @*
-    BookShare's panel, there only while it is open: a dropdown under the button, and on a phone a
-    sheet from the foot, as the status list is. It asks the name the link will show, the
-    reader's to change or clear, since anybody with the link sees it.
+    BookShare's panel, there only while it is open (Popup: a menu under the button, a sheet on a
+    phone). It asks the name the link will show, the reader's to change or clear, since anybody with
+    the link sees it.
 
     Share link makes the link and shows it at once, with Copy link, and Share on a phone; then
     copies it, everywhere, and on a phone opens the phone's share menu as well (js/share.js).
@@ -16,58 +16,59 @@
     buttons are a fresh tap.
 *@
 
-<button type="button" class="share__scrim" tabindex="-1" aria-hidden="true" @onclick="OnClose"></button>
-<div class="share__panel" role="dialog" aria-modal="true" aria-labelledby="share-title" @ref="_panel">
-    <div class="share__bar">
-        <p class="share__title" id="share-title">Share this book</p>
-        <button type="button" class="share__close" aria-label="Close" @onclick="OnClose" @ref="_close">
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
-        </button>
-    </div>
-
-    @if (_made is not { } made)
-    {
-        <label class="share__label" for="share-name">Your name, as they'll see it</label>
-        <input id="share-name" class="share__name" type="text" maxlength="@NameLength"
-               autocomplete="given-name" enterkeyhint="send" spellcheck="false"
-               value="@Name" @oninput="NameTypedAsync" @onkeydown="SendOnEnterAsync" />
-        <p class="share__says">
-            @if (Trimmed(Name) is { } shown)
-            {
-                <span><strong><bdi>@shown</bdi></strong> recommends this book</span>
-            }
-            else
-            {
-                <span>Shared without a name</span>
-            }
-        </p>
-        <p class="share__hint">Anyone with the link sees the book@(Trimmed(Name) is null ? "" : " and this name"), and nothing else of your shelf.</p>
-
-        @if (_problem is { } problem)
+<Popup Title="Share this book" Class="share__panel" Crossed OnClose="OnClose">
+    <ChildContent>
+        @if (Cover is not null)
         {
-            <p class="notice notice--bad" role="alert">@problem</p>
+            <img class="sheet__jacket share__jacket" src="@Cover" alt="" />
         }
+        @if (_made is not { } made)
+        {
+            <p class="share__says">
+                @if (Trimmed(Name) is { } shown)
+                {
+                    <strong><bdi>@shown</bdi> recommends this book</strong>
+                }
+                else
+                {
+                    <strong>Shared without a name</strong>
+                }
+            </p>
+            <input class="pill-field share__name" type="text" maxlength="@NameLength" aria-label="Your name, as they will see it" placeholder="Your name"
+                   autocomplete="given-name" enterkeyhint="send" spellcheck="false"
+                   value="@Name" @oninput="NameTypedAsync" @onkeydown="SendOnEnterAsync" />
+            <p class="sheet__hint">Anyone with the link sees the book@(Trimmed(Name) is null ? "" : " and this name"), and nothing else of your shelf.</p>
 
-        <button type="button" class="button--primary share__go share__action" disabled="@_making" @onclick="ShareAsync">
-            @(_making ? "Making the link…" : "Share link")
-        </button>
-    }
-    else
-    {
-        <p class="share__done" role="status">@(_sent is { } sent ? ShareLinks.Said(sent) : "The link is ready.")</p>
-        <input class="share__link" type="text" readonly value="@made.Address" aria-label="The link" @onfocus="SelectLinkAsync" @ref="_linkField" />
-        <div class="share__again">
-            <button type="button" class="share__action @(_canShare ? null : "button--primary")" @onclick="CopyAsync" @ref="_copy">
-                @(_sent?.Copied == ShareOutcome.Copied ? "Copied" : "Copy link")
+            @if (_problem is { } problem)
+            {
+                <Problem Reasons="[problem]" />
+            }
+        }
+        else
+        {
+            <p class="share__says" role="status"><strong>@(_sent is { } sent ? ShareLinks.Said(sent) : "The link is ready.")</strong></p>
+            <input class="pill-field share__link" type="text" readonly value="@made.Address" aria-label="The link" @onfocus="SelectLinkAsync" @ref="_linkField" />
+        }
+    </ChildContent>
+    <Foot>
+        @if (_made is null)
+        {
+            <button type="button" class="button button--primary" disabled="@_making" @onclick="ShareAsync">
+                @Icons.Share @(_making ? "Making the link…" : "Share link")
             </button>
+        }
+        else
+        {
             @if (_canShare)
             {
-                <button type="button" class="button--primary share__action" @onclick="ShareAgainAsync">Share</button>
+                <button type="button" class="button button--primary" @onclick="ShareAgainAsync">@Icons.Share Share</button>
             }
-            <button type="button" class="link-button" @onclick="OnClose">Done</button>
-        </div>
-    }
-</div>
+            <button type="button" class="button @(_canShare ? null : "button button--primary")" @onclick="CopyAsync" @ref="_copy">
+                @Icons.Copy @(_sent?.Copied == ShareOutcome.Copied ? "Copied" : "Copy link")
+            </button>
+        }
+    </Foot>
+</Popup>
 
 @code {
     [Parameter, EditorRequired]
@@ -75,6 +76,9 @@
 
     [Parameter]
     public string? Title { get; set; }
+
+    [Parameter]
+    public string? Cover { get; set; }
 
     [Parameter]
     public string Name { get; set; } = "";
@@ -98,16 +102,13 @@
     private bool _canShare;
     private bool _focusCopy;
 
-    private ElementReference _panel;
-    private ElementReference _close;
     private ElementReference _copy;
     private ElementReference _linkField;
     private IJSObjectReference? _share;
-    private IJSObjectReference? _lift;
 
     /// <summary>
-    /// Closed: the panel may close while Library is still making the link, or before the sheet
-    /// has been lifted, and what was waiting on either then has nothing to go on with.
+    /// Closed: the panel may close while Library is still making the link, or before
+    /// the script has come, and what was waiting on either then has nothing to go on with.
     /// </summary>
     private bool _gone;
 
@@ -150,23 +151,6 @@
     {
         if (firstRender)
         {
-            // Close, as every sheet does; never the name field, which on a phone would raise the
-            // keyboard over a name that is usually right as it is.
-            await _close.FocusAsync();
-
-            // On a phone the panel is a sheet at the foot, and the name field brings the keyboard
-            // up under it: it is kept above it, as the log form is.
-            var lift = await JS.InvokeAsync<IJSObjectReference>("import", "./js/liftSheet.js");
-
-            if (_gone)
-            {
-                await lift.DisposeAsync();
-                return;
-            }
-
-            _lift = lift;
-            await _lift.InvokeVoidAsync("attach", _panel);
-
             var canShare = await AskAsync<bool>("canShare");
 
             if (!_gone)
@@ -274,12 +258,6 @@
 
         try
         {
-            if (_lift is not null)
-            {
-                await _lift.InvokeVoidAsync("detach", _panel);
-                await _lift.DisposeAsync();
-            }
-
             if (_share is not null)
             {
                 await _share.DisposeAsync();

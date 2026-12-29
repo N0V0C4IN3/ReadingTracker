@@ -89,7 +89,7 @@
                         </dl>
 
                         <div class="import__go">
-                            <button type="button" class="button--primary" @onclick="Begin">Import @file.Books.Count @(file.Books.Count == 1 ? "book" : "books")</button>
+                            <button type="button" class="button button--primary" @onclick="Begin">Import @file.Books.Count @(file.Books.Count == 1 ? "book" : "books")</button>
                             <p class="hint">About @Minutes(file.Books.Count) · you can leave this page</p>
                         </div>
                     }
@@ -119,8 +119,8 @@
                     @if (Job.Done)
                     {
                         <div class="import__actions">
-                            <a class="button--primary import__shelf" href="/">See your shelf</a>
-                            <button type="button" class="link-button" @onclick="Reset">Import another file</button>
+                            <a class="button button--primary import__shelf" href="/">See your shelf</a>
+                            <button type="button" class="button button--small" @onclick="Reset">Import another file</button>
                         </div>
                     }
                     else

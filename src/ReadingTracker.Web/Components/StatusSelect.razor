@@ -1,57 +1,37 @@
 @using ReadingTracker.Web.Services
 
 @*
-    The ReadingStatus, as a word with a dot in the standing's colour. Tapping it opens the five
-    statuses as a list drawn by the stylesheet rather than the platform — the same shape as the
-    account menu: a trigger, a scrim that catches the tap that closes it, and a menu that unfolds
-    beneath. On a phone the list comes up from the foot of the screen instead. Picking says what
-    was picked; the host makes the change.
-
-    This was a <select> once, and the one control on the card the browser drew itself: its
-    dropped list came in the platform's type and colours, over a card in the app's. The list is
-    the app's now, and the trigger is flat like everything beside it.
+    The ReadingStatus, as a pill with a dot in the standing's colour. Tapping it opens the five
+    statuses (Popup: a menu beneath it, a sheet on a phone). Picking says what was picked; the host
+    makes the change, and the list closes when it took. One that did not is said in the list.
 *@
 
-<div class="entry__status status" @onkeydown="CloseOnEscape">
+<div class="entry__status status">
     <button type="button"
             class="status__trigger status__trigger--@Entry.Status.ToLowerInvariant()"
-            aria-haspopup="listbox"
+            aria-haspopup="dialog"
             aria-expanded="@(_open ? "true" : "false")"
-            @onclick="Toggle"
-            disabled="@Disabled">
+            @onclick="() => _open = !_open"
+            disabled="@(Disabled && !_open)">
         <span class="visually-hidden">Reading status:</span>
         <i class="status__dot" aria-hidden="true"></i>
         @ReadingStatuses.Label(Entry.Status)
-        <svg class="status__chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        <span class="status__chevron">@Icons.Down</span>
     </button>
 
     @if (_open)
     {
-        <button type="button" class="status__scrim" tabindex="-1" aria-hidden="true" @onclick="Close"></button>
-        <ul class="status__menu" role="listbox" aria-label="Reading status">
-            @foreach (var status in ReadingStatuses.All)
+        <Popup Title="Reading status" Under="@Entry.Book?.Title" Headed="false" Arrows Class="status__menu" OnClose="() => _open = false">
+            <StatusRows Among="ReadingStatuses.All" Value="@Entry.Status" OnPick="PickAsync" />
+            @if (_asked)
             {
-                var on = status == Entry.Status;
-                <li role="option" aria-selected="@(on ? "true" : "false")">
-                    <button type="button"
-                            class="status__row status__row--@status.ToLowerInvariant() @(on ? "status__row--on" : null)"
-                            @ref="_rows[status]"
-                            @onclick="() => PickAsync(status)">
-                        <i class="status__dot" aria-hidden="true"></i>
-                        @ReadingStatuses.Label(status)
-                        @if (on)
-                        {
-                            <svg class="status__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                        }
-                    </button>
-                </li>
+                <Problem Reasons="Reasons" />
             }
-        </ul>
+        </Popup>
     }
 </div>
 
 @code {
-
     [Parameter, EditorRequired]
     public required LibraryEntry Entry { get; set; }
 
@@ -61,43 +41,24 @@
     [Parameter]
     public EventCallback<string> OnPick { get; set; }
 
+    /// <summary>What the host refused the last change for, in Library's words.</summary>
+    [Parameter]
+    public IReadOnlyList<string> Reasons { get; set; } = [];
+
     private bool _open;
-    private bool _justOpened;
-    private readonly Dictionary<string, ElementReference> _rows = new();
 
-    private void Toggle()
-    {
-        _open = !_open;
-        _justOpened = _open;
-    }
-
-    private void Close() => _open = false;
-
-    private void CloseOnEscape(KeyboardEventArgs e)
-    {
-        if (e.Key == "Escape")
-        {
-            Close();
-        }
-    }
-
-    /// <summary>Focus lands on the current status as the list opens, so the keyboard is already in it.</summary>
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (_justOpened && _rows.TryGetValue(Entry.Status, out var current))
-        {
-            _justOpened = false;
-            await current.FocusAsync();
-        }
-    }
+    /// <summary>A status was picked here since the list opened, so what the host says is about that.</summary>
+    private bool _asked;
 
     private async Task PickAsync(string status)
     {
-        Close();
-
         if (status != Entry.Status)
         {
+            _asked = true;
             await OnPick.InvokeAsync(status);
+            _asked = Entry.Status != status && Reasons.Count > 0;
         }
+
+        _open = _asked;
     }
 }

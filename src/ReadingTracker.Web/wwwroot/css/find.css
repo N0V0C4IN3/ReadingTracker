@@ -92,7 +92,7 @@
 .find__head {
     flex: none;
     will-change: transform;
-    padding: 0 0.75rem 0.7rem 1rem;
+    padding: 0 1rem 0.7rem;
     border-bottom: 1px solid transparent;
     cursor: grab;
     touch-action: none;
@@ -108,10 +108,6 @@
     align-items: center;
     gap: 0.5rem;
     padding-top: 1.35rem;
-}
-
-.find__pane--book .find__head {
-    padding-left: 0.5rem;
 }
 
 .find__pane--book .find__line {
@@ -147,10 +143,10 @@
     min-width: 0;
     display: flex;
     align-items: center;
-    height: 2.9rem;
-    border-radius: 14px;
-    background: var(--fill);
-    box-shadow: inset 0 0 0 1px transparent;
+    height: 54px;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 28%);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
     transition: box-shadow 200ms var(--ease);
 }
 
@@ -160,7 +156,7 @@
 
 .find__field > svg {
     position: absolute;
-    left: 0.9rem;
+    left: 1.1rem;
     width: 1.1rem;
     height: 1.1rem;
     color: var(--ink-soft);
@@ -171,9 +167,9 @@
 .find__field input:focus-visible {
     width: 100%;
     height: 100%;
-    padding: 0 2.8rem 0 2.6rem;
+    padding: 0 3.1rem 0 2.9rem;
     border: 0;
-    border-radius: 14px;
+    border-radius: 999px;
     outline: 0;
     background: none;
     box-shadow: none;
@@ -197,8 +193,8 @@
     right: 0;
     display: grid;
     place-items: center;
-    width: 2.9rem;
-    height: 2.9rem;
+    width: 54px;
+    height: 54px;
     padding: 0;
     transition: opacity var(--quick) var(--ease), transform 220ms var(--ease-out);
 }
@@ -224,21 +220,6 @@
     height: 0.75rem;
 }
 
-.find__close {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 2.9rem;
-    height: 2.9rem;
-    padding: 0;
-    border-radius: 50%;
-}
-
-.find__close svg {
-    width: 1.15rem;
-    height: 1.15rem;
-}
-
 /* The list ---------------------------------------------------------------- */
 
 /* Room under the last row for the part of the window below the screen, and for the keyboard. */
@@ -252,21 +233,16 @@
     color: var(--ink-soft);
 }
 
+/* A card a book. */
 .find__row {
     position: relative;
     display: flex;
     align-items: center;
-    min-height: 4.85rem;
-}
-
-.find__row::after {
-    content: "";
-    position: absolute;
-    left: 3.35rem;
-    right: 0;
-    bottom: 0;
-    height: 1px;
-    background: var(--line);
+    margin-top: 8px;
+    padding: 10px 12px 10px 10px;
+    border: 1px solid rgb(255 255 255 / 9%);
+    border-radius: 22px;
+    background: rgb(255 255 255 / 8%);
 }
 
 .find__open,
@@ -277,7 +253,7 @@
     display: flex;
     align-items: center;
     gap: 0.85rem;
-    padding: 0.5rem 0;
+    padding: 0;
     border-radius: 12px;
     background: none;
     color: inherit;
@@ -295,8 +271,8 @@
 .find__row::before {
     content: "";
     position: absolute;
-    inset: 2px 0;
-    border-radius: 12px;
+    inset: 0;
+    border-radius: inherit;
     background: var(--fill);
     opacity: 0;
     pointer-events: none;
@@ -313,10 +289,10 @@
     flex: none;
     display: grid;
     place-items: center;
-    width: 2.5rem;
-    height: 3.75rem;
+    width: 3rem;
+    height: 4.5rem;
     overflow: hidden;
-    border-radius: 5px;
+    border-radius: 8px;
     background: var(--accent-soft);
     color: var(--accent);
     font-weight: 700;
@@ -379,9 +355,9 @@
     flex: none;
     display: grid;
     place-items: center;
-    width: 2.9rem;
-    height: 2.9rem;
-    margin-right: -0.35rem;
+    width: 48px;
+    height: 48px;
+    margin-right: -2px;
     padding: 0;
     background: none;
     opacity: 1;
@@ -390,11 +366,11 @@
 .find__add i {
     display: grid;
     place-items: center;
-    width: 2.15rem;
-    height: 2.15rem;
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
-    background: var(--accent-soft);
-    color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-ink);
     transition: background-color 200ms var(--ease), color 200ms var(--ease), opacity 200ms var(--ease);
 }
 
@@ -415,8 +391,8 @@
 }
 
 .find__add.is-on i {
-    background: var(--accent);
-    color: var(--accent-ink);
+    background: var(--accent-soft);
+    color: var(--accent);
 }
 
 .find__add.is-on .find__add-tick {
@@ -436,9 +412,10 @@
     justify-content: center;
     gap: 0.5rem;
     width: 100%;
-    min-height: 3rem;
+    min-height: 56px;
     margin: 0.8rem 0 0.4rem;
-    border-radius: 12px;
+    padding-inline: 1.25rem;
+    border-radius: 999px;
     background: var(--accent-soft);
     color: var(--accent);
     font-weight: 600;
@@ -494,12 +471,13 @@
 .find__back:hover:not(:disabled) {
     display: flex;
     align-items: center;
-    gap: 0.3rem;
+    gap: 0.5rem;
     min-width: 0;
-    height: 2.9rem;
-    padding: 0 0.8rem 0 0.4rem;
-    background: none;
-    color: var(--accent);
+    height: 44px;
+    padding: 0 1.1rem 0 0.8rem;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 16%);
+    color: var(--ink);
     font-weight: 600;
 }
 
@@ -613,12 +591,11 @@
     margin: 0;
 }
 
-.find__foot > .button--primary,
 .find__page {
-    min-height: 3.1rem;
+    min-height: 56px;
     margin: 0;
-    border-radius: 12px;
-    font-size: 1.02rem;
+    border-radius: 999px;
+    font-size: 1.06rem;
     font-weight: 600;
 }
 

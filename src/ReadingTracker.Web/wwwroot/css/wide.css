@@ -1,6 +1,6 @@
 /*
     A wide window, 1200px and up: the one breakpoint the shelf, a book, Devices, Your stats and the
-    import widen at. Services/WideScreen.cs asks the same, for what a stylesheet cannot do alone. Below
+    import widen at. WideScreen (Services/MatchedMedia.cs) asks the same, for what a stylesheet cannot do alone. Below
     it every page is as it is in app.css. Each page's width is set here, once, for all of them.
 
     The big card is big-card.css, and a book's page book-wide.css.
@@ -11,8 +11,8 @@
     }
 
     .account__monogram {
-        width: 36px;
-        height: 36px;
+        width: 40px;
+        height: 40px;
     }
 
     .goal__track {
@@ -70,8 +70,8 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 10px 14px;
-        border-radius: 10px;
+        padding: 10px 18px;
+        border-radius: 999px;
         font-size: 15.5px;
         font-weight: 600;
         color: var(--ink);
@@ -112,7 +112,7 @@
         gap: 16px;
         padding: 16px;
         border: 1px solid var(--line);
-        border-radius: var(--radius);
+        border-radius: 24px;
         background: var(--card-shelf);
         text-align: left;
     }
@@ -160,10 +160,9 @@
         color: var(--ink);
     }
 
-    .goal--ring .header-menu {
+    .goal--ring .goal__menu {
         left: 0;
         right: auto;
-        width: 340px;
     }
 
     .shelf .search-row {
@@ -172,6 +171,7 @@
 
     .shelf .search__field input {
         min-height: 44px;
+        border-radius: 999px;
     }
 
     .shelf .hint-line {
@@ -197,18 +197,26 @@
         margin-top: 0;
     }
 
-    .shelf .entry-slot:not(.entry-slot--big) .entry__actions {
-        gap: 0;
-        flex-wrap: nowrap;
+    .shelf .entry-slot:not(.entry-slot--big) .entry__remove {
+        width: 40px;
+        min-height: 40px;
     }
 
-    .shelf .entry-slot:not(.entry-slot--big) .entry__actions > * {
-        padding-inline: 8px;
-        white-space: nowrap;
+    .shelf .entry-slot:not(.entry-slot--big) .button--log {
+        min-height: 40px;
+        padding-inline: 1.15rem;
+    }
+
+    .shelf .entry-slot:not(.entry-slot--big) > .entry {
+        border-radius: 24px;
+    }
+
+    .shelf .entry-slot:not(.entry-slot--big) .entry__cover {
+        border-radius: 23px 0 0 23px;
     }
 
     /* A card with something open in it grows alone, not with its neighbour. */
-    .shelf .entries:has(> .entry-slot:not(.entry-slot--big) > .entry > .entry__body > :is(.panel, .history-sheet, .entry__reasons)) {
+    .shelf .entries:has(> .entry-slot:not(.entry-slot--big) > .entry > .entry__body > :is(.panel, .sheet__problem)) {
         align-items: start;
     }
 
@@ -222,9 +230,14 @@
         grid-template-rows: 1fr;
     }
 
+    /* With a panel under it the jacket is not at the card's foot. */
+    .entry-slot--big > .entry:has(> .entry__body > :is(.panel, .sheet__problem)) .entry__cover {
+        border-radius: 27px 0 var(--radius-sm);
+    }
+
     /* What opens in a small card runs across its foot, under the jacket, as on the big one: the body has no
        box then, and its margins are the padding it had. */
-    .shelf .entry-slot:not(.entry-slot--big) > .entry:has(> .entry__body > :is(.panel, .history-sheet, .entry__reasons)) {
+    .shelf .entry-slot:not(.entry-slot--big) > .entry:has(> .entry__body > :is(.panel, .sheet__problem)) {
         display: grid;
         grid-template-columns: 8.25rem minmax(0, 1fr) auto;
         grid-template-rows: 1fr;
@@ -235,8 +248,7 @@
             grid-row: 1 / span 5;
             align-self: stretch;
             min-height: 196px;
-            border-bottom-right-radius: var(--radius-sm);
-            border-bottom-left-radius: 0;
+            border-radius: 23px 0 var(--radius-sm);
         }
 
         > .entry__body {
@@ -279,67 +291,20 @@
 
         .entry__actions {
             grid-row: 5;
-            margin: .65rem 1.3rem 1.1rem .7rem;
+            margin: .9rem 1.3rem 1.1rem;
         }
 
-        > .entry__body > :is(.panel, .history-sheet, .entry__reasons) {
+        > .entry__body > :is(.panel, .sheet__problem) {
             grid-column: 1 / -1;
             margin: 14px;
         }
-
-        .history-sheet {
-            padding: 14px 16px;
-            border-radius: var(--radius-sm);
-            background: rgb(0 0 0 / 18%);
-        }
-    }
-
-    .shelf .settings__grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 12px;
-    }
-
-    .shelf .settings__label {
-        font-size: 13.5px;
-        letter-spacing: 0;
-        text-transform: none;
-        color: var(--ink-soft);
-    }
-
-    .shelf .settings__item .hint {
-        font-size: 13px;
-    }
-
-    .shelf .settings__pages {
-        gap: 6px;
-    }
-
-    .shelf .settings__pages > button {
-        height: 36px;
-        padding-block: 0;
-    }
-
-    .shelf .settings__pages input {
-        width: 3.9rem;
-        height: 36px;
-        padding: 0 4px;
-    }
-
-    .shelf .settings__item > :is(.settings__find, .tracking),
-    .shelf .settings__item .status__trigger,
-    .shelf .settings__pages > * {
-        min-height: 36px;
-        box-sizing: border-box;
-    }
-
-    .shelf .entry-slot--big .settings__item .hint {
-        color: #c6d0ca;
     }
 
     /* While it loads: the big card's outline, then ordinary ones. */
     .shelf .entries--pending > .entry--pending:first-child {
         grid-column: 1 / -1;
         min-height: 300px;
+        border-radius: 28px;
     }
 
     .shelf .entries--pending > .entry--pending:first-child .entry__cover {

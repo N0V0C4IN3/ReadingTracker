@@ -36,15 +36,10 @@ public sealed record StopRange(bool Pages, int Total, int Read)
         return at >= total ? null : new StopRange(pages, total, at);
     }
 
-    /// <summary>The most one session can say: the rest of the book.</summary>
-    public int Left => Total - Read;
-
     /// <summary>A stop is never behind where the reader already was, nor past the end.</summary>
     public int Clamp(int stop) => Math.Clamp(stop, Read, Total);
 
     public int AmountTo(int stop) => Clamp(stop) - Read;
-
-    public int StopFor(decimal? amount) => Clamp(Read + (int)Math.Floor(amount ?? 0));
 
     /// <summary>"Page 180" or "68%".</summary>
     public string Place(int stop) => Pages ? $"Page {Clamp(stop)}" : $"{Clamp(stop)}%";

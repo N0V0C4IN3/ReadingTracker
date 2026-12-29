@@ -80,6 +80,9 @@
     <link rel="preload" href="fonts/besley-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="css/type.css" />
     <link rel="stylesheet" href="css/app.css" />
+    <link rel="stylesheet" href="css/buttons.css" />
+    <link rel="stylesheet" href="css/sheet.css" />
+    <link rel="stylesheet" href="css/panels.css" />
     <link rel="stylesheet" href="css/splash.css" />
     <!-- Before the two that are one of these. -->
     <link rel="stylesheet" href="css/sliding-window.css" />
@@ -87,12 +90,9 @@
     <link rel="stylesheet" href="css/covers.css" />
     <link rel="stylesheet" href="css/flight.css" />
     <link rel="stylesheet" href="css/find.css" />
-    <link rel="stylesheet" href="css/more-menu.css" />
-    <link rel="stylesheet" href="css/history.css" />
     <link rel="stylesheet" href="css/devices.css" />
     <link rel="stylesheet" href="css/public-book.css" />
     <link rel="stylesheet" href="css/share.css" />
-    <link rel="stylesheet" href="css/menu.css" />
     <link rel="stylesheet" href="css/goal.css" />
     <link rel="stylesheet" href="css/story.css" />
     <link rel="stylesheet" href="css/story-book.css" />
@@ -165,11 +165,11 @@
         window.readingTracker = {
             prefersStillness: () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
 
-            // Whether the window is wide enough for the wide layouts, for WideScreen.cs. wide.css asks the same.
-            watchWide: dotnet => {
-                const wide = window.matchMedia("(min-width: 1200px)");
-                wide.addEventListener("change", () => dotnet.invokeMethodAsync("Became", wide.matches));
-                return wide.matches;
+            // Whether the window matches a breakpoint, for Services/MatchedMedia.cs. The stylesheets ask the same.
+            watchMedia: (query, dotnet) => {
+                const media = window.matchMedia(query);
+                media.addEventListener("change", () => dotnet.invokeMethodAsync("Became", media.matches));
+                return media.matches;
             },
 
             // Whether this is a phone held on its side, where the shelf is a cover flow (Home.razor):

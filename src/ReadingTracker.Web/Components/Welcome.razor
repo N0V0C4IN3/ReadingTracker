@@ -109,9 +109,8 @@
             @<ShelfEntry Entry="_wanted" Sample="WelcomeSamples.WithStatus" OnChanged="Picked" />),
 
         new("31%", "#a6cb92", @<text>Say where you stopped</text>, "One slider, and the bar moves.",
-            @<SessionForm Unit="Pages" EffectivePageCount="WelcomeSamples.Logging.Pages" Amount="WelcomeSamples.Logging.Read"
-                          Title="@WelcomeSamples.Logging.Title" Sample="WelcomeSamples.Logging.ReadToday"
-                          Brief DetailsHref="#" SubmitLabel="Log it" />),
+            @<LogReading Unit="Pages" PageCount="WelcomeSamples.Logging.Pages" Read="WelcomeSamples.Logging.Read"
+                         Title="@WelcomeSamples.Logging.Title" Sample="WelcomeSamples.Logging.StoppedAt" />),
 
         new("46%", "#b7cc86", @<text>Keep the line you stopped at</text>, "The words, your note, and the place in the book they came from.",
             @<ol class="quotes__list welcome__quote">
@@ -119,8 +118,8 @@
                     <p class="quotes__note">@WelcomeSamples.Quote.Note</p>
                     <p class="quotes__meta">@WelcomeSamples.Quote.Chapter · saved @WelcomeSamples.Quote.SavedAt.ToString("d MMM")</p>
                     <div class="quotes__ops" inert>
-                        <button type="button" class="link-button">Copy</button>
-                        <button type="button" class="link-button">Edit note</button>
+                        <button type="button" class="button button--small">Copy</button>
+                        <button type="button" class="button button--small">Edit note</button>
                     </div>
                 </QuoteRow>
             </ol>),

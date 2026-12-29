@@ -1,0 +1,290 @@
+@using ReadingTracker.Web.Services
+@inject PhoneScreen Phone
+@implements IDisposable
+
+@*
+    Log reading: "I got to here". A book with a known length is said by sliding to where the reader
+    stopped (StopSlider), and the amount is worked out from it; a book with nothing to slide along
+    (tracked in pages with no page count, or read to its end) is said as the number itself. What is
+    sent is an amount, in whatever unit they track this book by (ADR-0010).
+
+    On a phone it is a sheet for today, with the day and the time it took one step further in; on
+    anything wider a panel with all of it at once.
+
+    Track by is the book's own setting, saved as it is picked. The form stays as it is through that:
+    what the reader said is kept as they said it, and read in the new unit (LogPlace).
+
+    A Sample is the same form on the welcome page, with no reader behind it: a card in the page, whose
+    slider moves and whose button is out of reach.
+*@
+
+@if (IsSample)
+{
+    <div class="panel">
+        <div class="logging">
+            <div class="logging__place">@PlaceRead</div>
+            <div class="logging__slide">@Slider</div>
+        </div>
+        <div class="logging__day" inert>@Go</div>
+    </div>
+}
+else if (Phone.Is)
+{
+    @* One sheet through both steps, so the glass grows or shrinks between them (Sheet). *@
+    <Sheet Title="@(_when is null ? Name : "Day and time")"
+           Under="@Title"
+           Step="@(_when is null ? "log" : "when")"
+           OnBack="@(_when is null ? default : EventCallback.Factory.Create(this, () => _when = null))"
+           OnClose="OnClose"
+           ChildContent="@(_when is null ? Logging : DayAndTime)"
+           Foot="@(_when is null ? Go : UseThisDay)" />
+}
+else
+{
+    <CardPanel Title="@Name" OnClose="OnClose">
+        <Head><span class="panel__aside">Track by @TrackBy</span></Head>
+        <ChildContent>
+            <div class="logging">
+                @if (Place.Range is not null)
+                {
+                    <div class="logging__place">@PlaceRead</div>
+                    <div class="logging__slide">@Slider</div>
+                }
+                else
+                {
+                    @Number
+                    <span class="panel__soft">@(Pages ? "pages read" : "% read")</span>
+                }
+            </div>
+            <div class="logging__day">
+                <Choice T="DateOnly" Label="The day you read" Of="Days" Value="_said.On" OnPick="on => _said = _said with { On = on }" />
+                <input class="pill-field" type="date" aria-label="Another day" max="@Iso(Today)" value="@Iso(_said.On)" @onchange="e => _said = _said with { On = Picked(e, _said.On) }" />
+                <label class="panel__soft">
+                    <input class="pill-field pill-field--minutes" type="number" min="1" inputmode="numeric" placeholder="Optional" value="@_said.Minutes" @onchange="e => _said = _said with { Minutes = Minutes(e) }" />
+                    minutes
+                </label>
+                @Go
+            </div>
+            <Problem Reasons="Reasons" />
+        </ChildContent>
+    </CardPanel>
+}
+
+@code {
+    /// <summary>The reader's TrackingMethod for this book, which is what the amount is entered in.</summary>
+    [Parameter, EditorRequired]
+    public required string Unit { get; set; }
+
+    /// <summary>The book's length, which with <see cref="Read"/> gives the slider its ends.</summary>
+    [Parameter]
+    public int? PageCount { get; set; }
+
+    /// <summary>How far the reader has got, which is where the slider starts.</summary>
+    [Parameter]
+    public AmountRead Read { get; set; } = AmountRead.None;
+
+    /// <summary>The book's title, for the head of the sheet, which covers the card it came from.</summary>
+    [Parameter]
+    public string? Title { get; set; }
+
+    /// <summary>The book has not been begun, so its first log is Start reading.</summary>
+    [Parameter]
+    public bool Starting { get; set; }
+
+    /// <summary>What the host refused the last change for, in Library's words.</summary>
+    [Parameter]
+    public IReadOnlyList<string> Reasons { get; set; } = [];
+
+    /// <summary>Saves the unit the book is tracked by. Done when it has taken, or not.</summary>
+    [Parameter]
+    public Func<string, Task>? OnTrackBy { get; set; }
+
+    [Parameter]
+    public Func<NewSession, Task>? OnLog { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Set for a form with no reader behind it, on the welcome page: the place it starts at.</summary>
+    [Parameter]
+    public int? Sample { get; set; }
+
+    /// <summary>The day it was read and how long that took, if anybody says.</summary>
+    private sealed record When(DateOnly On, int? Minutes)
+    {
+        /// <summary>In steps of five, and down to none, which is not set.</summary>
+        public When Longer(int by) => this with { Minutes = (Minutes ?? 0) + by is > 0 and var minutes ? minutes : null };
+    }
+
+    private static readonly (string, string)[] Units = [("Pages", "Pages"), ("Percentage", "Percentage")];
+
+    private Said? _place;
+    private When _said = new(DateOnly.FromDateTime(DateTime.Now), null);
+
+    /// <summary>Day and time while it is open: what is changed in it counts once it is used.</summary>
+    private When? _when;
+
+    /// <summary>The unit picked, while it is being saved: the switch is on it at once, and goes back if it did not take.</summary>
+    private string? _switching;
+    private bool _logging;
+
+    private bool IsSample => Sample is not null;
+
+    private bool Pages => Unit != "Percentage";
+
+    private string Name => Starting ? "Start reading" : "Log reading";
+
+    private string NumberLabel => Pages ? "Pages read" : "Percent read";
+
+    private LogPlace Place => new(Unit, PageCount, Read, _place);
+
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
+
+    private static IReadOnlyList<(DateOnly, string)> Days => [(Today, "Today"), (Today.AddDays(-1), "Yesterday")];
+
+    private string SaidWhen =>
+        (_said.On == Today ? "Today" : _said.On == Today.AddDays(-1) ? "Yesterday" : Figures.Day(_said.On, Today))
+        + (_said.Minutes is { } minutes ? $", {minutes} min" : null);
+
+    /// <summary>The phone's first step.</summary>
+    private RenderFragment Logging =>
+        @<text>
+            @if (Place.Range is not null)
+            {
+                <div>@PlaceRead</div>
+                @Slider
+            }
+            else
+            {
+                <p class="sheet__label">@NumberLabel</p>
+                @Number
+            }
+            @TrackBy
+            <button type="button" class="list-row" @onclick="() => _when = _said">
+                @Icons.Calendar
+                <span class="list-row__words">@SaidWhen</span>
+                @if (_said == new When(Today, null))
+                {
+                    <span class="logging__when">Day and time</span>
+                }
+                @Icons.On
+            </button>
+            <Problem Reasons="Reasons" />
+        </text>;
+
+    /// <summary>The step after it, from that row.</summary>
+    private RenderFragment DayAndTime =>
+        @<text>
+            <Choice T="DateOnly" Label="The day you read" Of="Days" Value="_when!.On" OnPick="on => _when = _when with { On = on }" />
+            <label class="sheet__line">
+                Another day
+                <input class="pill-field" type="date" max="@Iso(Today)" value="@Iso(_when.On)" @onchange="e => _when = _when with { On = Picked(e, _when.On) }" />
+            </label>
+            <p class="sheet__label">How long it took</p>
+            <div class="step">
+                <button type="button" class="round" aria-label="Five minutes less" disabled="@(_when.Minutes is null)" @onclick="() => _when = _when.Longer(-5)">@Icons.Minus</button>
+                <p class="sheet__figure sheet__figure--mid" role="status">
+                    @if (_when.Minutes is { } minutes)
+                    {
+                        <text>@minutes <small>minutes</small></text>
+                    }
+                    else
+                    {
+                        <small>Not set</small>
+                    }
+                </p>
+                <button type="button" class="round" aria-label="Five minutes more" @onclick="() => _when = _when.Longer(5)">@Icons.Plus</button>
+            </div>
+            <p class="sheet__hint">You can leave the time out.</p>
+        </text>;
+
+    private RenderFragment UseThisDay =>
+        @<button type="button" class="button button--primary" @onclick="UseWhen">Use this day</button>;
+
+    private RenderFragment PlaceRead =>
+        @<text>
+            <p class="sheet__figure">@Place.Stop@(Pages ? null : "%")</p>
+            <p class="logging__of">@(Pages ? $"of {Place.Range?.Total} pages" : "of the book") · <strong>+@LogPlace.Much(Place.Amount, Unit)</strong></p>
+        </text>;
+
+    private RenderFragment Slider =>
+        @<StopSlider Range="Place.Range!" Stop="Place.Stop" OnStop="stop => _place = Place.SlidTo(stop)" />;
+
+    private RenderFragment Number =>
+        @<NumberStep Label="@NumberLabel" Of="@(Pages ? "page" : "percent")" Value="Place.Typed"
+                     ValueChanged="typed => _place = typed is { } amount ? new Said(amount, Unit) : null" OnEnter="LogAsync" />;
+
+    private RenderFragment TrackBy =>
+        @<Choice T="string" Label="Track by" Of="Units" Value="@(_switching ?? Unit)" OnPick="TrackByAsync" />;
+
+    private bool CanLog => Place.Amount > 0 && !_logging && _switching is null;
+
+    private RenderFragment Go =>
+        @<button type="button" class="button button--primary" disabled="@(!CanLog && !IsSample)" @onclick="LogAsync">
+            @(_logging ? "Saving…" : Place.Asks(Phone.Is))
+        </button>;
+
+    protected override void OnInitialized()
+    {
+        Phone.Changed += StateHasChanged;
+
+        if (Sample is { } stop)
+        {
+            _place = Place.SlidTo(stop);
+        }
+    }
+
+    private void UseWhen()
+    {
+        _said = _when!;
+        _when = null;
+    }
+
+    private async Task TrackByAsync(string unit)
+    {
+        if (_switching is not null || OnTrackBy is null)
+        {
+            return;
+        }
+
+        _switching = unit;
+
+        try
+        {
+            await OnTrackBy(unit);
+        }
+        finally
+        {
+            _switching = null;
+        }
+    }
+
+    private async Task LogAsync()
+    {
+        if (!CanLog || OnLog is null)
+        {
+            return;
+        }
+
+        _logging = true;
+
+        try
+        {
+            await OnLog(new NewSession(Place.ToLog, StatedDay.Midnight(_said.On), _said.Minutes));
+        }
+        finally
+        {
+            _logging = false;
+        }
+    }
+
+    private static string Iso(DateOnly day) => day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>A date field emptied, or given a day to come, stays on the day it had.</summary>
+    private static DateOnly Picked(ChangeEventArgs e, DateOnly had) =>
+        DateOnly.TryParseExact(e.Value as string, "yyyy-MM-dd", out var on) && on <= Today ? on : had;
+
+    private static int? Minutes(ChangeEventArgs e) => int.TryParse(e.Value as string, out var minutes) && minutes > 0 ? minutes : null;
+
+    public void Dispose() => Phone.Changed -= StateHasChanged;
+}

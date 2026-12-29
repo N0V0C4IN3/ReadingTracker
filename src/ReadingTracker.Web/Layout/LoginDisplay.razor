@@ -38,7 +38,7 @@
             <button type="button" class="account__monogram"
                     aria-haspopup="dialog" aria-expanded="@(_open ? "true" : "false")"
                     aria-label="@($"Account: {context.User.Identity?.Name}")"
-                    @onclick="Toggle" @ref="_monogram">@Initial(context.User.Identity?.Name)</button>
+                    @onclick="Toggle">@Initial(context.User.Identity?.Name)</button>
 
             @if (_open)
             {
@@ -66,8 +66,6 @@
     private bool _open;
     private IReadOnlyList<Device>? _devices;
     private bool _askedForDevices;
-
-    private ElementReference _monogram;
 
     private async Task Toggle()
     {
@@ -107,15 +105,7 @@
         }
     }
 
-    /// <summary>
-    /// The menu took focus when it opened, so it is given back. By a row too: the page it goes to
-    /// takes focus to its own heading after.
-    /// </summary>
-    private async Task Close()
-    {
-        _open = false;
-        await _monogram.FocusAsync(preventScroll: true);
-    }
+    private void Close() => _open = false;
 
     /// <summary>
     /// The first letter of the name, for the monogram. A name from Google has one; a dev reader

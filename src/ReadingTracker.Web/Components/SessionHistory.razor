@@ -1,33 +1,26 @@
 @using ReadingTracker.Web.Services
 
 @*
-    The entry's ReadingSessions as days: one card per calendar day, latest first, naming the
+    The entry's ReadingSessions as days: one row per calendar day, latest first, naming the
     day and saying how many pages it came to. The day is what a reader remembers reading by,
     and an e-reader that reported four times in an evening is one evening's reading — so the
-    logs themselves are not shown at all; a day is a number. Correct restates the day as one
-    amount, and Delete takes the day off the record. Whether a correction took is the host's to
-    say, so the form stays open on a refusal with the host's reasons beside it.
+    logs themselves are not shown at all; a day is a number.
 
-    The latest three days show at first, since a history is read from the top and a long one
+    With OnOpenDay, on a phone, a row taps as a whole and opens the day in a sheet of its own
+    (DaySheet), since it has no room for more than the day and its total. Without it the row has
+    Correct, which restates the day as one amount in the row itself, and Delete, which takes the day
+    off the record. Whether a correction took is the host's to say, so the row stays open on a
+    refusal with the host's reasons under it.
+
+    The latest few days show at first, since a history is read from the top and a long one
     would push everything under it away. "Show more" unfolds the rest into a list that scrolls in
     its own box (in a phone's sheet, which scrolls already, the sheet carries them), and "Show
     less" folds them away again; the days past the fold (day--more) grow open and fold shut as
     they come and go, through js/motion.js. A day being corrected is never folded out of sight:
     a new day arriving above it unfolds the list, and "Show less" closes the form first.
-
-    On a phone a day's row has no room for Correct and Delete beside a long name and a large total,
-    so there they sit behind one ⋯ button (DayMenu).
 *@
 
-@if (Sessions is null)
-{
-    <p class="muted">Loading history…</p>
-}
-else if (Sessions.Count == 0)
-{
-    <p class="muted">Nothing logged yet. "Log reading" records your first stretch.</p>
-}
-else
+@if (Sessions is { Count: > 0 })
 {
     var today = DateOnly.FromDateTime(DateTime.Now);
 
@@ -35,40 +28,38 @@ else
         @foreach (var (day, at) in SessionDays.Shown(_days, _all, AtFirst).Select((day, at) => (day, at)))
         {
             <li class="day @(at >= AtFirst ? "day--more" : null)" @key="day.Day">
-                @if (_editing == day.Day)
+                @if (OnOpenDay.HasDelegate)
                 {
-                    <div class="day__edit">
-                        <p class="day__editing"><span class="day__name">@day.Name(today)</span> <span class="day__date">@day.Date(today)</span></p>
-                        <SessionForm Unit="@Unit"
-                                     SubmitLabel="Save"
-                                     Existing="AsOne(day)"
-                                     OnSubmit="@(stated => SaveAsync(day, stated))"
-                                     OnCancel="CancelAsync" />
-                        @if (Reasons.Count > 0)
-                        {
-                            <ul class="entry__reasons" role="alert">
-                                @foreach (var reason in Reasons)
-                                {
-                                    <li>@reason</li>
-                                }
-                            </ul>
-                        }
+                    <button type="button" class="list-row day__row" aria-label="@($"{day.Name(today)}, {day.Date(today)}, {day.Total}. Correct or delete")"
+                            @onclick="() => OnOpenDay.InvokeAsync(day.Day)">
+                        <span class="list-row__words">@day.Name(today) <small>@day.Date(today)</small></span>
+                        <b class="day__total">@day.Total</b>
+                        <span class="day__more">@Icons.Dots</span>
+                    </button>
+                }
+                else if (_stated is { } stated && _editing == day.Day)
+                {
+                    <div class="day__head day__head--open" @onkeydown="CancelOnEscape">
+                        <span class="day__name">@day.Name(today)</span>
+                        <span class="day__fields">
+                            <NumberStep Label="Amount read" Of="@(Unit == "Percentage" ? "percent" : "page")" @bind-Value="stated.Amount" OnEnter="() => SaveAsync(stated)" />
+                            <span class="panel__soft">@(Unit == "Percentage" ? "%" : "pages")</span>
+                            <input class="pill-field" type="date" aria-label="Day" max="@today.ToString("yyyy-MM-dd")" @bind="stated.On" />
+                            <label class="panel__soft"><input class="pill-field pill-field--minutes" type="number" min="1" inputmode="numeric" placeholder="Optional" @bind="stated.Minutes" /> minutes</label>
+                        </span>
+                        <button type="button" class="button button--small button--primary" disabled="@(!stated.CanSave || _saving)" @onclick="() => SaveAsync(stated)">@(_saving ? "Saving…" : "Save")</button>
+                        <CloseButton Label="Leave it as it was" OnClick="CancelAsync" />
                     </div>
+                    <Problem Reasons="Reasons" />
                 }
                 else
                 {
                     <div class="day__head">
                         <span class="day__name">@day.Name(today)</span>
                         <span class="day__date">@day.Date(today)</span>
-                        <span class="day__total">@Total(day)</span>
-                        <span class="day__ops">
-                            <button type="button" class="link-button" @onclick="() => StartEditingAsync(day.Day)">Correct</button>
-                            <button type="button" class="link-button link-button--danger" @onclick="() => OnDeleteDay(Ids(day))">Delete</button>
-                        </span>
-                        <DayMenu Name="@day.Name(today)"
-                                 Date="@day.Date(today)"
-                                 OnCorrect="() => StartEditingAsync(day.Day)"
-                                 OnDelete="() => OnDeleteDay(Ids(day))" />
+                        <span class="day__total">@day.Total</span>
+                        <button type="button" class="button button--small day__op" title="Correct" @onclick="() => StartEditingAsync(day)">@Icons.Pen <span>Correct</span></button>
+                        <button type="button" class="button button--small button--bad day__op day__delete" title="Delete" @onclick="() => OnDeleteDay!(Ids(day))">@Icons.Bin <span>Delete</span></button>
                     </div>
                 }
             </li>
@@ -77,7 +68,7 @@ else
 
     @if (SessionDays.Folded(_days, AtFirst))
     {
-        <button type="button" class="link-button book__more days__all" aria-expanded="@(_all ? "true" : "false")" aria-controls="@_listId"
+        <button type="button" class="button button--small book__more days__all" aria-expanded="@(_all ? "true" : "false")" aria-controls="@_listId"
                 @onclick="ToggleAllAsync">
             @(_all ? "Show less" : "Show more")
         </button>
@@ -93,21 +84,25 @@ else
     [Parameter]
     public int AtFirst { get; set; } = SessionDays.ShownAtFirst;
 
-    /// <summary>The entry's TrackingMethod, which is the unit the correction form offers.</summary>
+    /// <summary>The entry's TrackingMethod, which is the unit a day is restated in.</summary>
     [Parameter, EditorRequired]
     public required string Unit { get; set; }
 
+    /// <summary>A day tapped, on a phone. Given, the rows have no buttons of their own.</summary>
+    [Parameter]
+    public EventCallback<DateOnly> OnOpenDay { get; set; }
+
     /// <summary>Restates a day — these sessions — as the one given. Answers whether it took; the form closes only when it did.</summary>
-    [Parameter, EditorRequired]
-    public required Func<IReadOnlyList<Guid>, NewSession, Task<bool>> OnCorrectDay { get; set; }
+    [Parameter]
+    public Func<IReadOnlyList<Guid>, NewSession, Task<bool>>? OnCorrectDay { get; set; }
 
     /// <summary>Takes a day — these sessions — off the record.</summary>
-    [Parameter, EditorRequired]
-    public required Func<IReadOnlyList<Guid>, Task> OnDeleteDay { get; set; }
+    [Parameter]
+    public Func<IReadOnlyList<Guid>, Task>? OnDeleteDay { get; set; }
 
     /// <summary>
-    /// The host's reasons for refusing the last change, shown beside the correction form while
-    /// one is open — that is where the reader is looking.
+    /// The host's reasons for refusing the last change, shown under the day being corrected while
+    /// one is — that is where the reader is looking.
     /// </summary>
     [Parameter]
     public IReadOnlyList<string> Reasons { get; set; } = [];
@@ -123,6 +118,10 @@ else
 
     /// <summary>Whether every day is showing, rather than the latest few.</summary>
     private bool _all;
+
+    private DateOnly? _editing;
+    private StatedDay? _stated;
+    private bool _saving;
 
     /// <summary>Unfolded, with something that was folded: the list scrolls in its own box.</summary>
     private bool Scrolling => _all && SessionDays.Folded(_days, AtFirst);
@@ -155,68 +154,41 @@ else
         _all = !_all;
     }
 
-    private DateOnly? _editing;
-
     private static IReadOnlyList<Guid> Ids(SessionDay day) => day.Sessions.Select(session => session.Id).ToList();
 
-    private async Task StartEditingAsync(DateOnly day)
+    private Task StartEditingAsync(SessionDay day)
     {
-        _editing = day;
-        await OnEditingChanged.InvokeAsync(true);
+        (_editing, _stated) = (day.Day, new StatedDay(day, Unit));
+        return OnEditingChanged.InvokeAsync(true);
     }
 
-    private async Task CancelAsync()
+    private Task CancelAsync()
     {
-        _editing = null;
-        await OnEditingChanged.InvokeAsync(false);
+        (_editing, _stated) = (null, null);
+        return OnEditingChanged.InvokeAsync(false);
     }
 
-    private async Task SaveAsync(SessionDay day, NewSession stated)
+    private Task CancelOnEscape(KeyboardEventArgs e) => e.Key == "Escape" ? CancelAsync() : Task.CompletedTask;
+
+    private async Task SaveAsync(StatedDay stated)
     {
-        if (await OnCorrectDay(Ids(day), stated))
+        if (_saving || !stated.CanSave)
         {
-            _editing = null;
-            await OnEditingChanged.InvokeAsync(false);
-        }
-    }
-
-    /// <summary>What the day added up to: pages where they could be counted, percent where they could not.</summary>
-    private static string Total(SessionDay day)
-    {
-        var amounts = new List<string>(2);
-
-        if (day.Pages is { } pages)
-        {
-            amounts.Add($"{Figures.Trim(pages)} {(pages == 1m ? "page" : "pages")}");
+            return;
         }
 
-        if (day.Percent is { } percent)
+        _saving = true;
+
+        try
         {
-            amounts.Add($"{Figures.Trim(percent)}%");
+            if (await OnCorrectDay!(stated.Replaces, stated.ToSession()))
+            {
+                await CancelAsync();
+            }
         }
-
-        return string.Join(" + ", amounts);
-    }
-
-    /// <summary>
-    /// The day as one session, for the form to start from: its total in the reader's unit where
-    /// that can be said, on its day, for as long as anybody said. A day whose total cannot be put
-    /// in the reader's unit starts blank, and they say afresh.
-    /// </summary>
-    private ReadingSessionView AsOne(SessionDay day)
-    {
-        var total = Unit == "Pages" ? day.Pages : day.Pages is null ? day.Percent : null;
-        var midnight = day.Day.ToDateTime(TimeOnly.MinValue);
-        var start = new DateTimeOffset(midnight, TimeZoneInfo.Local.GetUtcOffset(midnight));
-
-        return new ReadingSessionView(
-            Guid.Empty,
-            total ?? 0,
-            Unit,
-            "Reader",
-            start,
-            day.Minutes,
-            total is { } amount ? new DisplayedAmount(amount, Unit) : null,
-            day.Pages);
+        finally
+        {
+            _saving = false;
+        }
     }
 }

@@ -2,12 +2,12 @@
 @inherits EntryHost
 
 @*
-    One book on the reader's shelf, and everything they can do to it: change where it stands,
-    record what they read, correct that record, say how long their edition is, take it off.
+    One book on the reader's shelf, and what is done to it there: change where it stands, record what
+    they read, take it off. Its history, its page count and its edition are on its own page, one tap
+    on the jacket or the title away.
 
-    Each panel is opened rather than shown at once. A shelf is read far more often than it is
-    edited, and a card carrying every control for every book at all times is a wall rather than a
-    shelf. The reader's own reading — the progress line — is the part that stays visible.
+    A shelf is read far more often than it is edited, so each panel is opened rather than shown at
+    once. The reader's own reading — the progress line — is the part that stays visible.
 
     The panels themselves, and the changes they ask for, are shared with the Book page: the
     panels are components, and the changes live in EntryHost, which this inherits.
@@ -86,7 +86,7 @@
             <BigCard Entry="Entry" />
         }
 
-        <StatusSelect Entry="Entry" Disabled="Working" OnPick="ChangeStatusAsync" />
+        <StatusSelect Entry="Entry" Disabled="Working" Reasons="Reasons" OnPick="ChangeStatusAsync" />
 
         <div class="entry__actions">
             @if (Logging)
@@ -97,89 +97,49 @@
                            Inert="IsSample && !NotBegun"
                            OnClick="LogAsked" />
             }
-            <button type="button" class="link-button" @onclick="ToggleHistoryAsync" inert="@IsSample" disabled="@Working">
-                History
-            </button>
-            <button type="button" class="link-button" @onclick="() => Toggle(Panel.Settings)" inert="@IsSample" disabled="@Working">
-                Settings
-            </button>
             @if (!IsSample)
             {
-                <button type="button" class="link-button link-button--danger" @onclick="() => Toggle(Panel.Remove)" disabled="@Working">
-                    Remove
+                @* The bin alone, its name in a tip; the big card has room for the word (css/big-card.css). *@
+                <button type="button" class="button button--bad entry__remove" data-tip="Remove"
+                        aria-expanded="@(_panel == Panel.Remove ? "true" : "false")" disabled="@Working" @onclick="() => Toggle(Panel.Remove)">
+                    @Icons.Bin <span>Remove</span>
                 </button>
             }
         </div>
 
-        @* Settings says them itself: on a phone its sheet covers this card, and a reason said
-           only here would go unread. *@
-        @if (Reasons.Count > 0 && !_correcting && _panel != Panel.Settings)
+        @* What a panel or a sheet asked for, it says itself: a phone's sheet covers this card. *@
+        @if (Reasons.Count > 0 && _panel == Panel.None)
         {
-            <ul class="entry__reasons" role="alert">
-                @foreach (var reason in Reasons)
-                {
-                    <li>@reason</li>
-                }
-            </ul>
+            <Problem Reasons="Reasons" />
         }
 
         @if (_panel == Panel.Log && Logging)
         {
-            <SessionForm Unit="@Entry.TrackingMethod"
-                         EffectivePageCount="Entry.EffectivePageCount"
-                         Amount="Entry.AmountRead"
-                         Brief
-                         DetailsHref="@PageHref"
-                         Title="@Entry.Book?.Title"
-                         SubmitLabel="Log it"
-                         OnSubmit="LogAsync"
-                         OnCancel="Close" />
-        }
-
-        @if (_panel == Panel.History)
-        {
-            @* In the card, the days under it; on a phone, a sheet over the shelf like the log form
-               and Settings, with Done at its foot since the History button is under the scrim. *@
-            <button type="button" class="sheet__scrim" tabindex="-1" aria-hidden="true" @onclick="Close"></button>
-            <div class="sheet history-sheet">
-                <p class="sheet__title">History <span class="sheet__book">@Entry.Book?.Title</span></p>
-                <SessionHistory Sessions="Sessions"
-                                Unit="@Entry.TrackingMethod"
-                                Reasons="Reasons"
-                                OnCorrectDay="CorrectDayAsync"
-                                OnDeleteDay="DeleteDayAsync"
-                                OnEditingChanged="EditingChanged" />
-                <div class="sheet__foot">
-                    <button type="button" class="link-button" @onclick="Close">Done</button>
-                </div>
-            </div>
-        }
-
-        @if (_panel == Panel.Settings)
-        {
-            <EntrySettings Entry="Entry"
-                           OnCard
-                           Disabled="Working"
-                           Reasons="Reasons"
-                           OnTrackingMethod="ChangeTrackingMethodAsync"
-                           OnPageCount="SetPageCountAsync"
-                           OnEdition="UseEditionAsync"
-                           OnClose="Close"
-                           Title="@Entry.Book?.Title" />
+            <LogReading Unit="@Entry.TrackingMethod"
+                        PageCount="Entry.EffectivePageCount"
+                        Read="Entry.AmountRead"
+                        Title="@Entry.Book?.Title"
+                        Starting="NotBegun"
+                        Reasons="Reasons"
+                        OnTrackBy="ChangeTrackingMethodAsync"
+                        OnLog="LogAsync"
+                        OnClose="Close" />
         }
 
         @if (_panel == Panel.Finished)
         {
-            <FinishPrompt Title="@(Entry.Book?.Title ?? "this book")"
+            <FinishPrompt Book="Entry.Book"
                           Disabled="Working"
+                          Reasons="Reasons"
                           OnFinish="FinishAsync"
                           OnNotYet="Close" />
         }
 
         @if (_panel == Panel.Remove)
         {
-            <RemovePrompt Title="@(Entry.Book?.Title ?? "this book")"
+            <RemovePrompt Book="Entry.Book"
                           Disabled="Working"
+                          Reasons="Reasons"
                           OnRemove="RemoveAsync"
                           OnKeep="Close" />
         }
@@ -187,7 +147,7 @@
 </article>
 
 @code {
-    private enum Panel { None, Log, History, Settings, Remove, Finished }
+    private enum Panel { None, Log, Remove, Finished }
 
     /// <summary>
     /// A card handed the very entry it already has, and otherwise only callbacks, has nothing new
@@ -235,13 +195,10 @@
         InHand ? $"--warmth: {Warmth.Of(Entry.AmountRead.PercentComplete)}" : null,
     }.OfType<string>());
 
-    /// <summary>Whether a correction form is open in the history, which then shows the reasons itself.</summary>
-    private bool _correcting;
-
     /// <summary>The book's own page.</summary>
     private string PageHref => $"shelf/{Entry.Id}";
 
-    protected override bool HistoryShowing => _panel == Panel.History;
+    protected override bool HistoryShowing => false;
 
     /// <summary>Whether the shelf shows; it is kept, hidden, while another page does (MainLayout).</summary>
     [CascadingParameter(Name = "ShelfShowing")]
@@ -282,24 +239,6 @@
     {
         _panel = Panel.None;
         ClearReasons();
-    }
-
-    private void EditingChanged(bool correcting)
-    {
-        _correcting = correcting;
-        ClearReasons();
-    }
-
-    private async Task ToggleHistoryAsync()
-    {
-        if (_panel == Panel.History)
-        {
-            Close();
-            return;
-        }
-
-        Toggle(Panel.History);
-        await LoadSessionsAsync();
     }
 
     protected override void Logged() => Close();

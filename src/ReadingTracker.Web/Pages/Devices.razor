@@ -66,22 +66,9 @@
                                 <li class="device" @key="device.Id">
                                     <DeviceRow Device="device">
                                         <Actions>
-                                            <button type="button" class="link-button link-button--danger" @onclick="() => _revoking = device.Id" disabled="@(_working || _revoking == device.Id)">Revoke</button>
-                                            <MoreMenu Label="@($"What to do with {device.Name}")" MenuLabel="@device.Name" Rows="@RowsFor(device)" Disabled="@(_working || _revoking == device.Id)">
-                                                <Head>
-                                                    <DeviceGlyph />
-                                                    <div>
-                                                        <div class="device__title">
-                                                            <p class="device__name">@device.Name</p>
-                                                            <DevicePill Device="device" />
-                                                        </div>
-                                                        @if (DeviceDates.LastUsed(device, DateTime.Today) is { } used)
-                                                        {
-                                                            <p class="device__when">@used</p>
-                                                        }
-                                                        <p class="device__when">Added @DeviceDates.Added(device)</p>
-                                                    </div>
-                                                </Head>
+                                            <button type="button" class="button button--small button--bad" @onclick="() => _revoking = device.Id" disabled="@(_working || _revoking == device.Id)">Revoke</button>
+                                            <MoreMenu Label="@($"What to do with {device.Name}")" Title="@device.Name" Under="@Dates(device)" Rows="@RowsFor(device)" Disabled="@(_working || _revoking == device.Id)">
+                                                <Head><DevicePill Device="device" /></Head>
                                             </MoreMenu>
                                         </Actions>
                                         <ChildContent>
@@ -89,8 +76,8 @@
                                             {
                                                 <DeviceQuestion Label="@($"Revoke {device.Name}?")">
                                                     <p>Revoke <strong>@device.Name</strong>? Anything holding its token stops working at once.</p>
-                                                    <button type="button" class="danger" @onclick="() => RevokeAsync(device.Id)" disabled="@_working">Revoke it</button>
-                                                    <button type="button" class="link-button" @onclick="() => _revoking = null" disabled="@_working">Keep it</button>
+                                                    <button type="button" class="button button--red" @onclick="() => RevokeAsync(device.Id)" disabled="@_working">Revoke it</button>
+                                                    <button type="button" class="button button--small" @onclick="() => _revoking = null" disabled="@_working">Keep it</button>
                                                 </DeviceQuestion>
                                             }
                                         </ChildContent>
@@ -105,12 +92,12 @@
                         <div class="devices__mint">
                             <label class="visually-hidden" for="device-name">Name</label>
                             <input id="device-name" type="text" maxlength="100" placeholder="Name, e.g. my e-reader" @bind="_name" @bind:event="oninput" @onkeydown="MintOnEnterAsync" />
-                            <button type="button" class="button--primary" @onclick="MintAsync" disabled="@(_working || string.IsNullOrWhiteSpace(_name))">Create<span class="devices__mint-what"> a token</span></button>
+                            <button type="button" class="button button--primary" @onclick="MintAsync" disabled="@(_working || string.IsNullOrWhiteSpace(_name))">Create<span class="devices__mint-what"> a token</span></button>
                         </div>
 
                         @if (_mintComplaint is { } complaint)
                         {
-                            <p class="entry__reasons" role="alert">@complaint</p>
+                            <p class="sheet__problem" role="alert">@complaint</p>
                         }
 
                         @if (_minted is { } minted)
@@ -130,6 +117,13 @@
 </AuthorizeView>
 
 @code {
+    /// <summary>When it was used and added, under its name at the head of its sheet.</summary>
+    private static string Dates(Device device) => string.Join(" · ", new[]
+    {
+        DeviceDates.LastUsed(device, DateTime.Today),
+        $"Added {DeviceDates.Added(device)}",
+    }.OfType<string>());
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
 

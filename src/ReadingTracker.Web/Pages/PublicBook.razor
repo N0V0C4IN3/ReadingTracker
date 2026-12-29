@@ -51,11 +51,11 @@
             {
                 case Standing.SignedOut:
                     <p class="muted">Keep track of it with ReadingTracker.</p>
-                    <button type="button" class="button--primary button--large" @onclick="SignIn">Sign in to add it to your shelf</button>
+                    <button type="button" class="button button--primary button--large" @onclick="SignIn">Sign in to add it to your shelf</button>
                     break;
                 case Standing.SessionEnded:
                     <p class="notice">Your session has ended. Sign in again to add it to your shelf.</p>
-                    <button type="button" class="button--primary button--large" @onclick="SignIn">Sign in again</button>
+                    <button type="button" class="button button--primary button--large" @onclick="SignIn">Sign in again</button>
                     break;
                 case Standing.ShelfUnreachable:
                     <p class="notice">Your shelf could not be reached just now. Try again shortly.</p>
@@ -66,7 +66,7 @@
                     {
                         <p class="notice">@note</p>
                     }
-                    <a class="button--primary button--large public-book__open" href="shelf/@entry.Id">Open it on your shelf</a>
+                    <a class="button button--primary button--large public-book__open" href="shelf/@entry.Id">Open it on your shelf</a>
                     break;
                 case Standing.CanAdd:
                     <AddToShelfFoot Adding="_adding" Problem="_addProblem" OnAdd="AddAsync" />

@@ -1,85 +1,71 @@
 /*
     Share on the story's last three cards (Components/StoryShare.razor): the picture, and what to do
-    with it. It is in the site's colours, not the card's behind it, with the glass, corners and motion of the
-    other sheets (docs/agents/ui-overlays.md). A panel in the middle of a wide screen, the picture on
-    its left; a sheet from the foot of a phone, the picture on top. Over the story, which is 30.
+    with it, in a Sheet over the story, which is 30. It is in the site's colours, not the card's behind
+    it. A phone's sheet as any other; above a phone the same sheet is a panel in the middle of the
+    screen, the picture at its left.
 */
 
-.story-share__scrim,
-.story-share__scrim:hover:not(:disabled) {
-    position: fixed;
-    inset: 0;
+.sheet__scrim:has(+ .story-share),
+.sheet__scrim:has(+ .story-share):hover:not(:disabled) {
     z-index: 31;
-    padding: 0;
-    border-radius: 0;
-    background: rgb(0 0 0 / 40%);
-    cursor: default;
-    touch-action: none;
-    animation: fade 200ms var(--ease-out) backwards;
 }
 
 .story-share {
-    position: fixed;
-    inset: 0;
     z-index: 32;
-    display: grid;
-    grid-template-rows: auto 1fr;
-    grid-template-columns: auto 1fr;
-    column-gap: 1.75rem;
-    width: min(40rem, calc(100vw - 3rem));
-    height: fit-content;
-    max-height: calc(100dvh - 2rem);
-    margin: auto;
-    padding: 1.4rem;
-    box-sizing: border-box;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    border: 1px solid var(--line-strong);
-    border-radius: 22px;
-    outline: none;
-    background-color: var(--card-raised);
-    box-shadow: var(--shadow-lifted);
-    animation: unfold 240ms var(--ease-out) backwards;
 }
 
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+@media (min-width: 561px) {
     .story-share {
-        background-color: var(--card-frosted);
-        -webkit-backdrop-filter: var(--blur-soft);
-        backdrop-filter: var(--blur-soft);
+        inset: 0;
+        display: grid;
+        grid-template: "picture head" auto "picture body" 1fr "picture foot" auto / auto minmax(0, 1fr);
+        column-gap: 1rem;
+        width: min(42rem, calc(100vw - 3rem));
+        height: fit-content;
+        max-height: calc(100dvh - 2rem);
+        margin: auto;
+        padding: 1.4rem;
+        animation-name: unfold;
+    }
+
+    .story-share .sheet__head {
+        flex-direction: row-reverse;
+        min-height: 0;
+        padding: 0 0 0 16px;
+        cursor: default;
+    }
+
+    .story-share .sheet__names {
+        text-align: left;
+    }
+
+    .story-share :is(.sheet__head::before, .sheet__opposite) {
+        content: none;
+        display: none;
+    }
+
+    /* The picture is the body's first thing, and stands beside all of it. */
+    .story-share .sheet__body {
+        display: contents;
+    }
+
+    .story-share .sheet__foot {
+        grid-area: foot;
+        padding-bottom: 0;
+    }
+
+    .story-share .story-share__row {
+        align-self: start;
+        margin: 1rem 0 0 16px;
+    }
+
+    .story-share.is-leaving {
+        animation: lift 160ms var(--ease) forwards;
     }
 }
 
-.story-share__head {
-    display: flex;
-    grid-column: 2;
-    gap: 1rem;
-    align-items: center;
-    justify-content: space-between;
-}
-
-.story-share__head h2 {
-    margin: 0;
-}
-
-.story-share__close {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    padding: 0;
-    border-radius: 50%;
-}
-
-.story-share__close svg {
-    width: 0.95rem;
-    height: 0.95rem;
-}
-
 .story-share__picture {
-    grid-row: 1 / span 2;
-    grid-column: 1;
+    grid-area: picture;
     height: min(32rem, calc(100dvh - 6rem));
     aspect-ratio: 9 / 16;
     border-radius: 16px;
@@ -104,12 +90,6 @@
     opacity: 0;
 }
 
-.story-share__choices {
-    display: grid;
-    gap: 0.9rem;
-    align-content: end;
-}
-
 .story-share__row {
     position: relative;
     display: flex;
@@ -117,9 +97,10 @@
     gap: 1rem;
     align-items: center;
     justify-content: space-between;
-    min-height: 2.75rem;
-    padding: 0.25rem 0.9rem;
-    border-radius: 12px;
+    min-height: 58px;
+    box-sizing: border-box;
+    padding: 0.25rem 0.9rem 0.25rem 1.25rem;
+    border-radius: 999px;
     background: var(--fill);
     font-size: 0.95rem;
     font-weight: 500;
@@ -132,10 +113,6 @@
     inset: -1rem -1rem -1rem -40rem;
 }
 
-.story-share__go {
-    min-height: 2.9rem;
-}
-
 .story-share__said {
     min-height: 1.4em;
     margin: 0;
@@ -144,66 +121,18 @@
     line-height: 1.4;
 }
 
-.story-share.is-leaving {
-    animation: lift 160ms var(--ease) forwards;
-}
-
-.story-share__scrim.is-leaving,
-.story-share__scrim.is-leaving:hover:not(:disabled) {
-    animation: clear 160ms var(--ease) forwards;
-}
-
 @media (max-width: 560px) {
-    .story-share {
-        top: auto;
-        display: flex;
-        flex-direction: column;
-        gap: 0.9rem;
-        width: auto;
-        max-height: calc(100dvh - 1rem);
-        margin: 0;
-        padding: 0 1.1rem calc(0.6rem + env(safe-area-inset-bottom));
-        border: 0;
-        border-top: 1px solid var(--line-strong);
-        border-radius: 22px 22px 0 0;
-        animation: dock 260ms var(--ease-out) backwards;
-    }
-
-    /* The strip across the top drags the sheet down. */
-    .story-share__head {
-        position: relative;
-        margin-inline: -1.1rem;
-        padding: 1.2rem 0.6rem 0 1.1rem;
-        cursor: grab;
-        touch-action: none;
-        user-select: none;
-        -webkit-user-select: none;
-    }
-
-    .story-share__head::before {
-        content: "";
-        position: absolute;
-        top: 0.6rem;
-        left: 50%;
-        width: 2.5rem;
-        height: 4px;
-        border-radius: 2px;
-        background: var(--line-strong);
-        transform: translateX(-50%);
-    }
-
     .story-share__picture {
-        flex: none;
         align-self: center;
-        height: min(58dvh, calc(100dvh - 18.5rem));
+        height: min(52dvh, calc(100dvh - 24rem));
+        min-height: 12rem;
     }
 
-    .story-share.is-leaving {
-        animation: undock 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    .story-share__said {
+        text-align: center;
     }
 
-    .story-share__scrim.is-leaving,
-    .story-share__scrim.is-leaving:hover:not(:disabled) {
-        animation: clear 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    .story-share__said:empty {
+        display: none;
     }
 }

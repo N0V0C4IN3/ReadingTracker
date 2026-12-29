@@ -86,6 +86,7 @@ builder.Services.AddScoped<ShelfChanges>();
 builder.Services.AddScoped<ShelfMemory>();
 builder.Services.AddScoped<Orientation>();
 builder.Services.AddScoped<WideScreen>();
+builder.Services.AddScoped<PhoneScreen>();
 builder.Services.AddScoped<GoalKeeper>();
 builder.Services.AddScoped<ImportJob>();
 

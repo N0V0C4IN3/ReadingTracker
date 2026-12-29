@@ -115,7 +115,7 @@
                 <div class="find__head">
                     <div class="find__line">
                         <button type="button" class="find__back" data-find="back" aria-label="Back to the search">
-                            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5" /></svg>
+                            @Icons.Back
                             <span>@(Searching ? $"“{_query.Trim()}”" : "Search")</span>
                         </button>
                         @CloseButton
@@ -213,9 +213,7 @@
     private (IReadOnlyList<LibraryEntry>? Shelf, bool Showing, bool Sideways)? _had;
 
     private RenderFragment CloseButton =>
-        @<button type="button" class="find__close" data-find="close" aria-label="Close search">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" /></svg>
-        </button>;
+        @<CloseButton Label="Close search" data-find="close" />;
 
     private RenderFragment AddButton(BookSearchResult book)
     {

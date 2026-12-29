@@ -21,6 +21,13 @@ public sealed record SessionDay(
         : Day == today.AddDays(-1) ? "Yesterday"
         : Day.ToString("dddd");
 
+    /// <summary>What the day added up to: pages where they could be counted, percent where they could not.</summary>
+    public string Total => string.Join(" + ", new[]
+    {
+        Pages is { } pages ? LogPlace.Much(pages, "Pages") : null,
+        Percent is { } percent ? LogPlace.Much(percent, "Percentage") : null,
+    }.OfType<string>());
+
     /// <summary>The date, with the year only when it is not this one.</summary>
     public string Date(DateOnly today) => Day.Year == today.Year ? Day.ToString("d MMM") : Day.ToString("d MMM yyyy");
 }

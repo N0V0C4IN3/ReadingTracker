@@ -1,237 +1,175 @@
 @using ReadingTracker.Web.Services
 @inject GatewayCatalogClient Catalog
-@inject IJSRuntime JS
-@inject WideScreen Wide
-@implements IAsyncDisposable
+@inject PhoneScreen Phone
+@implements IDisposable
 
 @*
-    How the reader tracks this book and how long their copy is: the TrackingMethod, their own
-    page count, and — the other way a count goes wrong — the edition itself, found by searching
-    the library from here. Each change is the host's to make; this panel says what was asked.
+    How long the reader's copy of this book is: their own page count, and — the other way a count
+    goes wrong — the edition itself, found by searching the library from here. Each change is the
+    host's to make; this panel says what was asked. (Track by is in LogReading, where it is used.)
 
-    In the card it is a panel of three centred settings; on a phone it comes up from the foot of
-    the screen over a scrim, the way the status list and the log form do. Finding an edition is a
-    second view of the same panel rather than more of it: the library's search, in the main
-    search's field and cards, with the results scrolling inside it, so a long list never pushes
-    the page (or the sheet) past the screen. On a phone that view is a dragged sheet:
-    the field at its foot, and a grip that drags it between a peek, a half and nearly
-    full (js/sheet.js). A result opens in the main search's own sheet (BookPreview) to look at
-    before switching to it, at the half as this search is.
+    A sheet on a phone, a panel in the card or the page on anything wider. Finding an edition takes
+    either over rather than adding to it: the results as rows, the reader's own ringed, and the ✕
+    goes back to Settings. A row switches to that edition as it is tapped, since tapping the one
+    before it switches back. On a phone the field is at the foot, under the thumb and above the
+    keyboard.
 *@
 
-<button type="button" class="sheet__scrim" tabindex="-1" aria-hidden="true" @onclick="OnClose"></button>
-
-<div class="panel sheet settings @(_editionOpen ? "settings--finding" : null)" @ref="_panel" @onkeydown="CloseOnEscapeAsync">
-    <p class="sheet__title">
-        @(_editionOpen ? "Find your edition" : "Settings")
-        @if (Title is { } title)
-        {
-            <span class="sheet__book">@title</span>
-        }
-    </p>
-
-    @if (!_editionOpen)
-    {
-        @if (Reasons.Count > 0)
-        {
-            <p class="hint hint--bad" role="alert">@string.Join(" ", Reasons)</p>
-        }
-
-        <div class="settings__grid">
-            <section class="settings__item">
-                <label class="settings__label" for="@($"method-{Entry.Id}")">Track by</label>
-                <TrackingSelect Id="@($"method-{Entry.Id}")" Value="@Entry.TrackingMethod" Disabled="Disabled" OnPick="PickTrackingMethodAsync" />
-                @* Switching is a display-time conversion, never a rewrite of past sessions —
-                   each keeps the unit it was logged in. Saying so stops it looking lossy. *@
-                <p class="hint">@Say.Units</p>
-            </section>
-
-            <section class="settings__item">
-                <label class="settings__label" for="@($"pages-{Entry.Id}")">@Say.PagesLabel</label>
-                <div class="settings__pages">
-                    <input id="@($"pages-{Entry.Id}")" type="number" min="1" inputmode="numeric" @bind="_pageCount" @bind:event="oninput" disabled="@Disabled" />
-                    <button type="button" @onclick="() => OnPageCount(_pageCount)" disabled="@(Disabled || _pageCount is not > 0 || _pageCount == CurrentPageCount)">Save</button>
+@if (Phone.Is)
+{
+    <Sheet Title="@(_editionOpen ? FindName : "Settings")"
+           Under="@(_editionOpen ? "Only the page count changes" : Entry.Book?.Title)"
+           Class="@(_editionOpen ? "sheet--tall" : null)"
+           Step="@(_editionOpen ? "edition" : "settings")"
+           OnClose="OnClose"
+           OnCross="@(_editionOpen ? EventCallback.Factory.Create(this, CloseEditionSearch) : default)"
+           CrossLabel="@(_editionOpen ? BackName : null)"
+           ChildContent="@(_editionOpen ? Editions : Count)"
+           Foot="@(_editionOpen ? Field : CountFoot)" />
+}
+else if (_editionOpen)
+{
+    <CardPanel Title="@FindName" CrossLabel="@BackName" OnClose="CloseEditionSearch">
+        <div class="editions__field">
+            @Field
+            <button type="button" class="button" @onclick="() => SearchEditionAsync(1)" disabled="@(_editionBusy || string.IsNullOrWhiteSpace(_editionQuery))">Search</button>
+        </div>
+        <p class="panel__soft">Only the page count changes. Your status and reading history stay.</p>
+        <div class="editions">@Editions</div>
+    </CardPanel>
+}
+else
+{
+    <CardPanel Title="Settings" OnClose="OnClose">
+        <div class="panel__halves">
+            <div>
+                <p class="panel__soft">Pages in your edition</p>
+                <div class="panel__line">
+                    @CountStep
+                    @SaveCount
                 </div>
-                <p class="hint">
-                    @if (Entry.PageCountOverride is { } own)
-                    {
-                        <text>Yours: @own pages. </text>
-                        <button type="button" class="link-button" @onclick="() => OnPageCount(null)" disabled="@Disabled">Use the catalog's count</button>
-                    }
-                    else if (Entry.Book?.TotalPages is { } catalogued)
-                    {
-                        <text>@Say.Catalogued(catalogued)</text>
-                    }
-                    else
-                    {
-                        <text>@Say.NoCount</text>
-                    }
-                </p>
-            </section>
-
-            @*
-                The wrong edition is the other way a count goes wrong, and the fix for it is
-                not a number but the right book. Pointing the entry at it keeps everything
-                — status, sessions, the device linked to it — where re-adding would not.
-            *@
-            <section class="settings__item">
-                <span class="settings__label">Edition</span>
-                <button type="button" class="status__trigger settings__find" @onclick="OpenEditionSearchAsync" disabled="@Disabled">
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-                    @Say.Find
-                </button>
-                <p class="hint">@Say.Stays</p>
-            </section>
+                <div class="panel__line">@Catalogued @OwnOrCatalog</div>
+            </div>
+            <div>
+                <p class="panel__soft">Edition</p>
+                @FindEdition
+                <p class="panel__soft">Your status and reading history stay.</p>
+            </div>
         </div>
+        <Problem Reasons="Reasons" />
+    </CardPanel>
+}
 
-        @* The phone's way out: the Settings button that opened the sheet is under the scrim. *@
-        <div class="sheet__foot">
-            <button type="button" class="link-button" @onclick="OnClose">Done</button>
-        </div>
-    }
-    else
-    {
-        <button type="button" class="search__grip" aria-label="Resize search results"></button>
+@code {
+    private const string FindName = "Find your edition";
+    private const string BackName = "Close, back to Settings";
 
-        <button type="button" class="link-button settings__back" @onclick="CloseEditionSearch">
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
-            Settings
-        </button>
+    private RenderFragment Count =>
+        @<text>
+            <p class="sheet__label">Pages in your edition</p>
+            @CountStep
+            <div class="sheet__hint">@Catalogued</div>
+            @OwnOrCatalog
+            <Problem Reasons="Reasons" />
+        </text>;
 
-        <div class="settings__search">
-            <label class="search__field">
-                <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-                <input @ref="_queryBox" placeholder="Title, author or ISBN" aria-label="Find your edition" maxlength="@BookSearch.MaxQueryLength"
-                       @bind="_editionQuery" @bind:event="oninput" @onkeydown="SearchEditionOnEnterAsync"
-                       disabled="@Disabled" />
-                @if (_editionQuery.Length > 0)
+    private RenderFragment CountFoot => @<text>@SaveCount @FindEdition</text>;
+
+    private RenderFragment CountStep =>
+        @<NumberStep Label="Pages in your edition" Whole Disabled="Disabled" @bind-Value="_pageCount" OnEnter="SaveCountAsync" />;
+
+    private RenderFragment SaveCount =>
+        @<button type="button" class="button button--primary" @onclick="SaveCountAsync" disabled="@(!CanSave)">
+            @(_saving ? "Saving…" : _pageCount is > 0 and { } pages ? $"Save {LogPlace.Much(pages, "Pages")}" : "Save")
+        </button>;
+
+    private RenderFragment Catalogued =>
+        @<span class="panel__soft">@(Entry.Book?.TotalPages is { } catalogued
+            ? $"The catalog says {LogPlace.Much(catalogued, "Pages")}."
+            : "Nobody has a page count for this book yet. Set one to see percentages.")</span>;
+
+    private RenderFragment OwnOrCatalog =>
+        @<text>
+            @if (Entry.PageCountOverride is not null)
+            {
+                <button type="button" class="button button--small" @onclick="() => SetCountAsync(null)" disabled="@Disabled">Use the catalog’s count</button>
+            }
+        </text>;
+
+    private RenderFragment FindEdition =>
+        @<button type="button" class="button" @onclick="OpenEditionSearchAsync" disabled="@Disabled">@Icons.Search Find a different edition</button>;
+
+    private RenderFragment Field =>
+        @<label class="pill-search">
+            @Icons.Search
+            <input class="pill-field" type="text" @ref="_queryBox" placeholder="Title, author or ISBN" aria-label="Title, author or ISBN" maxlength="@BookSearch.MaxQueryLength"
+                   enterkeyhint="search" autocomplete="off" @bind="_editionQuery" @bind:event="oninput" @onkeydown="SearchEditionOnEnterAsync" />
+        </label>;
+
+    private RenderFragment Editions =>
+        @<text>
+            @* The library could not be searched, or the host refused the switch: said here, where the reader is. *@
+            @if ((_editionProblem ?? (Reasons.Count > 0 ? string.Join(" ", Reasons) : null)) is { } problem)
+            {
+                <p class="sheet__problem" role="alert">@problem</p>
+            }
+            @if (_editions is { } editions && _found.Count > 0)
+            {
+                @foreach (var found in _found.OrderByDescending(IsMine))
                 {
-                    <button type="button" class="search__clear" aria-label="Clear search" @onclick="ClearQuery">
-                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+                    <button type="button" class="list-row list-row--tall edition @(IsMine(found) ? "list-row--on" : null)" aria-pressed="@(IsMine(found) ? "true" : "false")"
+                            disabled="@(Disabled || _using is not null)" @onclick="() => UseEditionAsync(found)" @key="found.Id">
+                        @if (found.CoverUrl is { } jacket)
+                        {
+                            <img src="@jacket" alt="" loading="lazy" />
+                        }
+                        else
+                        {
+                            <span class="edition__jacket" aria-hidden="true"></span>
+                        }
+                        <span class="list-row__words">
+                            @(found.TotalPages is > 0 and { } length ? LogPlace.Much(length, "Pages") : "Length unknown")
+                            <small>@(IsMine(found) ? "This is your edition" : _using == found.Id ? "Switching…" : BookLine(found))</small>
+                        </span>
+                        @if (IsMine(found))
+                        {
+                            @Icons.Tick
+                        }
                     </button>
                 }
-            </label>
-            <button type="button" class="button--primary" @onclick="() => SearchEditionAsync(1)" disabled="@(Disabled || _editionBusy || string.IsNullOrWhiteSpace(_editionQuery))">
-                @(_editionBusy ? "Searching…" : "Search")
-            </button>
-        </div>
-        <p class="hint settings__note">Only the page count follows the new edition.</p>
-
-        @* The library could not be searched, or the host refused the switch: said here, where
-           the reader is, and not only on the card, which on a phone this sheet covers. *@
-        @if ((_editionProblem ?? (Reasons.Count > 0 ? string.Join(" ", Reasons) : null)) is { } editionProblem)
-        {
-            <p class="hint hint--bad settings__note" role="alert">@editionProblem</p>
-        }
-
-        <div class="settings__results">
-            @if (_editions is { } editions)
-            {
-                @if (_found.Count == 0)
+                @* More are added under the ones already there: the panel grows with them, so the button is never cut by an edge. *@
+                @if (editions.HasMore)
                 {
-                    <p class="muted settings__none">Nothing in the library matches that.</p>
-                }
-                else
-                {
-                    <p class="group">In the library · @(editions.HasMore ? $"{_found.Count}+" : _found.Count.ToString())</p>
-
-                    @* More results are added under the ones already there, rather than replacing
-                       them: the list scrolls in its own window, so there is no page to turn. *@
-                    <div class="lib-grid">
-                        @foreach (var (found, at) in _found.Select((found, at) => (found, at)))
-                        {
-                            <div class="lib-card @(IsMine(found) ? "lib-card--mine" : null)" @key="found.Id" style="--at:@(at - _firstNew)">
-                                @* The jacket and the words open the edition in a sheet, as a result in the
-                                   main search does; Use this stays on the card for the reader who knows. *@
-                                <button type="button" class="lib-card__open" id="@OpenerId(found.Id)" @onclick="() => OpenPreview(found)">
-                                    @if (found.CoverUrl is { } jacket)
-                                    {
-                                        <img src="@jacket" alt="" loading="lazy" />
-                                    }
-                                    else
-                                    {
-                                        <span class="result__cover-placeholder" aria-hidden="true"></span>
-                                    }
-                                    <span class="lib-card__body">
-                                        <strong>@found.Title</strong>
-                                        @if (found.Authors.Count > 0)
-                                        {
-                                            <span>@string.Join(", ", found.Authors)</span>
-                                        }
-                                        <span class="lib-card__pages">@(found.TotalPages is { } length and > 0 ? $"{length} pages" : "length unknown")</span>
-                                    </span>
-                                </button>
-                                @if (IsMine(found))
-                                {
-                                    <span class="onshelf">This one</span>
-                                }
-                                else
-                                {
-                                    <button type="button" class="button--add" @onclick="() => UseEditionAsync(found)" disabled="@Disabled">
-                                        Use this
-                                    </button>
-                                }
-                            </div>
-                        }
-                    </div>
-
-                    @if (editions.HasMore)
-                    {
-                        <div class="settings__more">
-                            <button type="button" class="link-button" @onclick="() => SearchEditionAsync(editions.Page + 1)" disabled="@(Disabled || _editionBusy)">
-                                @(_editionBusy ? "Searching…" : "More results")
-                            </button>
-                        </div>
-                    }
+                    <button type="button" class="button" @onclick="() => SearchEditionAsync(editions.Page + 1)" disabled="@(Disabled || _editionBusy)">
+                        @(_editionBusy ? "Searching…" : "More results")
+                    </button>
                 }
             }
             else if (_editionBusy)
             {
-                <p class="muted settings__none">Searching the library…</p>
+                <p class="sheet__hint">Searching the library…</p>
             }
-        </div>
-    }
-</div>
+            else if (_editions is not null)
+            {
+                <p class="sheet__hint">Nothing in the library matches that.</p>
+            }
+        </text>;
 
-@* Beside the panel, not in it: on a phone the panel is a sheet that moves and is glass, and a
-   fixed sheet inside either would be placed against it rather than the screen. *@
-@if (_previewing is { } previewing)
-{
-    <BookPreview @key="previewing.Id" Book="previewing" Over OpensAtHalf OnClose="ClosePreview">
-        <Foot>
-            <SwitchEditionFoot Current="IsMine(previewing)"
-                               Switching="_using"
-                               Disabled="Disabled"
-                               OnUse="() => UseEditionAsync(previewing)" />
-        </Foot>
-    </BookPreview>
-}
+    private static string BookLine(BookSearchResult book) =>
+        book.Authors.Count > 0 ? $"{book.Title}, {string.Join(", ", book.Authors)}" : book.Title;
 
-@code {
     [Parameter, EditorRequired]
     public required LibraryEntry Entry { get; set; }
 
     [Parameter]
     public bool Disabled { get; set; }
 
-    /// <summary>
-    /// What the host refused the last change for, in Library's words. Said here as well as on
-    /// the card: on a phone this is a sheet over the card, and a reason said only under it would
-    /// go unread. The host leaves them out of the card while Settings is open.
-    /// </summary>
+    /// <summary>What the host refused the last change for, in Library's words.</summary>
     [Parameter]
     public IReadOnlyList<string> Reasons { get; set; } = [];
 
-    /// <summary>The book, named at the head of the phone's sheet, which covers the card it came from.</summary>
-    [Parameter]
-    public string? Title { get; set; }
-
-    /// <summary>Closes the panel: the scrim, Escape, or Done.</summary>
     [Parameter]
     public EventCallback OnClose { get; set; }
-
-    [Parameter, EditorRequired]
-    public required Func<string, Task> OnTrackingMethod { get; set; }
 
     /// <summary>Sets the reader's own page count; null goes back to the catalog's.</summary>
     [Parameter, EditorRequired]
@@ -241,59 +179,27 @@
     [Parameter, EditorRequired]
     public required Func<Guid, Task<bool>> OnEdition { get; set; }
 
-    /// <summary>
-    /// Whether they are a shelf card's. On a wide shelf those stand three in a row across the card's
-    /// foot (css/wide.css), a third of a small card each, and are said in fewer words.
-    /// </summary>
-    [Parameter]
-    public bool OnCard { get; set; }
-
-    private Wording Say => OnCard && Wide.Is ? Wording.InARow : Wording.InFull;
-
-    private sealed record Wording(string Units, string PagesLabel, Func<int, string> Catalogued, string NoCount, string Find, string Stays)
-    {
-        public static readonly Wording InFull = new(
-            "Past sessions keep the unit they were logged in.",
-            "Pages in your edition",
-            pages => $"The catalog says {pages} pages.",
-            "Nobody has a page count for this book, so percentages are unavailable until you set one.",
-            "Find a different one",
-            "Your status, sessions and device link stay.");
-
-        public static readonly Wording InARow = new(
-            "Past sessions keep their unit",
-            "Pages",
-            pages => $"The catalog says {pages}",
-            "None yet: set one for percentages",
-            "Find another",
-            "Your sessions stay");
-    }
-
-    protected override void OnInitialized() => Wide.Changed += StateHasChanged;
-
-    private int? _pageCount;
+    private decimal? _pageCount;
     private int? _shownPageCount;
+    private bool _saving;
 
     private bool _editionOpen;
     private string _editionQuery = "";
     private bool _editionBusy;
     private BookSearchPage? _editions;
     private readonly List<BookSearchResult> _found = [];
-
-    /// <summary>Where the page just added starts, so only its cards play the arrival.</summary>
-    private int _firstNew;
     private string? _editionProblem;
     private bool _focusQuery;
-
-    private ElementReference _panel;
     private ElementReference _queryBox;
-    private IJSObjectReference? _lift;
-    private IJSObjectReference? _sheet;
 
-    /// <summary>Whether sheet.js has been asked to make the edition search draggable.</summary>
-    private bool _draggable;
+    /// <summary>The edition being switched to.</summary>
+    private Guid? _using;
 
     private int? CurrentPageCount => Entry.PageCountOverride ?? Entry.Book?.TotalPages;
+
+    private bool CanSave => !Disabled && _pageCount is >= 1 and <= int.MaxValue && _pageCount != CurrentPageCount;
+
+    protected override void OnInitialized() => Phone.Changed += StateHasChanged;
 
     /// <summary>
     /// The box follows the count the entry has, but only when that count changes: a re-render of
@@ -307,26 +213,27 @@
         }
     }
 
-    private Task PickTrackingMethodAsync(string method) => OnTrackingMethod(method);
+    private Task SaveCountAsync() => CanSave ? SetCountAsync((int)_pageCount!.Value) : Task.CompletedTask;
 
-    /// <summary>Escape steps back: out of the edition search to Settings, then out of Settings.</summary>
-    private async Task CloseOnEscapeAsync(KeyboardEventArgs e)
+    /// <summary>Saved, there is nothing more to do here; refused, it stays with the reason.</summary>
+    private async Task SetCountAsync(int? pages)
     {
-        if (e.Key != "Escape")
+        _saving = pages is not null;
+
+        try
         {
-            return;
+            await OnPageCount(pages);
+        }
+        finally
+        {
+            _saving = false;
         }
 
-        if (_editionOpen)
-        {
-            CloseEditionSearch();
-        }
-        else
+        if (Reasons.Count == 0)
         {
             await OnClose.InvokeAsync();
         }
     }
-
 
     /// <summary>
     /// Opens on a search already made for the book's own title — the likeliest way to find
@@ -348,45 +255,6 @@
         {
             _focusQuery = true;
         }
-    }
-
-    /// <summary>The edition open in its sheet, if one is.</summary>
-    private BookSearchResult? _previewing;
-
-    /// <summary>Whether the switch to the previewed edition is being made.</summary>
-    private bool _using;
-
-    /// <summary>The result whose card opened the sheet, so focus can go back to it when the sheet closes.</summary>
-    private Guid? _restoreFocusTo;
-
-    private bool IsMine(BookSearchResult book) => book.Id == Entry.BookId;
-
-    private static string OpenerId(Guid bookId) => $"edition-{bookId:N}";
-
-    private void OpenPreview(BookSearchResult book) => _previewing = book;
-
-    private void ClosePreview()
-    {
-        _restoreFocusTo = _previewing?.Id;
-        _previewing = null;
-    }
-
-    private void CloseEditionSearch()
-    {
-        _previewing = null;
-        _editionOpen = false;
-        _editions = null;
-        _found.Clear();
-        _editionProblem = null;
-    }
-
-    private void ClearQuery()
-    {
-        _editionQuery = "";
-        _editions = null;
-        _found.Clear();
-        _editionProblem = null;
-        _focusQuery = true;
     }
 
     private async Task SearchEditionOnEnterAsync(KeyboardEventArgs e)
@@ -413,7 +281,6 @@
                     _found.Clear();
                 }
 
-                _firstNew = _found.Count;
                 _found.AddRange(found.Results.Where(result => _found.All(shown => shown.Id != result.Id)));
                 _editions = found;
             }
@@ -433,19 +300,24 @@
         }
     }
 
-    /// <summary>
-    /// Switches to this edition, from the card's Use this or the sheet's button alike, so both
-    /// answer to the same guards. When it took, the search closes and the sheet with it; when it
-    /// was refused only the sheet does, leaving the reason (Reasons) in the search beneath.
-    /// </summary>
+    private bool IsMine(BookSearchResult book) => book.Id == Entry.BookId;
+
+    private void CloseEditionSearch()
+    {
+        _editionOpen = false;
+        _editions = null;
+        _found.Clear();
+        _editionProblem = null;
+    }
+
     private async Task UseEditionAsync(BookSearchResult book)
     {
-        if (Disabled || _using || IsMine(book))
+        if (Disabled || _using is not null || IsMine(book))
         {
             return;
         }
 
-        _using = true;
+        _using = book.Id;
 
         try
         {
@@ -453,79 +325,21 @@
             {
                 CloseEditionSearch();
             }
-            else
-            {
-                ClosePreview();
-            }
         }
         finally
         {
-            _using = false;
+            _using = null;
         }
     }
 
-    /// <summary>Kept above an iOS keyboard on a phone (js/liftSheet.js), as the log form is.</summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
-        {
-            _lift = await JS.InvokeAsync<IJSObjectReference>("import", "./js/liftSheet.js");
-            await _lift.InvokeVoidAsync("attach", _panel);
-            _sheet = await JS.InvokeAsync<IJSObjectReference>("import", "./js/sheet.js");
-        }
-
-        // The edition search is draggable while it is open, and the Settings view is not: it goes
-        // back to the height of what it holds. sheet.js attaches nothing on a wide screen.
-        if (_sheet is not null && _draggable != _editionOpen)
-        {
-            _draggable = _editionOpen;
-            await (_draggable
-                ? _sheet.InvokeVoidAsync("attach", _panel, "default")
-                : _sheet.InvokeVoidAsync("detach", _panel));
-        }
-
         if (_focusQuery && _editionOpen)
         {
             _focusQuery = false;
             await _queryBox.FocusAsync();
         }
-
-        // The sheet has gone, taking focus with it: back to the card that opened it, so a keyboard
-        // reader is where they were and Escape still steps back. Not when the result has gone too.
-        if (_restoreFocusTo is { } opener && _previewing is null && _sheet is not null)
-        {
-            _restoreFocusTo = null;
-
-            if (_editionOpen && _found.Any(found => found.Id == opener))
-            {
-                await _sheet.InvokeVoidAsync("focusOpener", OpenerId(opener));
-            }
-        }
     }
 
-    public async ValueTask DisposeAsync()
-    {
-        Wide.Changed -= StateHasChanged;
-
-        if (_lift is null)
-        {
-            return;
-        }
-
-        try
-        {
-            await _lift.InvokeVoidAsync("detach", _panel);
-            await _lift.DisposeAsync();
-
-            if (_sheet is not null)
-            {
-                await _sheet.InvokeVoidAsync("detach", _panel, true);
-                await _sheet.DisposeAsync();
-            }
-        }
-        catch (JSDisconnectedException)
-        {
-            // The page went with the circuit; there is nothing to let go of.
-        }
-    }
+    public void Dispose() => Phone.Changed -= StateHasChanged;
 }

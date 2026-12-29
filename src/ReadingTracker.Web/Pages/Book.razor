@@ -45,7 +45,7 @@
         <section class="book">
             <BookBack />
             <p class="notice">Sign in to see this book. You will be brought back here.</p>
-            <button type="button" class="button--primary" @onclick="SignIn">Sign in</button>
+            <button type="button" class="button button--primary" @onclick="SignIn">Sign in</button>
         </section>
     </NotAuthorized>
     <Authorized>
@@ -55,7 +55,7 @@
 
             @if (_entry is { } entry)
             {
-                <BookShare BookId="entry.BookId" Title="@entry.Book?.Title" />
+                <BookShare BookId="entry.BookId" Title="@entry.Book?.Title" Cover="@entry.Book?.CoverUrl" />
 
                 @*
                     The reading half draws the head, so the status can stand at its right end,

@@ -30,7 +30,7 @@
 
         @if (_complaint is { } complaint)
         {
-            <p class="entry__reasons" role="alert">@complaint</p>
+            <p class="sheet__problem" role="alert">@complaint</p>
         }
 
         @if (_widget is { CreatedAt: { } createdAt } widget)
@@ -43,18 +43,9 @@
                     <p class="device__name">Widget URL</p>
                     <p class="device__when">@made<span class="device__more-dates"> · days in @widget.TimeZone</span></p>
                     <div class="device__actions">
-                        <button type="button" class="link-button" @onclick="() => _asking = Question.Replace" disabled="@(_working || _asking == Question.Replace)">New URL</button>
-                        <button type="button" class="link-button link-button--danger" @onclick="() => _asking = Question.Revoke" disabled="@(_working || _asking == Question.Revoke)">Revoke</button>
-                        <MoreMenu Label="What to do with the widget URL" MenuLabel="Widget URL" Rows="@Rows" Disabled="@_working">
-                            <Head>
-                                <DeviceGlyph Phone />
-                                <div>
-                                    <p class="device__name">Widget URL</p>
-                                    <p class="device__when">@made</p>
-                                    <p class="device__when">Days in @widget.TimeZone</p>
-                                </div>
-                            </Head>
-                        </MoreMenu>
+                        <button type="button" class="button button--small" @onclick="() => _asking = Question.Replace" disabled="@(_working || _asking == Question.Replace)">New URL</button>
+                        <button type="button" class="button button--small button--bad" @onclick="() => _asking = Question.Revoke" disabled="@(_working || _asking == Question.Revoke)">Revoke</button>
+                        <MoreMenu Label="What to do with the widget URL" Title="Widget URL" Under="@($"{made} · Days in {widget.TimeZone}")" Rows="@Rows" Disabled="@_working" />
                     </div>
 
                     @if (_asking is { } question)
@@ -63,14 +54,14 @@
                             @if (question == Question.Replace)
                             {
                                 <p>Make a new URL? The one your widget has now stops working at once. Days will follow this browser's timezone, @TimeZoneInfo.Local.Id.</p>
-                                <button type="button" class="danger" @onclick="MintAsync" disabled="@_working">Make a new one</button>
+                                <button type="button" class="button button--red" @onclick="MintAsync" disabled="@_working">Make a new one</button>
                             }
                             else
                             {
                                 <p>Revoke the widget's URL? It stops working at once.</p>
-                                <button type="button" class="danger" @onclick="RevokeAsync" disabled="@_working">Revoke it</button>
+                                <button type="button" class="button button--red" @onclick="RevokeAsync" disabled="@_working">Revoke it</button>
                             }
-                            <button type="button" class="link-button" @onclick="() => _asking = null" disabled="@_working">Keep it</button>
+                            <button type="button" class="button button--small" @onclick="() => _asking = null" disabled="@_working">Keep it</button>
                         </DeviceQuestion>
                     }
                 </div>
@@ -78,7 +69,7 @@
         }
         else if (_widget is not null)
         {
-            <button type="button" class="button--primary" @onclick="MintAsync" disabled="@_working">Get widget URL</button>
+            <button type="button" class="button button--primary" @onclick="MintAsync" disabled="@_working">Get widget URL</button>
         }
         else if (_complaint is null)
         {

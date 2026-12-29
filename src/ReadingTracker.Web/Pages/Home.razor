@@ -84,7 +84,7 @@
                             </button>
                         }
                     </label>
-                    <button type="button" class="button--primary" @onclick="SearchAsync" disabled="@_searching">
+                    <button type="button" class="button button--primary" @onclick="SearchAsync" disabled="@_searching">
                         @(_searching ? "Searching…" : "Search")
                     </button>
                 </div>
@@ -189,7 +189,7 @@
                     @if (!_addingByHand)
                     {
                         <p>
-                            <button type="button" class="button--primary" @onclick="() => _addingByHand = true">
+                            <button type="button" class="button button--primary" @onclick="() => _addingByHand = true">
                                 Add it by hand
                             </button>
                         </p>
@@ -283,7 +283,7 @@
                     {
                         <p>Not on your shelf yet.</p>
                     }
-                    <button type="button" class="button--primary button--large" @onclick="SearchAsync" disabled="@_searching">
+                    <button type="button" class="button button--primary button--large" @onclick="SearchAsync" disabled="@_searching">
                         @(_searching ? "Searching…" : $"Search the library for “{_query.Trim()}”")
                     </button>
                 </div>

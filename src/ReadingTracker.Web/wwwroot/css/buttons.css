@@ -1,0 +1,382 @@
+/*
+    Buttons, and the other things a reader presses or types in, in one style: pills and circles, at a
+    finger's size on a phone and a pointer's on anything wider (docs/agents/ui-overlays.md). One
+    kind is filled, the one thing to do; everything else is quiet glass.
+
+    A real button is .button and what it is besides: button--primary (green, or whatever --accent is
+    there), --gold (finishing), --red (removing), --bad (the way to removing), --outlined, --small.
+    A bare <button> stays the soft fill of app.css, for the parts drawn some other way.
+*/
+
+:root {
+    --go-h: 44px;
+    --button-h: 40px;
+    --button-h-small: 36px;
+    --round-h: 36px;
+    --field-h: 40px;
+    --choice-h: 34px;
+    --button-type: 0.94rem;
+    --focus-ring: 2.5px;
+    --danger-on-glass: #f3b0a5;
+    --danger-ink: #2b0d07;
+}
+
+@media (max-width: 40rem) {
+    :root {
+        --go-h: 56px;
+        --button-h: 56px;
+        --button-h-small: 44px;
+        --round-h: 56px;
+        --field-h: 54px;
+        --choice-h: 44px;
+        --button-type: 1.06rem;
+        --focus-ring: 3px;
+    }
+}
+
+.icon {
+    flex: none;
+    width: 1.2rem;
+    height: 1.2rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    box-sizing: border-box;
+    min-height: var(--button-h);
+    padding: 0.25rem 1rem;
+    border-radius: 999px;
+    background: var(--fill-hover);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: var(--button-type);
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+    text-decoration: none;
+    transition:
+        background-color var(--quick) var(--ease),
+        color var(--quick) var(--ease),
+        filter var(--quick) var(--ease),
+        transform 120ms var(--ease);
+}
+
+.button--small {
+    min-height: var(--button-h-small);
+    padding-inline: 0.9rem;
+    font-size: 0.88rem;
+}
+
+.button--primary,
+.button--gold,
+.button--red {
+    min-height: var(--go-h);
+    padding-inline: 1.4rem;
+    font-weight: 650;
+}
+
+.button--small:is(.button--primary, .button--gold, .button--red) {
+    min-height: var(--button-h-small);
+    padding-inline: 1rem;
+}
+
+.button--large {
+    min-height: 3.25rem;
+    padding-inline: 1.75rem;
+    font-size: 1.06rem;
+}
+
+.button--primary {
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+.button--gold {
+    background: var(--amber);
+    color: var(--amber-ink);
+}
+
+.button--red {
+    background: var(--danger);
+    color: var(--danger-ink);
+}
+
+.button--bad {
+    background: rgb(226 138 124 / 20%);
+    color: var(--danger-on-glass);
+}
+
+.button--outlined {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px rgb(200 235 215 / 34%);
+}
+
+/* Two or three side by side, on their way to a second line on a narrow screen. */
+.buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 1rem;
+}
+
+/* A circle with one sign in it: − and +, ✕, back, an icon with its name in a tooltip. */
+.round {
+    --tip: block;
+
+    position: relative;
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    box-sizing: border-box;
+    width: var(--round-h);
+    height: var(--round-h);
+    padding: 0;
+    border-radius: 50%;
+    background: var(--fill-hover);
+    color: var(--ink);
+    transition:
+        background-color var(--quick) var(--ease),
+        filter var(--quick) var(--ease),
+        transform 120ms var(--ease);
+}
+
+.round--x {
+    width: 36px;
+    height: 36px;
+    background: rgb(255 255 255 / 16%);
+}
+
+.round--x .icon {
+    width: 1rem;
+    height: 1rem;
+    stroke-width: 2.4;
+}
+
+@media (max-width: 40rem) {
+    .round--x {
+        width: 44px;
+        height: 44px;
+    }
+
+    .round--x .icon {
+        width: 1.12rem;
+        height: 1.12rem;
+    }
+}
+
+/* Its panel is open: quiet, so that what it opened is the loud thing. */
+.button[aria-expanded="true"],
+.button[aria-expanded="true"]:hover:not(:disabled),
+.round[aria-expanded="true"] {
+    background: rgb(255 255 255 / 24%);
+    color: var(--ink);
+}
+
+/* Only with a pointer: a tap leaves :hover on until the next tap elsewhere. */
+@media (hover: hover) {
+    .button:hover:not(:disabled),
+    .round:hover:not(:disabled) {
+        background: rgb(255 255 255 / 22%);
+        color: var(--ink);
+    }
+
+    .button--primary:hover:not(:disabled) {
+        background: var(--accent-hover);
+        color: var(--accent-ink);
+    }
+
+    .button--gold:hover:not(:disabled) {
+        background: var(--amber-hover);
+        color: var(--amber-ink);
+    }
+
+    .button--red:hover:not(:disabled) {
+        background: var(--danger);
+        color: var(--danger-ink);
+        filter: brightness(1.1);
+    }
+
+    .button--bad:hover:not(:disabled) {
+        background: rgb(226 138 124 / 32%);
+        color: var(--danger-on-glass);
+    }
+}
+
+@media (hover: none) {
+    .button:hover:not(:disabled) { background: var(--fill-hover); }
+    .button--primary:hover:not(:disabled) { background: var(--accent); }
+    .button--gold:hover:not(:disabled) { background: var(--amber); }
+    .button--red:hover:not(:disabled) { background: var(--danger); }
+    .button--bad:hover:not(:disabled) { background: rgb(226 138 124 / 20%); }
+    .button--outlined:hover:not(:disabled) { background: transparent; }
+}
+
+:is(.button, .round, .list-row, .status__trigger):active:not(:disabled) {
+    transform: scale(0.97);
+    filter: brightness(0.84);
+}
+
+:is(.button, .round, .choice button, .list-row):disabled {
+    opacity: 0.42;
+}
+
+:is(button, a, input, select, textarea):focus-visible {
+    outline: var(--focus-ring) solid var(--amber);
+    outline-offset: 2px;
+}
+
+/* What an icon alone is for (--tip: a card's quiet buttons have one only where they show no words), when pointed at or reached with Tab. */
+[data-tip]::after {
+    content: attr(data-tip);
+    display: var(--tip, none);
+    position: absolute;
+    bottom: calc(100% + 0.45rem);
+    left: 50%;
+    z-index: 3;
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    background: #e9eee9;
+    color: #13261c;
+    font-size: 0.81rem;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateX(-50%);
+    transition: opacity var(--quick) var(--ease);
+    pointer-events: none;
+}
+
+[data-tip]:focus-visible::after {
+    opacity: 1;
+}
+
+@media (hover: hover) {
+    [data-tip]:hover::after {
+        opacity: 1;
+    }
+}
+
+/* One of two, side by side (Choice.razor). */
+.choice {
+    display: inline-flex;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 30%);
+}
+
+.choice button {
+    flex: 1;
+    min-height: var(--choice-h);
+    padding: 0 1rem;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 0.88rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.choice button[aria-pressed="true"],
+.choice button[aria-pressed="true"]:hover:not(:disabled) {
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+@media (max-width: 40rem) {
+    .choice {
+        display: flex;
+        gap: 4px;
+        padding: 4px;
+    }
+
+    .choice button {
+        font-size: 1rem;
+    }
+}
+
+/* A number between − and + (NumberStep.razor). */
+.step {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+}
+
+/* The text field of a sheet, a panel or a menu: a pill, dark on the glass. 16px at least, or an iPhone zooms in on it. */
+.pill-field {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: var(--field-h);
+    padding: 0 1.1rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: rgb(0 0 0 / 28%);
+    color: var(--ink);
+    font-size: 0.94rem;
+}
+
+.step__number {
+    box-sizing: border-box;
+    width: 5.75rem;
+    min-height: var(--field-h);
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 28%);
+    text-align: center;
+    font-family: var(--serif);
+    font-size: 1.3rem;
+    font-weight: 700;
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+.step__number::-webkit-inner-spin-button,
+.step__number::-webkit-outer-spin-button {
+    margin: 0;
+    -webkit-appearance: none;
+}
+
+@media (max-width: 40rem) {
+    .pill-field {
+        padding-inline: 1.35rem;
+        font-size: 1.06rem;
+    }
+
+    .step__number {
+        flex: 1;
+        width: 0;
+        min-height: 64px;
+        font-size: 1.88rem;
+    }
+}
+
+/* A search field: the glass in it at the left, and room for the ✕ that empties it. */
+.pill-search {
+    position: relative;
+    display: block;
+}
+
+.pill-search > .icon {
+    position: absolute;
+    top: 50%;
+    left: 1.05rem;
+    color: var(--ink-soft);
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.pill-search > .pill-field {
+    width: 100%;
+    padding-left: 3rem;
+}

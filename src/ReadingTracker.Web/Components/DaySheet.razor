@@ -1,0 +1,135 @@
+@using ReadingTracker.Web.Services
+
+@*
+    A day of a book's History on a phone, tapped in the days on the Book page: what it came to with
+    what can be done to it, and that day restated, each a step in one sheet. Back from Correct goes
+    to the day; the ✕ is out, to the days.
+*@
+
+<Sheet Title="@Heading"
+       Under="@(_stated is null ? Title : Named(Day!))"
+       Step="@(_stated is null ? "day" : "correct")"
+       OnClose="OnClose"
+       OnBack="@(_stated is null ? default : EventCallback.Factory.Create(this, LeaveCorrecting))"
+       ChildContent="@(_stated is not null ? Correcting : Day is not null ? OneDay : null)"
+       Foot="@(_stated is not null ? SaveIt : Day is not null ? DayFoot : null)" />
+
+@code {
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<ReadingSessionView>? Sessions { get; set; }
+
+    [Parameter]
+    public string? Title { get; set; }
+
+    /// <summary>The entry's TrackingMethod, which a day is restated in.</summary>
+    [Parameter, EditorRequired]
+    public required string Unit { get; set; }
+
+    /// <summary>Which day.</summary>
+    [Parameter, EditorRequired]
+    public required DateOnly On { get; set; }
+
+    [Parameter]
+    public bool Working { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<string> Reasons { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public required Func<IReadOnlyList<Guid>, NewSession, Task<bool>> OnCorrectDay { get; set; }
+
+    [Parameter, EditorRequired]
+    public required Func<IReadOnlyList<Guid>, Task> OnDeleteDay { get; set; }
+
+    /// <summary>From one step to another: the host puts away what it was saying of the last.</summary>
+    [Parameter]
+    public EventCallback OnStep { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>The day being restated, while it is.</summary>
+    private StatedDay? _stated;
+
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
+
+    /// <summary>The day as its sessions have it now, and as they last had it once it is gone, while the sheet leaves.</summary>
+    private SessionDay? Day { get; set; }
+
+    protected override void OnParametersSet() =>
+        Day = SessionDays.Of(Sessions ?? [], TimeZoneInfo.Local).FirstOrDefault(day => day.Day == On) ?? Day;
+
+    private string? Heading => _stated is not null ? "Correct" : Day is { } day ? Named(day) : null;
+
+    private static string Named(SessionDay day) =>
+        day.Day >= Today.AddDays(-1) ? day.Name(Today) : $"{day.Name(Today)}, {day.Date(Today)}";
+
+    private RenderFragment OneDay =>
+        @<text>
+            <p class="sheet__figure sheet__figure--mid">@Day!.Total</p>
+            @if (Day.Minutes is { } minutes)
+            {
+                <p class="sheet__hint">@Figures.Duration(minutes)</p>
+            }
+            <Problem Reasons="Reasons" />
+        </text>;
+
+    private RenderFragment DayFoot =>
+        @<text>
+            <button type="button" class="button button--primary" disabled="@Working" @onclick="CorrectAsync">@Icons.Pen Correct</button>
+            <button type="button" class="button button--bad" disabled="@Working" @onclick="DeleteAsync">@Icons.Bin @(Working ? "Deleting…" : "Delete")</button>
+        </text>;
+
+    private RenderFragment Correcting =>
+        @<text>
+            <p class="sheet__label">@(Unit == "Percentage" ? "Percent read" : "Pages read")</p>
+            <NumberStep Label="Amount read" Of="@(Unit == "Percentage" ? "percent" : "page")" @bind-Value="_stated!.Amount" OnEnter="SaveAsync" />
+            <label class="sheet__line">
+                Day
+                <input class="pill-field" type="date" max="@Today.ToString("yyyy-MM-dd")" @bind="_stated.On" />
+            </label>
+            <label class="sheet__line">
+                <span>Minutes <small>Optional</small></span>
+                <input class="pill-field" type="number" min="1" inputmode="numeric" placeholder="Not set" @bind="_stated.Minutes" />
+            </label>
+            <Problem Reasons="Reasons" />
+        </text>;
+
+    private RenderFragment SaveIt =>
+        @<button type="button" class="button button--primary" disabled="@(Working || !_stated!.CanSave)" @onclick="SaveAsync">
+            @(Working ? "Saving…" : _stated!.Asks)
+        </button>;
+
+    private Task CorrectAsync()
+    {
+        _stated = new StatedDay(Day!, Unit);
+        return OnStep.InvokeAsync();
+    }
+
+    private Task LeaveCorrecting()
+    {
+        _stated = null;
+        return OnStep.InvokeAsync();
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Working || _stated is not { CanSave: true } stated || !await OnCorrectDay(stated.Replaces, stated.ToSession()))
+        {
+            return;
+        }
+
+        _stated = null;
+        await OnClose.InvokeAsync();
+    }
+
+    private async Task DeleteAsync()
+    {
+        await OnDeleteDay([.. Day!.Sessions.Select(session => session.Id)]);
+
+        if (Reasons.Count == 0)
+        {
+            await OnClose.InvokeAsync();
+        }
+    }
+}

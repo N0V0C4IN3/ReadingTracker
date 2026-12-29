@@ -13,7 +13,7 @@
     <h2 id="export-heading">Export your shelf</h2>
     <p>Your whole shelf as one CSV in Goodreads' layout. StoryGraph, Hardcover and Goodreads all import it, and so does this page.</p>
     <p class="hint">It leaves out your reading sessions, bookmarks, reading goals, how you track each book, and page counts you set yourself (the count you read by goes in as the book's).</p>
-    <button type="button" @onclick="ExportAsync" disabled="@_exporting">@(_exporting ? "Making the file…" : "Download the CSV")</button>
+    <button type="button" class="button" @onclick="ExportAsync" disabled="@_exporting">@(_exporting ? "Making the file…" : "Download the CSV")</button>
     @if (_note is { } note)
     {
         <p class="notice @(note.Failed ? "notice--bad" : "")" role="alert">@note.Text</p>

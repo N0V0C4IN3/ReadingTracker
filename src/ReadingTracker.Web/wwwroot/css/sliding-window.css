@@ -1,7 +1,8 @@
 /*
     A phone's window over the page: the search (css/find.css) and a book's Quotes (css/quotes.css),
     both moved by js/slidingWindow.js, which says why it is part of the page rather than fixed to the
-    screen. This is what the two share: their place, size and paint, the scrim, and the grip.
+    screen. This is what the two share: their place, size and paint, the scrim, and the grip. A Sheet's shape at
+    the top and the sides (css/sheet.css), and no gap under it.
 
     Nothing here animates but transform and opacity, and the window never changes size: its foot runs
     on under the keyboard and Safari's address bar. It is glass that is painted, not live: what is
@@ -21,15 +22,15 @@
     position: absolute;
     inset: auto;
     top: 0;
-    left: 0;
-    width: 100%;
+    left: 10px;
+    width: calc(100% - 20px);
     height: calc(100vh - var(--sliding-top) + 8rem);
     height: calc(100lvh - var(--sliding-top) + 8rem);
     margin-top: var(--sliding-top);
     overflow: hidden;
     border: 1px solid var(--line-strong);
-    border-width: 1px 0 0;
-    border-radius: 22px 22px 0 0;
+    border-bottom: 0;
+    border-radius: 34px 34px 0 0;
     background-color: var(--card);
     background-image:
         radial-gradient(30rem 22rem at 8% 0, var(--wash-accent), transparent 70%),

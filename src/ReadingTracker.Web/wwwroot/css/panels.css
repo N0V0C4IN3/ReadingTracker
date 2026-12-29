@@ -1,0 +1,533 @@
+/*
+    What is in the page rather than over it: a shelf card's own buttons, the panel one of them opens in
+    the card or on the book's page (CardPanel.razor, Question.razor), and what a panel and a phone's
+    sheet share: the log form, the slider, the days of a history. Shapes and sizes are buttons.css's,
+    the sheet itself sheet.css's.
+*/
+
+/* A card's buttons ----------------------------------------------------------
+
+   One line: Log reading as wide as there is room for, and the bin. The big card, with room for it,
+   has the bin's word too (big-card.css). */
+
+.entry__actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 0.35rem;
+}
+
+.entry__actions .button--log {
+    flex: 1 1 auto;
+}
+
+.entry__remove {
+    --tip: block;
+
+    position: relative;
+    flex: none;
+    width: 44px;
+    min-height: 44px;
+    margin-left: auto;
+    padding: 0;
+    border-radius: 50%;
+}
+
+.entry__remove > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+@media (max-width: 40rem) {
+    .entry:not(.entry--pending) .entry__actions {
+        grid-area: acts;
+        margin-top: 0.9rem;
+    }
+
+    .entry__remove {
+        width: 52px;
+        min-height: 52px;
+    }
+
+    /* A book with nothing to log has the bin beside its bar, and not alone on a line under it. */
+    .entry:not(.entry--pending):not(:has(.button--log)) {
+        .entry__actions {
+            grid-row: fig-start / track-end;
+            grid-column: 2;
+            place-self: end;
+            margin: 0 0 -6px;
+        }
+
+        .progress__figure,
+        .progress__track {
+            margin-right: 66px;
+        }
+    }
+
+    .entry:not(.entry--pending) :is(.entry__body > .sheet__problem, .progress__device) {
+        grid-column: 1 / -1;
+    }
+
+    .entry__body > .sheet__problem {
+        margin-top: 0.75rem;
+    }
+}
+
+/* The round search button stands over the foot of the page: the last card scrolls clear of it. */
+@media (max-width: 40rem) {
+    .shelf .entries {
+        padding-bottom: 88px;
+    }
+}
+
+/* Panels ---------------------------------------------------------------------- */
+
+.panel {
+    container-type: inline-size;
+    margin-top: 14px;
+    padding: 16px 18px 18px 22px;
+    border: 1px solid rgb(255 255 255 / 12%);
+    border-radius: 24px;
+    background: rgb(255 255 255 / 8%);
+    color: var(--ink);
+}
+
+.panel__head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 40px;
+    margin-bottom: 0.75rem;
+}
+
+.panel__head h3 {
+    margin: 0 auto 0 0;
+    font-family: var(--serif);
+    font-size: 1.19rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.panel__aside {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.panel__aside,
+.panel__soft {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--ink-soft);
+}
+
+.panel > .sheet__problem {
+    margin-top: 0.85rem;
+}
+
+.panel__halves {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+    gap: 1.1rem 2rem;
+}
+
+.panel__halves > div {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: 0.6rem;
+}
+
+.panel__line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+}
+
+.pill-field--minutes {
+    width: 7.25rem;
+}
+
+/* A question: the jacket, the words, and the two answers at the right. */
+.asked {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.asked > img {
+    width: 48px;
+    max-height: 72px;
+    object-fit: cover;
+    border-radius: 5px;
+}
+
+.asked__answers {
+    display: flex;
+    gap: 0.6rem;
+    margin-left: auto;
+}
+
+.asked__words {
+    flex: 1 1 14rem;
+    min-width: 0;
+    margin-right: 0.5rem;
+}
+
+.asked__words h3 {
+    margin: 0 0 0.15rem;
+    font-family: var(--serif);
+    font-size: 1.12rem;
+    font-weight: 700;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.asked__words p {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.4;
+    color: var(--ink-soft);
+}
+
+/* Log reading ------------------------------------------------------------------- */
+
+.logging {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 1.6rem;
+}
+
+.logging__place {
+    flex: none;
+    min-width: 11rem;
+}
+
+.logging__slide {
+    flex: 1 1 17rem;
+    min-width: 0;
+}
+
+.panel .sheet__figure {
+    font-size: 2.88rem;
+    line-height: 1.08;
+    text-align: left;
+}
+
+.logging__of {
+    margin: 0;
+    font-size: 0.94rem;
+    text-align: center;
+    color: var(--ink-soft);
+}
+
+.logging__of strong {
+    font-weight: 650;
+    white-space: nowrap;
+    color: var(--accent);
+}
+
+.panel .logging__of {
+    text-align: left;
+}
+
+.logging__day {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 0.75rem;
+    margin-top: 0.9rem;
+}
+
+.logging__day > .button--primary {
+    margin-left: auto;
+}
+
+.logging__when {
+    font-size: 0.94rem;
+    font-weight: 400;
+    color: var(--ink-soft);
+}
+
+@media (max-width: 22rem) {
+    .logging__when {
+        display: none;
+    }
+}
+
+/* The whole book is the slider: what was read before is drawn in, and the thumb goes on from it. */
+.stop {
+    --thumb: 24px;
+    --track: 10px;
+    --before: #6f8c7d;
+
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.stop--unread {
+    --before: var(--accent);
+}
+
+.stop__range {
+    /* Where the middle of the thumb is, at a fraction of the book. */
+    --at-read: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--read));
+    --at-to: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--to));
+    --slid: linear-gradient(
+        to right,
+        var(--before) var(--at-read),
+        var(--accent) var(--at-read) var(--at-to),
+        rgb(255 255 255 / 18%) var(--at-to));
+
+    flex: 1;
+    display: block;
+    width: 0;
+    min-width: 0;
+    max-width: none;
+    height: 48px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+    touch-action: pan-y;
+}
+
+.stop__range::-webkit-slider-runnable-track {
+    height: var(--track);
+    border-radius: 999px;
+    background: var(--slid);
+}
+
+.stop__range::-moz-range-track {
+    height: var(--track);
+    border-radius: 999px;
+    background: var(--slid);
+}
+
+.stop__range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: var(--thumb);
+    height: var(--thumb);
+    margin-top: calc((var(--track) - var(--thumb)) / 2);
+    border: 0;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 45%);
+}
+
+.stop__range::-moz-range-thumb {
+    width: var(--thumb);
+    height: var(--thumb);
+    border: 0;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 45%);
+}
+
+@media (max-width: 40rem) {
+    .stop {
+        --thumb: 34px;
+        --track: 14px;
+    }
+
+    .stop > .round {
+        width: 48px;
+        height: 48px;
+    }
+}
+
+/* Finding an edition, in a panel ------------------------------------------------ */
+
+.editions__field {
+    display: flex;
+    gap: 0.5rem;
+    max-width: 34rem;
+    margin-bottom: 0.6rem;
+}
+
+.editions__field > .pill-search {
+    flex: 1;
+}
+
+.editions {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
+    gap: 8px;
+    margin-top: 1rem;
+}
+
+.editions > :not(.edition) {
+    grid-column: 1 / -1;
+}
+
+.editions .edition {
+    min-height: 72px;
+    border-radius: 20px;
+}
+
+.editions .edition:not(.list-row--on) {
+    background: var(--fill);
+}
+
+.edition > img,
+.edition__jacket {
+    flex: none;
+    width: 40px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: 5px;
+    background: var(--fill-hover);
+}
+
+/* A history's days ----------------------------------------------------------------- */
+
+.days {
+    --days-gap: 7px;
+}
+
+.days__none {
+    margin: 0;
+}
+
+.day__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    min-height: 50px;
+    box-sizing: border-box;
+    padding: 6px 7px 6px 20px;
+    border-radius: 25px;
+    background: var(--fill);
+    font-size: 0.94rem;
+}
+
+.day__name {
+    font-weight: 600;
+}
+
+.day__date {
+    color: var(--ink-soft);
+}
+
+.day__total {
+    margin-left: auto;
+    font-weight: 650;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.day__head > .button .icon {
+    width: 1rem;
+    height: 1rem;
+}
+
+.day__delete:not(:hover) {
+    background: transparent;
+}
+
+/* In a small card the two are their icons. */
+@container (max-width: 32rem) {
+    .day__head > .day__op {
+        width: 36px;
+        padding: 0;
+    }
+
+    .day__op > span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+}
+
+/* Being corrected: what is said of it on a line of its own, under the day and its two buttons. */
+.day__head--open {
+    padding-bottom: 12px;
+}
+
+.day__head--open > .button {
+    margin-left: auto;
+}
+
+.day__fields {
+    display: flex;
+    flex: 1 0 100%;
+    order: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+}
+
+.day__fields .step__number {
+    width: 4.5rem;
+    font-size: 1.1rem;
+}
+
+.day__fields :is(.step__number, .pill-field) {
+    min-height: 36px;
+}
+
+.day > .sheet__problem {
+    margin-top: 6px;
+}
+
+/* On a phone the whole row taps, and ends in ⋯. */
+.list-row.day__row {
+    min-height: 62px;
+    padding-right: 8px;
+    background: var(--fill);
+}
+
+.day__row .list-row__words small {
+    font-size: 0.92rem;
+}
+
+.day__more {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 12%);
+}
+
+.day__more .icon {
+    color: var(--ink);
+}
+
+/* A book's page ---------------------------------------------------------------------- */
+
+.reading__foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 1.4rem;
+    padding-top: 1.2rem;
+    border-top: 1px solid var(--line);
+}
+
+@media (max-width: 40rem) {
+    .reading__foot {
+        display: grid;
+        gap: 10px;
+    }
+
+    .reading .button--log {
+        width: 100%;
+    }
+}

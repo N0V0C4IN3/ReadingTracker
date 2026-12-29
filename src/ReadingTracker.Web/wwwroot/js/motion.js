@@ -24,22 +24,16 @@ const LEAVES = [
     '.panel',
     '.sheet',
     '.sheet__scrim',
-    '.status__menu',
-    '.status__scrim',
-    '.header-menu',
-    '.header-menu__scrim',
+    '.popup',
+    '.popup__scrim',
     '.preview',
     '.preview__scrim',
     '.day--more',
     '.quotes__row',
-    '.share__panel',
-    '.share__scrim',
     '.story',
-    '.story-share',
-    '.story-share__scrim',
 ].join(',');
 
-const GROWS = '.panel, .sheet, .day--more';
+const GROWS = '.panel, .day--more';
 
 // Longer than any entrance or exit in app.css: if an animation never reports its end, the element still goes.
 const FALLBACK_MS = 600;

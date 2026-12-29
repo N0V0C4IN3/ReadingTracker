@@ -1,0 +1,531 @@
+/*
+    What opens over the page (docs/agents/ui-overlays.md): a phone's sheet, a floating glass card at
+    the foot of the screen (Components/Sheet.razor); the menu beside its button that a short list or a
+    small form is on anything wider (Popup.razor); and the rows in either. A panel in a card is
+    panels.css, a sheet that is a sliding window sliding-window.css.
+*/
+
+/* Quiet inks and the greens are lighter on glass, over a bright jacket. */
+.sheet,
+.popup,
+.preview,
+.find__window {
+    --ink-soft: #d0dbd5;
+    --ink-faint: #bccac2;
+    --accent: var(--accent-on-glass);
+    --status-alive: #b2e0c6;
+    --status-done: #ffd27d;
+}
+
+.sheet__scrim,
+.sheet__scrim:hover:not(:disabled) {
+    position: fixed;
+    inset: 0;
+    z-index: 21;
+    padding: 0;
+    border-radius: 0;
+    background: rgb(0 0 0 / 40%);
+    cursor: default;
+    touch-action: none;
+    animation: fade 200ms var(--ease-out) backwards;
+}
+
+.sheet {
+    --lift: 0px;
+    --sheet-gap: max(10px, env(safe-area-inset-bottom));
+
+    position: fixed;
+    right: 10px;
+    bottom: calc(var(--sheet-gap) + var(--lift));
+    left: 10px;
+    z-index: 22;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    /* Clear of the clock above it, and of the keyboard under it. */
+    max-height: calc(100dvh - 44px - env(safe-area-inset-top) - var(--sheet-gap) - var(--lift));
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    border-radius: 34px;
+    outline: none;
+    background-color: var(--card-raised);
+    box-shadow: var(--shadow-lifted);
+    color: var(--ink);
+    text-align: left;
+    animation: dock 260ms var(--ease-out) backwards;
+    transition: bottom 220ms var(--ease-out);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .sheet,
+    .popup {
+        background-color: var(--card-frosted);
+        -webkit-backdrop-filter: var(--blur-soft);
+        backdrop-filter: var(--blur-soft);
+    }
+}
+
+/* On the keyboard, the home indicator is under it. */
+.sheet[data-lifted] {
+    --sheet-gap: 10px;
+}
+
+/* Over another sheet, or over a book's details. */
+.sheet__scrim--over,
+.sheet__scrim--over:hover:not(:disabled) {
+    z-index: 23;
+}
+
+.sheet--over {
+    z-index: 24;
+}
+
+/* As tall as there is room for, whatever it holds: a list still being fetched does not move its foot. */
+.sheet--tall {
+    height: 100dvh;
+}
+
+.sheet__head {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 72px;
+    box-sizing: border-box;
+    padding: 24px 16px 4px;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* The grip. */
+.sheet__head::before {
+    content: "";
+    position: absolute;
+    top: 9px;
+    left: calc(50% - 20px);
+    width: 40px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgb(200 235 215 / 34%);
+}
+
+.sheet__names {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+}
+
+.sheet__names h2,
+.sheet__names p {
+    margin: 0;
+}
+
+.sheet__names h2 {
+    font-family: var(--serif);
+    font-size: 1.38rem;
+    font-weight: 700;
+    line-height: 1.27;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+
+.sheet__names p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    font-size: 0.94rem;
+    line-height: 1.33;
+    color: var(--ink-soft);
+    overflow-wrap: anywhere;
+}
+
+/* As wide as the ✕ across from it, so the title is in the middle. */
+.sheet__opposite {
+    flex: none;
+    width: 44px;
+}
+
+.sheet__body {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+    padding: 8px 16px 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+}
+
+.sheet--tall .sheet__body {
+    flex: 1;
+}
+
+.sheet__body > * {
+    flex: none;
+    margin: 0;
+}
+
+/* With no foot under it, the body's own padding is the sheet's. */
+.sheet__body:last-child {
+    padding-bottom: 16px;
+}
+
+.sheet__foot {
+    display: grid;
+    flex: none;
+    gap: 10px;
+    padding: 0 16px 16px;
+}
+
+.sheet__foot > * {
+    margin: 0;
+}
+
+.sheet :is(.sheet__foot, .sheet__body) > .button {
+    width: 100%;
+}
+
+@media (max-width: 22rem) {
+    .sheet__head {
+        gap: 0.4rem;
+    }
+
+    .sheet__names h2 {
+        font-size: 1.2rem;
+    }
+}
+
+/* A label, and what is under it or beside it. */
+.sheet__label {
+    font-size: 0.94rem;
+    font-weight: 600;
+    text-align: center;
+    color: var(--ink-soft);
+}
+
+.sheet__hint {
+    font-size: 0.88rem;
+    line-height: 1.36;
+    text-align: center;
+    text-wrap: pretty;
+    color: var(--ink-soft);
+}
+
+.sheet__line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-left: 1.25rem;
+    font-weight: 500;
+}
+
+.sheet__line small {
+    display: block;
+    font-size: 0.88rem;
+    font-weight: 400;
+    color: var(--ink-soft);
+}
+
+.sheet__line .pill-field {
+    flex: none;
+    width: 11.9rem;
+}
+
+@media (max-width: 22rem) {
+    .sheet__line {
+        padding-left: 0.5rem;
+    }
+
+    .sheet__line .pill-field {
+        width: 10.5rem;
+        padding-inline: 1rem;
+    }
+}
+
+/* Which build this is, under the way out. */
+.account__version {
+    margin: 0;
+    font-size: 0.81rem;
+    text-align: center;
+    color: var(--ink-soft);
+}
+
+/* A large figure: the place a book was read to, a day's pages, the minutes. */
+.sheet__figure {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 4rem;
+    font-weight: 700;
+    line-height: 1.06;
+    text-align: center;
+}
+
+.sheet__figure--mid {
+    font-size: 2.5rem;
+    line-height: 1.15;
+}
+
+.sheet__figure small {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 1.06rem;
+    font-weight: 500;
+    color: var(--ink-soft);
+}
+
+/* A question with a book's jacket over it (Question.razor). */
+.sheet__jacket {
+    align-self: center;
+    max-width: 7rem;
+    max-height: 10.5rem;
+    border-radius: 6px;
+    box-shadow: 0 12px 26px rgb(0 0 0 / 50%);
+}
+
+.sheet__asked {
+    text-align: center;
+    color: var(--ink-soft);
+}
+
+.sheet__asked h2 {
+    margin: 0 0 0.25rem;
+    font-family: var(--serif);
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+}
+
+.sheet__asked p {
+    margin: 0;
+}
+
+/* What went wrong, said where it did. */
+.sheet__problem {
+    margin: 0;
+    padding: 0.65rem 1rem;
+    border-radius: 18px;
+    background: rgb(226 138 124 / 20%);
+    color: var(--danger-on-glass);
+    font-size: 0.94rem;
+    line-height: 1.35;
+    text-align: left;
+}
+
+/* Rows ---------------------------------------------------------------- */
+
+/* A row that taps as a whole: a pill, in a sheet and in a menu. The one it is on is washed in its own colour. */
+.list-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 42px;
+    margin: 0;
+    padding: 0.25rem 1rem;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    font-size: 0.94rem;
+    font-weight: 500;
+    line-height: 1.3;
+    text-align: left;
+    text-decoration: none;
+    transition: background-color var(--quick) var(--ease), filter var(--quick) var(--ease), transform 120ms var(--ease);
+}
+
+.list-row:hover:not(:disabled) {
+    background: var(--fill-hover);
+    text-decoration: none;
+}
+
+.list-row__words {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.list-row__words small {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    font-size: 0.88rem;
+    font-weight: 400;
+    line-height: 1.35;
+    color: var(--ink-soft);
+}
+
+.list-row .icon {
+    color: var(--ink-soft);
+}
+
+.list-row .icon--on {
+    width: 1.12rem;
+    height: 1.12rem;
+    color: var(--ink-faint);
+}
+
+.list-row--bad,
+.list-row--bad .icon {
+    color: var(--danger-on-glass);
+}
+
+.list-row--on,
+.list-row--on:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--dot, var(--status-alive)) 20%, transparent);
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--dot, var(--status-alive)) 60%, transparent);
+    font-weight: 600;
+}
+
+.list-row--on .icon {
+    color: var(--dot, var(--status-alive));
+}
+
+.sheet .list-row {
+    gap: 0.9rem;
+    min-height: 58px;
+    padding: 0.5rem 1.25rem;
+    font-size: 1.06rem;
+}
+
+.sheet .list-row:not(.list-row--on) {
+    background: var(--fill);
+}
+
+.sheet .list-row .status__dot {
+    width: 0.85rem;
+    height: 0.85rem;
+}
+
+/* A row with a picture at its left. */
+.sheet .list-row--tall {
+    min-height: 88px;
+    border-radius: 26px;
+}
+
+.sheet__rows {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* Menus ------------------------------------------------------------------ */
+
+/* Catches the tap that closes the menu. Below the menu, above everything else. */
+.popup__scrim,
+.popup__scrim:hover:not(:disabled) {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    cursor: default;
+}
+
+.popup {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    right: 0;
+    z-index: 2;
+    box-sizing: border-box;
+    width: 17.5rem;
+    max-width: calc(100vw - 2rem);
+    padding: 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 26px;
+    outline: none;
+    background-color: var(--card-raised);
+    box-shadow: var(--shadow-lifted);
+    color: var(--ink);
+    text-align: left;
+    animation: unfold 240ms var(--ease-out) backwards;
+}
+
+.popup__head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.4rem 0.4rem 0.7rem 0.75rem;
+}
+
+.popup__head > div {
+    flex: 1;
+    min-width: 0;
+}
+
+.popup__head h2,
+.popup__head p {
+    margin: 0;
+}
+
+.popup__head h2 {
+    font-family: var(--serif);
+    font-size: 1.19rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+
+.popup__head p {
+    font-size: 0.88rem;
+    color: var(--ink-soft);
+}
+
+.popup__foot {
+    display: grid;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.popup__foot > .button {
+    width: 100%;
+}
+
+.popup .sheet__rows {
+    gap: 4px;
+}
+
+/* Moving ------------------------------------------------------------------ */
+
+.popup.is-leaving {
+    animation: lift 160ms var(--ease) forwards;
+}
+
+.popup__scrim.is-leaving {
+    animation: clear 160ms var(--ease) forwards;
+}
+
+.sheet.is-leaving {
+    animation: undock 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.sheet__scrim.is-leaving,
+.sheet__scrim.is-leaving:hover:not(:disabled) {
+    animation: clear 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+/* Nothing behind a sheet moves: not one left open in the hidden shelf, which must not lock the page over it. */
+html:has(.sheet:not(.is-leaving, .shelf-kept[hidden] *)) {
+    overflow: hidden;
+}
+
+/* The search button would glow through the glass at the same corner. */
+body:has(.sheet) .search__fab {
+    visibility: hidden;
+}

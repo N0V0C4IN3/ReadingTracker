@@ -1,53 +1,34 @@
 @using ReadingTracker.Web.Services
+@inject PhoneScreen Phone
 @implements IDisposable
-@inject Orientation Orientation
-@inject IJSRuntime JS
 
 @*
     What can be done to one row of a list, behind a ⋯ button, on a phone, where the row has no room
-    for it beside its words (css/more-menu.css; wider, the row shows its buttons itself). The menu
-    is the status list's (.status__menu), with its glass, scrim, layers, grip and motion: a sheet
-    from the foot of the screen, or, inside a sheet, a dropdown under the button, brought into view
-    as it opens, since the sheet it hangs in scrolls. It closes when the phone is turned, which can
-    take the button away; picking closes it before what was picked happens.
+    for it beside its words (css/devices.css; wider, the row shows its buttons itself): a Sheet of
+    rows. It closes when the screen is widened, which takes the button away; picking closes it
+    before what was picked happens.
 *@
 
-<span class="more" @onkeydown="CloseOnEscape">
-    <button type="button"
-            class="more__trigger"
-            aria-label="@Label"
-            aria-haspopup="menu"
-            aria-expanded="@(_open ? "true" : "false")"
-            disabled="@Disabled"
-            @ref="_trigger"
-            @onclick="Toggle">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
-    </button>
+<span class="more">
+    <button type="button" class="round more__trigger" aria-label="@Label" aria-haspopup="dialog" aria-expanded="@(_open ? "true" : "false")"
+            disabled="@Disabled" @onclick="() => _open = !_open">@Icons.Dots</button>
     @if (_open)
     {
-        <button type="button" class="status__scrim" tabindex="-1" aria-hidden="true" @onclick="Close"></button>
-        <div class="status__menu more__menu" @ref="_menu">
-            @if (Head is not null)
+        <Sheet Title="@Title" Under="@Under" Arrows OnClose="() => _open = false">
+            @Head
+            @foreach (var row in Rows)
             {
-                <div class="more__head">@Head</div>
+                <button type="button" class="list-row @(row.Danger ? "list-row--bad" : null) @(row.Under is null ? null : "list-row--tall")" @onclick="() => PickAsync(row)">
+                    <span class="list-row__words">
+                        @row.Words
+                        @if (row.Under is { } under)
+                        {
+                            <small>@under</small>
+                        }
+                    </span>
+                </button>
             }
-            <div role="menu" aria-label="@MenuLabel">
-                @for (var i = 0; i < Rows.Count; i++)
-                {
-                    var at = i;
-                    var row = Rows[at];
-                    <button type="button" role="menuitem" class="status__row @(row.Danger ? "more__danger" : null)" @ref="_rows[at]" @onclick="() => PickAsync(row)">
-                        <span>
-                            @row.Words
-                            @if (row.Under is { } under)
-                            {
-                                <span class="more__under">@under</span>
-                            }
-                        </span>
-                    </button>
-                }
-            </div>
-        </div>
+        </Sheet>
     }
 </span>
 
@@ -56,14 +37,17 @@
     [Parameter, EditorRequired]
     public required string Label { get; set; }
 
-    /// <summary>Whose menu it is.</summary>
+    /// <summary>What the row is, at the head of the sheet, which covers it.</summary>
     [Parameter, EditorRequired]
-    public required string MenuLabel { get; set; }
+    public required string Title { get; set; }
+
+    [Parameter]
+    public string? Under { get; set; }
 
     [Parameter, EditorRequired]
     public required IReadOnlyList<MoreRow> Rows { get; set; }
 
-    /// <summary>What the menu is about, over its rows, when the sheet covers the row it came from.</summary>
+    /// <summary>More about it, over the rows.</summary>
     [Parameter]
     public RenderFragment? Head { get; set; }
 
@@ -71,75 +55,23 @@
     public bool Disabled { get; set; }
 
     private bool _open;
-    private bool _justOpened;
-    private ElementReference _trigger;
-    private ElementReference _menu;
-    private ElementReference[] _rows = [];
 
-    protected override void OnInitialized() => Orientation.Changed += Turned;
+    protected override void OnInitialized() => Phone.Changed += Crossed;
 
-    protected override void OnParametersSet()
-    {
-        if (_rows.Length != Rows.Count)
-        {
-            _rows = new ElementReference[Rows.Count];
-        }
-    }
-
-    private void Toggle()
-    {
-        _open = !_open;
-        _justOpened = _open;
-    }
-
-    private void Close() => _open = false;
-
-    /// <summary>The keyboard goes back to the button: the row it was on goes with the menu.</summary>
-    private async Task CloseOnEscape(KeyboardEventArgs e)
-    {
-        if (_open && e.Key == "Escape")
-        {
-            Close();
-            await _trigger.FocusAsync(preventScroll: true);
-        }
-    }
-
-    private void Turned()
+    private void Crossed()
     {
         if (_open)
         {
-            Close();
-            _ = InvokeAsync(StateHasChanged);
+            _open = false;
+            StateHasChanged();
         }
     }
 
     private async Task PickAsync(MoreRow row)
     {
-        Close();
+        _open = false;
         await row.Picked.InvokeAsync();
     }
 
-    /// <summary>Focus lands on the first row as the menu opens, and the whole menu is brought into view.</summary>
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        // Watched from the start, not from the first tap: starting to watch can find the phone
-        // turned since the page loaded, and the turn it then reports would close the menu that
-        // tap had just opened.
-        if (firstRender)
-        {
-            await Orientation.WatchAsync();
-        }
-
-        if (!_justOpened)
-        {
-            return;
-        }
-
-        _justOpened = false;
-        await _rows[0].FocusAsync(preventScroll: true);
-        var reveal = await JS.InvokeAsync<IJSObjectReference>("import", "./js/reveal.js");
-        await reveal.InvokeVoidAsync("revealGrown", _menu);
-    }
-
-    public void Dispose() => Orientation.Changed -= Turned;
+    public void Dispose() => Phone.Changed -= Crossed;
 }

@@ -70,9 +70,9 @@ public abstract class EntryHost : ComponentBase
     protected bool Parked => Entry.Status is "OnHold" or "Dropped";
 
     /// <summary>
-    /// Whether the history is on screen. Nothing showing it means nothing needs it fetched:
-    /// changing the tracking method with the panel closed should not cost a request for a list
-    /// nobody will read.
+    /// Whether the history is on screen, as it is on the Book page and never on a shelf card. Nothing
+    /// showing it means nothing needs it fetched: a change made from the shelf should not cost a
+    /// request for a list nobody will read.
     /// </summary>
     protected abstract bool HistoryShowing { get; }
 

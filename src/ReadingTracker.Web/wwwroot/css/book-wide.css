@@ -18,14 +18,13 @@
     .book--wide > .book__back {
         position: static;
         display: inline-flex;
-        align-items: center;
         gap: 8px;
         width: auto;
         height: 40px;
-        margin: -14px 0 18px -12px;
-        padding: 0 12px;
+        margin: -14px 0 18px;
+        padding: 0 16px 0 12px;
+        border-radius: 999px;
         font-weight: 600;
-        color: #dfe7e2;
         text-decoration: none;
     }
 
@@ -35,34 +34,13 @@
 
     .book--wide > .share {
         top: -11px;
-        right: -12px;
+        right: 0;
         left: auto;
     }
 
     .book--wide .share__button {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        width: auto;
+        width: 40px;
         height: 40px;
-        padding: 0 12px;
-        font-size: 15px;
-        font-weight: 600;
-        color: #dfe7e2;
-    }
-
-    /* The word beside the icon, not a tip under it: as heavy as the rules that show, move and hide the tip. */
-    .book--wide .share__button .share__tip {
-        position: static;
-        padding: 0;
-        border: 0;
-        background: none;
-        box-shadow: none;
-        color: inherit;
-        font: inherit;
-        opacity: 1;
-        visibility: visible;
-        transform: none;
     }
 
     .book-wide {
@@ -96,16 +74,6 @@
         font: 900 60px var(--serif);
     }
 
-    .book-wide__side .button--log {
-        justify-self: stretch;
-        justify-content: center;
-        margin: 0;
-        padding: 11px 14px;
-        border-radius: 11px;
-        font-size: 15px;
-        font-weight: 700;
-    }
-
     .book-wide .progress__device {
         margin: 0;
         font-size: 14px;
@@ -128,19 +96,10 @@
         font-size: 14px;
     }
 
-    .book-wide__ops .link-button {
-        font-weight: 600;
-        color: #eef3f0;
-    }
-
     .book-wide__main {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         gap: 26px;
-    }
-
-    .book-wide__main > :is(.panel, .entry__reasons) {
-        margin: 0;
     }
 
     .book-wide__top {
@@ -172,12 +131,6 @@
         background: rgb(255 255 255 / 10%);
         font-size: 13.5px;
         color: #dfe7e2;
-    }
-
-    .book-wide .status__trigger {
-        padding: 8px 12px;
-        background: rgb(255 255 255 / 10%);
-        font-size: 14.5px;
     }
 
     .book-figures {
@@ -261,20 +214,6 @@
         font-size: 14px;
     }
 
-    .book-wide .book__more {
-        min-width: 0;
-        padding: 4px 0;
-        border: 0;
-        background: none;
-        color: var(--accent);
-        font-size: 14px;
-    }
-
-    .book-wide .book__more:hover:not(:disabled) {
-        background: none;
-        text-decoration: underline;
-    }
-
     .book-wide .chart__plot {
         height: 104px;
     }
@@ -288,47 +227,22 @@
         color: var(--ink-soft);
     }
 
-    .book-wide .days {
-        gap: 0;
+    .book-wide__side .button--log {
+        justify-self: stretch;
     }
 
-    .book-wide .day {
-        border-width: 1px 0 0;
-        border-color: rgb(255 255 255 / 13%);
-        border-radius: 0;
-        background: none;
-        box-shadow: none;
+    .book-wide__ops {
+        gap: 8px;
+        width: 100%;
+        margin: 0;
     }
 
-    .book-wide .day:not(.is-leaving) {
-        overflow: visible;
+    .book-wide__ops > .button {
+        width: 100%;
+        padding-inline: 0.5rem;
     }
 
-    .book-wide .day:last-child {
-        border-bottom-width: 1px;
-    }
-
-    .book-wide .day__head {
-        padding: 8px 0;
-        background: none;
-        font-size: 14.5px;
-    }
-
-    .book-wide .day__date {
-        font-size: 13.5px;
-        color: var(--ink-soft);
-    }
-
-    .book-wide .day__total {
-        font-size: 14.5px;
-        font-weight: 700;
-    }
-
-    .book-wide .day__ops {
-        font-size: 13.5px;
-    }
-
-    .book-wide .day__edit {
-        padding: 10px 0 14px;
+    .book-wide__main > :is(.panel, .sheet__problem) {
+        margin: 0;
     }
 }

@@ -24,7 +24,7 @@
         </button>
     }
 </div>
-<button type="button" class="button--primary button--large preview__add" disabled="@Adding" @onclick="() => OnAdd.InvokeAsync(_status)">
+<button type="button" class="button button--primary button--large preview__add" disabled="@Adding" @onclick="() => OnAdd.InvokeAsync(_status)">
     @(Adding ? "Adding…" : "Add to shelf")
 </button>
 

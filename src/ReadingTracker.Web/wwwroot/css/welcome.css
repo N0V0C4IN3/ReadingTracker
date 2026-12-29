@@ -288,20 +288,10 @@ main:has(.welcome:not(.shelf-kept[hidden] *)) {
 
 /* The narrowest phones: "Page 186 of 490" and its two buttons are wider than the card. */
 @media (max-width: 374px) {
-    .welcome__card .stop__place {
-        font-size: 1.15rem;
-        text-align: center;
-    }
 
     /* Six whole weeks of dots: nine lie over the figure. */
     .welcome__card .stats__picture--everyday {
         width: calc(7.25rem / 7 * 6);
-    }
-
-    .welcome__card .stop__of {
-        display: block;
-        margin: 0;
-        font-size: .8rem;
     }
 }
 

@@ -2,52 +2,47 @@
 @inject NavigationManager Navigation
 
 @*
-    LoginDisplay's menu, there only while it is open: the pages in one panel, the app's own rows in
-    the other, under the reader's name. HeaderMenu is the dropdown and the phone's sheet round it.
+    LoginDisplay's menu, there only while it is open: the pages, then the way out, under the reader's
+    name. Popup is the menu and the phone's sheet round it.
 *@
 
-<HeaderMenu Title="@Name" Under="Signed in" Arrows OnClose="OnClose">
-    <div class="header-menu__group">
-        <a class="header-menu__row" href="" aria-current="@Here("")" @onclick="OnClose">
-            <svg class="header-menu__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M5.5 20V5h3.5v15M9 20V8h3.5v12M12.5 9.2l3.3-.9L19 20" /></svg>
-            <span class="header-menu__label">Your shelf</span>
-            @Chevron
-        </a>
-        <a class="header-menu__row" href="reading" aria-current="@Here("reading")" @onclick="OnClose">
-            <svg class="header-menu__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10" /></svg>
-            <span class="header-menu__label">Your stats</span>
-            @Chevron
-        </a>
-        <a class="header-menu__row" href="devices" aria-current="@Here("devices")" @onclick="OnClose">
-            <svg class="header-menu__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2" /><path d="M9 7h6M9 10.5h6M9 14h3.5" /></svg>
-            <span class="header-menu__label">Devices</span>
-            @if (Devices is { } summary)
-            {
-                <span class="pill pill--@summary.Kind.ToString().ToLowerInvariant()">
-                    @if (summary.Kind == DeviceStateKind.Syncing)
-                    {
-                        <i aria-hidden="true"></i>
-                    }
-                    @summary.Label
-                </span>
-            }
-            @Chevron
-        </a>
-        <a class="header-menu__row" href="import" aria-current="@Here("import")" @onclick="OnClose">
-            <svg class="header-menu__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v14M4.5 14.5 8 18l3.5-3.5M16 20V6M12.5 9.5 16 6l3.5 3.5" /></svg>
-            <span class="header-menu__label">Import and export</span>
-            @Chevron
-        </a>
-    </div>
-    <div class="header-menu__group">
-        <button type="button" class="header-menu__row" @onclick="OnSignOut">
-            <svg class="header-menu__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H10M14.5 8l4 4-4 4M18.5 12H10" /></svg>
-            <span class="header-menu__label">Sign out</span>
-        </button>
-    </div>
-    @* Which build this is, so the one a phone is running can be told at a glance. *@
-    <p class="header-menu__version">@BuildVersion.Current</p>
-</HeaderMenu>
+<Popup Title="@Name" Under="Signed in" Arrows OnClose="OnClose">
+    <ChildContent>
+        <div class="sheet__rows">
+            <a class="list-row @On("")" href="" aria-current="@Here("")" @onclick="OnClose">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M5.5 20V5H9v15M9 20V8h3.500v12M12.5 9.200l3.3-.9L19 20" /></svg>
+                <span class="list-row__words">Your shelf</span>
+            </a>
+            <a class="list-row @On("reading")" href="reading" aria-current="@Here("reading")" @onclick="OnClose">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10" /></svg>
+                <span class="list-row__words">Your stats</span>
+            </a>
+            <a class="list-row @On("devices")" href="devices" aria-current="@Here("devices")" @onclick="OnClose">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2" /><path d="M9 7h6M9 10.500h6M9 14h3.5" /></svg>
+                <span class="list-row__words">Devices</span>
+                @if (Devices is { } summary)
+                {
+                    <span class="pill pill--@summary.Kind.ToString().ToLowerInvariant()">
+                        @if (summary.Kind == DeviceStateKind.Syncing)
+                        {
+                            <i aria-hidden="true"></i>
+                        }
+                        @summary.Label
+                    </span>
+                }
+            </a>
+            <a class="list-row @On("import")" href="import" aria-current="@Here("import")" @onclick="OnClose">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v14M4.5 14.5 8 18l3.5-3.500M16 20V6M12.5 9.5 16 6l3.5 3.5" /></svg>
+                <span class="list-row__words">Import and export</span>
+            </a>
+        </div>
+    </ChildContent>
+    <Foot>
+        <button type="button" class="button button--outlined" @onclick="OnSignOut">@Icons.Out Sign out</button>
+        @* Which build this is, so the one a phone is running can be told at a glance. *@
+        <p class="account__version">@BuildVersion.Current</p>
+    </Foot>
+</Popup>
 
 @code {
     [Parameter]
@@ -63,10 +58,9 @@
     [Parameter, EditorRequired]
     public EventCallback OnSignOut { get; set; }
 
-    private static readonly RenderFragment Chevron =
-        @<svg class="header-menu__chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>;
-
     /// <summary>Marks the row of the page the reader is on. The menu closes as they leave it.</summary>
     private string? Here(string page) =>
         Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/') == page ? "page" : null;
+
+    private string? On(string page) => Here(page) is null ? null : "list-row--on";
 }

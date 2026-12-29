@@ -1,0 +1,97 @@
+@using ReadingTracker.Web.Services
+@inject PhoneScreen Phone
+@implements IDisposable
+
+@*
+    A question about a book with two answers, one of them to do it: finished? take it off the shelf?
+    A sheet under the book's jacket on a phone, a panel with its answers at the right on anything
+    wider. The host does it; this only asks, and says why it could not be done.
+*@
+
+@if (Phone.Is)
+{
+    <Sheet Named="@Named" OnClose="OnNo">
+        <ChildContent>
+            @if (Cover is not null)
+            {
+                <img class="sheet__jacket" src="@Cover" alt="" />
+            }
+            <div class="sheet__asked">
+                <h2>@Asks</h2>
+                <p>@Under</p>
+            </div>
+            <Problem Reasons="Reasons" />
+        </ChildContent>
+        <Foot>@Yes @No</Foot>
+    </Sheet>
+}
+else
+{
+    <div class="panel" role="group" aria-label="@Named" @onkeydown="CloseOnEscape">
+        <div class="asked">
+            @if (Cover is not null)
+            {
+                <img src="@Cover" alt="" />
+            }
+            <div class="asked__words">
+                <h3>@Asks</h3>
+                <p>@Under</p>
+            </div>
+            <div class="asked__answers">@No @Yes</div>
+        </div>
+        <Problem Reasons="Reasons" />
+    </div>
+}
+
+@code {
+    /// <summary>What is asked in a word or two, for a screen reader.</summary>
+    [Parameter, EditorRequired]
+    public required string Named { get; set; }
+
+    [Parameter, EditorRequired]
+    public required RenderFragment Asks { get; set; }
+
+    [Parameter, EditorRequired]
+    public required RenderFragment Under { get; set; }
+
+    [Parameter]
+    public string? Cover { get; set; }
+
+    [Parameter, EditorRequired]
+    public required string YesWords { get; set; }
+
+    /// <summary>The colour of doing it: button--gold, button--red.</summary>
+    [Parameter, EditorRequired]
+    public required string YesKind { get; set; }
+
+    /// <summary>The button while it is being done.</summary>
+    [Parameter]
+    public string DoingWords { get; set; } = "Saving…";
+
+    [Parameter, EditorRequired]
+    public required string NoWords { get; set; }
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<string> Reasons { get; set; } = [];
+
+    [Parameter]
+    public EventCallback OnYes { get; set; }
+
+    [Parameter]
+    public EventCallback OnNo { get; set; }
+
+    private RenderFragment Yes =>
+        @<button type="button" class="button @YesKind" @onclick="OnYes" disabled="@Disabled">@(Disabled ? DoingWords : YesWords)</button>;
+
+    private RenderFragment No =>
+        @<button type="button" class="button" @onclick="OnNo">@NoWords</button>;
+
+    protected override void OnInitialized() => Phone.Changed += StateHasChanged;
+
+    private Task CloseOnEscape(KeyboardEventArgs e) => e.Key == "Escape" ? OnNo.InvokeAsync() : Task.CompletedTask;
+
+    public void Dispose() => Phone.Changed -= StateHasChanged;
+}

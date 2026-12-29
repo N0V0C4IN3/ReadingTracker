@@ -364,7 +364,15 @@ header::before {
 header > .logo {
     flex: none;
     width: 170px;
+    position: relative;
     padding-block: 5px;
+}
+
+/* 44px for a finger, past its own edge. */
+header > .logo::after {
+    content: "";
+    position: absolute;
+    inset: calc((100% - 44px) / 2) 0;
 }
 
 /*
@@ -491,25 +499,15 @@ header > .logo {
     position: relative;
 }
 
-.book__back {
-    display: inline-grid;
-    place-items: center;
-    width: 2rem;
-    height: 2rem;
-    margin: -0.3rem 0 0.2rem -0.45rem;
-    border-radius: var(--radius-sm);
-    color: var(--ink-soft);
-    transition: background var(--quick) var(--ease), color var(--quick) var(--ease);
+.round.book__back {
+    margin: -0.3rem 0 0.4rem -0.35rem;
 }
 
-.book__back svg {
-    width: 1.05rem;
-    height: 1.05rem;
-}
-
-.book__back:hover {
-    background: var(--fill);
-    color: var(--ink);
+@media (max-width: 40rem) {
+    .round.book__back {
+        width: 44px;
+        height: 44px;
+    }
 }
 
 /* Room in the margin for it: the column plus the arrow and its gap on either side, and the page's
@@ -517,7 +515,7 @@ header > .logo {
 @media (min-width: 49rem) {
     .book__back {
         position: absolute;
-        top: -0.1rem;
+        top: -0.2rem;
         right: calc(100% + 1.4rem);
         margin: 0;
     }
@@ -733,33 +731,16 @@ header > .logo {
     text-indent: 1.25em;
 }
 
-/* Read more, and Show less: a small outlined pill, visibly a button at rest and not only under the pointer,
-   since it sits in running text where a bare word would pass for part of it. */
+/* Read more, and Show less. One width for both labels: a pill that resized with them shifted under the
+   pointer each time it was pressed. */
 .book__more {
-    margin-top: 0.2rem;
-    padding: 0.3rem 0.85rem;
-    /* One width on every page and for both labels: "Read more" and "Show less" are not the same
-       length, and a pill that resized with them shifted under the pointer each time it was
-       pressed, and sat at a different width on every book. */
+    margin-top: 0.5rem;
     min-width: 7.5rem;
-    text-align: center;
-    border: 1px solid var(--line-strong);
-    border-radius: 999px;
-    background: var(--fill);
-    color: var(--ink);
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    font-size: 0.8rem;
-    font-weight: 600;
 }
 
 /* Folded, but the whole description is already there to read on this screen (js/fold.js). */
 .book__text[data-fits] + .book__more {
     display: none;
-}
-
-.book__more:hover:not(:disabled) {
-    background: var(--fill-hover);
-    border-color: var(--ink-faint);
 }
 
 .book__note {
@@ -810,11 +791,6 @@ header > .logo {
     align-items: center;
     gap: 0.5rem;
     margin-top: 0.2rem;
-}
-
-/* On the card the button sits in a row of link-buttons and is inset to match them; here it leads. */
-.reading__actions .button--log {
-    margin-left: 0;
 }
 
 /*
@@ -1018,26 +994,6 @@ header > .logo {
     margin-top: 0.5rem;
 }
 
-/* The things done once, at the foot, past everything read daily. */
-.reading__foot {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.15rem;
-    margin-top: 1.2rem;
-    padding-top: 0.8rem;
-    border-top: 1px solid var(--line);
-    font-size: 0.85rem;
-}
-
-/* Pulled out to the page's edge, so the first of them lines up with the text above. */
-.reading__foot > :first-child {
-    margin-left: -0.6rem;
-}
-
-.reading .panel {
-    margin-top: 0;
-}
-
 /* The cover and title on a shelf card are links now, but not links that look like the web:
    the title keeps its colour and only underlines when asked. */
 .entry__title a {
@@ -1083,7 +1039,7 @@ a.entry__cover {
     color: var(--header-ink);
 }
 
-/* The menu it opens: css/menu.css. */
+/* The menu it opens: css/sheet.css. */
 
 /* Nobody signed in: a person on a soft ground, in the same circle. */
 .account__monogram--nobody {
@@ -1285,97 +1241,6 @@ button:active:not(:disabled) {
 button:disabled {
     opacity: 0.45;
     cursor: default;
-}
-
-/* The one thing you came to this surface to do. */
-.button--primary {
-    background: var(--accent);
-    color: var(--accent-ink);
-}
-
-.button--primary:hover:not(:disabled) {
-    background: var(--accent-hover);
-}
-
-.button--large {
-    padding: 0.7rem 1.5rem;
-    font-size: 1.05rem;
-    border-radius: 12px;
-    font-weight: 600;
-}
-
-button.danger {
-    background: var(--danger-fill);
-    color: var(--danger);
-}
-
-button.danger:hover:not(:disabled) {
-    background: var(--danger);
-    color: var(--card);
-}
-
-/*
-    A quiet action. Underlining these turned a row of four into a thicket, so they are text until
-    pointed at and take a fill when they are.
-*/
-.link-button {
-    padding: 0.3rem 0.6rem;
-    background: transparent;
-    color: var(--ink-soft);
-    font-weight: 500;
-}
-
-.link-button:hover:not(:disabled) {
-    background: var(--fill);
-    color: var(--ink);
-}
-
-.link-button--danger:hover:not(:disabled) {
-    background: var(--danger-fill);
-    color: var(--danger);
-}
-
-/*
-    The one action on a card that is the point of the card. Everything else in the row is
-    housekeeping and stays quiet; this is filled, a size up, carries a pen, and stands a little
-    apart from the rest so the row reads as one action and three afterthoughts.
-
-    Pulled back onto the title's edge: .entry__actions is shifted left by the width of a quiet
-    button's padding so *their* text lines up, and a filled button has an edge of its own to line up.
-*/
-.button--log {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.5rem 1.05rem 0.5rem 0.85rem;
-    margin: 0 0.5rem 0 0.6rem;
-    font-size: 0.95rem;
-    font-weight: 600;
-    background: var(--accent);
-    color: var(--accent-ink);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 12%);
-}
-
-.button--log svg {
-    width: 0.95em;
-    height: 0.95em;
-}
-
-.button--log:hover:not(:disabled) {
-    background: var(--accent-hover);
-}
-
-/* While the form is open the same button says Cancel, which is not an action to shout about. It
-   keeps its size so the row does not jump, and drops to a tint so the form below it is the loud thing. */
-.button--log--open {
-    background: var(--accent-soft);
-    color: var(--accent);
-    box-shadow: none;
-}
-
-.button--log--open:hover:not(:disabled) {
-    background: var(--fill-hover);
-    color: var(--ink);
 }
 
 .chip {
@@ -1867,11 +1732,11 @@ button.danger:hover:not(:disabled) {
 
 /*
     Not while a sheet is open from it. Anything below full opacity is a stacking context of its
-    own, so a sheet inside a dimmed card is dimmed with it and its layers (22, 24) only count
-    among the card's own: it would drop under the header and the cards after it for as long as
-    the change took. The sheet has its scrim; the card behind it can wait undimmed.
+    own, so a sheet inside a dimmed card is dimmed with it and its layers only count among the
+    card's own: it would drop under the header and the cards after it for as long as the change
+    took. The sheet has its scrim; the card behind it can wait undimmed.
 */
-.entry--working:has(.sheet, .preview) {
+.entry--working:has(.sheet) {
     opacity: 1;
 }
 
@@ -2133,8 +1998,10 @@ button.danger:hover:not(:disabled) {
 .status__trigger {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
-    padding: 0.3rem 0.5rem 0.3rem 0.6rem;
+    gap: 0.5rem;
+    min-height: 38px;
+    padding: 0.25rem 0.8rem 0.25rem 0.95rem;
+    border-radius: 999px;
     background: var(--fill);
     color: var(--ink);
     font-size: 0.85rem;
@@ -2148,10 +2015,18 @@ button.danger:hover:not(:disabled) {
 }
 
 .status__chevron {
-    width: 0.85em;
-    height: 0.85em;
+    display: grid;
     color: var(--ink-faint);
     transition: transform var(--quick) var(--ease);
+}
+
+.status__chevron .icon {
+    width: 1rem;
+    height: 1rem;
+}
+
+.popup.status__menu {
+    width: 218px;
 }
 
 .status__trigger[aria-expanded="true"] .status__chevron {
@@ -2206,286 +2081,6 @@ button.danger:hover:not(:disabled) {
 .import__tone--dropped .status__dot {
     background: transparent;
     box-shadow: inset 0 0 0 1.5px var(--dot);
-}
-
-.status__scrim {
-    position: fixed;
-    inset: 0;
-    z-index: 1;
-    padding: 0;
-    border-radius: 0;
-    background: transparent;
-    cursor: default;
-}
-
-.status__scrim:hover:not(:disabled) {
-    background: transparent;
-}
-
-.status__menu {
-    position: absolute;
-    top: calc(100% + 0.35rem);
-    right: 0;
-    z-index: 2;
-    min-width: 11.5rem;
-    margin: 0;
-    padding: 0.35rem;
-    list-style: none;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-    background: var(--card);
-    box-shadow: var(--shadow-lifted);
-    animation: unfold 240ms var(--ease-out) backwards;
-}
-
-.status__row {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    width: 100%;
-    margin: 0;
-    padding: 0.5rem 0.6rem;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--ink);
-    font-size: 0.92rem;
-    font-weight: 500;
-    text-align: left;
-    white-space: nowrap;
-    transition: background-color var(--quick) var(--ease);
-}
-
-.status__row:hover:not(:disabled),
-.status__row:focus-visible {
-    background: var(--fill);
-}
-
-/* On glass, over a bright jacket: the quiet words, the green and the amber are lighter. */
-.status__menu,
-.header-menu,
-.share__panel,
-.preview,
-.find__window {
-    --ink-soft: #d0dbd5;
-    --ink-faint: #bccac2;
-    --accent: var(--accent-on-glass);
-    --status-alive: #b2e0c6;
-    --status-done: #ffd27d;
-}
-
-/* The row the book is on: washed in its dot's colour, which its dot and its tick keep. */
-.status__row--on,
-.status__row--on:hover:not(:disabled),
-.status__row--on:focus-visible {
-    background: color-mix(in srgb, var(--dot) 13%, transparent);
-    color: var(--ink);
-    font-weight: 600;
-}
-
-.status__tick {
-    width: 0.9em;
-    height: 0.9em;
-    margin-left: auto;
-    color: var(--dot);
-}
-
-/* Pulled out to the card's edge, so a row of quiet actions lines up with the title above it. */
-.entry__actions {
-    display: flex;
-    gap: 0.2rem;
-    flex-wrap: wrap;
-    margin: 0.1rem 0 0 -0.6rem;
-    font-size: 0.85rem;
-}
-
-/*
-    On the card the log is a word in the accent among quiet words, not a filled button: the
-    card's loud thing is the figure, and a fill under it made the foot of the card heavier than
-    its head. It keeps the pen, and its own colour, so it still reads as the one that does
-    something. On a phone it is the big button again — see the phone rules.
-*/
-.entry__actions .button--log {
-    margin: 0;
-    padding: 0.3rem 0.6rem;
-    font-size: 0.9rem;
-    background: none;
-    box-shadow: none;
-    color: var(--accent);
-}
-
-.entry__actions .button--log:hover:not(:disabled) {
-    background: var(--accent-soft);
-}
-
-.entry__actions .button--log--open {
-    background: var(--accent-soft);
-}
-
-.entry__actions .link-button {
-    font-size: 0.9rem;
-}
-
-.entry__reasons {
-    margin: 0.75rem 0 0;
-    padding: 0.6rem 0.85rem;
-    list-style: none;
-    background: var(--danger-soft);
-    color: var(--danger);
-    border-radius: var(--radius-sm);
-    font-size: 0.9rem;
-}
-
-.entry__reasons li + li {
-    margin-top: 0.25rem;
-}
-
-/*
-    Settings: three settings side by side where the card is wide enough, each centred over its
-    own hint — a small label, the control, a line on what it does. The controls are the app's,
-    not the platform's: Track by is the status's trigger and list (TrackingSelect), and the
-    edition is found with the main search's field and cards.
-*/
-.settings {
-    text-align: center;
-}
-
-.settings__grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-    gap: 1.25rem 1.5rem;
-    padding: 0.35rem 0 0.15rem;
-}
-
-.settings__item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.5rem;
-    min-width: 0;
-}
-
-/* The small capitals of the shelf's group headings. */
-.settings__label {
-    font-size: 0.72rem;
-    font-weight: 650;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--ink-faint);
-}
-
-.settings__item .hint {
-    max-width: 16rem;
-    margin: 0;
-    text-wrap: balance;
-}
-
-.settings__item .hint .link-button {
-    display: inline;
-    padding: 0;
-    font-size: inherit;
-}
-
-.settings__pages {
-    display: flex;
-    gap: 0.4rem;
-}
-
-.settings__pages input {
-    width: 5.5rem;
-    text-align: center;
-}
-
-/* No standing to colour it, so the list's tint is the card's. */
-.tracking {
-    --dot: var(--accent);
-}
-
-/* Under its trigger, centred on it, whatever the width of the column it is in. */
-.settings .status__menu {
-    right: auto;
-    left: 50%;
-    width: 11.5rem;
-    min-width: 0;
-    margin-left: -5.75rem;
-    text-align: left;
-}
-
-.settings__find svg {
-    width: 0.95em;
-    height: 0.95em;
-    color: var(--ink-faint);
-}
-
-/* A phone's way out of a sheet; in the card the button that opened it closes it. */
-.sheet__foot {
-    display: none;
-}
-
-/* The edition search is dragged by this only where it is a sheet, on a phone (see there). */
-.settings .search__grip {
-    display: none;
-}
-
-.settings__back {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    float: left;
-}
-
-.settings__back svg {
-    width: 0.95em;
-    height: 0.95em;
-}
-
-.settings__search {
-    clear: both;
-    display: flex;
-    gap: 0.5rem;
-    max-width: 34rem;
-    margin: 0 auto;
-    padding-top: 0.5rem;
-}
-
-.settings__search .button--primary {
-    flex: 0 0 auto;
-    padding-inline: 1.25rem;
-    font-weight: 600;
-}
-
-.settings__note {
-    margin: 0.45rem 0 0;
-}
-
-/*
-    The results scroll in a window of their own, so a page of editions is read inside the panel
-    rather than by scrolling the page down to the foot of it.
-*/
-.settings__results {
-    max-height: 24rem;
-    margin-top: 0.9rem;
-    padding: 0.1rem 0.25rem 0.25rem;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    text-align: left;
-}
-
-.settings__results:empty {
-    display: none;
-}
-
-.settings__results .lib-grid {
-    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-}
-
-.settings__none {
-    margin: 0.5rem 0;
-    text-align: center;
-}
-
-.settings__more {
-    margin-top: 0.6rem;
-    text-align: center;
 }
 
 /* Progress ---------------------------------------------------------------- */
@@ -2601,28 +2196,7 @@ button.danger:hover:not(:disabled) {
 
 /* Panels ------------------------------------------------------------------ */
 
-.panel {
-    margin-top: 0.85rem;
-    padding: 1rem;
-    border-radius: var(--radius-sm);
-    background: var(--fill);
-}
-
-/* A sheet's parts — the log form's and Settings': drawn only on a phone, where the panel comes up
-   from the foot of the screen (see the max-width: 560px rules). In the card, as here, it is a
-   panel like the others. */
-.sheet__scrim,
-.sheet__title {
-    display: none;
-}
-
-.panel--danger {
-    background: var(--danger-soft);
-}
-
-.panel > p:first-child {
-    margin-top: 0;
-}
+/* How one looks is css/panels.css. */
 
 /*
     Panels open rather than appear. They are conditional in the markup, so opening one builds new
@@ -2635,9 +2209,7 @@ button.danger:hover:not(:disabled) {
     to { opacity: 1; transform: none; }
 }
 
-.panel,
-.history-sheet,
-.entry__reasons {
+.panel {
     animation: unfold 240ms var(--ease-out) backwards;
 }
 
@@ -2673,8 +2245,9 @@ button.danger:hover:not(:disabled) {
     to { opacity: 0; }
 }
 
+/* Past its own gap at the foot, and its shadow. */
 @keyframes undock {
-    to { transform: translateY(100%); }
+    to { transform: translateY(calc(100% + 3rem)); }
 }
 
 /* Coming, the same way backwards: a panel, or a day unfolded, grows its height open (js/motion.js). */
@@ -2688,7 +2261,6 @@ button.danger:hover:not(:disabled) {
 }
 
 .panel.is-entering,
-.sheet.is-entering,
 .day--more.is-entering {
     interpolate-size: allow-keywords;
     overflow: hidden;
@@ -2700,19 +2272,10 @@ button.danger:hover:not(:disabled) {
 }
 
 .panel.is-leaving,
-.sheet.is-leaving,
 .day--more.is-leaving {
     interpolate-size: allow-keywords;
     overflow: hidden;
     animation: fold 200ms var(--ease) forwards;
-}
-
-.status__menu.is-leaving {
-    animation: lift 160ms var(--ease) forwards;
-}
-
-.status__scrim.is-leaving {
-    animation: clear 160ms var(--ease) forwards;
 }
 
 /*
@@ -2773,11 +2336,6 @@ button.danger:hover:not(:disabled) {
     color: var(--ink-faint);
 }
 
-.field__note {
-    color: var(--ink-faint);
-    font-weight: 400;
-}
-
 .hint {
     flex-basis: 100%;
     margin: 0.25rem 0 0;
@@ -2790,224 +2348,7 @@ button.danger:hover:not(:disabled) {
     color: var(--danger);
 }
 
-.session-form {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1.25rem;
-}
-
-.session-form .field {
-    margin-bottom: 0;
-}
-
-.session-form .field label {
-    min-width: auto;
-}
-
-.session-form__actions {
-    display: flex;
-    gap: 0.5rem;
-    align-items: center;
-    margin-top: 0.9rem;
-}
-
-/*
-    Where the reader stopped (StopSlider): a head saying how much that is, the page itself between
-    a nudge either side, and the book as one slider under them -- the part already read drawn in
-    quiet ink, what this sitting adds in the accent, the rest bare.
-
-    The browser keeps the thumb's centre half a thumb in from either end of the track, so a stop
-    at a fraction f of the book sits at r + (width - 2r) * f, not at f of the width. The two parts
-    are painted by that same sum, so the read part ends where the thumb starts from, to the pixel.
-*/
-.stop {
-    --thumb: 1.75rem;
-    --at-read: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--read));
-    --at-stop: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--to));
-    --track: linear-gradient(90deg,
-        var(--ink-faint) 0 var(--at-read),
-        var(--accent) var(--at-read) var(--at-stop),
-        var(--fill-hover) var(--at-stop) 100%);
-
-    flex: 1 1 100%;
-    min-width: 0;
-}
-
-/* A book not yet begun has no read part, not even the half thumb before it: the green runs from zero. */
-.stop--unread {
-    --at-read: 0px;
-}
-
-.stop__head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.75rem;
-}
-
-.stop__label {
-    font-size: 0.68rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--ink-faint);
-}
-
-.stop__gain {
-    font-size: 0.85rem;
-    font-weight: 650;
-    color: var(--accent);
-    font-variant-numeric: tabular-nums;
-    transition: opacity var(--quick) var(--ease);
-}
-
-/* Nothing added yet: the figure stays in its place, so the head does not shift when it arrives. */
-.stop__gain--none {
-    opacity: 0;
-}
-
-.stop__reading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    margin: 0.35rem 0 0.2rem;
-}
-
-.stop__place {
-    font-size: 1.35rem;
-    font-weight: 700;
-    line-height: 1.2;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
-
-.stop__of {
-    margin-left: 0.2rem;
-    font-size: 0.9rem;
-    font-weight: 500;
-    color: var(--ink-soft);
-}
-
-/* A thumb's worth of target, round, quiet until pointed at: the slider is the main control. */
-.stop__nudge {
-    flex: 0 0 auto;
-    display: grid;
-    place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    padding: 0;
-    border-radius: 999px;
-    font-size: 1.2rem;
-    line-height: 1;
-}
-
-/* The input is as tall as a thumb can hit; the track drawn inside it is not. */
-.stop__range {
-    display: block;
-    width: 100%;
-    height: 2.75rem;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    appearance: none;
-    cursor: pointer;
-    touch-action: pan-y;
-}
-
-.stop__range::-webkit-slider-runnable-track {
-    height: 0.6rem;
-    border-radius: 999px;
-    background: var(--track);
-}
-
-.stop__range::-moz-range-track {
-    height: 0.6rem;
-    border-radius: 999px;
-    background: var(--track);
-}
-
-.stop__range::-webkit-slider-thumb {
-    appearance: none;
-    width: var(--thumb);
-    height: var(--thumb);
-    margin-top: calc((0.6rem - var(--thumb)) / 2);
-    border: 3px solid var(--accent);
-    border-radius: 999px;
-    background: var(--card);
-    box-shadow: var(--shadow);
-    transition: transform var(--quick) var(--ease);
-}
-
-.stop__range::-moz-range-thumb {
-    box-sizing: border-box;
-    width: var(--thumb);
-    height: var(--thumb);
-    border: 3px solid var(--accent);
-    border-radius: 999px;
-    background: var(--card);
-    box-shadow: var(--shadow);
-}
-
-.stop__range:active::-webkit-slider-thumb {
-    transform: scale(1.12);
-}
-
-.stop__range:focus-visible {
-    outline: none;
-}
-
-.stop__range:focus-visible::-webkit-slider-thumb {
-    outline: 2px solid var(--accent);
-    outline-offset: 3px;
-}
-
-.stop__range:focus-visible::-moz-range-thumb {
-    outline: 2px solid var(--accent);
-    outline-offset: 3px;
-}
-
-/* The card's form ends in where the rest of it is: the Book page. */
-.session-form__brief {
-    margin: 0.4rem 0 0;
-}
-
 /* Sessions ---------------------------------------------------------------- */
-
-.sessions {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-.session {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    flex-wrap: wrap;
-    padding: 0.35rem 0;
-    font-size: 0.9rem;
-    border-bottom: 1px solid var(--line);
-}
-
-.session:last-child {
-    border-bottom: none;
-}
-
-.session__what {
-    font-variant-numeric: tabular-nums;
-    font-weight: 600;
-}
-
-.session__when,
-.session__how-long {
-    color: var(--ink-soft);
-    font-size: 0.85rem;
-}
-
-.session__how-long::before {
-    content: "· ";
-}
 
 /*
     Days. The history is one card per calendar day on the shelf card's own surface: the day
@@ -3023,67 +2364,6 @@ button.danger:hover:not(:disabled) {
     margin: 0;
     padding: 0;
     list-style: none;
-}
-
-/*
-    Never shrunk to fit: a day clips what overflows it, which lets a flex item go below its
-    content's height, so in the capped box (.days--scrolling) every day was squeezed to fit
-    rather than the box scrolling. Its height changes only as it folds or grows (day-fold, day-grow).
-*/
-.day {
-    flex-shrink: 0;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-    background: var(--card-shelf);
-    box-shadow: var(--shadow);
-    overflow: hidden;
-}
-
-.day__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.2rem 0.6rem;
-    padding: 0.5rem 0.85rem;
-    background: var(--fill);
-    font-size: 0.9rem;
-}
-
-.day__name {
-    font-weight: 650;
-}
-
-.day__date {
-    font-size: 0.78rem;
-    color: var(--ink-faint);
-}
-
-.day__total {
-    margin-left: auto;
-    font-size: 0.88rem;
-    font-weight: 600;
-    color: var(--ink);
-    font-variant-numeric: tabular-nums;
-}
-
-.day__ops {
-    display: flex;
-    gap: 0.1rem;
-    margin-right: -0.6rem;
-    font-size: 0.82rem;
-}
-
-/* The day restated: its name over the form, on the card's own surface rather than the tint. */
-.day__edit {
-    padding: 0.6rem 0.85rem 0.75rem;
-}
-
-.day__editing {
-    display: flex;
-    align-items: baseline;
-    gap: 0.6rem;
-    margin: 0 0 0.4rem;
-    font-size: 0.9rem;
 }
 
 /* Show more / Show less: the Book page's "Read more" pill (.book__more), under the days. */
@@ -3106,11 +2386,6 @@ button.danger:hover:not(:disabled) {
     overflow-y: auto;
 }
 
-.days--scrolling .day,
-.days:has(> .day--more.is-leaving) .day {
-    box-shadow: none;
-}
-
 /* On the page: room above, and the count beside the heading in the eyebrow's quieter voice. */
 .history {
     margin-top: 1.1rem;
@@ -3125,17 +2400,6 @@ button.danger:hover:not(:disabled) {
     letter-spacing: 0;
     text-transform: none;
     color: var(--ink-soft);
-}
-
-/* A session the reader did not type: a small tag rather than a sentence. */
-.session__source {
-    padding: 0.05rem 0.4rem;
-    border-radius: 999px;
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-size: 0.68rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
 }
 
 /* Search ------------------------------------------------------------------ */
@@ -3217,12 +2481,6 @@ button.danger:hover:not(:disabled) {
     display: flex;
     gap: 0.5rem;
     margin: 1.25rem 0 1.15rem;
-}
-
-.search-row .button--primary {
-    flex: 0 0 auto;
-    padding-inline: 1.25rem;
-    font-weight: 600;
 }
 
 /* A group's heading — "On your shelf", "In the library" — with its count in a lighter voice. */
@@ -3410,24 +2668,6 @@ html:has(.preview:not(.is-leaving, .shelf-kept[hidden] *)) {
     touch-action: none;
 }
 
-/* Opened over Settings' edition search, itself a sheet on a phone (22, its scrim 21): one layer
-   up, so this scrim dims that sheet and this sheet sits over it. */
-.preview__scrim--over,
-.preview__scrim--over:hover:not(:disabled) {
-    z-index: 23;
-}
-
-.preview--over {
-    z-index: 24;
-}
-
-/* The words of SwitchEditionFoot: what the switch carries, and that this is the edition already. */
-.preview__note,
-.preview__current {
-    margin: 0;
-    text-align: center;
-}
-
 body:has(.preview) .search__fab {
     visibility: hidden;
 }
@@ -3455,20 +2695,6 @@ body:has(.preview) .search__fab {
     display: flex;
     justify-content: flex-end;
     padding: 0.75rem 0.75rem 0;
-}
-
-.preview__close {
-    display: grid;
-    place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    padding: 0;
-    border-radius: 50%;
-}
-
-.preview__close svg {
-    width: 0.95rem;
-    height: 0.95rem;
 }
 
 .preview__body {
@@ -3545,10 +2771,10 @@ body:has(.preview) .search__fab {
 
 .preview__statuses {
     display: flex;
-    gap: 0.25rem;
-    padding: 0.25rem;
-    border-radius: 12px;
-    background: var(--fill);
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 30%);
 }
 
 .preview__status {
@@ -3559,6 +2785,7 @@ body:has(.preview) .search__fab {
     gap: 0.45rem;
     min-height: 2.75rem;
     padding: 0 0.5rem;
+    border-radius: 999px;
     background: transparent;
     color: var(--ink-soft);
     font-size: 0.9rem;
@@ -3593,16 +2820,10 @@ body:has(.preview) .search__fab {
         overflow: hidden;
         border-left: 0;
         border-top: 1px solid var(--line-strong);
-        border-radius: 22px 22px 0 0;
+        border-radius: 34px 34px 0 0;
         transition: height 260ms var(--ease-out);
         animation-name: dock;
         animation-duration: 260ms;
-    }
-
-    /* Opened at the half by its script, so painted there from the first frame: a result of finding an
-       edition, as that search is (OpensAtHalf). */
-    .preview--half {
-        height: 55dvh;
     }
 
     /* Close sits at the right end of the handle's strip rather than on a row of its own. */
@@ -3610,10 +2831,10 @@ body:has(.preview) .search__fab {
         display: contents;
     }
 
-    .preview__close {
+    .preview__bar > .round {
         position: absolute;
-        top: 0.5rem;
-        right: 0.75rem;
+        top: 0.6rem;
+        right: 1rem;
         z-index: 1;
     }
 
@@ -4171,12 +3392,6 @@ main:has(.import) {
     gap: 0.35rem;
 }
 
-.import__go .button--primary {
-    min-height: 2.9rem;
-    border-radius: 12px;
-    font-weight: 600;
-}
-
 .import__go .hint {
     margin: 0;
     text-align: center;
@@ -4200,9 +3415,9 @@ main:has(.import) {
     margin: 0;
 }
 
-.import__export button {
-    min-height: 2.6rem;
-    border-radius: 12px;
+.import__export .button {
+    width: 100%;
+    margin-top: 0.4rem;
 }
 
 /* The books: a list that scrolls by itself, down to the foot of the screen and no further. */
@@ -4537,15 +3752,6 @@ main:has(.import) {
         backdrop-filter: var(--blur);
     }
 
-
-    /* The status list, like the header's menus, is frosted glass over the shelf: sheerer than the
-       header and blurred less, so the shelf shows through as shapes that cannot be read. */
-    .status__menu {
-        background: var(--card-frosted);
-        -webkit-backdrop-filter: var(--blur-soft);
-        backdrop-filter: var(--blur-soft);
-    }
-
     /* Controls take the tint but not a blur of their own: they sit on surfaces that are already
        blurring, and blurring an already-blurred backdrop only muddies it. Not <select>: see above. */
     input {
@@ -4627,7 +3833,7 @@ main:has(.import) {
 
     /* There, and at once, while one of its menus is open: the menu is a sheet fixed to the screen,
        and inside anything that is moved it would be laid out against that instead. */
-    header:has(.header-menu) {
+    header:has(.sheet) {
         --header-away: 0;
         transform: none;
         transition: none;
@@ -4649,7 +3855,21 @@ main:has(.import) {
     }
 
     .goal__badge {
+        position: relative;
         padding-inline: 0.4rem;
+    }
+
+    /* 44px for a finger, past the figure's own line, which looks as it did. */
+    .goal__badge::after {
+        content: "";
+        position: absolute;
+        inset: calc((100% - 44px) / 2) 0;
+    }
+
+    .account__monogram {
+        width: 44px;
+        height: 44px;
+        font-size: 1.06rem;
     }
 
     /* The way in keeps its size whatever the space beside it does. */
@@ -4701,6 +3921,9 @@ main:has(.import) {
         opacity: var(--band-opacity);
         clip-path: inset(0 round calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0);
         mask-image: linear-gradient(to bottom, #000 var(--band-fade-from), transparent var(--band-fade-to));
+        /* A layer of its own. Painted into the page, it was left out on an iPhone when a tap repainted
+           only the status pill over it, and the pill stood in a square of plain card. */
+        will-change: transform;
         pointer-events: none;
     }
 
@@ -4720,9 +3943,7 @@ main:has(.import) {
     .entry:not(.entry--pending) .entry__cover,
     .entry:not(.entry--pending) .entry__head,
     .entry:not(.entry--pending) .progress__figure,
-    .entry:not(.entry--pending) .progress__device,
-    .entry:not(.entry--pending) .entry__actions,
-    .entry:not(.entry--pending) .entry__reasons {
+    .entry:not(.entry--pending) .progress__device {
         position: relative;
     }
 
@@ -4746,9 +3967,20 @@ main:has(.import) {
     }
 
     /* On the band rather than on the card, so frosted enough to read against any jacket. */
+    .status__trigger {
+        min-height: 44px;
+        font-size: 0.94rem;
+    }
+
     .entry:not(.entry--pending) .status__trigger {
         background: var(--card-on-band);
         box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+    }
+
+    /* Pressed, it darkens by its own colour: a filter over the blurred band is what an iPhone draws wrong. */
+    .entry:not(.entry--pending) .status__trigger:active:not(:disabled) {
+        background: rgb(9 20 15 / 84%);
+        filter: none;
     }
 
     .entry:not(.entry--pending) .entry__head {
@@ -4770,11 +4002,6 @@ main:has(.import) {
     .entry:not(.entry--pending) .progress__device {
         grid-area: device;
         margin-top: 0.45rem;
-    }
-
-    .entry:not(.entry--pending) .entry__actions {
-        grid-area: acts;
-        margin-top: 0.75rem;
     }
 
     /* The ghosts keep the plain shape: a small cover beside the bones. */
@@ -4900,7 +4127,9 @@ main:has(.import) {
     }
 
     .filters .chip {
+        position: relative;
         flex: 0 0 auto;
+        min-height: 44px;
         padding: 0.45rem 0 0.6rem;
         border-radius: 0;
         border-bottom: 2px solid transparent;
@@ -4909,6 +4138,13 @@ main:has(.import) {
         font-size: 0.9rem;
         font-weight: 550;
         white-space: nowrap;
+    }
+
+    /* Half the gap on either side taps too: "All" is narrower than a finger. */
+    .filters .chip::after {
+        content: "";
+        position: absolute;
+        inset: 0 -0.55rem;
     }
 
     .filters .chip:hover:not(:disabled) {
@@ -4921,140 +4157,6 @@ main:has(.import) {
         background: none;
         color: var(--accent);
         border-bottom-color: var(--accent);
-    }
-
-    /*
-        The card's one action takes a line of its own, full width and a size up, and the three
-        quiet ones share the line beneath it, centred, with a dot between each. On a phone the
-        thumb wants one big target, and the rest of the row was only ever housekeeping.
-    */
-    .entry__actions {
-        justify-content: center;
-        align-items: center;
-        gap: 0.2rem;
-        margin-left: 0;
-        color: var(--ink-faint);
-    }
-
-    /* Still the big target a thumb wants, but in the wide screen's voice: the accent as a soft
-       tint and a word, not a slab of solid fill under the figure. */
-    .entry__actions .button--log {
-        flex: 1 1 100%;
-        justify-content: center;
-        margin: 0 0 0.25rem;
-        padding: 0.7rem 1rem;
-        font-size: 1.02rem;
-        border-radius: 12px;
-        background: var(--accent-soft);
-        color: var(--accent);
-        box-shadow: none;
-    }
-
-    .entry__actions .button--log:hover:not(:disabled) {
-        background: color-mix(in srgb, var(--accent) 22%, transparent);
-    }
-
-    .entry__actions .link-button + .link-button::before {
-        content: "·";
-        margin-right: 0.45rem;
-        color: var(--ink-faint);
-    }
-
-    /*
-        With its form open the big button is the way back out, and says so quietly: an outline in
-        place of the fill, so the form beneath is the one thing on the card in the accent.
-    */
-    .entry__actions .button--log--open {
-        background: transparent;
-        box-shadow: inset 0 0 0 1px var(--line-strong);
-        color: var(--ink-soft);
-    }
-
-    /*
-        The session form as a small, even grid rather than three ragged rows. Read and For share
-        the first row, the date has the second to itself, and every label sits above its box in
-        the same small capitals as the figure on the card, so the form reads in the card's voice.
-        Units are set inside the box's right end instead of trailing it, which is what let the
-        rows line up.
-    */
-    .session-form {
-        display: grid;
-        /* A track is free to be narrower than what sits in it: a field that reports a wide
-           intrinsic size -- a date, in a locale that spells its months out -- shrinks with the
-           card rather than carrying the grid past its edge. */
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        gap: 0.7rem 0.6rem;
-    }
-
-    .session-form .field {
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 0.3rem;
-        min-width: 0;
-    }
-
-    .session-form .field:nth-child(1) { grid-column: 1; grid-row: 1; }
-    .session-form .field:nth-child(3) { grid-column: 2; grid-row: 1; }
-    .session-form .field:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
-
-    /* With the stop slider in place of Read, the slider has the first row and the minutes the
-       third: half a card was too narrow for the date beside them. */
-    .session-form .stop { grid-column: 1 / -1; grid-row: 1; }
-    .session-form:has(> .stop) .field:nth-child(3) { grid-column: 1 / -1; grid-row: 3; }
-
-    .session-form .field label {
-        font-size: 0.68rem;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--ink-faint);
-    }
-
-    .session-form .field input,
-    .session-form .field input[type="number"] {
-        width: 100%;
-        padding: 0.65rem 0.8rem;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .session-form .field:has(.unit) input {
-        padding-right: 3.6rem;
-    }
-
-    .session-form .unit {
-        position: absolute;
-        right: 0.8rem;
-        bottom: 0.72rem;
-        pointer-events: none;
-    }
-
-    /*
-        One action, full width and in the accent, the same shape as the Log reading button it
-        unfolded from. Logging a session needs no Cancel of its own -- the button above already is
-        one -- but the same form correcting a session inside History has no such button, and
-        keeps its link.
-    */
-    .session-form__actions {
-        margin-top: 0.9rem;
-    }
-
-    .session-form__actions button:first-child {
-        flex: 1 1 auto;
-        padding: 0.7rem 1rem;
-        border-radius: 12px;
-        font-size: 1.02rem;
-        font-weight: 600;
-        background: var(--accent);
-        color: var(--accent-ink);
-    }
-
-    .session-form__actions button:first-child:hover:not(:disabled) {
-        background: var(--accent-hover);
-    }
-
-    .entry__body > .panel > .session-form__actions .link-button {
-        display: none;
     }
 
     /* Every sheet's grip: the search's, a book's details, an edition's. */
@@ -5075,8 +4177,8 @@ main:has(.import) {
         z-index: 10;
         display: grid;
         place-items: center;
-        width: 3.5rem;
-        height: 3.5rem;
+        width: 64px;
+        height: 64px;
         padding: 0;
         border: 1px solid var(--line-strong);
         border-radius: 50%;
@@ -5094,8 +4196,8 @@ main:has(.import) {
     }
 
     .search__fab svg {
-        width: 1.4rem;
-        height: 1.4rem;
+        width: 1.6rem;
+        height: 1.6rem;
     }
 
     /* A search already on as the window became this narrow (a phone folded shut) stays where it is. */
@@ -5122,369 +4224,6 @@ main:has(.import) {
 
     .result button {
         flex: 0 0 auto;
-    }
-}
-
-/*
-    On a phone the status list is a sheet from the foot of the screen, the way the search window
-    is, and the scrim dims what is behind it: a menu anchored to a card halfway down a scrolling
-    shelf is easy to lose under a thumb.
-*/
-@media (max-width: 560px) {
-    /* Stated for the hovered scrim too: the finger that opened the sheet is still over it. Above
-       the search button (z-index 10) and the header (20): while a sheet is up, nothing
-       behind it answers but the scrim, which closes it. */
-    .status__scrim,
-    .status__scrim:hover:not(:disabled) {
-        z-index: 21;
-        background: rgb(0 0 0 / 40%);
-    }
-
-    .status__menu {
-        position: fixed;
-        top: auto;
-        right: 0;
-        bottom: 0;
-        left: 0;
-        z-index: 22;
-        min-width: 0;
-        padding: 0.5rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
-        border: 0;
-        border-radius: 18px 18px 0 0;
-        animation: dock 260ms var(--ease-out) backwards;
-    }
-
-    /* The grip the others have, so the sheet reads as the same kind of thing — though this one is
-       not dragged, only dismissed. */
-    .status__menu::before {
-        content: "";
-        display: block;
-        width: 2.25rem;
-        height: 4px;
-        margin: 0 auto 0.5rem;
-        border-radius: 2px;
-        background: var(--line-strong);
-    }
-
-    .status__row {
-        padding: 0.8rem 0.75rem;
-        font-size: 1rem;
-    }
-
-    /*
-        Logging reading is the same kind of sheet: up from the foot of the screen over the same
-        scrim, with the same grip and the same slide, so the two things a card opens on a phone
-        open the same way. The book is named at its head, since the sheet covers the card it
-        came from, and it keeps its own Cancel: the Log reading button that would otherwise close
-        it is under the scrim.
-    */
-    .sheet__scrim,
-    .sheet__scrim:hover:not(:disabled) {
-        display: block;
-        position: fixed;
-        inset: 0;
-        z-index: 21;
-        padding: 0;
-        border-radius: 0;
-        background: rgb(0 0 0 / 40%);
-        cursor: default;
-        animation: fade 200ms var(--ease-out) backwards;
-    }
-
-    .sheet {
-        position: fixed;
-        right: 0;
-        bottom: 0;
-        left: 0;
-        z-index: 22;
-        max-height: 85dvh;
-        margin: 0;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        padding: 0.5rem 1rem calc(1rem + env(safe-area-inset-bottom));
-        border-radius: 18px 18px 0 0;
-        background: var(--card-frosted);
-        /* Lighter on glass, as in the menus. */
-        --ink-soft: #d0dbd5;
-        --ink-faint: #bccac2;
-        -webkit-backdrop-filter: var(--blur-soft);
-        backdrop-filter: var(--blur-soft);
-        box-shadow: var(--shadow-lifted);
-        animation: dock 260ms var(--ease-out) backwards;
-    }
-
-    /* A sheet scrolls already: the days unfolded in one are carried by it, not boxed again. */
-    .sheet .days--scrolling,
-    .sheet .days:has(> .day--more.is-leaving) {
-        max-height: none;
-        overflow-y: visible;
-    }
-
-    .sheet::before {
-        content: "";
-        display: block;
-        width: 2.25rem;
-        height: 4px;
-        margin: 0 auto 0.75rem;
-        border-radius: 2px;
-        background: var(--line-strong);
-    }
-
-    .sheet__title {
-        display: block;
-        margin: 0 0 0.9rem;
-        font-size: 1.05rem;
-        font-weight: 650;
-    }
-
-    .sheet__book {
-        display: block;
-        margin-top: 0.1rem;
-        overflow: hidden;
-        font-size: 0.88rem;
-        font-weight: 500;
-        color: var(--ink-soft);
-        white-space: nowrap;
-        text-overflow: ellipsis;
-    }
-
-    .entry__body > .panel.sheet > .session-form__actions .link-button {
-        display: inline-flex;
-    }
-
-    /*
-        Settings is the same sheet, set as a phone's settings list: each setting is one row, its
-        name at the left and its control at the right, with the hint in small type beneath and a
-        rule between rows. Stacked and centred — label, then control, then hint — three settings
-        took most of the screen to say three short things. Done is at the foot. Track by's list
-        stays a list under its trigger here — the sheet is already the thing that came up from the
-        foot, and a second sheet over it would hide the setting it is for.
-    */
-    .settings__grid {
-        grid-template-columns: 1fr;
-        gap: 0;
-        padding: 0;
-    }
-
-    .settings__item {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-areas:
-            "label control"
-            "hint  hint";
-        align-items: center;
-        gap: 0.3rem 1rem;
-        padding: 0.7rem 0;
-        text-align: left;
-    }
-
-    .settings__item + .settings__item {
-        border-top: 1px solid var(--line);
-    }
-
-    .settings__label {
-        grid-area: label;
-        font-size: 0.95rem;
-        font-weight: 550;
-        letter-spacing: 0;
-        text-transform: none;
-        color: var(--ink);
-    }
-
-    .settings__item > :nth-child(2) {
-        grid-area: control;
-        justify-self: end;
-    }
-
-    .settings__item .hint {
-        grid-area: hint;
-        max-width: none;
-        text-wrap: pretty;
-    }
-
-    .settings__pages input {
-        width: 4.5rem;
-    }
-
-    /* The sheet's title sits closer: the rows under it carry their own space. */
-    .settings > .sheet__title {
-        margin-bottom: 0.3rem;
-    }
-
-    /* A menu inside a sheet (Track by in Settings, a History day's ⋯) hangs under its button
-       rather than being a sheet of its own: a sheet inside a sheet lays out against the one it
-       is in. */
-    .sheet .status__scrim,
-    .sheet .status__scrim:hover:not(:disabled) {
-        background: transparent;
-    }
-
-    .sheet .status__menu {
-        position: absolute;
-        top: calc(100% + 0.35rem);
-        right: 0;
-        bottom: auto;
-        left: auto;
-        margin-left: 0;
-        padding: 0.35rem;
-        border: 1px solid var(--line);
-        border-radius: var(--radius-sm);
-        /* Solid: glass inside the sheet's glass has nothing left to blur, and what is
-           beneath reads straight through it. */
-        background: var(--card);
-        -webkit-backdrop-filter: none;
-        backdrop-filter: none;
-        animation: unfold 240ms var(--ease-out) backwards;
-    }
-
-    .sheet .status__menu::before {
-        display: none;
-    }
-
-    .sheet__foot {
-        display: block;
-        text-align: center;
-        padding-top: 0.4rem;
-    }
-
-    /* Done is a word in the accent, as Log reading is on the card: the way on, without the
-       weight of a filled button at the foot of a sheet that is mostly settings. */
-    .sheet__foot .link-button {
-        display: inline-flex;
-        padding-inline: 1.5rem;
-        color: var(--accent);
-        font-weight: 600;
-    }
-
-    .sheet__foot .link-button:hover:not(:disabled) {
-        background: var(--accent-soft);
-        color: var(--accent);
-    }
-
-    /*
-        Finding an edition is a dragged sheet: its grip drags it between a peek
-        (the field and no more), a half and nearly full, and taps between the peek and the half
-        (js/sheet.js). The field is at its foot, under the thumb, and the results scroll above it.
-        It opens at the half; sheet.js owns the height from then on, and the transition is what
-        makes its snaps glide.
-    */
-    .panel.sheet.settings--finding {
-        /* The grip, the heading, the field and its note: 24 + 40 + 54 + 24 + 16 of padding. */
-        --sheet-peek: 158px;
-
-        display: flex;
-        flex-direction: column;
-        height: 55dvh;
-        max-height: none;
-        overflow: hidden;
-        padding-top: 0;
-        transition: height 260ms var(--ease-out);
-    }
-
-    /* The search's own grip stands in for the sheet's. */
-    .panel.sheet.settings--finding::before {
-        display: none;
-    }
-
-    /* A hint's basis is the width of a row; in this column it would be the height of one. */
-    .settings--finding > * {
-        flex: 0 0 auto;
-    }
-
-    .settings--finding > .search__grip {
-        display: flex;
-        order: -2;
-        margin-inline: -1rem;
-    }
-
-    /* One line at the head: the way back on the left, what this is in the middle. */
-    .settings--finding > .sheet__title {
-        order: -1;
-        margin: 0 0 0.5rem;
-        line-height: 2rem;
-    }
-
-    .settings--finding .sheet__book {
-        display: none;
-    }
-
-    .settings--finding > .settings__back {
-        position: absolute;
-        top: 1.5rem;
-        left: 0.5rem;
-    }
-
-    .settings--finding > .settings__results {
-        order: 1;
-        flex: 1 1 auto;
-        min-height: 0;
-        max-height: none;
-        margin: 0 -0.25rem;
-        touch-action: pan-y;
-    }
-
-    .settings--finding .settings__results:empty {
-        display: block;
-    }
-
-    /* Peeked, the sheet is the field; a strip of results squeezed above it is only noise. */
-    .settings--finding[data-sheet="peek"] > .settings__results {
-        visibility: hidden;
-    }
-
-    .settings--finding > .settings__search {
-        order: 2;
-        padding-top: 0.6rem;
-    }
-
-    .settings--finding > .settings__note {
-        order: 3;
-    }
-
-    /*
-        Nothing behind a sheet moves either. A finger on the scrim would otherwise scroll the
-        page under it, since the scrim has nothing of its own to scroll.
-    */
-    .sheet__scrim,
-    .status__scrim {
-        touch-action: none;
-    }
-
-    /* Not a sheet left open in the hidden shelf, as the preview's lock says above. */
-    html:has(:is(.sheet__scrim, .status__menu):not(.is-leaving, .shelf-kept[hidden] *)) {
-        overflow: hidden;
-    }
-
-    /* The search button sits under either sheet at the same corner as its last button, and its glow
-       showed through the frosted sheet behind it. It goes while a sheet is up. */
-    body:has(.sheet, .status__menu) .search__fab {
-        visibility: hidden;
-    }
-
-    /* Sheets, and the status list that is one here, drop back off the foot of the screen, and
-       their scrim clears as they go. A menu inside a sheet is a dropdown still, and lifts away
-       like one. */
-    /* A sheet comes up from the foot rather than growing in place. */
-    .sheet.is-entering {
-        overflow-y: auto;
-        animation: dock 260ms var(--ease-out) backwards;
-    }
-
-    .sheet.is-leaving,
-    .status__menu.is-leaving {
-        overflow: hidden;
-        animation: undock 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
-    }
-
-    .sheet .status__menu.is-leaving {
-        animation: lift 160ms var(--ease) forwards;
-    }
-
-    .sheet__scrim.is-leaving,
-    .sheet__scrim.is-leaving:hover:not(:disabled),
-    .status__scrim.is-leaving,
-    .status__scrim.is-leaving:hover:not(:disabled) {
-        animation: clear 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
     }
 }
 

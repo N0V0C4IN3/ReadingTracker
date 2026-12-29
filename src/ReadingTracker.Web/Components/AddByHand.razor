@@ -68,11 +68,11 @@
 
     <AddProblemNotice Problem="_addProblem" />
 
-    <div class="session-form__actions">
-        <button type="button" class="button--primary" @onclick="AddAsync" disabled="@_creating">
+    <div class="buttons">
+        <button type="button" class="button button--primary" @onclick="AddAsync" disabled="@_creating">
             @(_creating ? "Adding…" : "Add to shelf")
         </button>
-        <button type="button" class="link-button" @onclick="OnCancel" disabled="@_creating">
+        <button type="button" class="button button--small" @onclick="OnCancel" disabled="@_creating">
             Cancel
         </button>
     </div>

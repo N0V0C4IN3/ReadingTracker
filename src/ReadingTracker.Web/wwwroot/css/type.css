@@ -5,6 +5,8 @@
 
     It has no Cyrillic. A title in letters it lacks is set whole in Georgia, the next in --serif, which
     has them, in its own heaviest weight.
+
+    Never with tabular-nums: this font's zero of that width has one thin weight, whatever weight is asked for.
 */
 @font-face {
     font-family: Besley;

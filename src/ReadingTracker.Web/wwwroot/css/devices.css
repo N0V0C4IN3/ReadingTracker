@@ -133,10 +133,6 @@
     margin: 0;
 }
 
-.devices__body > .button--primary {
-    align-self: flex-start;
-}
-
 .devices__heading {
     display: flex;
     flex-direction: column;
@@ -163,14 +159,11 @@
 }
 
 .devices__mint input {
+    min-height: var(--field-h);
+    padding-inline: 1.2rem;
+    border-radius: 999px;
     flex: 1 1 auto;
     min-width: 0;
-}
-
-.devices__mint .button--primary {
-    flex: 0 0 auto;
-    padding-inline: 1.25rem;
-    font-weight: 600;
 }
 
 /*
@@ -248,8 +241,7 @@
     display: none;
 }
 
-.devices__list > .device > .device__title,
-.more__head .device__title {
+.devices__list > .device > .device__title {
     grid-area: name;
     display: flex;
     flex-wrap: wrap;
@@ -263,11 +255,6 @@
     align-items: center;
 }
 
-.device__actions > .link-button {
-    min-height: 2.75rem;
-    padding-inline: 0.75rem;
-}
-
 /* The question drops under the whole row rather than squeezing in beside the name. */
 .device__question {
     grid-column: 1 / -1;
@@ -278,7 +265,7 @@
 
 /*
     On a phone the rows run from edge to edge of the panel, ruled off rather than boxed, each with its
-    glyph; what can be done to one is behind its ⋯ (css/more-menu.css), and the dates it has no room for
+    glyph; what can be done to one is behind its ⋯ (MoreMenu.razor), and the dates it has no room for
     are at the head of what that opens.
 */
 @media (max-width: 560px) {
@@ -334,21 +321,9 @@
         margin-right: 0.3rem;
     }
 
-    .device__actions > .link-button,
     .device__more-dates,
     .devices__mint-what {
         display: none;
-    }
-
-    .device__actions .more__trigger {
-        border-radius: var(--radius-sm);
-        background: var(--fill);
-        color: var(--ink);
-    }
-
-    .device__actions .more__trigger:hover:not(:disabled),
-    .device__actions .more__trigger[aria-expanded="true"] {
-        background: var(--fill-hover);
     }
 
     /* The panel's foot, where one more is added. */
@@ -358,5 +333,29 @@
         border-top: 1px solid var(--line);
         border-radius: 0 0 calc(var(--corner) - 1px) calc(var(--corner) - 1px);
         background: rgb(0 0 0 / 18%);
+    }
+}
+
+/* What can be done to a row, behind a ⋯ button on a phone (MoreMenu.razor); wider, the row's own buttons. */
+.more {
+    display: none;
+}
+
+.more .pill {
+    align-self: center;
+}
+
+@media (max-width: 560px) {
+    .more {
+        display: block;
+    }
+
+    .more__trigger {
+        width: 44px;
+        height: 44px;
+    }
+
+    .device__actions > .button {
+        display: none;
     }
 }
