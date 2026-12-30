@@ -10,7 +10,7 @@
 
 @if (!Hidden && _name is { } name)
 {
-    <p class="public-book__recommended"><strong><bdi>@name</bdi></strong> recommends this book</p>
+    <p class="public-book__recommended"><Marked In="@ShareWords.Recommends(name)" Context="who"><strong><bdi>@who</bdi></strong></Marked></p>
 }
 
 @code {

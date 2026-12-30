@@ -16,7 +16,11 @@ public sealed record ImportedBook(
     string Status,
     DateOnly? FinishedOn);
 
-public sealed class NotAnExport(string message) : Exception(message);
+public sealed class NotAnExport(Func<string> says) : Exception(says())
+{
+    /// <summary>What to tell the reader, in the language of the moment.</summary>
+    public string Says => says();
+}
 
 /// <summary>
 /// A shelf exported from another site as a CSV: Hardcover, Goodreads or StoryGraph. The three
@@ -28,7 +32,6 @@ public sealed class NotAnExport(string message) : Exception(message);
 public sealed partial record LibraryExport(
     string Name,
     string? FileName,
-    IReadOnlyList<string> Steps,
     string AuthorColumn,
     IReadOnlyList<string> IsbnColumns,
     string? PagesColumn,
@@ -38,7 +41,6 @@ public sealed partial record LibraryExport(
     public static readonly LibraryExport Hardcover = new(
         Name: "Hardcover",
         FileName: "hardcover-export-….csv",
-        Steps: ["In Hardcover, open Settings.", "Choose Export and download the CSV."],
         AuthorColumn: "Author",
         IsbnColumns: ["ISBN 13", "ISBN 10"],
         PagesColumn: "Pages",
@@ -52,12 +54,6 @@ public sealed partial record LibraryExport(
     public static readonly LibraryExport Goodreads = new(
         Name: "Goodreads",
         FileName: "goodreads_library_export.csv",
-        Steps:
-        [
-            "In Goodreads, open My Books.",
-            "Under Tools, choose Import and export.",
-            "Choose Export Library, wait for the link, then download it.",
-        ],
         AuthorColumn: GoodreadsCsv.Author,
         IsbnColumns: [GoodreadsCsv.Isbn13, GoodreadsCsv.Isbn10],
         PagesColumn: GoodreadsCsv.Pages,
@@ -68,12 +64,6 @@ public sealed partial record LibraryExport(
     public static readonly LibraryExport StoryGraph = new(
         Name: "StoryGraph",
         FileName: null,
-        Steps:
-        [
-            "On the StoryGraph website — the app cannot — open your picture, then Manage Account.",
-            "Under Manage Your Data, choose Export StoryGraph Library.",
-            "Download the CSV when it is ready.",
-        ],
         AuthorColumn: "Authors",
         IsbnColumns: ["ISBN/UID"],
         PagesColumn: null,
@@ -94,12 +84,12 @@ public sealed partial record LibraryExport(
         var rows = Csv.Read(text);
         if (rows.Count == 0)
         {
-            throw new NotAnExport("The file is empty.");
+            throw new NotAnExport(() => ImportWords.EmptyFile);
         }
 
         var header = rows[0].Select(cell => cell.Trim()).ToList();
         var source = All.FirstOrDefault(export => export.Needed.All(header.Contains))
-            ?? throw new NotAnExport($"This does not look like an export from {string.Join(", ", All.Select(export => export.Name).SkipLast(1))} or {All[^1].Name}.");
+            ?? throw new NotAnExport(() => ImportWords.NotAnExport([.. All.Select(export => export.Name)]));
 
         var books = rows.Skip(1)
             .Select(cells => new Row(header, cells))

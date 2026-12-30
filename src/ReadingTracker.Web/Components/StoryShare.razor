@@ -14,7 +14,7 @@
     share menu only straight after a tap.
 *@
 
-<Sheet Title="Share this card" Class="story-share" OnClose="OnClose">
+<Sheet Title="@PosterWords.ShareThisCard" Class="story-share" OnClose="OnClose">
     <ChildContent>
         <div class="story-share__picture @(_ready is null ? "is-coming" : null)">
             <canvas width="1080" height="1920" role="img" aria-label="@_poster?.Described" @ref="_canvas"></canvas>
@@ -22,7 +22,7 @@
         @if (Name.Length > 0)
         {
             <div class="story-share__row">
-                <span id="story-share-name">Show my name</span>
+                <span id="story-share-name">@PosterWords.ShowMyName</span>
                 <button type="button" class="switch" role="switch" aria-checked="@(_named ? "true" : "false")" aria-labelledby="story-share-name" @onclick="NameOrNotAsync">
                     <span class="switch__knob" aria-hidden="true"></span>
                 </button>
@@ -31,9 +31,9 @@
     </ChildContent>
     <Foot>
         <button type="button" class="button button--primary" disabled="@(_ready is null or "failed" || _drawing)" @onclick="SendAsync">
-            @Icons.Share @(_ready is null ? "Making the picture…" : _ready == "share" ? "Share" : "Save picture")
+            @Icons.Share @(_ready is null ? PosterWords.Making : _ready == "share" ? ShareWords.Share : PosterWords.Save)
         </button>
-        <p class="story-share__said" role="status">@_said</p>
+        <p class="story-share__said" role="status">@_said?.Invoke()</p>
     </Foot>
 </Sheet>
 
@@ -60,7 +60,7 @@
 
     /// <summary>The picture is being drawn anew: the file of the one before it is not to be sent.</summary>
     private bool _drawing;
-    private string? _said;
+    private Func<string>? _said;
     private bool _gone;
 
     private ElementReference _canvas;
@@ -116,7 +116,7 @@
         }
 
         (_ready, _drawing) = (ready, false);
-        _said = ready == "failed" ? "Your browser could not make the picture." : null;
+        _said = ready == "failed" ? () => PosterWords.NotMade : null;
         StateHasChanged();
     }
 
@@ -154,15 +154,15 @@
         {
             _said = await _draws!.InvokeAsync<string>("send", _canvas) switch
             {
-                "shared" => "Shared.",
-                "saved" => "Saved to your downloads.",
-                "failed" => "The picture could not be sent. Try again.",
+                "shared" => () => PosterWords.Shared,
+                "saved" => () => PosterWords.Saved,
+                "failed" => () => PosterWords.NotSent,
                 _ => null,
             };
         }
         catch (JSException)
         {
-            _said = "The picture could not be sent. Try again.";
+            _said = () => PosterWords.NotSent;
         }
         finally
         {

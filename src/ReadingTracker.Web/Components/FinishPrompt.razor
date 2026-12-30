@@ -7,10 +7,10 @@
     already said no.
 *@
 
-<Question Named="Finished?" Cover="@Book?.CoverUrl" Disabled="Disabled" Reasons="Reasons"
-          YesWords="Mark it finished" YesKind="button--gold" NoWords="Not yet" OnYes="OnFinish" OnNo="OnNotYet">
-    <Asks>Mark it as finished?</Asks>
-    <Under>That is all of <em>@(Book?.Title ?? "this book")</em>.</Under>
+<Question Named="@ShelfWords.FinishedQuestion" Cover="@Book?.CoverUrl" Disabled="Disabled" Reasons="Reasons"
+          YesWords="@ShelfWords.MarkFinished" YesKind="button--gold" NoWords="@ShelfWords.NotYet" OnYes="OnFinish" OnNo="OnNotYet">
+    <Asks>@ShelfWords.MarkFinishedQuestion</Asks>
+    <Under><Marked In="@ShelfWords.ThatIsAllOf(Book?.Title)" Context="title"><em>@title</em></Marked></Under>
 </Question>
 
 @code {

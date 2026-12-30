@@ -13,13 +13,13 @@
 <span class="goal__words">
     @if (Goal.Books is { } books)
     {
-        <b>of @books books</b>
-        <span>@(Goal.Finished >= books ? $"Done for {Goal.Year}" : $"{books - Goal.Finished} to go in {Goal.Year}")</span>
+        <b>@GoalWords.OfBooks(books)</b>
+        <span>@(Goal.Finished >= books ? GoalWords.DoneFor(Goal.Year) : GoalWords.ToGoIn(books - Goal.Finished, Goal.Year))</span>
     }
     else
     {
-        <b>@(Goal.Finished == 1 ? "book read" : "books read")</b>
-        <span>Set a goal for @Goal.Year</span>
+        <b>@GoalWords.BooksRead(Goal.Finished)</b>
+        <span>@GoalWords.SetAGoalFor(Goal.Year)</span>
     }
 </span>
 

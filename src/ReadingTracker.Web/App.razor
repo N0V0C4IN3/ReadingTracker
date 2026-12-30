@@ -14,11 +14,11 @@
                 <NotAuthorized>
                     @if (context.User.Identity?.IsAuthenticated is true)
                     {
-                        <p>You are signed in, but not allowed to see this.</p>
+                        <p>@SignInWords.NotAllowed</p>
                     }
                     else
                     {
-                        <p>You need to sign in to see this.</p>
+                        <p>@SignInWords.Needed</p>
                     }
                 </NotAuthorized>
             </AuthorizeRouteView>

@@ -3,7 +3,7 @@
 @* What a page about a book calls it: the title, the byline and the categories. *@
 
 <div class="book__ident">
-    <h1 class="book__title">@(Title ?? "(catalog unreachable)")</h1>
+    <h1 class="book__title">@(Title ?? BookWords.Unreachable)</h1>
     @if (BookText.Byline(Authors, Book?.Imprint) is { } byline)
     {
         <p class="book__authors">@byline</p>

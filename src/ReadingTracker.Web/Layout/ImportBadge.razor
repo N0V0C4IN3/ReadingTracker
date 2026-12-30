@@ -10,16 +10,9 @@
 
 @if (Job.Running)
 {
-    <a class="import-badge" href="import" title="Importing — see the list">
+    <a class="import-badge" href="import" title="@ImportWords.Importing">
         <span class="import-badge__dot" aria-hidden="true"></span>
-        @if (Job.WaitingSeconds is { } seconds)
-        {
-            <span>Importing @Job.Results.Count / @Job.Books.Count · @seconds s</span>
-        }
-        else
-        {
-            <span>Importing @Job.Results.Count / @Job.Books.Count</span>
-        }
+        <span>@ImportWords.ImportingCount(Job.Results.Count, Job.Books.Count, Job.WaitingSeconds)</span>
     </a>
 }
 

@@ -17,6 +17,7 @@ public sealed class GoalKeeper(GatewayLibraryClient library, ShelfChanges shelf,
     private Choice? _wanted;
 
     private bool _saving;
+    private Func<string>? _problem;
 
     private Task? _started;
 
@@ -37,7 +38,7 @@ public sealed class GoalKeeper(GatewayLibraryClient library, ShelfChanges shelf,
     public ReadingGoal? Shown => _wanted is null ? _goal : _goal! with { Books = _wanted.Books };
 
     /// <summary>Why the last choice was not saved, until the next one or until it is put away.</summary>
-    public string? Problem { get; private set; }
+    public string? Problem => _problem?.Invoke();
 
     /// <summary>What is shown has changed, by an answer or a choice: whoever shows it draws it again.</summary>
     public event Action? Changed;
@@ -56,7 +57,7 @@ public sealed class GoalKeeper(GatewayLibraryClient library, ShelfChanges shelf,
         }
         else if (reader != _reader)
         {
-            (_goal, _wanted, Problem) = (null, null, null);
+            (_goal, _wanted, _problem) = (null, null, null);
             _showing = _asking;
             _started = null;
         }
@@ -101,7 +102,7 @@ public sealed class GoalKeeper(GatewayLibraryClient library, ShelfChanges shelf,
         return SaveAsync();
     }
 
-    public void PutProblemAway() => Problem = null;
+    public void PutProblemAway() => _problem = null;
 
     /// <summary>
     /// Saves what is chosen, and whatever is chosen while that is on its way. A choice that cannot
@@ -133,7 +134,7 @@ public sealed class GoalKeeper(GatewayLibraryClient library, ShelfChanges shelf,
                 // Something chosen meanwhile is what counts now, and its own save will say how it went.
                 if (ReferenceEquals(wanted, _wanted))
                 {
-                    (_wanted, Problem) = (null, problem);
+                    (_wanted, _problem) = (null, problem);
                     Changed?.Invoke();
                 }
             }
@@ -151,13 +152,13 @@ public sealed class GoalKeeper(GatewayLibraryClient library, ShelfChanges shelf,
 
     private Choice Want(int? books)
     {
-        Problem = null;
+        _problem = null;
         _wanted = new Choice(books);
         Changed?.Invoke();
         return _wanted;
     }
 
-    private async Task<string?> SetAsync(int books)
+    private async Task<Func<string>?> SetAsync(int books)
     {
         var reader = _reader;
         var answer = await AskAsync(() => library.SetGoalAsync(_goal!.Year, books, CancellationToken.None));
@@ -175,7 +176,7 @@ public sealed class GoalKeeper(GatewayLibraryClient library, ShelfChanges shelf,
         return null;
     }
 
-    private async Task<string?> ClearAsync()
+    private async Task<Func<string>?> ClearAsync()
     {
         var reader = _reader;
         var answer = await AskAsync(() => library.ClearGoalAsync(_goal!.Year, CancellationToken.None));
@@ -201,14 +202,14 @@ public sealed class GoalKeeper(GatewayLibraryClient library, ShelfChanges shelf,
         _goal = goal;
     }
 
-    private static string Said(LibraryChangeProblem? problem, IReadOnlyList<string>? reasons) => problem switch
+    private static Func<string> Said(LibraryChangeProblem? problem, IReadOnlyList<string>? reasons) => problem switch
     {
-        LibraryChangeProblem.Refused => reasons is { Count: > 0 } ? string.Join(" ", reasons) : $"A goal is between 1 and {GoalPace.MostBooks} books.",
-        LibraryChangeProblem.NotSignedIn => "Your session has ended. Sign in again.",
-        _ => "ReadingTracker could not be reached just now.",
+        LibraryChangeProblem.Refused => () => reasons is { Count: > 0 } ? string.Join(" ", reasons) : GoalWords.Between(1, GoalPace.MostBooks),
+        LibraryChangeProblem.NotSignedIn => () => SignInWords.SessionEnded,
+        _ => () => GoalWords.Unreachable,
     };
 
-    /// <summary>Null when Library answered with an error of its own, which is said as not reached.</summary>
+    /// <summary>Null when no answer came in time, or not a whole one, which is said as not reached.</summary>
     private static async Task<T?> AskAsync<T>(Func<Task<T>> ask) where T : class
     {
         try

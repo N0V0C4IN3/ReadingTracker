@@ -511,7 +511,7 @@
     margin: 1.1rem 0 0;
     font-size: 1.35rem;
     line-height: 1.25;
-    letter-spacing: -0.02em;
+    letter-spacing: calc(-0.02em * var(--tight));
     overflow-wrap: anywhere;
 }
 

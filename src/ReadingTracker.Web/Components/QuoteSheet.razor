@@ -26,8 +26,8 @@
     <i class="sliding__grip" aria-hidden="true"></i>
     <div class="preview__bar">
         <div class="quotes__title">
-            <h2 class="group" id="@_titleId">Quotes <span>@Quotes.Count</span></h2>
-            <span class="quotes__caption">Where they fall in @(Entry.Book?.Title ?? "the book")</span>
+            <h2 class="group" id="@_titleId">@QuoteWords.Quotes <span>@Quotes.Count</span></h2>
+            <span class="quotes__caption">@QuoteWords.WhereTheyFall(Entry.Book?.Title)</span>
         </div>
         <CloseButton OnClick="CloseAsync" @ref="_close" />
     </div>
@@ -47,7 +47,7 @@
                 <button type="button"
                         class="quotes__pin"
                         style="@PinReach(Quotes, pin)"
-                        aria-label="@($"Quote at {Figures.Trim(quote.Percent)}%")"
+                        aria-label="@QuoteWords.QuoteAt(quote.Percent)"
                         aria-current="@(quote.Id == _opened?.Quote ? "true" : "false")"
                         @onclick="() => Open(quote.Id)"
                         @key="quote.Id"></button>
@@ -55,17 +55,17 @@
             }
         </div>
         <div class="quotes__legend">
-            <span>Start</span>
+            <span>@QuoteWords.Start</span>
             @if (Entry.Bookmark is { } at)
             {
-                <span>You are at @Figures.Trim(at.Percent)%</span>
+                <span>@QuoteWords.YouAreAt(at.Percent)</span>
             }
-            <span>End</span>
+            <span>@QuoteWords.End</span>
         </div>
     </div>
 
     <div class="preview__body">
-        @if (_notice is { } notice)
+        @if (_notice?.Invoke() is { } notice)
         {
             <p class="notice notice--bad quotes__notice" role="alert">@notice</p>
         }
@@ -78,11 +78,11 @@
                     @if (_opened is { Mode: Mode.Editing })
                     {
                         <form class="quotes__edit" @onsubmit="() => SaveNoteAsync(quote)" @onsubmit:preventDefault>
-                            <label for="@($"note-{quote.Id:N}")">Your note</label>
+                            <label for="@($"note-{quote.Id:N}")">@QuoteWords.YourNote</label>
                             <textarea id="@($"note-{quote.Id:N}")" rows="3" @bind="_draft" @ref="_noteBox" disabled="@_working"></textarea>
                             <div class="quotes__edit-actions">
-                                <button type="button" class="button button--small" @onclick="StopEditing" disabled="@_working">Cancel</button>
-                                <button type="submit" class="button button--primary" disabled="@_working">Save</button>
+                                <button type="button" class="button button--small" @onclick="StopEditing" disabled="@_working">@CommonWords.Cancel</button>
+                                <button type="submit" class="button button--primary" disabled="@_working">@CommonWords.Save</button>
                             </div>
                         </form>
                     }
@@ -98,13 +98,13 @@
                         var copied = _opened is { Mode: Mode.Copied };
                         <div class="quotes__ops">
                             <button type="button" class="button button--small @(copied ? "quotes__copied" : null)" @onclick="() => CopyAsync(quote)">
-                                @(copied ? "Copied" : "Copy")
+                                @(copied ? CommonWords.Copied : CommonWords.Copy)
                             </button>
                             <button type="button" class="button button--small" @onclick="() => StartEditing(quote)" disabled="@_working">
-                                @(quote.Note is null ? "Add note" : "Edit note")
+                                @(quote.Note is null ? QuoteWords.AddNote : QuoteWords.EditNote)
                             </button>
                             <button type="button" class="button button--small button--bad" @onclick="() => DeleteAsync(quote)" disabled="@_working">
-                                Delete
+                                @CommonWords.Delete
                             </button>
                         </div>
                     }
@@ -159,7 +159,7 @@
 
     private Opened? _opened;
     private string? _draft;
-    private string? _notice;
+    private Func<string>? _notice;
     private bool _working;
     private After _after;
 
@@ -313,7 +313,7 @@
             }
         }
 
-        _notice = Say(problem);
+        _notice = () => Say(problem);
     }
 
     /// <summary>A Quote off the list: the page drops it, and closes the sheet when it was the last.</summary>
@@ -340,24 +340,19 @@
             // No clipboard here (an insecure origin, or the reader said no): nothing was copied,
             // so nothing says it was.
             _opened = new Opened(quote.Id);
-            _notice = "This browser would not let the quote be copied.";
+            _notice = () => QuoteWords.NotCopied;
         }
     }
 
     private static string Say(LibraryChangeProblem problem) => problem switch
     {
-        LibraryChangeProblem.GatewayUnreachable => "ReadingTracker could not be reached just now. Try again shortly.",
-        LibraryChangeProblem.NoLongerThere => "That quote is no longer there.",
-        _ => "That did not work. Try again.",
+        LibraryChangeProblem.GatewayUnreachable => CommonWords.Unreachable,
+        LibraryChangeProblem.NoLongerThere => QuoteWords.NoLongerThere,
+        _ => QuoteWords.DidNotWork,
     };
 
     /// <summary>The chapter where the device knew it, and the day it was saved, in the reader's own time.</summary>
-    private static string Where(QuoteView quote)
-    {
-        var day = quote.SavedAt.ToLocalTime().ToString("d MMM");
-
-        return quote.Chapter is { } chapter ? $"{chapter} · saved {day}" : $"Saved {day}";
-    }
+    private static string Where(QuoteView quote) => QuoteWords.Kept(quote.Chapter, Dates.Short(DateOnly.FromDateTime(quote.SavedAt.LocalDateTime)));
 
     /// <summary>Half a finger's width: the furthest a pin's button reaches either side of its mark.</summary>
     private const string Reach = "1.375rem";

@@ -55,11 +55,11 @@ public static class ShareLinks
     /// <summary>What the panel says once the link is out, by what js/share.js could do with it.</summary>
     public static string Said(LinkSent sent) => sent switch
     {
-        { Shared: ShareOutcome.Shared, Copied: ShareOutcome.Copied } => "Shared, and copied too.",
-        { Shared: ShareOutcome.Shared } => "Shared.",
-        { Copied: ShareOutcome.Copied } => "Link copied. Paste it anywhere.",
-        { Copied: ShareOutcome.Failed } => "Your browser would not copy it. Select the link and copy it yourself.",
-        _ => "The link is ready. Copy it below.",
+        { Shared: ShareOutcome.Shared, Copied: ShareOutcome.Copied } => ShareWords.SharedAndCopied,
+        { Shared: ShareOutcome.Shared } => ShareWords.Shared,
+        { Copied: ShareOutcome.Copied } => ShareWords.LinkCopied,
+        { Copied: ShareOutcome.Failed } => ShareWords.NotCopied,
+        _ => ShareWords.ReadyToCopy,
     };
 }
 

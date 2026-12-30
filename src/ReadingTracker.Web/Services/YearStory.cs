@@ -18,7 +18,10 @@ public enum StoryCard
 
 /// <summary>The book most of the pages logged in a year were of.</summary>
 /// <param name="Length">How many pages it has; null when unknown.</param>
-public sealed record MostReadBook(string Title, string? Cover, int? Length, decimal Pages, int DaysRead);
+public sealed record MostReadBook(string? Named, string? Cover, int? Length, decimal Pages, int DaysRead)
+{
+    public string Title => Named ?? BookWords.ABook;
+}
 
 /// <summary>
 /// A year as Your stats tells it: the year's reading, the books finished in it, the reader's goal,
@@ -57,7 +60,7 @@ public sealed class YearStory
         Kind = ReaderKind.Of(year);
         // Under half a page there is no figure to show.
         MostRead = year.Books is [{ Pages: >= 0.5m } top, ..]
-            ? new(year.TitleOf(top.EntryId), CoverOf(top.EntryId), _shelf.GetValueOrDefault(top.EntryId)?.EffectivePageCount, top.Pages, top.DaysRead)
+            ? new(year.NameOf(top.EntryId), CoverOf(top.EntryId), _shelf.GetValueOrDefault(top.EntryId)?.EffectivePageCount, top.Pages, top.DaysRead)
             : null;
         Cards = [.. CardsOf()];
         Sums = [.. SumsOf()];
@@ -129,14 +132,7 @@ public sealed class YearStory
     public string? CoverOf(Guid entryId) => _shelf.GetValueOrDefault(entryId)?.Book?.CoverUrl;
 
     /// <summary>What the goal says of the books finished, or null with no goal.</summary>
-    public string? GoalSaid => Goal is not { } goal ? null
-        : (goal - Finished.Count) switch
-        {
-            0 => $"That {(Year.IsCurrent ? "is" : "was")} your goal of {goal}, done.",
-            < 0 and var past => $"{-past} past your goal of {goal}.",
-            var left when Year.IsCurrent => $"{left} to go for your goal of {goal}.",
-            _ => $"Your goal was {goal}.",
-        };
+    public string? GoalSaid => Goal is { } goal ? StoryWords.GoalSaid(Finished.Count, goal, Year.IsCurrent) : null;
 
     private IEnumerable<StoryCard> SumsOf()
     {

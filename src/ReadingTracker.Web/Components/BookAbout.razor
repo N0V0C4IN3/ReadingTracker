@@ -26,7 +26,7 @@
         }
         else if (Book is { DetailsUnavailable: true } || Problem is BookUnavailable.GatewayUnreachable)
         {
-            <p class="hint book__note">The book's details could not be fetched just now. They will be here next time.</p>
+            <p class="hint book__note">@BookWords.DetailsMissing</p>
         }
     </div>
 </div>

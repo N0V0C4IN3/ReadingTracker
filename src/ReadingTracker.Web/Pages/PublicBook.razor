@@ -21,7 +21,7 @@
     search does (AddToShelfFoot); one who has it is pointed at their own Book page.
 *@
 
-<PageTitle>@(_book?.Title ?? "A book") · ReadingTracker</PageTitle>
+<PageTitle>@CommonWords.Tab(_book?.Title ?? BookWords.ABook)</PageTitle>
 
 @if (_bookId is { } key)
 {
@@ -52,23 +52,23 @@
             @switch (_standing)
             {
                 case Standing.SignedOut:
-                    <p class="muted">Keep track of it with ReadingTracker.</p>
-                    <button type="button" class="button button--primary button--large" @onclick="SignIn">Sign in to add it to your shelf</button>
+                    <p class="muted">@ShareWords.KeepTrack</p>
+                    <button type="button" class="button button--primary button--large" @onclick="SignIn">@ShareWords.SignInToAdd</button>
                     break;
                 case Standing.SessionEnded:
-                    <p class="notice">Your session has ended. Sign in again to add it to your shelf.</p>
-                    <button type="button" class="button button--primary button--large" @onclick="SignIn">Sign in again</button>
+                    <p class="notice">@ShareWords.SessionEndedAdding</p>
+                    <button type="button" class="button button--primary button--large" @onclick="SignIn">@SignInWords.Again</button>
                     break;
                 case Standing.ShelfUnreachable:
-                    <p class="notice">Your shelf could not be reached just now. Try again shortly.</p>
+                    <p class="notice">@ShareWords.ShelfUnreachable</p>
                     break;
                 case Standing.OnShelf when _entry is { } entry:
-                    <p>On your shelf as @ReadingStatuses.Label(entry.Status).</p>
-                    @if (_note is { } note)
+                    <p>@ShareWords.OnShelfAs(entry.Status)</p>
+                    @if (_note?.Invoke() is { } note)
                     {
                         <p class="notice">@note</p>
                     }
-                    <a class="button button--primary button--large public-book__open" href="shelf/@entry.Id">Open it on your shelf</a>
+                    <a class="button button--primary button--large public-book__open" href="shelf/@entry.Id">@ShareWords.OpenOnShelf</a>
                     break;
                 case Standing.CanAdd:
                     <AddToShelfFoot Adding="_adding" Problem="_addProblem" OnAdd="AddAsync" />
@@ -78,18 +78,18 @@
     }
     else if (_problem is BookUnavailable.NotFound)
     {
-        <h1 class="book__title">No such book</h1>
-        <p class="muted">There is no book at this address. The link may be mistyped, or cut short.</p>
-        <p><a href="">Go to ReadingTracker</a></p>
+        <h1 class="book__title">@ShareWords.NoSuchBook</h1>
+        <p class="muted">@ShareWords.NoSuchBookWhy</p>
+        <p><a href="">@ShareWords.GoToSite</a></p>
     }
     else if (_problem is not null)
     {
-        <p class="notice notice--bad">ReadingTracker could not be reached just now. Try again shortly.</p>
+        <p class="notice notice--bad">@CommonWords.Unreachable</p>
     }
     else
     {
         @* As on the Book page, the wait is the jacket's colours arriving, not a spinner. *@
-        <span class="visually-hidden" role="status">Loading</span>
+        <span class="visually-hidden" role="status">@CommonWords.Loading</span>
     }
 </section>
 
@@ -131,7 +131,7 @@
     private LibraryEntry? _entry;
     private bool _adding;
     private AddToLibraryProblem? _addProblem;
-    private string? _note;
+    private Func<string>? _note;
 
     protected override async Task OnParametersSetAsync()
     {

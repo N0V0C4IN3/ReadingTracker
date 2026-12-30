@@ -2,10 +2,10 @@
 
 @* Are you sure, before a book and its history leave the shelf. The host removes; this only asks. *@
 
-<Question Named="Remove from shelf" Cover="@Book?.CoverUrl" Disabled="Disabled" Reasons="Reasons"
-          YesWords="Remove it" YesKind="button--red" DoingWords="Removing…" NoWords="Keep it" OnYes="OnRemove" OnNo="OnKeep">
-    <Asks>Take <em>@(Book?.Title ?? "this book")</em> off your shelf?</Asks>
-    <Under>Its reading history goes with it.</Under>
+<Question Named="@ShelfWords.RemoveFromShelf" Cover="@Book?.CoverUrl" Disabled="Disabled" Reasons="Reasons"
+          YesWords="@ShelfWords.RemoveIt" YesKind="button--red" DoingWords="@ShelfWords.Removing" NoWords="@CommonWords.KeepIt" OnYes="OnRemove" OnNo="OnKeep">
+    <Asks><Marked In="@ShelfWords.TakeOffShelf(Book?.Title)" Context="title"><em>@title</em></Marked></Asks>
+    <Under>@ShelfWords.HistoryGoesToo</Under>
 </Question>
 
 @code {

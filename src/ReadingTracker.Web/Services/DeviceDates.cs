@@ -10,9 +10,9 @@ public static class DeviceDates
     /// </summary>
     public static string? LastUsed(Device device, DateTime today) =>
         device.LastUsedAt?.LocalDateTime is not { } used ? null
-        : used.Date == today.Date ? $"Last used today at {used:HH:mm}"
-        : $"Last used {used:d MMM yyyy}";
+        : used.Date == today.Date ? DeviceWords.LastUsedToday(used)
+        : DeviceWords.LastUsed(Dates.WithYear(used));
 
     /// <summary>"20 Sep 2026".</summary>
-    public static string Added(Device device) => $"{device.CreatedAt.LocalDateTime:d MMM yyyy}";
+    public static string Added(Device device) => Dates.WithYear(device.CreatedAt.LocalDateTime);
 }

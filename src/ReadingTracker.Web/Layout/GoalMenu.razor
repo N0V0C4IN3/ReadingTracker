@@ -8,7 +8,7 @@
     sheet round it; css/goal.css draws what is only the goal's.
 *@
 
-<Popup Title="Reading goal" Under="@Goal.Year.ToString()" Class="goal__menu" OnClose="CloseAsync" @ref="_menu">
+<Popup Title="@GoalWords.ReadingGoal" Under="@Goal.Year.ToString()" Class="goal__menu" OnClose="CloseAsync" @ref="_menu">
     @if ((Drafted ?? Goal.Books) is { } books)
     {
         var pace = GoalPace.Of(Goal.Finished, books, Today);
@@ -22,7 +22,7 @@
                         <circle class="goal__done" cx="55" cy="55" r="48" pathLength="100" stroke-dasharray="100" stroke-dashoffset="@(100 - GoalPace.Percent(Goal.Finished, books))" />
                     }
                 </svg>
-                <p><strong>@Goal.Finished</strong> of @books</p>
+                <p><Marked In="@GoalWords.FinishedOf(Goal.Finished, books)" Context="finished"><strong>@finished</strong></Marked></p>
             </div>
             <div class="goal__pace" aria-live="polite">
                 <strong>@pace.Label</strong>
@@ -30,19 +30,19 @@
             </div>
         </div>
         <div class="goal__step">
-            <button type="button" class="round" aria-label="One book fewer" aria-disabled="@(books <= 1 ? "true" : null)" @onclick="() => ChooseAsync(books - 1)">@Icons.Minus</button>
+            <button type="button" class="round" aria-label="@GoalWords.OneFewer" aria-disabled="@(books <= 1 ? "true" : null)" @onclick="() => ChooseAsync(books - 1)">@Icons.Minus</button>
             <span class="goal__books">
-                <label for="goal-books">Goal:</label>
+                <label for="goal-books">@GoalWords.Goal</label>
                 <input id="goal-books" type="number" inputmode="numeric" min="1" max="@GoalPace.MostBooks" style="--digits: @books.ToString().Length"
                        value="@(_draft ?? Goal.Books?.ToString())" @oninput="e => _draft = e.Value?.ToString()" @onchange="CommitAsync" />
-                @(books == 1 ? "book" : "books")
+                @GoalWords.BooksAfter(books)
             </span>
-            <button type="button" class="round" aria-label="One book more" aria-disabled="@(books >= GoalPace.MostBooks ? "true" : null)" @onclick="() => ChooseAsync(books + 1)">@Icons.Plus</button>
+            <button type="button" class="round" aria-label="@GoalWords.OneMore" aria-disabled="@(books >= GoalPace.MostBooks ? "true" : null)" @onclick="() => ChooseAsync(books + 1)">@Icons.Plus</button>
         </div>
     }
     else
     {
-        <p class="goal__unset"><strong>@Goal.Finished @(Goal.Finished == 1 ? "book" : "books")</strong> finished so far. Set a goal to see your pace.</p>
+        <p class="goal__unset"><Marked In="@GoalWords.FinishedSoFar(Goal.Finished)" Context="finished"><strong>@finished</strong></Marked></p>
     }
 
     @if (Problem is not null)
@@ -52,7 +52,7 @@
 
     <button type="button" class="button @(Goal.Books is null ? "button--primary" : null)"
             @onclick="() => ChooseNowAsync(Goal.Books is null ? GoalPace.FirstGoal(Goal.Finished) : null)">
-        @(Goal.Books is null ? "Set a goal" : "No goal this year")
+        @(Goal.Books is null ? GoalWords.SetAGoal : GoalWords.NoGoal)
     </button>
 </Popup>
 

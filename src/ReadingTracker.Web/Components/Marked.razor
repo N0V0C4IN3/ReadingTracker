@@ -1,0 +1,12 @@
+@* A sentence with one part of it set apart (Words/Phrase.cs). What sets it apart is the content here,
+   which is given the part's words. *@
+
+@In.Before@ChildContent(In.Part)@In.After
+
+@code {
+    [Parameter, EditorRequired]
+    public required Phrase In { get; set; }
+
+    [Parameter, EditorRequired]
+    public required RenderFragment<string> ChildContent { get; set; }
+}

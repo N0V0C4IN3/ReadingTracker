@@ -16,7 +16,7 @@
     buttons are a fresh tap.
 *@
 
-<Popup Title="Share this book" Class="share__panel" Crossed OnClose="OnClose">
+<Popup Title="@ShareWords.ShareThisBook" Class="share__panel" Crossed OnClose="OnClose">
     <ChildContent>
         @if (Cover is not null)
         {
@@ -27,44 +27,44 @@
             <p class="share__says">
                 @if (Trimmed(Name) is { } shown)
                 {
-                    <strong><bdi>@shown</bdi> recommends this book</strong>
+                    <strong><Marked In="@ShareWords.Recommends(shown)" Context="who"><bdi>@who</bdi></Marked></strong>
                 }
                 else
                 {
-                    <strong>Shared without a name</strong>
+                    <strong>@ShareWords.WithoutName</strong>
                 }
             </p>
-            <input class="pill-field share__name" type="text" maxlength="@NameLength" aria-label="Your name, as they will see it" placeholder="Your name"
+            <input class="pill-field share__name" type="text" maxlength="@NameLength" aria-label="@ShareWords.YourNameInFull" placeholder="@ShareWords.YourName"
                    autocomplete="given-name" enterkeyhint="send" spellcheck="false"
                    value="@Name" @oninput="NameTypedAsync" @onkeydown="SendOnEnterAsync" />
-            <p class="sheet__hint">Anyone with the link sees the book@(Trimmed(Name) is null ? "" : " and this name"), and nothing else of your shelf.</p>
+            <p class="sheet__hint">@ShareWords.WhoSeesWhat(named: Trimmed(Name) is not null)</p>
 
-            @if (_problem is { } problem)
+            @if (_problem?.Invoke() is { } problem)
             {
                 <Problem Reasons="[problem]" />
             }
         }
         else
         {
-            <p class="share__says" role="status"><strong>@(_sent is { } sent ? ShareLinks.Said(sent) : "The link is ready.")</strong></p>
-            <input class="pill-field share__link" type="text" readonly value="@made.Address" aria-label="The link" @onfocus="SelectLinkAsync" @ref="_linkField" />
+            <p class="share__says" role="status"><strong>@(_sent is { } sent ? ShareLinks.Said(sent) : ShareWords.LinkReady)</strong></p>
+            <input class="pill-field share__link" type="text" readonly value="@made.Address" aria-label="@ShareWords.TheLink" @onfocus="SelectLinkAsync" @ref="_linkField" />
         }
     </ChildContent>
     <Foot>
         @if (_made is null)
         {
             <button type="button" class="button button--primary" disabled="@_making" @onclick="ShareAsync">
-                @Icons.Share @(_making ? "Making the link…" : "Share link")
+                @Icons.Share @(_making ? ShareWords.MakingLink : ShareWords.ShareLink)
             </button>
         }
         else
         {
             @if (_canShare)
             {
-                <button type="button" class="button button--primary" @onclick="ShareAgainAsync">@Icons.Share Share</button>
+                <button type="button" class="button button--primary" @onclick="ShareAgainAsync">@Icons.Share @ShareWords.Share</button>
             }
             <button type="button" class="button @(_canShare ? null : "button--primary")" @onclick="CopyAsync" @ref="_copy">
-                @Icons.Copy @(_sent?.Copied == ShareOutcome.Copied ? "Copied" : "Copy link")
+                @Icons.Copy @(_sent?.Copied == ShareOutcome.Copied ? CommonWords.Copied : ShareWords.CopyLink)
             </button>
         }
     </Foot>
@@ -92,11 +92,14 @@
     /// <summary>As Library keeps it; Library is what holds to it.</summary>
     private const int NameLength = ShareLinks.LongestName;
 
-    /// <summary>The link made, and the share title it went with: the name as Library kept it.</summary>
-    private sealed record Made(string Address, string ShareTitle);
+    /// <summary>The link made, and what its share title is made of: the name as Library kept it, and the book's.</summary>
+    private sealed record Made(string Address, string? Name, string? Title)
+    {
+        public string ShareTitle => ShareWords.LinkTitle(Name, Title);
+    }
 
     private bool _making;
-    private string? _problem;
+    private Func<string>? _problem;
     private Made? _made;
     private LinkSent? _sent;
     private bool _canShare;
@@ -195,18 +198,16 @@
             {
                 _problem = made.Problem switch
                 {
-                    LibraryChangeProblem.NotSignedIn => "Your session has ended. Sign in again to share it.",
-                    LibraryChangeProblem.NoLongerThere => "This book is no longer on your shelf.",
-                    LibraryChangeProblem.Refused => made.Reasons.FirstOrDefault() ?? "That name cannot be used.",
-                    _ => "ReadingTracker could not be reached just now. Try again shortly.",
+                    LibraryChangeProblem.NotSignedIn => () => ShareWords.SessionEnded,
+                    LibraryChangeProblem.NoLongerThere => () => ShareWords.NotOnShelf,
+                    LibraryChangeProblem.Refused => () => made.Reasons.FirstOrDefault() ?? ShareWords.NameRefused,
+                    _ => () => CommonWords.Unreachable,
                 };
                 return;
             }
 
             var link = made.Value!;
-            _made = new Made(
-                ShareLinks.For(Navigation.BaseUri, BookId, link.Code),
-                link.Name is { } name ? $"{name} recommends {Title ?? "a book"}" : Title ?? "A book");
+            _made = new Made(ShareLinks.For(Navigation.BaseUri, BookId, link.Code), link.Name, Title);
             (_making, _focusCopy) = (false, true);
 
             // The link on the screen first; what the browser does with it after, however long.
@@ -227,7 +228,7 @@
         catch (HttpRequestException)
         {
             // Library answering with an error of its own, rather than a refusal.
-            _problem = "ReadingTracker could not be reached just now. Try again shortly.";
+            _problem = () => CommonWords.Unreachable;
         }
         finally
         {

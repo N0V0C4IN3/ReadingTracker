@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
@@ -5,6 +6,11 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.JSInterop;
 using ReadingTracker.Web;
 using ReadingTracker.Web.Services;
+
+// What the page says, its numbers and dates included, is written in the language picked on it
+// (Words/). The browser's own would otherwise have a hand in what was not thought of: a day named in
+// a third language, or a comma in a style, which breaks it.
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
@@ -82,6 +88,7 @@ else
 // Every client this application makes points at the Gateway, the only address this
 // application is allowed to know — never at Catalog or Library directly.
 builder.Services.AddScoped<RememberedReader>();
+builder.Services.AddScoped<ChosenLanguage>();
 builder.Services.AddScoped<ShelfChanges>();
 builder.Services.AddScoped<ShelfMemory>();
 builder.Services.AddScoped<Orientation>();
@@ -99,6 +106,8 @@ AddGatewayClient<GatewayCatalogClient>();
 AddGatewayClient<GatewayDevicesClient>();
 
 var host = builder.Build();
+
+await host.Services.GetRequiredService<ChosenLanguage>().FollowPageAsync();
 
 if (!devSignIn.Enabled)
 {

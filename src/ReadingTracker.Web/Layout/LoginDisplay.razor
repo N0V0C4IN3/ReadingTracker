@@ -11,7 +11,8 @@
 
     Signed out, that is a round button with a person on it, the same size and in the same place as
     the initial that replaces it. Its title is also its name for a screen reader. Your stats,
-    Devices and Import say it in words as well (SignInLink).
+    Devices and Import say it in words as well (SignInLink). Beside it is the site's language, which
+    a reader signed in has in the menu.
 
     Signed in, it is one round initial at the end of the bar. Tapping it opens AccountMenu:
     the name in full, the pages, and Sign out. The bar used to carry "Signed in as <name>" and a filled
@@ -37,7 +38,7 @@
         <div class="account">
             <button type="button" class="account__monogram"
                     aria-haspopup="dialog" aria-expanded="@(_open ? "true" : "false")"
-                    aria-label="@($"Account: {context.User.Identity?.Name}")"
+                    aria-label="@PageWords.Account(context.User.Identity?.Name)"
                     @onclick="Toggle">@Initial(context.User.Identity?.Name)</button>
 
             @if (_open)
@@ -47,18 +48,21 @@
         </div>
     </Authorized>
     <NotAuthorized>
-        @if (DevSignIn.Value.Enabled)
-        {
-            <DevSignInForm />
-        }
-        else
-        {
-            <button type="button" class="account__monogram account__monogram--nobody" title="Sign in with Google" @onclick="SignIn">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                    <circle cx="12" cy="8.2" r="3.7" /><path d="M4.8 20c.7-4 3.6-6 7.2-6s6.5 2 7.2 6" />
-                </svg>
-            </button>
-        }
+        <div class="account account--nobody">
+            <LanguageSwitch />
+            @if (DevSignIn.Value.Enabled)
+            {
+                <DevSignInForm />
+            }
+            else
+            {
+                <button type="button" class="account__monogram account__monogram--nobody" title="@SignInWords.WithGoogle" @onclick="SignIn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <circle cx="12" cy="8.2" r="3.7" /><path d="M4.8 20c.7-4 3.6-6 7.2-6s6.5 2 7.2 6" />
+                    </svg>
+                </button>
+            }
+        </div>
     </NotAuthorized>
 </AuthorizeView>
 
@@ -99,8 +103,8 @@
             var syncing = states.Count(kind => kind == DeviceStateKind.Syncing);
             var quiet = states.Count(kind => kind == DeviceStateKind.Quiet);
 
-            return syncing > 0 ? new(DeviceStateKind.Syncing, $"{syncing} syncing")
-                : quiet > 0 ? new(DeviceStateKind.Quiet, $"{quiet} quiet")
+            return syncing > 0 ? new(DeviceStateKind.Syncing, DeviceWords.SyncingCount(syncing))
+                : quiet > 0 ? new(DeviceStateKind.Quiet, DeviceWords.QuietCount(quiet))
                 : null;
         }
     }

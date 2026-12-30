@@ -51,14 +51,8 @@ public sealed record Poster
     {
         var year = story.Year;
         var who = string.IsNullOrWhiteSpace(name) ? null : name.Trim();
-        var period = year.IsCurrent ? $"{year.Year} so far" : $"{year.Year}";
-        var isA = (who, year.IsCurrent) switch
-        {
-            (null, true) => "I am a",
-            (null, false) => "I was a",
-            (_, true) => $"{who} is a",
-            _ => $"{who} was a",
-        };
+        var period = PosterWords.Period(year.Year, year.IsCurrent);
+        var isA = PosterWords.IsA(who, year.IsCurrent);
 
         return card switch
         {
@@ -66,11 +60,11 @@ public sealed record Poster
             {
                 Card = card,
                 Year = year.Year,
-                Heading = $"{who ?? "I"} finished",
+                Heading = PosterWords.Finished(who),
                 Period = period,
                 Figure = $"{story.Finished.Count}",
-                Says = $"{(story.Finished.Count == 1 ? "book" : "books")}\nin {year.Year}",
-                Books = [.. story.Finished.Take(MostCovers).Select(entry => new PosterBook(entry.Book?.Title ?? "A book", entry.Book?.CoverUrl))],
+                Says = PosterWords.BooksInYear(story.Finished.Count, year.Year),
+                Books = [.. story.Finished.Take(MostCovers).Select(entry => new PosterBook(entry.Book?.Title ?? BookWords.ABook, entry.Book?.CoverUrl))],
             },
             StoryCard.Kind => new()
             {
@@ -87,7 +81,7 @@ public sealed record Poster
             {
                 Card = card,
                 Year = year.Year,
-                Heading = who is null ? $"My {period}" : $"{who}’s {period}",
+                Heading = PosterWords.YearOf(who, period),
                 Period = period,
                 Bands = [.. BandsOf(story, isA)],
             },
@@ -145,30 +139,20 @@ public sealed record Poster
     }
 
     /// <summary>What the rays are, and which are amber: nothing of that where all of them are.</summary>
-    private static string RaysSaid(YearStory story)
-    {
-        const string Rays = "A ray for every day of reading, longer for more pages";
-        var share = story.Kind!.Share;
-
-        // A title may be a line long, and the share after it is what the sentence is for.
-        var title = StoryWords.Shortened(story.MostRead?.Title ?? "one book");
-
-        return story.Kind.Type switch
-        {
-            ReaderType.Weekender => $"{Rays}. The amber ones are weekends: {share} of the pages logged.",
-            ReaderType.Juggler => $"{Rays}. The amber ones are days with two books or more: {share} of them.",
-            ReaderType.DeepDiver => $"{Rays}. The amber ones are days with {title}: {share} of the pages logged.",
-            _ => $"{Rays}: {story.Year.DaysRead} of {story.Year.DaysSoFar} days.",
-        };
-    }
+    private static string RaysSaid(YearStory story) => PosterWords.Rays(
+        story.Kind!.Type,
+        story.Kind.Share,
+        story.MostRead is { } most ? StoryWords.Shortened(most.Title) : null,
+        story.Year.DaysRead,
+        story.Year.DaysSoFar);
 
     private static IEnumerable<PosterBand> BandsOf(YearStory story, string isA) => story.Sums.Select(card => card switch
     {
-        StoryCard.Pages => new PosterBand("mint", "Read", Figures.Pages(story.Pages)),
-        StoryCard.Finished => new("blue", "Finished", $"{story.Finished.Count} {(story.Finished.Count == 1 ? "book" : "books")}"),
-        StoryCard.Genres => new("rose", "Favourite genre", story.Favourite!),
-        StoryCard.Streak => new("amber", "Longest streak", Figures.Days(StoryWords.RunOf(story.Year).Days)),
-        StoryCard.MostRead => new("coral", "Most read", story.MostRead!.Title, new(story.MostRead.Title, story.MostRead.Cover)),
+        StoryCard.Pages => new PosterBand("mint", PosterWords.Read, Figures.Pages(story.Pages)),
+        StoryCard.Finished => new("blue", PosterWords.FinishedBand, Figures.Books(story.Finished.Count)),
+        StoryCard.Genres => new("rose", StoryWords.FavouriteGenre, GenreWords.Of(story.Favourite!)),
+        StoryCard.Streak => new("amber", StoryWords.LongestStreak, Figures.Days(StoryWords.RunOf(story.Year).Days)),
+        StoryCard.MostRead => new("coral", StoryWords.NameOf(StoryCard.MostRead), story.MostRead!.Title, new(story.MostRead.Title, story.MostRead.Cover)),
         StoryCard.Kind => new("deep", isA, story.Kind!.Name),
         _ => throw new ArgumentOutOfRangeException(nameof(story), card, "Not a figure of the year."),
     });

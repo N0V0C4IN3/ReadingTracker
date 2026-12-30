@@ -12,7 +12,11 @@ public enum ImportOutcome
     Failed,
 }
 
-public sealed record ImportResult(ImportedBook Book, ImportOutcome Outcome, string? Note);
+/// <param name="Says">Says why it failed, or what was left undone, in the language of the moment.</param>
+public sealed record ImportResult(ImportedBook Book, ImportOutcome Outcome, Func<string>? Says)
+{
+    public string? Note => Says?.Invoke();
+}
 
 /// <summary>
 /// Puts one imported book on the shelf through the same doors a reader uses by hand: found in
@@ -40,7 +44,7 @@ public sealed class LibraryImporter(
         var (found, problem) = await FindOrCreateAsync(book, cancellationToken);
         if (found is null)
         {
-            return new(book, ImportOutcome.Failed, problem ?? "could not be found or added to the library");
+            return new(book, ImportOutcome.Failed, problem ?? (() => ImportWords.NotFoundOrAdded));
         }
 
         // A read book keeps the day its site gave, or none when the site left it blank.
@@ -56,16 +60,16 @@ public sealed class LibraryImporter(
         {
             return new(book, ImportOutcome.Failed, adding switch
             {
-                AddToLibraryProblem.NotSignedIn => "your session ended",
-                _ => "ReadingTracker could not be reached",
+                AddToLibraryProblem.NotSignedIn => () => ImportWords.SessionEnded,
+                _ => () => ImportWords.Unreachable,
             });
         }
 
-        var notes = new List<string>();
+        var notes = new List<Func<string>>();
 
         if (statusRefused)
         {
-            notes.Add("added, but its status could not be set");
+            notes.Add(() => ImportWords.StatusNotSet);
         }
 
         if (found.TotalPages is null && book.Pages is { } pages)
@@ -73,14 +77,14 @@ public sealed class LibraryImporter(
             var counted = await library.SetPageCountAsync(entry.Id, pages, cancellationToken);
             if (!counted.Ok)
             {
-                notes.Add("its page count could not be set");
+                notes.Add(() => ImportWords.PageCountNotSet);
             }
         }
 
-        return new(book, ImportOutcome.Added, notes.Count > 0 ? string.Join("; ", notes) : null);
+        return new(book, ImportOutcome.Added, notes.Count > 0 ? () => string.Join("; ", notes.Select(note => note())) : null);
     }
 
-    private async Task<(BookSearchResult? Book, string? Problem)> FindOrCreateAsync(ImportedBook book, CancellationToken cancellationToken)
+    private async Task<(BookSearchResult? Book, Func<string>? Problem)> FindOrCreateAsync(ImportedBook book, CancellationToken cancellationToken)
     {
         if (book.Isbn is { } isbn)
         {
@@ -98,10 +102,10 @@ public sealed class LibraryImporter(
                 {
                     return (null, refused switch
                     {
-                        SearchUnavailable.NotSignedIn => "your session ended",
-                        SearchUnavailable.ProvidersUnavailable => "no book provider could be reached",
-                        SearchUnavailable.TooManyRequests => "the library did not answer in time",
-                        _ => "ReadingTracker could not be reached",
+                        SearchUnavailable.NotSignedIn => () => ImportWords.SessionEnded,
+                        SearchUnavailable.ProvidersUnavailable => () => ImportWords.NoProvider,
+                        SearchUnavailable.TooManyRequests => () => ImportWords.LibraryTooSlow,
+                        _ => () => ImportWords.Unreachable,
                     });
                 }
 
@@ -132,11 +136,11 @@ public sealed class LibraryImporter(
                 ? (created.Book, null)
                 : (null, created.Problem switch
                 {
-                    BookCreationProblem.NotSignedIn => "your session ended",
-                    BookCreationProblem.Rejected => "the library would not take it: " + string.Join(" ", created.FieldErrors.Values.SelectMany(v => v)),
-                    BookCreationProblem.IsbnAlreadyInCatalog => "the library has its ISBN but could not find it",
-                    BookCreationProblem.TooManyRequests => "the library did not answer in time",
-                    _ => "ReadingTracker could not be reached",
+                    BookCreationProblem.NotSignedIn => () => ImportWords.SessionEnded,
+                    BookCreationProblem.Rejected => () => ImportWords.LibraryRefused(created.FieldErrors.Values.SelectMany(v => v)),
+                    BookCreationProblem.IsbnAlreadyInCatalog => () => ImportWords.IsbnNotFound,
+                    BookCreationProblem.TooManyRequests => () => ImportWords.LibraryTooSlow,
+                    _ => () => ImportWords.Unreachable,
                 });
         }
     }

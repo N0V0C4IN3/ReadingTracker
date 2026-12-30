@@ -55,7 +55,7 @@
     *@
     <div class="entry__body">
         <div class="entry__head">
-            <h3 class="entry__title"><a href="@PageHref" inert="@IsSample">@(Entry.Book?.Title ?? "(catalog unreachable)")</a></h3>
+            <h3 class="entry__title"><a href="@PageHref" inert="@IsSample">@(Entry.Book?.Title ?? BookWords.Unreachable)</a></h3>
 
             @if (Entry.Book is { Authors.Count: > 0 } book)
             {
@@ -100,9 +100,9 @@
             @if (!IsSample)
             {
                 @* The bin alone, its name in a tip; the big card has room for the word (css/big-card.css). *@
-                <button type="button" class="button button--bad entry__remove" data-tip="Remove"
+                <button type="button" class="button button--bad entry__remove" data-tip="@ShelfWords.Remove"
                         aria-expanded="@(_panel == Panel.Remove ? "true" : "false")" disabled="@Working" @onclick="() => Toggle(Panel.Remove)">
-                    @Icons.Bin <span>Remove</span>
+                    @Icons.Bin <span>@ShelfWords.Remove</span>
                 </button>
             }
         </div>

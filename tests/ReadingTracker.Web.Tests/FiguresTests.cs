@@ -16,6 +16,21 @@ public class FiguresTests
         Assert.Equal(said, Figures.Pages((decimal)pages));
     }
 
+    /// <summary>The same in either language: a keyboard has one of the two, whatever the page is in.</summary>
+    [Theory]
+    [InlineData("12.5", 12.5)]
+    [InlineData("12,5", 12.5)]
+    [InlineData(" 12, ", 12.0)]
+    [InlineData("186", 186.0)]
+    [InlineData("", null)]
+    [InlineData("1,200.5", null)]
+    [InlineData("-3", null)]
+    [InlineData("many", null)]
+    public void Reads_a_number_typed_with_a_comma_or_a_point(string typed, double? number)
+    {
+        Assert.Equal((decimal?)number, Figures.Typed(typed));
+    }
+
     [Theory]
     [InlineData(1, "1 day")]
     [InlineData(4, "4 days")]

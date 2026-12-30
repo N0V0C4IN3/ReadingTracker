@@ -66,6 +66,40 @@ public sealed class GatewayLibraryClientAddTests
         Assert.Equal(AddToLibraryProblem.GatewayUnreachable, problem);
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    [InlineData(HttpStatusCode.BadGateway)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    [InlineData(HttpStatusCode.GatewayTimeout)]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    public async Task Reports_a_gateway_that_cannot_answer_rather_than_throwing(HttpStatusCode status)
+    {
+        var (client, gateway) = CreateClient();
+        gateway.Respond = _ => new HttpResponseMessage(status);
+
+        var (entry, problem) = await client.AddAsync(Guid.NewGuid(), CancellationToken.None);
+
+        Assert.Null(entry);
+        Assert.Equal(AddToLibraryProblem.GatewayUnreachable, problem);
+    }
+
+    /// <summary>The book is on the shelf by then, so it is said to be there and not lost to the error.</summary>
+    [Fact]
+    public async Task A_book_added_before_the_gateway_stopped_answering_is_still_added()
+    {
+        var (client, gateway) = CreateClient();
+        var bookId = Guid.NewGuid();
+        gateway.Respond = request => request.RequestUri!.AbsolutePath.EndsWith("/status")
+            ? new HttpResponseMessage(HttpStatusCode.BadGateway)
+            : Entry(bookId, "WantToRead");
+
+        var shelved = await client.AddAsAsync(bookId, "Reading", CancellationToken.None);
+
+        Assert.Null(shelved.Problem);
+        Assert.True(shelved.StatusRefused);
+        Assert.Equal("WantToRead", shelved.Entry!.Status);
+    }
+
     [Fact]
     public async Task Adding_as_want_to_read_is_the_add_and_nothing_more()
     {

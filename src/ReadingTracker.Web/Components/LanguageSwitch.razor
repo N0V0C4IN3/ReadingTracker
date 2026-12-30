@@ -1,0 +1,19 @@
+@using ReadingTracker.Web.Services
+@inject ChosenLanguage Chosen
+
+@*
+    EN | UA: the language of the whole site, changed where it stands. A row of the account menu, and
+    where nobody is signed in and there is no menu: on the welcome page and in the header.
+*@
+
+<div class="language">
+    <Choice T="Language" Label="@PageWords.Language" Of="Languages" Value="Spoken.Now" OnPick="Chosen.PickAsync"
+            InFull="language => (Name(language), Spoken.Code(language))" />
+</div>
+
+@code {
+    private static readonly IReadOnlyList<(Language, string)> Languages = [(Language.English, "EN"), (Language.Ukrainian, "UA")];
+
+    /// <summary>A language is called by its own name in every language.</summary>
+    private static string Name(Language language) => language == Language.Ukrainian ? "Українська" : "English";
+}

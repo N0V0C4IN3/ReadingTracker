@@ -21,7 +21,7 @@ public sealed record DeviceState(DeviceStateKind Kind, string Label)
     {
         if (device.LastUsedAt is not { } used)
         {
-            return new(DeviceStateKind.NeverUsed, "Never used");
+            return new(DeviceStateKind.NeverUsed, DeviceWords.NeverUsed);
         }
 
         // The Gateway coarsens LastUsedAt to the minute, and the reader's clock may run a little
@@ -29,10 +29,10 @@ public sealed record DeviceState(DeviceStateKind Kind, string Label)
         var since = now - used;
         if (since < TimeSpan.FromDays(1))
         {
-            return new(DeviceStateKind.Syncing, "Syncing");
+            return new(DeviceStateKind.Syncing, DeviceWords.Syncing);
         }
 
         var days = (int)Math.Floor(since.TotalDays);
-        return new(DeviceStateKind.Quiet, days == 1 ? "Quiet 1 day" : $"Quiet {days} days");
+        return new(DeviceStateKind.Quiet, DeviceWords.Quiet(days));
     }
 }

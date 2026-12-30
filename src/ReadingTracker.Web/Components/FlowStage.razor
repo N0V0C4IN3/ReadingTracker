@@ -38,7 +38,7 @@
                 class="flow__slot @(place.Lit ? "flow__slot--lit" : null) @(position == At ? "flow__slot--front" : null)"
                 style="@place.Style"
                 disabled="@(!place.Lit)"
-                aria-label="@(position == At && OnOpen.HasDelegate ? $"Open {jacket.Title}" : $"Show {jacket.Title} by {jacket.Author}")"
+                aria-label="@(position == At && OnOpen.HasDelegate ? BookWords.Open(jacket.Title) : BookWords.Show(jacket.Title, jacket.Author))"
                 @onclick="() => PickAsync(position)">
             <span class="cover cover--@jacket.Tone" style="@jacket.CoverStyle">
                 <span class="cover__title">@jacket.Title</span>

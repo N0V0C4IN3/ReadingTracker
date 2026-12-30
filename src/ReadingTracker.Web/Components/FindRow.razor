@@ -16,16 +16,18 @@ else
 }
 
 @code {
+    private string Title => Entry is { Book: null } ? BookWords.Unreachable : Book.Title;
+
     private RenderFragment Shown => @<text>
         <span class="find__jacket" aria-hidden="true">
-            @BookText.Initial(Book.Title)
+            @BookText.Initial(Title)
             @if (Book.CoverUrl is { } cover)
             {
                 <img src="@cover" alt="" decoding="async" />
             }
         </span>
         <span class="find__words">
-            <strong>@Book.Title</strong>
+            <strong>@Title</strong>
             @if (Book.Authors.Count > 0)
             {
                 <span>@string.Join(", ", Book.Authors)</span>

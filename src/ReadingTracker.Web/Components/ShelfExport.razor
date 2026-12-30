@@ -10,13 +10,13 @@
 *@
 
 <section class="import__export" aria-labelledby="export-heading">
-    <h2 id="export-heading">Export your shelf</h2>
-    <p>Your whole shelf as one CSV in Goodreads' layout. StoryGraph, Hardcover and Goodreads all import it, and so does this page.</p>
-    <p class="hint">It leaves out your reading sessions, bookmarks, reading goals, how you track each book, and page counts you set yourself (the count you read by goes in as the book's).</p>
-    <button type="button" class="button" @onclick="ExportAsync" disabled="@_exporting">@(_exporting ? "Making the file…" : "Download the CSV")</button>
+    <h2 id="export-heading">@ImportWords.ExportYourShelf</h2>
+    <p>@ImportWords.WhatIsInIt</p>
+    <p class="hint">@ImportWords.WhatIsNotInIt</p>
+    <button type="button" class="button" @onclick="ExportAsync" disabled="@_exporting">@(_exporting ? ImportWords.MakingFile : ImportWords.Download)</button>
     @if (_note is { } note)
     {
-        <p class="notice @(note.Failed ? "notice--bad" : "")" role="alert">@note.Text</p>
+        <p class="notice @(note.Failed ? "notice--bad" : "")" role="alert">@note.Says()</p>
     }
 </section>
 
@@ -25,9 +25,9 @@
     private Note? _note;
 
     /// <summary>Why no file came: a shelf with nothing on it, or one that failed.</summary>
-    private sealed record Note(string Text, bool Failed);
+    private sealed record Note(Func<string> Says, bool Failed);
 
-    private static readonly Note NotLoaded = new("Your shelf could not be loaded, so nothing was downloaded. Try again in a moment.", Failed: true);
+    private static readonly Note NotLoaded = new(() => ImportWords.ShelfNotLoaded, Failed: true);
 
     private async Task ExportAsync()
     {
@@ -39,8 +39,8 @@
             _note = await ShelfAsync() switch
             {
                 ShelfFile.Ready file => await SaveAsync(file),
-                ShelfFile.Empty => new("There is nothing on your shelf to export yet.", Failed: false),
-                ShelfFile.SignedOut => new("You have been signed out. Sign in again to export your shelf.", Failed: true),
+                ShelfFile.Empty => new(() => ImportWords.NothingToExport, Failed: false),
+                ShelfFile.SignedOut => new(() => ImportWords.SignedOut, Failed: true),
                 _ => NotLoaded,
             };
         }
@@ -77,7 +77,7 @@
         }
         catch (JSException)
         {
-            return new("The browser would not save the file. Try again in a moment.", Failed: true);
+            return new(() => ImportWords.NotSaved, Failed: true);
         }
     }
 }

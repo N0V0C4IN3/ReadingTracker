@@ -233,6 +233,10 @@
     quotes: "\201C" "\201D";
 }
 
+.quotes__text:lang(uk) {
+    quotes: "\AB" "\BB";
+}
+
 .quotes__text::before {
     content: open-quote;
 }

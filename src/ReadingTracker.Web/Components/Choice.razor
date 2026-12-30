@@ -6,7 +6,8 @@
     @foreach (var (value, words) in Of)
     {
         var on = value.Equals(Value);
-        <button type="button" aria-pressed="@(on ? "true" : "false")" @onclick="() => PickAsync(value)">@words</button>
+        var (name, language) = InFull?.Invoke(value) ?? default;
+        <button type="button" aria-pressed="@(on ? "true" : "false")" aria-label="@name" lang="@language" @onclick="() => PickAsync(value)">@words</button>
     }
 </div>
 
@@ -20,6 +21,10 @@
     /// <summary>The one chosen, which may be neither.</summary>
     [Parameter]
     public T? Value { get; set; }
+
+    /// <summary>What one drawn as an abbreviation is called to a screen reader, and the language of that name.</summary>
+    [Parameter]
+    public Func<T, (string Name, string Language)>? InFull { get; set; }
 
     [Parameter]
     public EventCallback<T> OnPick { get; set; }

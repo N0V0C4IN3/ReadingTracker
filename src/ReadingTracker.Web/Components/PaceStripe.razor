@@ -23,8 +23,8 @@
         <dl class="stripe">
             @ReadFigure(pace, finished)
 
-            @Figure("pages a day", pace.PagesADay is { } rate ? Figures.Rate(rate) : null)
-            @Figure(pace.DaysRead == 1 ? "day read" : "days read", pace.DaysRead?.ToString())
+            @Figure(ProgressWords.PagesADay(pace.PagesADay), pace.PagesADay is { } rate ? Figures.Rate(rate) : null)
+            @Figure(ProgressWords.DaysRead(pace.DaysRead), pace.DaysRead?.ToString())
 
             @FinishFigure(pace, finished)
         </dl>
@@ -56,7 +56,7 @@
         value is null
             ? @<div class="stripe__figure stripe__figure--none">
                 <dt>@label</dt>
-                <dd><strong aria-hidden="true">—</strong><span class="visually-hidden">not known yet</span></dd>
+                <dd><strong aria-hidden="true">—</strong><span class="visually-hidden">@CommonWords.NotKnownYet</span></dd>
             </div>
             : @<div class="stripe__figure">
                 <dt>@label</dt>
@@ -69,26 +69,26 @@
             // "read" under a percent with no pages to say, in percent as in pages: the stripe is a
             // row of labelled figures, and one without its label stands out. The card drops it
             // (ProgressBar), where the percent sits alone beside its bar.
-            ? Figure(PagesOf(pace, finished) ?? "read", $"{percent}%", accent: true)
+            ? Figure(PagesOf(pace, finished) ?? ProgressWords.AmountRead, $"{percent}%", accent: true)
             : Figure(Entry.AmountRead switch
             {
-                AmountRead.NotStarted => "nothing logged yet",
-                AmountRead.NeedsPageCount => "set a page count",
-                _ => "no page count",
+                AmountRead.NotStarted => ProgressWords.NothingLoggedYet,
+                AmountRead.NeedsPageCount => ProgressWords.NeedsPageCount,
+                _ => ProgressWords.NoPageCount,
             }, null);
 
     /// <summary>What the percent comes to in pages: "all 300 pages", "120 of 300 pages", or null with no pages to say.</summary>
     private static string? PagesOf(ReadingPace pace, bool finished) =>
         pace.PageCount is not { } of ? null
-        : finished ? $"all {of} pages"
-        : pace.PagesRead is { } read ? $"{Figures.Trim(read)} of {of} pages"
+        : finished ? ProgressWords.AllPages(of)
+        : pace.PagesRead is { } read ? ProgressWords.PagesReadOf(read, of)
         : null;
 
     /// <summary>The day it was finished, or the day this pace would finish it, or a dash.</summary>
     private RenderFragment FinishFigure(ReadingPace pace, bool finished) =>
-        finished ? Figure("finished", Entry.FinishedOn is { } finishedOn ? Day(finishedOn) : null)
-        : pace.FinishOn is { } finishOn ? Figure("finish at this pace", Day(finishOn))
-        : Figure("finish date", null);
+        finished ? Figure(ProgressWords.FinishedOn, Entry.FinishedOn is { } finishedOn ? Day(finishedOn) : null)
+        : pace.FinishOn is { } finishOn ? Figure(ProgressWords.FinishAtThisPace, Day(finishOn))
+        : Figure(ProgressWords.FinishDate, null);
 
     private static string Day(DateOnly day) => Figures.Day(day, DateOnly.FromDateTime(DateTime.Now));
 }

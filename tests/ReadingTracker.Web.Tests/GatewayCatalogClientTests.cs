@@ -111,6 +111,21 @@ public sealed class GatewayCatalogClientTests
         Assert.Equal(SearchUnavailable.GatewayUnreachable, problem);
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    [InlineData(HttpStatusCode.BadGateway)]
+    [InlineData(HttpStatusCode.GatewayTimeout)]
+    public async Task Reports_when_the_gateway_could_not_get_a_search_answered(HttpStatusCode status)
+    {
+        var (client, gateway) = CreateClient();
+        gateway.Respond = _ => new HttpResponseMessage(status);
+
+        var (page, problem) = await client.SearchAsync("Anything", page: 1, CancellationToken.None);
+
+        Assert.Null(page);
+        Assert.Equal(SearchUnavailable.GatewayUnreachable, problem);
+    }
+
     [Fact]
     public async Task Sends_whatever_was_typed_as_one_query_for_catalog_to_make_sense_of()
     {

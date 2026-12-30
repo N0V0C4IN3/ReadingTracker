@@ -11,7 +11,7 @@ public static class QuoteText
     public static string ForCopy(string passage, IReadOnlyList<string>? authors, string? title)
     {
         var source = string.Join(", ", new[] { BookText.Byline(authors, null), title }.OfType<string>());
-        var quoted = $"“{passage.Trim()}”";
+        var quoted = QuoteWords.Quoted(passage.Trim());
 
         return source.Length == 0 ? quoted : $"{quoted} — {source}";
     }

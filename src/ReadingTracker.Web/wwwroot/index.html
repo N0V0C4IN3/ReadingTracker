@@ -164,6 +164,28 @@
          to stop; CSS can only reach the transitions, not the timer driving them. -->
     <script>
         window.readingTracker = {
+            // The page's language (Services/ChosenLanguage.cs), which the scripts and styles go by too.
+            language: () => document.documentElement.lang,
+            speak: language => {
+                document.documentElement.lang = language;
+                window.readingTracker.sayAgain();
+                try {
+                    localStorage.setItem("readingtracker.language", language);
+                } catch {
+                    // No storage: spoken until the page is closed.
+                }
+            },
+
+            // What this file says itself, before the app is here to: in English, with the Ukrainian in data-uk.
+            sayAgain: () => {
+                for (const said of document.querySelectorAll("[data-uk]")) {
+                    const label = said.hasAttribute("aria-label");
+                    said.dataset.en ??= label ? said.ariaLabel : said.textContent;
+                    const words = said.dataset[document.documentElement.lang];
+                    label ? said.setAttribute("aria-label", words) : said.textContent = words;
+                }
+            },
+
             prefersStillness: () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
 
             // Whether the window matches a breakpoint, for Services/MatchedMedia.cs. The stylesheets ask the same.
@@ -273,6 +295,25 @@
                 ]);
             }
         };
+
+        // The language somebody picked here before, or else the first of the browser's own that the
+        // site speaks, or English. Before the first paint, which is the loading screen's.
+        {
+            const spoken = code => ["uk", "en"].find(language => new RegExp(`^${language}\\b`, "i").test(code));
+            let picked;
+            try {
+                picked = localStorage.getItem("readingtracker.language");
+            } catch {
+                // No storage: nothing was picked.
+            }
+            document.documentElement.lang = spoken(picked) ?? (navigator.languages ?? [navigator.language]).map(spoken).find(Boolean) ?? "en";
+
+            // The headings' Cyrillic, fetched now rather than once a heading is drawn; a page in English does without.
+            if (document.documentElement.lang === "uk") {
+                document.head.append(Object.assign(document.createElement("link"),
+                    { rel: "preload", href: "fonts/besley-cyrillic.woff2", as: "font", type: "font/woff2", crossOrigin: "" }));
+            }
+        }
     </script>
 
     <!-- Before the first paint on purpose: it decides which way the site opens. -->
@@ -309,7 +350,7 @@
          of #app the moment the root component renders. -->
     <div id="app">
         <div class="splash">
-            <div class="splash__name" role="img" aria-label="ReadingTracker, loading">
+            <div class="splash__name" role="img" aria-label="ReadingTracker, loading" data-uk="ReadingTracker, завантаження">
                 <svg class="wordmark" viewBox="0 -8 1311 158">
                     <use href="#wm-reading" class="wordmark__read" />
                     <use href="#wm-tracker" class="wordmark__left" />
@@ -322,9 +363,11 @@
     <script>window.readingTracker.open?.();</script>
 
     <div id="blazor-error-ui">
-        Something went wrong.
-        <a href="." class="reload">Reload</a>
+        <span data-uk="Щось пішло не так.">Something went wrong.</span>
+        <a href="." class="reload" data-uk="Перезавантажити">Reload</a>
     </div>
+
+    <script>window.readingTracker.sayAgain();</script>
 
     <!-- Menus, sheets and panels come and go smoothly (js/motion.js). -->
     <script type="module" src="js/motion#[.{fingerprint}].js"></script>

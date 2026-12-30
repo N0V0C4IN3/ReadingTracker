@@ -3,23 +3,24 @@
 
 @*
     LoginDisplay's menu, there only while it is open: the pages, then the way out, under the reader's
-    name. Popup is the menu and the phone's sheet round it.
+    name, and the site's language, which is a setting and no page, last above the way out. Popup is the
+    menu and the phone's sheet round it.
 *@
 
-<Popup Title="@Name" Under="Signed in" Arrows OnClose="OnClose">
+<Popup Title="@Name" Under="@PageWords.SignedIn" Arrows OnClose="OnClose">
     <ChildContent>
         <div class="sheet__rows">
             <a class="list-row @On("")" href="" aria-current="@Here("")" @onclick="OnClose">
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M5.5 20V5H9v15M9 20V8h3.500v12M12.5 9.200l3.3-.9L19 20" /></svg>
-                <span class="list-row__words">Your shelf</span>
+                <span class="list-row__words">@ShelfWords.YourShelf</span>
             </a>
             <a class="list-row @On("reading")" href="reading" aria-current="@Here("reading")" @onclick="OnClose">
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10" /></svg>
-                <span class="list-row__words">Your stats</span>
+                <span class="list-row__words">@StoryWords.YourStats</span>
             </a>
             <a class="list-row @On("devices")" href="devices" aria-current="@Here("devices")" @onclick="OnClose">
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2" /><path d="M9 7h6M9 10.500h6M9 14h3.5" /></svg>
-                <span class="list-row__words">Devices</span>
+                <span class="list-row__words">@DeviceWords.Devices</span>
                 @if (Devices is { } summary)
                 {
                     <span class="pill pill--@summary.Kind.ToString().ToLowerInvariant()">
@@ -33,12 +34,18 @@
             </a>
             <a class="list-row @On("import")" href="import" aria-current="@Here("import")" @onclick="OnClose">
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v14M4.5 14.5 8 18l3.5-3.500M16 20V6M12.5 9.5 16 6l3.5 3.5" /></svg>
-                <span class="list-row__words">Import and export</span>
+                <span class="list-row__words">@ImportWords.ImportAndExport</span>
             </a>
+            <div class="language-row">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.6 2.4 3.7 5.2 3.7 8.5s-1.1 6.1-3.7 8.5c-2.6-2.4-3.7-5.2-3.7-8.5s1.1-6.1 3.7-8.5z" /></svg>
+                @* The switch is called this to a screen reader already. *@
+                <span class="list-row__words" aria-hidden="true">@PageWords.Language</span>
+                <LanguageSwitch />
+            </div>
         </div>
     </ChildContent>
     <Foot>
-        <button type="button" class="button button--outlined" @onclick="OnSignOut">@Icons.Out Sign out</button>
+        <button type="button" class="button button--outlined" @onclick="OnSignOut">@Icons.Out @SignInWords.SignOut</button>
         @* Which build this is, so the one a phone is running can be told at a glance. *@
         <p class="account__version">@BuildVersion.Current</p>
     </Foot>

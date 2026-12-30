@@ -321,6 +321,11 @@
 @media (max-width: 40rem) {
     .stats { gap: 1rem; }
     .stats__play { min-height: 11rem; padding: 1.25rem; }
+    /* «статистика» beside the year, on the narrowest phone too. */
+    .stats__heading h1:lang(uk) { font-size: min(1.75rem, 7.1vw); }
+    /* «Ваш 2026 на сьогодні», clear of the jackets. */
+    .stats__play-words:lang(uk) { flex: 1 1 0; }
+    .stats__play-words:lang(uk) strong { max-width: min-content; }
     /* Smaller on the narrowest, where they would lie over the words. */
     .stats__fan { --jacket: min(4.6rem, 4.6rem - (390px - 100vw) * 0.55); padding-right: 0.25rem; }
     .stats__fan .jacket + .jacket { margin-left: calc(var(--jacket) * -0.63); }

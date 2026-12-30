@@ -13,8 +13,8 @@
 <AddProblemNotice Problem="Problem" />
 
 @* Said in words only on a wide window's panel (css/search.css); the group has it as its name everywhere. *@
-<p class="preview__as" aria-hidden="true">Add it as</p>
-<div class="status preview__statuses" role="group" aria-label="Add it as">
+<p class="preview__as" aria-hidden="true">@SearchWords.AddItAs</p>
+<div class="status preview__statuses" role="group" aria-label="@SearchWords.AddItAs">
     @foreach (var status in ReadingStatuses.AddableAs)
     {
         <button type="button"
@@ -27,7 +27,7 @@
     }
 </div>
 <button type="button" class="button button--primary button--large preview__add" disabled="@Adding" @onclick="() => OnAdd.InvokeAsync(_status)">
-    @(Adding ? "Adding…" : "Add to shelf")
+    @(Adding ? SearchWords.Adding : SearchWords.AddToShelf)
 </button>
 
 @code {

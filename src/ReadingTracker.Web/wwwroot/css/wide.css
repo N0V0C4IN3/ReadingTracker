@@ -319,6 +319,14 @@
                 width: 158px;
             }
 
+            &:has(.status__trigger--wanttoread) .entry__head:lang(uk)::before {
+                width: 166px;
+            }
+
+            &:has(.status__trigger--finished) .entry__head:lang(uk)::before {
+                width: 158px;
+            }
+
             /* With a panel under it too: the title stays where it was. */
             &:has(> .entry__body > :is(.panel, .sheet__problem)) .entry__head {
                 grid-column: 2 / -1;

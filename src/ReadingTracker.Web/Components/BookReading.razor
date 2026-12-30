@@ -48,7 +48,7 @@
             <div class="book-wide__two">
                 <div class="book-wide__col">
                     <section>
-                        <h2 class="group">About</h2>
+                        <h2 class="group">@BookWords.About</h2>
                         @ChildContent
                     </section>
                     @if (Sessions is { Count: > 0 })
@@ -165,8 +165,8 @@ else
             @if (!Finished && Entry.Bookmark is { } bookmark)
             {
                 <p class="progress__device">
-                    On your device: <strong>@Figures.Trim(bookmark.Percent)%</strong>
-                    <span class="progress__device-when">@bookmark.ReportedAt.ToLocalTime().ToString("d MMM, HH:mm")</span>
+                    <Marked In="@ProgressWords.OnYourDevice(bookmark.Percent)" Context="percent"><strong>@percent</strong></Marked>
+                    <span class="progress__device-when">@Dates.WithTime(bookmark.ReportedAt.LocalDateTime)</span>
                 </p>
             }
         </text>;
@@ -218,7 +218,7 @@ else
             @if (_quotes is { Count: > 0 } quotes)
             {
                 <section class="quotes-preview">
-                    <h2 class="group history__eyebrow">Quotes <span>· @quotes.Count</span></h2>
+                    <h2 class="group history__eyebrow">@QuoteWords.Quotes <span>· @quotes.Count</span></h2>
                     <ol class="quotes__list">
                         @foreach (var quote in quotes.Take(Previewed))
                         {
@@ -231,7 +231,7 @@ else
                             aria-haspopup="dialog"
                             aria-expanded="@(_quotesOpen ? "true" : "false")"
                             @onclick="() => OpenQuotes(null)">
-                        @AllQuotes(quotes.Count)
+                        @QuoteWords.OpenAll(quotes.Count)
                     </button>
                 </section>
             }
@@ -243,7 +243,7 @@ else
             {
                 <section class="history">
                     <h2 class="group history__eyebrow">
-                        History <span>· @(logged.Count == 1 ? "1 session" : $"{logged.Count} sessions")</span>
+                        @LogWords.History <span>· @LogWords.Sessions(logged.Count)</span>
                     </h2>
                     @if (Phone.Is)
                     {
@@ -292,10 +292,10 @@ else
     private RenderFragment Ops =>
         @<text>
             <button type="button" class="button" aria-expanded="@(_panel == Panel.Settings ? "true" : "false")" @onclick="() => Toggle(Panel.Settings)" disabled="@Working">
-                @Icons.Sliders Settings
+                @Icons.Sliders @BookWords.Settings
             </button>
             <button type="button" class="button button--bad" aria-expanded="@(_panel == Panel.Remove ? "true" : "false")" @onclick="() => Toggle(Panel.Remove)" disabled="@Working">
-                @Icons.Bin <span>Remove<span class="@(Wide.Is ? "visually-hidden" : null)"> from shelf</span></span>
+                @Icons.Bin <span><Marked In="@BookWords.RemoveFromShelf" Context="where"><span class="@(Wide.Is ? "visually-hidden" : null)">@where</span></Marked></span>
             </button>
         </text>;
 
@@ -336,14 +336,6 @@ else
     private string AllId => $"quotes-all-{Entry.Id:N}";
 
     private static string PickId(Guid quote) => $"quote-pick-{quote:N}";
-
-    /// <summary>The way into the sheet, said for what is in it: the rest, or the ones already shown.</summary>
-    private static string AllQuotes(int count) => count switch
-    {
-        1 => "Open the quote",
-        2 => "Open both quotes",
-        _ => $"All {count} quotes",
-    };
 
     /// <summary>Whether a correction form is open in the history, which then shows the reasons itself.</summary>
     private bool _correcting;

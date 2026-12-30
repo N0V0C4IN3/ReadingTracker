@@ -72,7 +72,7 @@ main:has(.welcome:not(.shelf-kept[hidden] *)) {
     font-size: 25px;
     font-weight: 700;
     line-height: 1.07;
-    letter-spacing: -.03em;
+    letter-spacing: calc(-.03em * var(--tight));
     text-wrap: balance;
 }
 
@@ -110,10 +110,12 @@ main:has(.welcome:not(.shelf-kept[hidden] *)) {
     filter: brightness(1.07);
 }
 
+/* The logo at the left edge, where the header has it, and on a wide screen in the middle. */
 .welcome__bar {
     display: flex;
-    justify-content: center;
-    padding: calc(24px + env(safe-area-inset-top)) 16px 0;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(14px + env(safe-area-inset-top)) 16px 0;
 }
 
 .welcome__bar .wordmark {
@@ -342,7 +344,7 @@ main:has(.welcome:not(.shelf-kept[hidden] *)) {
     font-size: 25px;
     font-weight: 500;
     line-height: 1.24;
-    letter-spacing: -.025em;
+    letter-spacing: calc(-.025em * var(--tight));
     text-wrap: balance;
 }
 
@@ -368,10 +370,17 @@ main:has(.welcome:not(.shelf-kept[hidden] *)) {
     }
 
     .welcome__bar {
-        padding: 26px 16px;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        padding: 18px 24px;
+    }
+
+    .welcome__bar .language {
+        justify-self: end;
     }
 
     .welcome__bar .wordmark {
+        grid-column: 2;
         width: 223px;
     }
 

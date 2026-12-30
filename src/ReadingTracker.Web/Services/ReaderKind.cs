@@ -32,43 +32,43 @@ public sealed class ReaderKind
     private const decimal PagesOfOneBook = 0.75m;
 
     private readonly Func<ReadingDay, bool> _shows;
+    private readonly Func<string> _book;
+    private readonly Func<IReadOnlyList<KindReason>> _reasons;
 
-    private ReaderKind(ReaderType type, string name, string yearTitle, string rays, Func<ReadingDay, bool> shows, IReadOnlyList<KindReason> reasons)
+    private ReaderKind(ReaderType type, Func<ReadingDay, bool> shows, Func<string> book, Func<IReadOnlyList<KindReason>> reasons)
     {
         Type = type;
-        Name = name;
-        YearTitle = yearTitle;
-        Rays = rays;
-        Reasons = reasons;
         _shows = shows;
+        _book = book;
+        _reasons = reasons;
     }
 
     public ReaderType Type { get; }
 
     /// <summary>What to call them: "Weekender". Goes after "a".</summary>
-    public string Name { get; }
+    public string Name => KindWords.Name(Type);
 
     /// <summary>
     /// What the name means, and the mark that earns it. Of anybody of the kind, not of this reader,
     /// whose own figures are the <see cref="Reasons"/>.
     /// </summary>
-    public string Meaning => Type switch
+    public string Meaning => KindWords.Meaning(Type, Type switch
     {
-        ReaderType.Weekender => $"Somebody whose reading waits for the weekend: at least {Percent(WeekendPages)} of the pages they log are read on a Saturday or Sunday.",
-        ReaderType.DailyReader => $"Somebody who reads nearly every day: on at least {Percent(DaysOfTheYear)} of the days in the year.",
-        ReaderType.Juggler => $"Somebody with several books going at once: two or more on at least {Percent(DaysOfManyBooks)} of the days they read.",
-        ReaderType.DeepDiver => $"Somebody who sinks into one book: at least {Percent(PagesOfOneBook)} of the pages they log come from it.",
-        _ => "Somebody who reads a bit of everything: no one habit, such as weekends or a single book, stands out.",
-    };
+        ReaderType.Weekender => Percent(WeekendPages),
+        ReaderType.DailyReader => Percent(DaysOfTheYear),
+        ReaderType.Juggler => Percent(DaysOfManyBooks),
+        ReaderType.DeepDiver => Percent(PagesOfOneBook),
+        _ => null,
+    });
 
     /// <summary>The year in a few words: "A year of weekends".</summary>
-    public string YearTitle { get; }
+    public string YearTitle => KindWords.Year(Type);
 
     /// <summary>What the picked-out rays of the burst are: "weekends".</summary>
-    public string Rays { get; }
+    public string Rays => KindWords.Rays(Type, _book());
 
     /// <summary>The first is the share that makes them the kind, but for a Steady Hand, whom none does.</summary>
-    public IReadOnlyList<KindReason> Reasons { get; }
+    public IReadOnlyList<KindReason> Reasons => _reasons();
 
     /// <summary>That share: "45%".</summary>
     public string Share => Reasons[0].Figure;
@@ -101,41 +101,43 @@ public sealed class ReaderKind
         var best = year.BestWeekday;
         var biggest = year.BiggestDay;
         // What there is to say instead in a year of pages nobody knows.
-        var perDay = year.PagesPerDayRead > 0 ? PagesReason(year.PagesPerDayRead, "on a day you read") : null;
-        var run = new KindReason($"{year.Longest!.Days}", year.Longest.Days == 1 ? "day in a row, your longest" : "days in a row, your longest");
-        var books = new KindReason($"{year.Books.Count}", year.Books.Count == 1 ? "book open over the year" : "books open over the year");
+        KindReason? PerDay() => year.PagesPerDayRead > 0 ? KindWords.OnADayRead(year.PagesPerDayRead) : null;
+        KindReason Run() => KindWords.LongestRun(year.Longest!.Days);
+        KindReason Books() => KindWords.BooksOpen(year.Books.Count);
+        string Book() => year.TitleOf(top.EntryId);
 
+        // Said each time they are asked for, since the language can change under a year already told.
         return (past >= 1m ? type : ReaderType.SteadyHand) switch
         {
-            ReaderType.Weekender => new(type, "Weekender", "A year of weekends", "weekends", IsWeekend,
+            ReaderType.Weekender => new(type, IsWeekend, Book, () =>
             [
-                new(Percent(weekend), "of the pages you logged were on a Saturday or Sunday"),
-                PagesReason(best.Pages, $"on an average {best.Day}, your best day"),
-                PagesReason(biggest!.Pages, $"on your biggest day, {StoryWords.On(biggest.Date, "dddd d MMMM")}"),
+                KindWords.OnWeekends(Percent(weekend)),
+                KindWords.OnBestDay(best.Pages, best.Day),
+                KindWords.OnBiggestDay(biggest!.Pages, biggest.Date),
             ]),
-            ReaderType.DailyReader => new(type, "Daily Reader", "Hardly a day missed", "every day you read", _ => true,
+            ReaderType.DailyReader => new(type, _ => true, Book, () =>
             [
-                new(Percent(daily), $"of days with some reading, {year.DaysRead} of {year.DaysSoFar}"),
-                run,
-                perDay ?? books,
+                KindWords.OfDays(Percent(daily), year.DaysRead, year.DaysSoFar),
+                Run(),
+                PerDay() ?? Books(),
             ]),
-            ReaderType.Juggler => new(type, "Juggler", "A year of many books", "days with two books or more", ManyBooks,
+            ReaderType.Juggler => new(type, ManyBooks, Book, () =>
             [
-                new(Percent(many), "of the days you read had two books or more"),
-                books,
-                new($"{year.Days.Values.Max(day => day.Books.Count)}", "books on your fullest day"),
+                KindWords.OfManyBooks(Percent(many)),
+                Books(),
+                KindWords.OnFullestDay(year.Days.Values.Max(day => day.Books.Count)),
             ]),
-            ReaderType.DeepDiver => new(type, "Deep Diver", "A year deep in one book", $"days with {year.TitleOf(top.EntryId)}", day => day.Books.Any(book => book.EntryId == top.EntryId),
+            ReaderType.DeepDiver => new(type, day => day.Books.Any(book => book.EntryId == top.EntryId), Book, () =>
             [
-                new(Percent(one), $"of the pages you logged were from {year.TitleOf(top.EntryId)}"),
-                new($"{top.DaysRead}", top.DaysRead == 1 ? "day spent with it" : "days spent with it"),
-                PagesReason(top.MostInADay, "of it in one day"),
+                KindWords.OfOneBook(Percent(one), Book()),
+                KindWords.DaysWithIt(top.DaysRead),
+                KindWords.MostInADay(top.MostInADay),
             ]),
-            _ => new(ReaderType.SteadyHand, "Steady Hand", "A steady year", "every day you read", _ => true,
+            _ => new(ReaderType.SteadyHand, _ => true, Book, () =>
             [
-                new($"{year.DaysRead}", "days with some reading"),
-                books,
-                perDay ?? run,
+                KindWords.DaysRead(year.DaysRead),
+                Books(),
+                PerDay() ?? Run(),
             ]),
         };
     }
@@ -148,7 +150,4 @@ public sealed class ReaderKind
 
     /// <summary>Rounded down, so a share short of all of it never says 100%.</summary>
     private static string Percent(decimal share) => $"{(int)(share * 100m)}%";
-
-    private static KindReason PagesReason(decimal pages, string of) =>
-        pages < 0.5m ? new("<1", $"page {of}") : Figures.Whole(pages) is var figure && figure == "1" ? new(figure, $"page {of}") : new(figure, $"pages {of}");
 }

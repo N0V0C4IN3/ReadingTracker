@@ -7,7 +7,9 @@
 #   - a 1000-line budget per source file, measured against where the branch left develop: a file
 #     may not cross it, and a file already past it may grow by at most 50 lines in a branch.
 #     Splitting such a file is the way to make room. Only files the branch changes are measured,
-#     and a file git sees as moved is measured against where it came from.
+#     and a file git sees as moved is measured against where it came from;
+#   - words written on a screen rather than in Words/, where every text the site says is kept in
+#     each of its languages (tools/web-words.pl, ADR-0023).
 #
 # Run from anywhere: bash tools/check-web.sh
 set -u
@@ -40,6 +42,11 @@ dropped -webkit-box-reflect "-webkit-box-reflect([[:space:]]*:|['\"\`])|webkitBo
 # A second theme, however it is asked for.
 dropped 'The light theme' "data-theme|prefers-color-scheme|light-dark[[:space:]]*\\(" \
     'the app is dark only (#331), so a colour is said once, on :root'
+
+# Words outside Words/.
+if ! git ls-files -z -- "$web/*.cs" "$web/*.razor" | xargs -0 perl tools/web-words.pl; then
+    fail "these are words on a screen: say them in $web/Words, where each text is kept in every language (docs/agents/web-frontend.md)."
+fi
 
 # The line budget.
 base=$(git merge-base HEAD origin/develop 2>/dev/null)

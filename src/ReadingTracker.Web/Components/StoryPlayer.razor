@@ -19,7 +19,7 @@
     a mouse only: to a keyboard and a screen reader the buttons are the way.
 *@
 
-<div class="story" role="dialog" aria-modal="true" aria-label="Your @Story.Year.Year as a story" tabindex="-1" inert="@_sharing" data-card="@Card" @ref="_root">
+<div class="story" role="dialog" aria-modal="true" aria-label="@StoryWords.YearAsStory(Story.Year.Year)" tabindex="-1" inert="@_sharing" data-card="@Card" @ref="_root">
     <section class="story__card field--@StoryCardView.ColourOf(Card)">
         <div class="story__head">
             <div class="story__bars">
@@ -30,8 +30,8 @@
                 }
             </div>
             <div class="story__top">
-                <p class="story__name">Your @Story.Year.Year</p>
-                <button type="button" class="story__close" aria-label="Close, back to your stats" @onclick="OnClose">
+                <p class="story__name">@StoryWords.YourYear(Story.Year.Year, soFar: false)</p>
+                <button type="button" class="story__close" aria-label="@StoryWords.CloseStory" @onclick="OnClose">
                     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
                 </button>
             </div>
@@ -62,34 +62,34 @@
             {
                 <button type="button" class="story__share" @onclick="() => _sharing = true" @ref="_share">
                     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2M5 4.8 8 1.8l3 3M3.5 8v5a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V8" /></svg>
-                    Share
+                    @ShareWords.Share
                 </button>
             }
             <div class="story__turn">
                 @if (_at < Last)
                 {
-                    <button type="button" class="story__stop" aria-label="@(_stopped ? "Play" : "Pause")" @onclick="StopOrRun">
+                    <button type="button" class="story__stop" aria-label="@(_stopped ? StoryWords.Play : StoryWords.Pause)" @onclick="StopOrRun">
                         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="@(_stopped ? "M5.5 3.5v9L12.5 8z" : "M5.5 3.5v9M10.5 3.5v9")" /></svg>
                     </button>
                 }
-                <button type="button" aria-label="Previous card" disabled="@(_at == 0)" @onclick="() => GoTo(_at - 1)">
+                <button type="button" aria-label="@StoryWords.PreviousCard" disabled="@(_at == 0)" @onclick="() => GoTo(_at - 1)">
                     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
                 </button>
                 @if (_at < Last)
                 {
-                    <button type="button" aria-label="Next card" @onclick="() => GoTo(_at + 1)">
+                    <button type="button" aria-label="@StoryWords.NextCard" @onclick="() => GoTo(_at + 1)">
                         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
                     </button>
                 }
                 else
                 {
-                    <button type="button" class="story__done" @onclick="OnClose">Done</button>
+                    <button type="button" class="story__done" @onclick="OnClose">@CommonWords.Done</button>
                 }
             </div>
         </div>
 
         @* What a screen reader is told as a card arrives. *@
-        <p class="visually-hidden" aria-live="polite">@_said</p>
+        <p class="visually-hidden" aria-live="polite">@StoryWords.Said(Card, Story, _at + 1, Last + 1)</p>
     </section>
 </div>
 
@@ -123,7 +123,6 @@
     private bool _sharing;
     private bool _toShare;
     private string _name = "";
-    private string? _said;
     private string? _mostRead;
     private int _played = -1;
     private bool _gone;
@@ -153,8 +152,6 @@
         {
             _mostRead = LargeCover.Of(most.Cover, StoryCardView.MostReadWidth);
         }
-
-        Say();
     }
 
     /// <summary>A card's bar: full once it has been, filling while it is up. The last one's has nothing to fill for.</summary>
@@ -185,21 +182,6 @@
         }
 
         (_at, _stopped) = (card, false);
-        Say();
-    }
-
-    private void Say()
-    {
-        var place = $"{StoryWords.NameOf(Card)}, card {_at + 1} of {Last + 1}.";
-
-        if (Card == StoryCard.EveryDay)
-        {
-            _said = place;
-            return;
-        }
-
-        var words = StoryWords.Of(Card, Story);
-        _said = $"{place} {words.Question} {words.Answer} {words.Unit}. {words.Says}";
     }
 
     /// <summary>An arrow key, from js/story.js: 1 for the next card, -1 for the one before.</summary>

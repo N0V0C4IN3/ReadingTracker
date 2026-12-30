@@ -49,7 +49,7 @@
 
     .entry-slot--big .entry__title {
         font: 700 27px/1.15 var(--serif);
-        letter-spacing: -.025em;
+        letter-spacing: calc(-.025em * var(--tight));
         text-wrap: balance;
     }
 
@@ -164,6 +164,11 @@
 
     .entry-slot--big .button--log {
         width: 11rem;
+    }
+
+    .entry-slot--big .button--log:lang(uk) {
+        width: 12.5rem;
+        padding-inline: 0.5rem;
     }
 
     .big__from {

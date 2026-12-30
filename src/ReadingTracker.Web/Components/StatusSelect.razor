@@ -13,7 +13,7 @@
             aria-expanded="@(_open ? "true" : "false")"
             @onclick="() => _open = !_open"
             disabled="@(Disabled && !_open)">
-        <span class="visually-hidden">Reading status:</span>
+        <span class="visually-hidden">@ShelfWords.ReadingStatusIs</span>
         <i class="status__dot" aria-hidden="true"></i>
         @ReadingStatuses.Label(Entry.Status)
         <span class="status__chevron">@Icons.Down</span>
@@ -21,7 +21,7 @@
 
     @if (_open)
     {
-        <Popup Title="Reading status" Under="@Entry.Book?.Title" Headed="false" Arrows Class="status__menu" OnClose="() => _open = false">
+        <Popup Title="@ShelfWords.ReadingStatus" Under="@Entry.Book?.Title" Headed="false" Arrows Class="status__menu" OnClose="() => _open = false">
             <StatusRows Among="ReadingStatuses.All" Value="@(_picked ?? Entry.Status)" OnPick="PickAsync" />
             @if (_asked)
             {

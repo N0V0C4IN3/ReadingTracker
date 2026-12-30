@@ -14,7 +14,7 @@
     var max = series.Max;
 
     <figure class="chart">
-        <figcaption class="group chart__eyebrow">Pages a day <span>· last three weeks</span></figcaption>
+        <figcaption class="group chart__eyebrow">@ProgressWords.PagesADayChart <span>· @ProgressWords.LastThreeWeeks</span></figcaption>
 
         <p class="visually-hidden">@Summary(series)</p>
 
@@ -39,20 +39,17 @@
         </div>
 
         <div class="chart__axis" aria-hidden="true">
-            <span>@series.Days[0].Day.ToString("d MMM")</span>
-            <span>Today</span>
+            <span>@Dates.Short(series.Days[0].Day)</span>
+            <span>@CommonWords.Today</span>
         </div>
 
         @if (series.LeftOut > 0)
         {
-            <p class="hint">
-                @(series.LeftOut == 1 ? "One session logged in percent is" : $"{series.LeftOut} sessions logged in percent are")
-                left out: set a page count to include @(series.LeftOut == 1 ? "it" : "them").
-            </p>
+            <p class="hint">@ProgressWords.LeftOut(series.LeftOut)</p>
         }
         else if (max == 0)
         {
-            <p class="hint">Nothing logged in the last three weeks.</p>
+            <p class="hint">@ProgressWords.NothingInThreeWeeks</p>
         }
     </figure>
 }
@@ -64,13 +61,10 @@
 
     private static string Label(DayPages day)
     {
-        var when = day.Day == DateOnly.FromDateTime(DateTime.Now) ? "Today" : day.Day.ToString("d MMM");
+        var when = day.Day == DateOnly.FromDateTime(DateTime.Now) ? CommonWords.Today : Dates.Short(day.Day);
 
-        return day.Pages > 0 ? $"{when} · {Figures.Trim(day.Pages)} {(day.Pages == 1 ? "page" : "pages")}" : $"{when} · nothing";
+        return ProgressWords.DayInChart(when, day.Pages);
     }
 
-    private static string Summary(DailyPages series) =>
-        series.ReadingDays == 0
-            ? "No pages read in the last three weeks."
-            : $"About {Math.Round(series.Total)} pages read over {series.ReadingDays} {(series.ReadingDays == 1 ? "day" : "days")} in the last three weeks, at most {Math.Round(series.Max)} in a day.";
+    private static string Summary(DailyPages series) => ProgressWords.ChartInWords(series.Total, series.ReadingDays, series.Max);
 }

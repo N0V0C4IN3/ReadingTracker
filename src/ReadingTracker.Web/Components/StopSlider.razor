@@ -13,13 +13,13 @@
 *@
 
 <div class="stop @(Range.Read == 0 ? "stop--unread" : null)" style="--read: @Fraction(Range.Read); --to: @Fraction(Stop)">
-    <button type="button" class="round" aria-label="@(Range.Pages ? "One page back" : "One percent back")"
+    <button type="button" class="round" aria-label="@(Range.Pages ? LogWords.OnePageBack : LogWords.OnePercentBack)"
             disabled="@(Stop <= Range.Read)" @onclick="() => OnStop.InvokeAsync(Stop - 1)">@Icons.Minus</button>
-    <input class="stop__range" type="range" @ref="_slider" aria-label="Stopped at"
+    <input class="stop__range" type="range" @ref="_slider" aria-label="@LogWords.StoppedAt"
            min="0" max="@Range.Total" step="1" value="@Stop" data-floor="@Range.Read"
            aria-valuetext="@($"{Range.Place(Stop)}, {Range.Gain(Stop)}")"
            @oninput="Slid" />
-    <button type="button" class="round" aria-label="@(Range.Pages ? "One page on" : "One percent on")"
+    <button type="button" class="round" aria-label="@(Range.Pages ? LogWords.OnePageOn : LogWords.OnePercentOn)"
             disabled="@(Stop >= Range.Total)" @onclick="() => OnStop.InvokeAsync(Stop + 1)">@Icons.Plus</button>
 </div>
 

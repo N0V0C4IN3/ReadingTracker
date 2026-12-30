@@ -10,7 +10,7 @@
     <div class="book__reveal-inner">
         @if (Book is { Categories.Count: > 0 } placed)
         {
-            <ul class="book__categories" aria-label="Categories">
+            <ul class="book__categories" aria-label="@BookWords.Categories">
                 @foreach (var category in placed.Categories)
                 {
                     <li class="chip chip--tag">@category</li>

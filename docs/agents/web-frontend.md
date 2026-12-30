@@ -2,7 +2,28 @@
 
 Most review findings on `ReadingTracker.Web` PRs are a second copy of something that already exists: status colours copied a fourth time, `ReaderDays.Of` written again inline, a second cover flow beside `CoverFlow.razor`. Before writing a helper, a rule, a JS module or a style, find its row here and use the existing piece. If you add a new shared piece, add its row.
 
-## Words and numbers (`Services/`)
+## What the site says (`Words/`)
+
+Every text a reader reads or hears lives here, and `tools/check-web.sh` fails on one written anywhere else (ADR-0023). A new text is a member of its part's class, named for what it says, with both languages in it: `Say("Log reading", "Записати читання")`. The page has `@ShelfWords.Empty`.
+
+| Job | Use |
+| --- | --- |
+| A text for a part of the site | That part's class: `ShelfWords`, `BookWords`, `ProgressWords`, `LogWords`, `QuoteWords`, `ShareWords`, `SearchWords`, `GoalWords`, `StoryWords` (Your stats), `KindWords`, `PosterWords`, `DeviceWords`, `ImportWords`, `SignInWords`, `WelcomeWords`, `PageWords` (the account menu and the page that is not there); `CommonWords` for Save, Cancel, Today and "could not be reached" |
+| A text with an amount, a status or a title in it | A function given the thing itself (`LogWords.Log(36, "Pages")`), never an English phrase already made of it: another language words the whole of it differently |
+| A sentence with one part set apart, a link or a name in bold | A `Phrase`, drawn with `<Marked In="@X" Context="words"><a …>@words</a></Marked>` |
+| A text to show later: why something failed, a note | Keep what to say, not the text: `Func<string>? _problem = () => CommonWords.Unreachable`, or the problem itself. A `static readonly` or a parameter's default holds no text either |
+| Numbers as text: "12.5", "36 pages", "12%", "5 books", "under a page", "3 weeks ago", durations, "186 of 490 pages", a rate, a day | `Figures` (`Much` for an amount in the unit it was logged in) |
+| A genre in words; `Genre.Of` gives its key | `GenreWords` |
+| The language now, and changing it under a page already drawn | `Spoken` (`Now`, `Switch`). A component hears of it by being a `SpokenComponent`, which `_Imports.razor` makes every one; a base class of your own starts from it |
+| The reader picking a language; which one a visit starts in | `LanguageSwitch`; `ChosenLanguage` and the script in `index.html`'s head |
+| A word beside a number, in Ukrainian | `Noun` in `Words/Ukrainian.cs`: `Noun.Page.For(n)` beside it, `Of(n)` after "з", `After(n)` after a verb, and `Count…` for both together; `Ukrainian.By` for anything else that has forms |
+| A day, a month, a time, a weekday | `Dates` (`Short`, `Long`, `WithYear`, `Weekday`, …), never `ToString("d MMM")`, which writes in English whatever the page is in |
+| A number on the page, in a field, and typed by a reader | `Figures.Trim` or `Whole`; `Figures.InField`; `Figures.Typed`, which takes a comma and a point. In a style, a path or an address: `StoryCardView.Percent` or `CultureInfo.InvariantCulture`, never `Figures` |
+| A style only Ukrainian needs | `:lang(uk)` beside the rule it changes. A heading with a letter-spacing has `calc(… * var(--tight))` (`css/type.css`) |
+| Words in `index.html` itself | `data-uk` beside the English |
+| Words a script writes itself | `js/words.js` |
+
+## Rules and numbers (`Services/`)
 
 | Job | Use |
 | --- | --- |
@@ -12,13 +33,12 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 | What the shelf shows: a status tab's books, or what a search on the shelf finds | `ShelfView` (`OnTab`, `Matching`; `Large` for the one book a wide shelf shows large, `CountOn` for a tab's count) |
 | Which build this is, as a label (`v1.2.0 · 2a90984`) | `BuildVersion.Current`, `BuildVersion.Label` (docs/releasing.md) |
 | How much of a book is read (pages, percent, nothing, unknown length) | `AmountRead`. Library works it out; a display only reads it |
-| Where an open Log reading form stands: the place said, kept through a change of unit, the amount to send and the button's words. "36 pages" | `LogPlace` (`Much`); a stop's range is `StopRange` |
+| Where an open Log reading form stands: the place said, kept through a change of unit, the amount to send and the button's words | `LogPlace`; a stop's range is `StopRange` |
 | A History day being restated, and a day as Library is told it | `StatedDay` (`Midnight`) |
-| Numbers as text: "12.5", "1 page", "under a page", "3 weeks ago", durations, "186 of 490 pages", a rate, a day | `Figures` |
 | The colour a book in hand has got to, green to amber | `Warmth.Of`, put on a card as `--warmth` |
 | A Quote as text to paste somewhere: the passage in quotes, then author and title, never the note | `QuoteText.ForCopy` |
 | Authors and imprint as a byline, the edition line's facts, the letter on a cover with no picture; a search result's title, authors and length, each in words when it is not known | `BookText` (`Byline`, `EditionFacts`, `Initial`; `Title`, `Authors`, `Length`) |
-| Adding a book as the status the reader picked (Finished meaning today), and what they are told when the status did not take | `GatewayLibraryClient.AddAsPickedAsync`, `Shelved.NoteFor` |
+| Adding a book as the status the reader picked (Finished meaning today), and what to tell them when the status did not take | `GatewayLibraryClient.AddAsPickedAsync`, `Shelved.NoteFor` |
 | Whether one Book is on the reader's shelf, without reading the shelf | `GatewayLibraryClient.GetEntryForBookAsync` |
 | A shared book's address (the public page and a recommendation's code), and sharing one: made, read | `ShareLinks.For`; `GatewayLibraryClient.RecommendAsync`, `ReadRecommendationAsync` |
 | A request anybody may make, sent with no token (a Book's public page) | `GatewayAuthorizationHandler.Anonymously`; `GatewayCatalogClient.CoverAddress` for a jacket from the allowed hosts only |
@@ -116,7 +136,7 @@ Most review findings on `ReadingTracker.Web` PRs are a second copy of something 
 ## Styles (`wwwroot/css/app.css`)
 
 - **Colours.** Green ground, gold for what is the app's own: page titles, the open tab, Search, the header off a book's page, Finished (`--amber`, `--amber-hover`, `--amber-soft`, `--amber-ink`). `--accent` is the reading colour: the shelf's green, a jacket's hue on its page, or a book's own warmth on its card. A page's ground is `--ground`, never `--page`, which is what a jacket's hue is mixed into. The Gateway's link previews keep a copy of these tokens (`Previews/DarkTheme.cs`).
-- **The headings' font.** `var(--serif)`, Besley at 700 or 900, for page and book titles and the large figures. `css/type.css` serves it from `wwwroot/fonts/`; it has no Cyrillic, so those titles are in Georgia. Everything a reader operates stays in the system sans.
+- **The headings' font.** `var(--serif)`, Besley at 700 or 900, for page and book titles and the large figures. `css/type.css` serves it from `wwwroot/fonts/`; a page fetches its Cyrillic file only when it has a Cyrillic heading. Everything a reader operates stays in the system sans.
 - **Status colours.** Every status dot reads `--dot`, set in one place in `app.css` from the statuses' own tokens, on a card and in a list alike: `--status-alive` (want to read, reading), `--status-done` (finished), `--ink-faint` (on hold, dropped). Never from `--accent`, which a jacket repaints. Add a new list's class to those selectors (and to the ring rule under them). Don't write the colours again.
 - **Pop-ups, menus and sheets.** See `ui-overlays.md`.
 - **A capped, scrolling list.** An item whose `overflow` is not visible may be squeezed below its content in a flex column with a capped height, rather than the column scrolling: give the list's items `flex-shrink: 0`.

@@ -20,21 +20,21 @@
     where that is (see ReadingYear).
 *@
 
-<PageTitle>Your stats · ReadingTracker</PageTitle>
+<PageTitle>@CommonWords.Tab(StoryWords.YourStats)</PageTitle>
 
 <AuthorizeView>
     <Authorizing>
         <Settling />
     </Authorizing>
     <NotAuthorized>
-        <p class="notice"><SignInLink>Sign in</SignInLink> to see your stats.</p>
+        <p class="notice"><Marked In="@StoryWords.SignInFirst" Context="words"><SignInLink>@words</SignInLink></Marked></p>
     </NotAuthorized>
     <Authorized>
         @* A story in the address is what is opened, so a first load waits for it (js/opening.js). *@
         <section class="stats" data-waiting="@StoryToCome">
             <div class="stats__heading">
-                <h1 tabindex="-1" @ref="_heading">Your stats</h1>
-                <nav class="stats__years" aria-label="Year">
+                <h1 tabindex="-1" @ref="_heading">@StoryWords.YourStats</h1>
+                <nav class="stats__years" aria-label="@StoryWords.Year">
                     <a href="reading?year=@(Year - 1)" aria-label="@(Year - 1)">
                         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
                     </a>
@@ -57,13 +57,13 @@
             @if (_failed)
             {
                 <div class="notice notice--bad" role="alert">
-                    <p>Your stats could not be fetched just now. Try again shortly.</p>
-                    <button type="button" class="button" @onclick="TryAgainAsync">Try again</button>
+                    <p>@StoryWords.NotFetched</p>
+                    <button type="button" class="button" @onclick="TryAgainAsync">@StoryWords.TryAgain</button>
                 </div>
             }
             else if (_story is not { } story)
             {
-                <p class="visually-hidden" role="status">Loading your @Year</p>
+                <p class="visually-hidden" role="status">@StoryWords.LoadingYear(Year)</p>
                 <div class="stats__year" aria-hidden="true">
                     <span class="stats__play bone"></span>
                     <span class="stats__tiles">
@@ -81,17 +81,17 @@
                 @if (story.Cards[0] == StoryCard.Nothing)
                 {
                     var words = StoryWords.Of(StoryCard.Nothing, story);
-                    <p class="notice">@words.Answer in @story.Year.Year@(story.Year.IsCurrent ? " yet" : null). @words.Says</p>
+                    <p class="notice">@StoryWords.NothingIn(story.Year.Year, story.Year.IsCurrent) @words.Says</p>
                 }
                 else
                 {
-                    <a class="stats__play field--amber" href="@AddressOf(story, story.Cards[0])" aria-label="Play your @story.Year.Year as a story">
+                    <a class="stats__play field--amber" href="@AddressOf(story, story.Cards[0])" aria-label="@StoryWords.PlayYear(story.Year.Year)">
                         <span class="stats__play-words">
-                            <span>@(story.Year.IsCurrent ? $"Your {story.Year.Year} so far" : $"Your {story.Year.Year}")</span>
-                            <strong>@(story.Year.DaysRead > 0 ? StoryWords.Of(StoryCard.AllInOne, story).Answer : $"{story.Finished.Count} finished")</strong>
+                            <span>@StoryWords.YourYear(story.Year.Year, story.Year.IsCurrent)</span>
+                            <strong>@(story.Year.DaysRead > 0 ? StoryWords.Of(StoryCard.AllInOne, story).Answer : StoryWords.FinishedCount(story.Finished.Count))</strong>
                             <span class="stats__play-button">
                                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L13 8z" /></svg>
-                                Play the story
+                                @StoryWords.PlayTheStory
                             </span>
                         </span>
                         <span class="stats__fan">
@@ -116,7 +116,7 @@
                     </ul>
                 }
                 </div>
-                <p class="visually-hidden" role="status">@(_waiting ? $"Loading your {Year}" : null)</p>
+                <p class="visually-hidden" role="status">@(_waiting ? StoryWords.LoadingYear(Year) : null)</p>
             }
         </section>
 

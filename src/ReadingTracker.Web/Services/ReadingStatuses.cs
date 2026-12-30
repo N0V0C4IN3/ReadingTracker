@@ -32,10 +32,5 @@ public static class ReadingStatuses
             ? $"{Label(entry.Status)} · {percent}%"
             : Label(entry.Status);
 
-    public static string Label(string status) => status switch
-    {
-        "WantToRead" => "Want to read",
-        "OnHold" => "On hold",
-        _ => status,
-    };
+    public static string Label(string status) => ShelfWords.Status(status);
 }

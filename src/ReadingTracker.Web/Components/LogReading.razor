@@ -31,7 +31,7 @@
 else if (Phone.Is)
 {
     @* One sheet through both steps, so the glass grows or shrinks between them (Sheet). *@
-    <Sheet Title="@(_when is null ? Name : "Day and time")"
+    <Sheet Title="@(_when is null ? Name : LogWords.DayAndTime)"
            Under="@Title"
            Step="@(_when is null ? "log" : "when")"
            OnBack="@(_when is null ? default : EventCallback.Factory.Create(this, LeaveWhen))"
@@ -42,7 +42,7 @@ else if (Phone.Is)
 else
 {
     <CardPanel Title="@Name" OnClose="OnClose">
-        <Head><span class="panel__aside">Track by @TrackBy</span></Head>
+        <Head><span class="panel__aside">@LogWords.TrackBy @TrackBy</span></Head>
         <ChildContent>
             <div class="logging">
                 @if (Place.Range is not null)
@@ -53,15 +53,15 @@ else
                 else
                 {
                     @Number
-                    <span class="panel__soft">@(Pages ? "pages read" : "% read")</span>
+                    <span class="panel__soft">@(Pages ? LogWords.PagesReadAfter(Place.Typed) : LogWords.PercentReadAfter)</span>
                 }
             </div>
             <div class="logging__day">
-                <Choice T="DateOnly" Label="The day you read" Of="Days" Value="_said.On" OnPick="on => { _said = _said with { On = on }; LeaveDay(); }" />
-                <input class="pill-field" type="date" aria-label="Another day" max="@Iso(Today)" value="@Iso(_said.On)" @key="_dayDrawn" @onblur="LeaveDay" @onchange="e => _said = _said with { On = Picked(e, _said.On) }" />
+                <Choice T="DateOnly" Label="@LogWords.DayYouRead" Of="Days" Value="_said.On" OnPick="on => { _said = _said with { On = on }; LeaveDay(); }" />
+                <input class="pill-field" type="date" aria-label="@LogWords.AnotherDay" max="@Iso(Today)" value="@Iso(_said.On)" @key="_dayDrawn" @onblur="LeaveDay" @onchange="e => _said = _said with { On = Picked(e, _said.On) }" />
                 <label class="panel__soft">
-                    <input class="pill-field pill-field--minutes" type="number" min="1" inputmode="numeric" placeholder="Optional" value="@_said.Minutes" @onchange="e => _said = _said with { Minutes = Minutes(e) }" />
-                    minutes
+                    <input class="pill-field pill-field--minutes" type="number" min="1" inputmode="numeric" placeholder="@LogWords.MinutesHint" value="@_said.Minutes" @onchange="e => _said = _said with { Minutes = Minutes(e) }" />
+                    @LogWords.MinutesAfter(_said.Minutes)
                 </label>
                 @Go
             </div>
@@ -116,7 +116,7 @@ else
         public When Longer(int by) => this with { Minutes = (Minutes ?? 0) + by is > 0 and var minutes ? minutes : null };
     }
 
-    private static readonly (string, string)[] Units = [("Pages", "Pages"), ("Percentage", "Percentage")];
+    private static IReadOnlyList<(string, string)> Units => [("Pages", LogWords.Pages), ("Percentage", LogWords.Percentage)];
 
     private Said? _place;
     private When _said = new(DateOnly.FromDateTime(DateTime.Now), null);
@@ -132,19 +132,19 @@ else
 
     private bool Pages => Unit != "Percentage";
 
-    private string Name => Starting ? "Start reading" : "Log reading";
+    private string Name => Starting ? LogWords.StartReading : LogWords.LogReading;
 
-    private string NumberLabel => Pages ? "Pages read" : "Percent read";
+    private string NumberLabel => Pages ? LogWords.PagesRead : LogWords.PercentRead;
 
     private LogPlace Place => new(Unit, PageCount, Read, _place);
 
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
 
-    private static IReadOnlyList<(DateOnly, string)> Days => [(Today, "Today"), (Today.AddDays(-1), "Yesterday")];
+    private static IReadOnlyList<(DateOnly, string)> Days => [(Today, CommonWords.Today), (Today.AddDays(-1), CommonWords.Yesterday)];
 
-    private string SaidWhen =>
-        (_said.On == Today ? "Today" : _said.On == Today.AddDays(-1) ? "Yesterday" : Figures.Day(_said.On, Today))
-        + (_said.Minutes is { } minutes ? $", {minutes} min" : null);
+    private string SaidWhen => LogWords.DayAndMinutes(
+        _said.On == Today ? CommonWords.Today : _said.On == Today.AddDays(-1) ? CommonWords.Yesterday : Figures.Day(_said.On, Today),
+        _said.Minutes);
 
     /// <summary>The phone's first step.</summary>
     private RenderFragment Logging =>
@@ -165,7 +165,7 @@ else
                 <span class="list-row__words">@SaidWhen</span>
                 @if (_said == new When(Today, null))
                 {
-                    <span class="logging__when">Day and time</span>
+                    <span class="logging__when">@LogWords.DayAndTime</span>
                 }
                 @Icons.On
             </button>
@@ -175,53 +175,53 @@ else
     /// <summary>The step after it, from that row.</summary>
     private RenderFragment DayAndTime =>
         @<text>
-            <Choice T="DateOnly" Label="The day you read" Of="Days" Value="_when!.On" OnPick="on => { _when = _when with { On = on }; LeaveDay(); }" />
+            <Choice T="DateOnly" Label="@LogWords.DayYouRead" Of="Days" Value="_when!.On" OnPick="on => { _when = _when with { On = on }; LeaveDay(); }" />
             <label class="sheet__line">
-                Another day
+                @LogWords.AnotherDay
                 <input class="pill-field" type="date" max="@Iso(Today)" value="@Iso(_when.On)" @key="_dayDrawn" @onblur="LeaveDay" @onchange="e => _when = _when with { On = Picked(e, _when.On) }" />
             </label>
-            <p class="sheet__label">How long it took</p>
+            <p class="sheet__label">@LogWords.HowLong</p>
             <div class="step">
-                <button type="button" class="round" aria-label="Five minutes less" disabled="@(_when.Minutes is null)" @onclick="() => _when = _when.Longer(-5)">@Icons.Minus</button>
+                <button type="button" class="round" aria-label="@LogWords.FiveMinutesLess" disabled="@(_when.Minutes is null)" @onclick="() => _when = _when.Longer(-5)">@Icons.Minus</button>
                 <p class="sheet__figure sheet__figure--mid" role="status">
                     @if (_when.Minutes is { } minutes)
                     {
-                        <text>@minutes <small>minutes</small></text>
+                        <Marked In="@LogWords.Minutes(minutes)" Context="words"><small>@words</small></Marked>
                     }
                     else
                     {
-                        <small>Not set</small>
+                        <small>@CommonWords.NotSet</small>
                     }
                 </p>
-                <button type="button" class="round" aria-label="Five minutes more" @onclick="() => _when = _when.Longer(5)">@Icons.Plus</button>
+                <button type="button" class="round" aria-label="@LogWords.FiveMinutesMore" @onclick="() => _when = _when.Longer(5)">@Icons.Plus</button>
             </div>
-            <p class="sheet__hint">You can leave the time out.</p>
+            <p class="sheet__hint">@LogWords.TimeCanBeLeftOut</p>
         </text>;
 
     private RenderFragment UseThisDay =>
-        @<button type="button" class="button button--primary" disabled="@_dayRefused" @onclick="UseWhen">Use this day</button>;
+        @<button type="button" class="button button--primary" disabled="@_dayRefused" @onclick="UseWhen">@LogWords.UseThisDay</button>;
 
     private RenderFragment PlaceRead =>
         @<text>
             <p class="sheet__figure">@Place.Stop@(Pages ? null : "%")</p>
-            <p class="logging__of">@(Pages ? $"of {Place.Range?.Total} pages" : "of the book") · <strong>+@LogPlace.Much(Place.Amount, Unit)</strong></p>
+            <p class="logging__of">@(Pages ? LogWords.OfPages(Place.Range?.Total) : LogWords.OfTheBook) · <strong>+@Figures.Much(Place.Amount, Unit)</strong></p>
         </text>;
 
     private RenderFragment Slider =>
         @<StopSlider Range="Place.Range!" Stop="Place.Stop" OnStop="stop => _place = Place.SlidTo(stop)" />;
 
     private RenderFragment Number =>
-        @<NumberStep Label="@NumberLabel" Of="@(Pages ? "page" : "percent")" Value="Place.Typed"
+        @<NumberStep Label="@NumberLabel" Percent="!Pages" Value="Place.Typed"
                      ValueChanged="typed => _place = typed is { } amount ? new Said(amount, Unit) : null" OnEnter="LogAsync" />;
 
     private RenderFragment TrackBy =>
-        @<Choice T="string" Label="Track by" Of="Units" Value="@(_switching ?? Unit)" OnPick="TrackByAsync" />;
+        @<Choice T="string" Label="@LogWords.TrackBy" Of="Units" Value="@(_switching ?? Unit)" OnPick="TrackByAsync" />;
 
     private bool CanLog => Place.Amount > 0 && !_logging && _switching is null && !_dayRefused;
 
     private RenderFragment Go =>
         @<button type="button" class="button button--primary" disabled="@(!CanLog && !IsSample)" @onclick="LogAsync">
-            @(_logging ? "Saving…" : Place.Asks(Phone.Is))
+            @(_logging ? CommonWords.Saving : Place.Asks(Phone.Is))
         </button>;
 
     protected override void OnInitialized()
