@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SessionStart hook, and after `gh pr merge`: deletes the local branches already merged into
+# SessionStart hook: deletes the local branches already merged into
 # origin/develop, where work lands (docs/releasing.md), and the remote-tracking refs of branches
 # deleted on GitHub.
 #

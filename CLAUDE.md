@@ -4,6 +4,8 @@
 
 Issues live in GitHub Issues on this repo, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
+Its labels, and who may move an issue between states, are in `docs/agents/triage-labels.md`.
+
 ### Domain docs
 
 Single-context: `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
@@ -15,6 +17,10 @@ Before adding a helper, component, script or style to `ReadingTracker.Web`, chec
 ### Looking at a change
 
 A change to what the web frontend shows is looked at before it is called reviewed, verified or ready to check: `/verify` drives the app. One that touches a text field on a phone, or what decides a phone's screen (search, sheets, orientation), also passes the keyboard check in `docs/agents/mobile-keyboard-check.md`.
+
+### Testing and fixing bugs
+
+Before reproducing, fixing, testing or filing a bug, read `docs/agents/qa.md`: the rules, the test commands, where tests go and who may use the local stack. `docs/qa-checklist.md` lists what should work and what tests it.
 
 ### Pop-ups, menus and sheets
 
