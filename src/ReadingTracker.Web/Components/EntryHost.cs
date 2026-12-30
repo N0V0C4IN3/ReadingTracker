@@ -16,7 +16,7 @@ namespace ReadingTracker.Web.Components;
 /// <see cref="Reasons"/> in Library's own words; a session that has ended is the whole page's
 /// problem and goes up as <see cref="OnSignedOut"/>.
 /// </summary>
-public abstract class EntryHost : ComponentBase
+public abstract class EntryHost : SpokenComponent
 {
     [Inject]
     protected GatewayLibraryClient Library { get; set; } = default!;

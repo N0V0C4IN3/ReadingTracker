@@ -29,8 +29,9 @@ drawn, and both languages stand in that one member.**
 - A sentence with one part set apart, a link or a name in bold, is a `Phrase`, drawn by `Marked`:
   where that part falls is the language's affair, not the page's.
 - Every component is a `SpokenComponent` (`_Imports.razor`). `Spoken.Switch` changes the language and
-  has each one draw itself again where it stands. Parameters are not set again, so nothing is
-  fetched twice and no form goes back to how it opened.
+  has each one draw itself again where it stands, all in one go. A parent drawn again may hand a child
+  the parameters it already has, as it may at any time, so `OnParametersSet` fetches nothing and puts
+  no form back for those.
 - The words the scripts write themselves are in `wwwroot/js/words.js`.
 - `tools/check-web.sh` fails on words written on a screen anywhere else, and on a text in `Words/` with
   only one of the two languages (`tools/web-words.pl`).
@@ -46,8 +47,8 @@ assembly, chosen when the app starts, where changing it means loading the page a
 that has it is twice the size, for everybody, and changing culture means loading the page again.
 
 **The language as a cascading value, or a key on the router**, would also draw everything again. The
-first sets every component's parameters again, which here re-reads a shelf and clears a form; the
-second builds the page anew.
+first reaches only a component that asks for the value, which one can forget to; the second builds
+the page anew.
 
 **An event each component subscribes to** needs each one to unsubscribe as it goes, and one that
 forgets is kept for good. `Spoken` holds components weakly instead.

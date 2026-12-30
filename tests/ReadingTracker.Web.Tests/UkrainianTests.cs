@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
+using ReadingTracker.Web.Services;
 
 namespace ReadingTracker.Web.Tests;
 
@@ -96,6 +97,23 @@ public sealed partial class UkrainianTests : IDisposable
 
         Assert.True(genres.Count > 20, $"only {genres.Count} genres were found in Genre.cs");
         Assert.All(genres, genre => Assert.Matches(@"\p{IsCyrillic}", GenreWords.Of(genre)));
+    }
+
+    [Theory]
+    [InlineData("1 з ваших 2 книг. Стільки ж має класика.", "Fantasy", "Classics")]
+    [InlineData("1 з ваших 3 книг. Стільки ж мають класика і поезія.", "Fantasy", "Classics", "Poetry")]
+    public void One_genre_with_as_many_books_has_them_and_two_have(string said, params string[] genres)
+    {
+        var finished = genres.Select(genre => new LibraryEntry(
+            Guid.NewGuid(), Guid.NewGuid(), "Finished", "Pages", DateTimeOffset.UnixEpoch, new DateOnly(2026, 3, 1), null, null,
+            new BookDetails(genre, [], null, null, null, [genre]), null, null));
+        var year = ReadingYear.From(2026, new ReadingSpan([], []), new DateOnly(2026, 9, 28), TimeZoneInfo.Utc);
+
+        var words = StoryWords.Of(StoryCard.Genres, new YearStory(year, finished.ToList(), null)).Says;
+
+        // Which of them comes first is the story's affair.
+        Assert.Equal(said.Split(". ")[0], words.Split(". ")[0]);
+        Assert.Matches(genres.Length == 2 ? @"Стільки ж має \w+\.$" : @"Стільки ж мають \w+ і \w+\.$", words);
     }
 
     /// <summary>Every text that needs nothing to be said, in both languages: none is empty, and none was given the English twice.</summary>

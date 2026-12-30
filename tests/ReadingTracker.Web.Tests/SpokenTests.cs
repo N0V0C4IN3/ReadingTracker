@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -37,6 +38,18 @@ public sealed class SpokenTests : IDisposable
         Assert.Equal("Ukrainian: 186", form.ToHtmlString());
         Assert.Equal(1, Form.Opened);
     });
+
+    /// <summary>One that is not does not hear of a change, and is in the other language only while a parent happens to draw it again.</summary>
+    [Fact]
+    public void Every_component_hears_of_it()
+    {
+        var components = typeof(SpokenComponent).Assembly.GetTypes()
+            .Where(type => typeof(IComponent).IsAssignableFrom(type) && !typeof(LayoutComponentBase).IsAssignableFrom(type))
+            .ToList();
+
+        Assert.True(components.Count > 50, $"only {components.Count} components were found");
+        Assert.All(components, component => Assert.True(typeof(SpokenComponent).IsAssignableFrom(component), $"{component.Name} is not a SpokenComponent"));
+    }
 
     [Fact]
     public Task The_language_it_is_already_in_draws_nothing() => _renderer.Dispatcher.InvokeAsync(async () =>

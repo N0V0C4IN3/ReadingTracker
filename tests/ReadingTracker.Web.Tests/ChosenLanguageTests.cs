@@ -28,16 +28,16 @@ public sealed class ChosenLanguageTests : IDisposable
     }
 
     [Fact]
-    public async Task A_pick_changes_the_page_and_the_app()
+    public void A_pick_changes_the_page_and_the_app()
     {
         var page = new Page { Language = "en" };
 
-        await new ChosenLanguage(page).PickAsync(Language.Ukrainian);
+        new ChosenLanguage(page).Pick(Language.Ukrainian);
 
         Assert.Equal(("uk", Language.Ukrainian), (page.Language, Spoken.Now));
     }
 
-    private sealed class Page : IJSRuntime
+    private sealed class Page : IJSInProcessRuntime
     {
         public string? Language { get; set; }
 
@@ -56,5 +56,8 @@ public sealed class ChosenLanguageTests : IDisposable
 
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args) =>
             InvokeAsync<TValue>(identifier, args);
+
+        public TResult Invoke<TResult>(string identifier, params object?[]? args) =>
+            InvokeAsync<TResult>(identifier, args).Result;
     }
 }

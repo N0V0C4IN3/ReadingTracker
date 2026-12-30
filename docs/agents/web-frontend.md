@@ -18,7 +18,7 @@ Every text a reader reads or hears lives here, and `tools/check-web.sh` fails on
 | The reader picking a language; which one a visit starts in | `LanguageSwitch`; `ChosenLanguage` and the script in `index.html`'s head |
 | A word beside a number, in Ukrainian | `Noun` in `Words/Ukrainian.cs`: `Noun.Page.For(n)` beside it, `Of(n)` after "з", `After(n)` after a verb, and `Count…` for both together; `Ukrainian.By` for anything else that has forms |
 | A day, a month, a time, a weekday | `Dates` (`Short`, `Long`, `WithYear`, `Weekday`, …), never `ToString("d MMM")`, which writes in English whatever the page is in |
-| A number on the page, in a field, and typed by a reader | `Figures.Trim` or `Whole`; `Figures.InField`; `Figures.Typed`, which takes a comma and a point. In a style, a path or an address: `StoryCardView.Percent` or `CultureInfo.InvariantCulture`, never `Figures` |
+| A number on the page, in a field, and typed by a reader | `Figures.Trim` or `Whole`; `Figures.InField`; `Figures.Typed`, which takes a comma and a point, or `TypedPages`, which also takes "1,234" and "1 234". In a style, a path or an address: `StoryCardView.Percent` or `CultureInfo.InvariantCulture`, never `Figures` |
 | A style only Ukrainian needs | `:lang(uk)` beside the rule it changes. A heading with a letter-spacing has `calc(… * var(--tight))` (`css/type.css`) |
 | Words in `index.html` itself | `data-uk` beside the English |
 | Words a script writes itself | `js/words.js` |

@@ -22,10 +22,14 @@ public sealed class ChosenLanguage(IJSRuntime jsRuntime)
         }
     }
 
-    /// <summary>The page first, so that what is drawn again by it (its quotation marks, js/words.js) agrees.</summary>
-    public async Task PickAsync(Language language)
+    /// <summary>
+    /// The page first, so that what is drawn again by it (its quotation marks, js/words.js) agrees. Told
+    /// synchronously, as <see cref="MatchedMedia"/> asks: within the tap, everything is drawn again in
+    /// one go, where after an await each component would be drawn on its own.
+    /// </summary>
+    public void Pick(Language language)
     {
-        await jsRuntime.InvokeVoidAsync("readingTracker.speak", Spoken.Code(language));
+        ((IJSInProcessRuntime)jsRuntime).InvokeVoid("readingTracker.speak", Spoken.Code(language));
         Spoken.Switch(language);
     }
 

@@ -288,13 +288,23 @@ main:has(.welcome:not(.shelf-kept[hidden] *)) {
     padding: .5rem 1.1rem 1.1rem;
 }
 
+/* «День за днем», clear of the dots: whole weeks still, and fewer. */
+@media (max-width: 411px) {
+    .welcome__card .stats__picture--everyday:lang(uk) { width: 7.25rem; }
+}
+
 /* The narrowest phones: "Page 186 of 490" and its two buttons are wider than the card. */
 @media (max-width: 374px) {
 
     /* Six whole weeks of dots: nine lie over the figure. */
-    .welcome__card .stats__picture--everyday {
+    .welcome__card .stats__picture--everyday,
+    .welcome__card .stats__picture--everyday:lang(uk) {
         width: calc(7.25rem / 7 * 6);
     }
+}
+
+@media (max-width: 350px) {
+    .welcome__card .stats__picture--everyday:lang(uk) { width: calc(7.25rem / 7 * 4); }
 }
 
 /* The end ---------------------------------------------------------------------- */

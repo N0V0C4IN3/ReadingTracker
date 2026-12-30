@@ -11,7 +11,7 @@
     [Parameter, EditorRequired]
     public required string Label { get; set; }
 
-    /// <summary>What it counts, for what − and + are called: "page", "percent".</summary>
+    /// <summary>Whether it counts percent, and not pages: what − and + are called, and how a number typed is read.</summary>
     [Parameter]
     public bool Percent { get; set; }
 
@@ -42,7 +42,10 @@
 
     private decimal? _told;
 
-    /// <summary>Another number than was typed is a field drawn anew, also over one a reader has just emptied.</summary>
+    /// <summary>
+    /// Another number than was typed is a field drawn anew, also over one a reader has just emptied. Only
+    /// then: a field drawn anew loses the focus, and with it the next press of an arrow.
+    /// </summary>
     private int _drawn;
 
     protected override void OnInitialized() => _told = Value;
@@ -51,17 +54,23 @@
     {
         if (Value != _told)
         {
+            _drawn += _typed is null ? 0 : 1;
             (_told, _typed) = (Value, null);
-            _drawn++;
         }
     }
 
-    private Task StepAsync(int by) => ValueChanged.InvokeAsync(Math.Max(1, decimal.Floor(Value ?? 0) + by));
+    private Task StepAsync(int by)
+    {
+        _typed = null;
+        return ValueChanged.InvokeAsync(Math.Max(1, decimal.Floor(Value ?? 0) + by));
+    }
 
     private Task TypedAsync(ChangeEventArgs e)
     {
         _typed = e.Value as string;
-        _told = Figures.Typed(_typed) is { } typed ? Whole ? decimal.Floor(typed) : typed : null;
+        var typed = Percent ? Figures.Typed(_typed) : Figures.TypedPages(_typed);
+        // Part of a page where only whole ones make sense is no number, rather than another one than was typed.
+        _told = Whole && typed is { } number && number != decimal.Truncate(number) ? null : typed;
         return ValueChanged.InvokeAsync(_told);
     }
 

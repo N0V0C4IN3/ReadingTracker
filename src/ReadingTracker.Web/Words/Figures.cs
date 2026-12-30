@@ -1,11 +1,12 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using ReadingTracker.Web.Services;
 using static ReadingTracker.Web.Words.Spoken;
 
 namespace ReadingTracker.Web.Words;
 
 /// <summary>How the page writes the numbers Library hands it.</summary>
-public static class Figures
+public static partial class Figures
 {
     /// <summary>A whole number as itself, and anything else to one decimal: "12", "12.5" (in Ukrainian "12,5"), never "12.0".</summary>
     public static string Trim(decimal value) =>
@@ -17,6 +18,19 @@ public static class Figures
     /// <summary>A number as the reader typed it, with a point or a comma in either language, or null when it is none.</summary>
     public static decimal? Typed(string? text) =>
         decimal.TryParse(text?.Trim().Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var number) ? number : null;
+
+    /// <summary>
+    /// The same for pages, where three digits after a mark are thousands, as nobody counts a page in
+    /// thousandths: "1,234", "1.234" and "1 234" are all 1234, and "12,5" is still twelve and a half.
+    /// </summary>
+    public static decimal? TypedPages(string? text) =>
+        Typed(text is not null && Thousands().IsMatch(text) ? NotDigits().Replace(text, "") : text);
+
+    [GeneratedRegex(@"^\s*[1-9]\d{0,2}([.,\s]\d{3})+\s*$")]
+    private static partial Regex Thousands();
+
+    [GeneratedRegex(@"\D")]
+    private static partial Regex NotDigits();
 
     /// <summary>
     /// Pages to the nearest whole one — "1 page", "12 pages" — and a sliver of one, a tenth of a

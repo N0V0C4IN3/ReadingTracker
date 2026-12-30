@@ -273,7 +273,7 @@ public static class StoryWords
         return asMany
             ? Say(
                 names.Count > 2 ? $"{who} have as many." : $"As many were {string.Join(", and as many ", names)}.",
-                $"Стільки ж мають {who}.")
+                $"Стільки ж {(one ? "має" : "мають")} {who}.")
             : Say(
                 $"{char.ToUpperInvariant(who[0])}{who[1..]} {(one ? "comes" : "come")} next, with {books}{(one ? null : " each")}.",
                 $"Далі {who}: {(one ? null : "по ")}{books}.");

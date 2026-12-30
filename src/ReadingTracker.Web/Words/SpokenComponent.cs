@@ -4,8 +4,9 @@ namespace ReadingTracker.Web.Words;
 
 /// <summary>
 /// What every component here is (_Imports.razor), so that each is drawn again when the language
-/// changes. Drawn again and no more: its parameters are not set again, so nothing is fetched twice
-/// and no form is put back to how it opened.
+/// changes. That sets no parameters, but a parent drawn again may hand its own over once more, the
+/// same as before, as it may at any time: OnParametersSet fetches nothing and puts no form back to
+/// how it opened for what it already has.
 /// </summary>
 public abstract class SpokenComponent : ComponentBase
 {

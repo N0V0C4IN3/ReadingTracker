@@ -230,9 +230,12 @@ function finished(g, poster) {
     g.fillText(poster.figure, EDGE - size * 0.03, base);
     const beside = EDGE + g.measureText(poster.figure).width + 14;
     heading(g, poster.heading, base - size * 0.72 - 20);
-    type(g, 30, 850, -0.03);
     const said = poster.says.split('\n');
-    said.forEach((line, i) => g.fillText(line, beside, base - (said.length - 1 - i) * 31));
+    // No wider than what the figure leaves of the picture: «у 2026 році» is, beside "28".
+    type(g, 30, 850, -0.03);
+    const small = 30 * Math.min(1, ...said.map(line => (W - EDGE - beside) / g.measureText(line).width));
+    type(g, small, 850, -0.03);
+    said.forEach((line, i) => g.fillText(line, beside, base - (said.length - 1 - i) * (small + 1)));
     foot(g, poster.period);
 }
 

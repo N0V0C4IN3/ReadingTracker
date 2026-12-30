@@ -32,6 +32,25 @@ public class FiguresTests
     }
 
     [Theory]
+    [InlineData("1,234", 1234.0)]
+    [InlineData("1.234", 1234.0)]
+    [InlineData("1 234", 1234.0)]
+    [InlineData("1\u00a0234", 1234.0)]
+    [InlineData("1,234,567", 1234567.0)]
+    [InlineData("1234", 1234.0)]
+    [InlineData("12,5", 12.5)]
+    [InlineData("12.25", 12.25)]
+    [InlineData("0.125", 0.125)]
+    [InlineData("1,23", 1.23)]
+    [InlineData("1 2", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void Reads_pages_typed_with_their_thousands_apart(string? typed, double? number)
+    {
+        Assert.Equal((decimal?)number, Figures.TypedPages(typed));
+    }
+
+    [Theory]
     [InlineData(1, "1 day")]
     [InlineData(4, "4 days")]
     public void Writes_days(int days, string said)
