@@ -5,6 +5,7 @@
 // back to what opened it. A sheet is also kept above the keyboard (js/liftSheet.js).
 
 import { attach as lift, detach as unlift } from './liftSheet.js';
+import { revealGrown } from './reveal.js';
 
 // How much of its height, or how far and how fast (px, px/ms), a drag must go to close it.
 const enough = 0.3;
@@ -64,6 +65,13 @@ export function openMenu(menu) {
     open.push(menu);
     keepTab(menu);
     (menu.querySelector('[data-first]') ?? menu).focus({ preventScroll: true });
+    // One that opens past the window's foot is brought into it whole, and again if it grows, as a list
+    // does with why a status was refused. The header's stay where the header is.
+    if (!menu.closest('header')) {
+        const watch = new ResizeObserver(() => revealGrown(menu));
+        watch.observe(menu);
+        menus.set(menu, watch);
+    }
 }
 
 /** A sheet or a menu that has gone: the focus back where it came from, unless it has moved on by itself. */
@@ -78,6 +86,8 @@ export function detach(el) {
     }
     heights.get(el)?.watch.disconnect();
     heights.delete(el);
+    menus.get(el)?.disconnect();
+    menus.delete(el);
 
     const opener = openers.get(el);
     const at = document.activeElement;
@@ -192,6 +202,9 @@ export function attach(sheet, head, scrim) {
     head.addEventListener('pointerup', release);
     head.addEventListener('pointercancel', release);
 }
+
+/** What watches each open menu grow. */
+const menus = new WeakMap();
 
 // How tall each open sheet last was, for the step after it to grow or shrink from.
 const heights = new WeakMap();

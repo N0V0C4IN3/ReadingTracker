@@ -1,0 +1,77 @@
+@using ReadingTracker.Web.Services
+
+@*
+    A book the library found, under the shelf (Home): its jacket and its words, which open it, and at
+    the right the way onto the shelf, or word that it is there already.
+
+    Full, on a wide window (css/search.css), a card says what it does not know, and one with no
+    picture has its title's initial, so that no line and no box in it stands empty.
+*@
+
+<div class="lib-card @(Mine && !Full ? "lib-card--mine" : null)" style="--at:@At">
+    @* The jacket and the words open the book: a sheet for a book that is not
+       the reader's yet, its own page for one that is. *@
+    <button type="button" class="lib-card__open" id="@OpenerId(Book.Id)" @onclick="OnOpen">
+        @if (Book.CoverUrl is { } cover)
+        {
+            <img src="@cover" alt="" loading="lazy" />
+        }
+        else
+        {
+            <span class="result__cover-placeholder" aria-hidden="true">@(Full ? BookText.Initial(Book.Title) : null)</span>
+        }
+
+        <span class="lib-card__body">
+            <strong>@(Full ? BookText.Title(Book.Title) : Book.Title)</strong>
+            @if (Full || Book.Authors.Count > 0)
+            {
+                <span>@BookText.Authors(Book.Authors)</span>
+            }
+            @if (Full || Book.TotalPages is not null)
+            {
+                <span class="lib-card__pages">@BookText.Length(Book.TotalPages)</span>
+            }
+        </span>
+    </button>
+
+    @if (Mine)
+    {
+        <span class="onshelf">@(Full ? Icons.Tick : null)On your shelf</span>
+    }
+    else
+    {
+        <button type="button" class="button--add" @onclick="OnAdd" disabled="@Adding">
+            @(Full ? Icons.Plus : null)@(Adding ? "Adding…" : "Add to shelf")
+        </button>
+    }
+</div>
+
+@code {
+    /// <summary>The button that opens a book, which the focus goes back to when it is closed (BookPreview).</summary>
+    public static string OpenerId(Guid bookId) => $"result-{bookId:N}";
+
+    [Parameter, EditorRequired]
+    public required BookSearchResult Book { get; set; }
+
+    /// <summary>Its place among the results, which arrive a beat apart.</summary>
+    [Parameter]
+    public int At { get; set; }
+
+    /// <summary>Whether it is on the reader's shelf already.</summary>
+    [Parameter]
+    public bool Mine { get; set; }
+
+    /// <summary>Whether the shelf is adding it right now.</summary>
+    [Parameter]
+    public bool Adding { get; set; }
+
+    /// <summary>A wide window's card, with room for all of it.</summary>
+    [Parameter]
+    public bool Full { get; set; }
+
+    [Parameter]
+    public EventCallback OnOpen { get; set; }
+
+    [Parameter]
+    public EventCallback OnAdd { get; set; }
+}

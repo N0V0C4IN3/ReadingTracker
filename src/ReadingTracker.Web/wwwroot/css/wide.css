@@ -165,23 +165,17 @@
         right: auto;
     }
 
-    .shelf .search-row {
-        margin: 0 0 20px;
-    }
-
-    .shelf .search__field input {
-        min-height: 44px;
-        border-radius: 999px;
-    }
-
-    .shelf .hint-line {
-        margin-top: -8px;
-    }
-
     .shelf .entries {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(min(470px, 100%), 1fr));
         gap: 14px;
+    }
+
+    /* An iPad on its side: two there as well. Two of 470px need a shelf of 954px, which it is from 1341px. */
+    @media (max-width: 1399px) {
+        .shelf .entries {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
     }
 
     .shelf .entries > .group--shelf {
@@ -297,6 +291,48 @@
         > .entry__body > :is(.panel, .sheet__problem) {
             grid-column: 1 / -1;
             margin: 14px;
+        }
+    }
+
+    /* Under 470px, the title has the room a smaller jacket leaves. */
+    @media (max-width: 1340px) {
+        .shelf .entry-slot:not(.entry-slot--big) > .entry > .entry__cover {
+            width: 120px;
+        }
+
+        .shelf .entry-slot:not(.entry-slot--big) > .entry > .entry__body {
+            padding-inline: 18px;
+        }
+
+        .shelf .entry-slot:not(.entry-slot--big) > .entry:has(> .entry__body > :is(.panel, .sheet__problem)) {
+            grid-template-columns: 120px minmax(0, 1fr) auto;
+        }
+
+        /* Beside the status a line holds about ten letters, so the title flows round it: two lines next to
+           it, held off by a box of its size, and the rest across the card. */
+        .shelf .entry-slot:not(.entry-slot--big) > .entry .entry__head {
+            grid-column: 1 / -1;
+        }
+
+        .shelf .entry-slot:not(.entry-slot--big) > .entry .entry__head::before {
+            content: "";
+            float: right;
+            width: 134px;
+            height: 40px;
+        }
+
+        .shelf .entry-slot:not(.entry-slot--big) > .entry--unstarted .entry__head::before {
+            width: 158px;
+        }
+
+        /* Log reading's title, its unit and the ✕ are too much for one line: the unit goes under them. */
+        .shelf .entry-slot:not(.entry-slot--big) .panel__head {
+            flex-wrap: wrap;
+        }
+
+        .shelf .entry-slot:not(.entry-slot--big) .panel__aside {
+            order: 1;
+            width: 100%;
         }
     }
 

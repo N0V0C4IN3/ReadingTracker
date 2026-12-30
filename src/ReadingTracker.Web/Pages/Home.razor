@@ -88,7 +88,8 @@
                         @(_searching ? "Searching…" : "Search")
                     </button>
                 </div>
-                @if (Searching)
+                @* A wide window says as much in the headings, and in the row that asks the library. *@
+                @if (Searching && !Wide.Is)
                 {
                     <p class="hint-line">@Hint</p>
                 }
@@ -180,7 +181,22 @@
             }
             @if (_results is { } found)
             {
-                @if (found.Results.Count == 0)
+                @if (found.Results.Count == 0 && found.Page == 1 && Wide.Is)
+                {
+                    @if (!_addingByHand)
+                    {
+                        <div class="panel library-none">
+                            <div>
+                                <h2>Nothing in the library either</h2>
+                                <p>Check the spelling, try the ISBN, or add the book yourself.</p>
+                            </div>
+                            <button type="button" class="button button--primary" @onclick="() => _addingByHand = true">
+                                @Icons.Plus Add it by hand
+                            </button>
+                        </div>
+                    }
+                }
+                else if (found.Results.Count == 0)
                 {
                     <p class="muted">
                         @(found.Page > 1 ? "Nothing more on this page." : "No books in the library matched your search.")
@@ -205,46 +221,14 @@
                         *@
                         @foreach (var (book, at) in found.Results.Select((book, at) => (book, at)))
                         {
-                            <div class="lib-card @(OnShelf(book.Id) ? "lib-card--mine" : null)" @key="book.Id" style="--at:@at">
-                                @* The jacket and the words open the book: a sheet for a book that is not
-                                   the reader's yet, its own page for one that is. *@
-                                <button type="button" class="lib-card__open" @onclick="() => OpenResult(book)">
-                                    @if (book.CoverUrl is { } cover)
-                                    {
-                                        <img src="@cover" alt="" loading="lazy" />
-                                    }
-                                    else
-                                    {
-                                        <span class="result__cover-placeholder" aria-hidden="true"></span>
-                                    }
-
-                                    <span class="lib-card__body">
-                                        <strong>@book.Title</strong>
-                                        @if (book.Authors.Count > 0)
-                                        {
-                                            <span>@string.Join(", ", book.Authors)</span>
-                                        }
-                                        @if (book.TotalPages is { } pages)
-                                        {
-                                            <span class="lib-card__pages">@pages pages</span>
-                                        }
-                                    </span>
-                                </button>
-
-                                @if (OnShelf(book.Id))
-                                {
-                                    <span class="onshelf">On your shelf</span>
-                                }
-                                else
-                                {
-                                    <button type="button"
-                                            class="button--add"
-                                            @onclick="() => AddToLibraryAsync(book.Id, ReadingStatuses.OnAdding)"
-                                            disabled="@_adding.Contains(book.Id)">
-                                        @(_adding.Contains(book.Id) ? "Adding…" : "Add to shelf")
-                                    </button>
-                                }
-                            </div>
+                            <LibraryCard @key="book.Id"
+                                         Book="book"
+                                         At="at"
+                                         Mine="OnShelf(book.Id)"
+                                         Adding="_adding.Contains(book.Id)"
+                                         Full="Wide.Is"
+                                         OnOpen="() => OpenResult(book)"
+                                         OnAdd="() => AddToLibraryAsync(book.Id, ReadingStatuses.OnAdding)" />
                         }
                     </div>
                 }
@@ -255,17 +239,19 @@
                 {
                     <nav class="pager" aria-label="Search result pages">
                         <button type="button"
+                                class="@(Wide.Is ? "button" : null)"
                                 disabled="@(found.Page <= 1 || _searching)"
                                 @onclick="() => ShowPageAsync(found.Page - 1)">
-                            Previous
+                            @(Wide.Is ? Icons.Back : null)Previous
                         </button>
 
                         <span class="muted">Page @(found.Page)</span>
 
                         <button type="button"
+                                class="@(Wide.Is ? "button" : null)"
                                 disabled="@(!found.HasMore || _searching)"
                                 @onclick="() => ShowPageAsync(found.Page + 1)">
-                            Next
+                            Next@(Wide.Is ? Icons.On : null)
                         </button>
                     </nav>
                 }
@@ -278,15 +264,29 @@
             {
                 @* Typing has only ever narrowed the shelf; the library is a request, and this is
                    where it is offered rather than fired on every keystroke into two providers. *@
-                <div class="library-offer">
-                    @if (VisibleEntries.Count == 0)
-                    {
-                        <p>Not on your shelf yet.</p>
-                    }
-                    <button type="button" class="button button--primary button--large" @onclick="SearchAsync" disabled="@_searching">
-                        @(_searching ? "Searching…" : $"Search the library for “{_query.Trim()}”")
+                @if (Wide.Is)
+                {
+                    <button type="button" class="button library-ask" @onclick="SearchAsync" disabled="@_searching">
+                        @Icons.Search
+                        <span class="library-ask__what">@(_searching ? "Searching…" : $"Search the library for “{_query.Trim()}”")</span>
+                        @if (!_searching)
+                        {
+                            <span class="library-ask__or">or press Enter</span>
+                        }
                     </button>
-                </div>
+                }
+                else
+                {
+                    <div class="library-offer">
+                        @if (VisibleEntries.Count == 0)
+                        {
+                            <p>Not on your shelf yet.</p>
+                        }
+                        <button type="button" class="button button--primary button--large" @onclick="SearchAsync" disabled="@_searching">
+                            @(_searching ? "Searching…" : $"Search the library for “{_query.Trim()}”")
+                        </button>
+                    </div>
+                }
             }
 
             @if (_addingByHand)

@@ -1,12 +1,13 @@
 @using ReadingTracker.Web.Services
 @inject GatewayCatalogClient Catalog
 @inject IJSRuntime JS
+@inject WideScreen Wide
 @implements IAsyncDisposable
 
 @*
     A search result, opened: the book as its page would show it, in a sheet over the results
     rather than on a page of its own, so closing it puts the reader back exactly where they were
-    in the search. From the right on a wide screen; up from the foot on a phone, where it is a
+    in the search. A glass panel at the right on a wide screen (css/search.css); up from the foot on a phone, where it is a
     sheet with a handle to drag it between a peek
     (just the way to add it), half the screen and nearly all of it (js/sheet.js).
 
@@ -39,7 +40,7 @@
                 }
             </div>
             <div class="preview__ident">
-                <h2 class="book__title" id="@($"preview-{Book.Id:N}")">@Book.Title</h2>
+                <h2 class="book__title" id="@($"preview-{Book.Id:N}")">@(Wide.Is ? BookText.Title(Book.Title) : Book.Title)</h2>
                 @if (BookText.Byline(Book.Authors, _book?.Imprint) is { } byline)
                 {
                     <p class="book__authors">@byline</p>
@@ -56,7 +57,7 @@
             </div>
         </div>
 
-        <BookAbout Book="_book" Problem="_bookProblem" Facts="Facts" />
+        <BookAbout Book="_book" Problem="_bookProblem" Facts="Facts" Heading="@(Wide.Is ? "About" : null)" />
     </div>
 
     <div class="preview__foot">
@@ -127,6 +128,7 @@
         try
         {
             await _sheet.InvokeVoidAsync("detach", _sheetEl, true);
+            await _sheet.InvokeVoidAsync("focusOpener", LibraryCard.OpenerId(Book.Id));
             await _sheet.DisposeAsync();
         }
         catch (JSDisconnectedException)

@@ -435,6 +435,8 @@
     box-sizing: border-box;
     width: 17.5rem;
     max-width: calc(100vw - 2rem);
+    /* Off the window's foot when it is brought into view (js/dismissSheet.js). */
+    scroll-margin-block: 12px;
     padding: 10px;
     border: 1px solid var(--line-strong);
     border-radius: 26px;

@@ -2576,9 +2576,9 @@ button:disabled {
     text-overflow: ellipsis;
 }
 
-.lib-card__pages {
-    font-size: 0.78rem !important;
-    color: var(--ink-faint) !important;
+.lib-card__body .lib-card__pages {
+    font-size: 0.78rem;
+    color: var(--ink-faint);
 }
 
 /* The jacket and the words, as one way into the book: the card's own layout, with none of a
@@ -2759,6 +2759,10 @@ body:has(.preview) .search__fab {
 
 .preview__foot .notice {
     margin: 0;
+}
+
+.preview__as {
+    display: none;
 }
 
 .preview__statuses {

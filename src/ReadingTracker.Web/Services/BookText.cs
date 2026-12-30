@@ -29,6 +29,21 @@ public static class BookText
         }
     }
 
+    /// <summary>A title, or word that there is none: a provider lists a book now and then with no name.</summary>
+    public static string Title(string? title) => string.IsNullOrWhiteSpace(title) ? "No title given" : title;
+
+    /// <summary>The authors, or word that nobody is named.</summary>
+    public static string Authors(IReadOnlyList<string>? authors) =>
+        Byline(authors, imprint: null) is { } names && !string.IsNullOrWhiteSpace(names) ? names : "Author not known";
+
+    /// <summary>How long a book is, where there is a line for it whatever is known.</summary>
+    public static string Length(int? pages) => pages switch
+    {
+        null or <= 0 => "Length not known",
+        1 => "1 page",
+        { } many => $"{many} pages",
+    };
+
     /// <summary>The letter a cover with no picture shows.</summary>
     public static string Initial(string? title) =>
         (title ?? "?").Trim() is { Length: > 0 } trimmed ? trimmed[..1].ToUpperInvariant() : "?";

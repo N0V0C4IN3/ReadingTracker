@@ -8,7 +8,7 @@ Every surface that opens over the page (a menu, a sheet, a panel, a dialog) is t
 | Menu or small form beside its button; on a phone the same content in a `Sheet` | `Popup` (status, goal, account, Share) | `css/sheet.css` |
 | Panel in a card or on a book's page; a phone has a `Sheet` for it | `CardPanel` (Log reading, Settings) | `css/panels.css` |
 | A question with two answers | `Question` (Remove, Finished?) | `css/panels.css` |
-| Side sheet | `.preview` (a search result opened, or a book's Quotes, on a wide screen) | `css/app.css` |
+| Side sheet | `.preview` (a search result opened, or a book's Quotes, on a wide screen) | `css/app.css`; a result from 1200px, `css/search.css` |
 | Sliding window | `.sliding` (a phone's search, and a book's Quotes there), a kind of its own: see below | `css/sliding-window.css` |
 
 What is pressed or typed in is `css/buttons.css`'s: `.button` and its kinds, `.round`, `.pill-field`, `Choice`, `NumberStep`, `.list-row`.
@@ -22,7 +22,7 @@ All the values below are tokens that already exist on `:root`. Never hard-code a
 - **Corners.**
   - A phone's sheet: `34px`, all four, 10px clear of the screen's sides and foot.
   - A sliding window: `34px 34px 0 0`.
-  - Menus: `26px`. A side sheet: `22px` on the page's side.
+  - Menus: `26px`. A side sheet: `22px` on the page's side. A search result from 1200px floats as a phone's sheet does: `34px`, all four, 14px clear of the window, with an edge all round.
   - Rows, buttons and fields are pills or circles.
 
 ## Scrim and layering

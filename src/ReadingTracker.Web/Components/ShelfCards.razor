@@ -27,7 +27,12 @@
     <p class="group">On your shelf <span>· @Visible.Count</span></p>
 }
 
-@if (Visible.Count == 0)
+@if (Visible.Count == 0 && Query is not null && Wide.Is)
+{
+    @* One quiet line: what the library has comes next, and moves up. *@
+    <p class="shelf__no-match">No book on your shelf matches “@Query”.</p>
+}
+else if (Visible.Count == 0)
 {
     <p class="empty">
         @if (Query is not null)

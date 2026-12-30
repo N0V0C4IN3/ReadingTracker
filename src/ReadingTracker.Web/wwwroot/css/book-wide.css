@@ -88,25 +88,10 @@
         content: none;
     }
 
-    .book-wide__ops {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        margin: -4px 0 0;
-        font-size: 14px;
-    }
-
     .book-wide__main {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         gap: 26px;
-    }
-
-    .book-wide__top {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        gap: 28px;
     }
 
     .book-wide .book__title {
@@ -136,8 +121,8 @@
     .book-figures {
         display: grid;
         grid-template-columns: auto minmax(0, 1fr) auto;
-        gap: 16px 30px;
-        align-items: end;
+        gap: 16px 28px;
+        align-items: center;
         padding-bottom: 24px;
         border-bottom: 1px solid rgb(255 255 255 / 13%);
     }
@@ -161,16 +146,28 @@
         background: rgb(255 255 255 / 17%);
     }
 
+    /* A card a figure, as on the shelf's big card (big-card.css), the words in its middle. The card is as
+       wide while its figure is on the way, so nothing moves when it comes. */
     .book-figures .figures {
-        gap: 32px;
+        gap: 10px;
     }
 
-    .book-figures .figures dt {
-        font-size: 13.5px;
+    .book-figures .figures > div {
+        min-width: 118px;
+        box-sizing: border-box;
+        padding: 12px 18px;
+        border-radius: 18px;
+        background: rgb(255 255 255 / 9%);
+        text-align: center;
+    }
+
+    /* Room for a day in another year, the widest thing it can turn out to say. */
+    .book-figures .figures > div:last-child {
+        min-width: 172px;
     }
 
     .book-figures .figures dd {
-        font-size: 19px;
+        font-size: 20px;
     }
 
     .book-wide__two {
@@ -229,20 +226,85 @@
 
     .book-wide__side .button--log {
         justify-self: stretch;
+        min-height: 52px;
     }
 
-    .book-wide__ops {
-        gap: 8px;
-        width: 100%;
+    /* The status is one of the column's buttons here, with its list under it from its left edge. */
+    .book-wide__side .book__status {
+        justify-self: stretch;
         margin: 0;
     }
 
-    .book-wide__ops > .button {
+    .book-wide__side .entry__status {
+        display: block;
+        justify-self: stretch;
+    }
+
+    .book-wide__side .status__trigger {
+        justify-content: center;
         width: 100%;
-        padding-inline: 0.5rem;
+        min-height: 46px;
+        background: var(--fill-hover);
+        font-size: 15px;
+    }
+
+    .book-wide__side .status__trigger:is(:hover:not(:disabled), [aria-expanded="true"]) {
+        background: rgb(255 255 255 / 22%);
+    }
+
+    .book-wide__side .status__menu {
+        right: auto;
+        left: 0;
+    }
+
+    /* Settings and Remove: two tiles, the icon over the word. */
+    .book-wide__ops {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        width: 100%;
+    }
+
+    .book-wide__ops > .button {
+        position: relative;
+        flex-direction: column;
+        gap: 5px;
+        min-height: 72px;
+        padding: 0;
+        border-radius: 22px;
+        font-size: 14.5px;
+    }
+
+    /* The tile says "Remove"; a screen reader still hears what from. */
+    .book-wide__ops .book__off-shelf {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
     }
 
     .book-wide__main > :is(.panel, .sheet__problem) {
         margin: 0;
+    }
+}
+
+/* The narrowest of the wide: the cards a little tighter, as the big card's are. */
+@media (min-width: 1200px) and (max-width: 1399px) {
+    .book-figures {
+        column-gap: 24px;
+    }
+
+    .book-figures .figures {
+        gap: 8px;
+    }
+
+    .book-figures .figures > div {
+        min-width: 100px;
+        padding: 10px 12px;
+    }
+
+    .book-figures .figures > div:last-child {
+        min-width: 160px;
     }
 }

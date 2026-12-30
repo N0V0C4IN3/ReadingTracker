@@ -18,7 +18,7 @@
     rest of the page's own content, then the reading.
 
     On a wide window (WideScreen) the same pieces stand in columns: the jacket and what is done to
-    the book at the left; the words, the figures and then two columns of the rest at the right. Each
+    the book at the left, the status among it; the words, the figures and then two columns of the rest at the right. Each
     piece is written once, below, and the two layouts only place them, in the order they are seen,
     which is the order the keyboard and a screen reader take them in.
 
@@ -31,15 +31,13 @@
     <div class="book-wide @(Working ? "entry--working" : null) @(Parked ? "entry--parked" : null)">
         <div class="book-wide__side">
             @Jacket
-            @LogOpener
             @Device
+            @LogOpener
+            @Status
             <div class="book-wide__ops">@Ops</div>
         </div>
         <div class="book-wide__main">
-            <div class="book-wide__top">
-                @Ident
-                @Status
-            </div>
+            @Ident
             <BookFigures Entry="Entry" Sessions="Sessions" Missed="SessionsMissed" />
             @Said
             @LogForm
@@ -296,7 +294,7 @@ else
                 @Icons.Sliders Settings
             </button>
             <button type="button" class="button button--bad" aria-expanded="@(_panel == Panel.Remove ? "true" : "false")" @onclick="() => Toggle(Panel.Remove)" disabled="@Working">
-                @Icons.Bin Remove from shelf
+                @Icons.Bin <span>Remove<span class="book__off-shelf"> from shelf</span></span>
             </button>
         </text>;
 
