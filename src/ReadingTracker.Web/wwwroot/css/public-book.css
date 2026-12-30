@@ -41,10 +41,33 @@
     }
 }
 
+/* The way back and who sent it, on one line. With a margin for the arrow to hang in (app.css), who
+   sent it has the line to itself, level with the arrow. */
+.public-book__top {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin-bottom: 1.1rem;
+}
+
+.public-book__top > .round.book__back {
+    margin: 0;
+}
+
+@media (min-width: 49rem) {
+    .public-book__top:not(:has(.public-book__recommended)) {
+        margin-bottom: 0;
+    }
+
+    .public-book__top:has(.public-book__recommended) > .round.book__back {
+        top: 0;
+    }
+}
+
 /* Who sent it (ADR-0020): above the book, in the jacket's accent, the name in the ink. */
 .public-book__recommended {
-    display: inline-block;
-    margin: 0 0 1.1rem;
+    min-width: 0;
+    margin: 0;
     padding: 0.4rem 0.85rem;
     border-radius: 999px;
     background: var(--accent-soft);
@@ -56,12 +79,4 @@
 .public-book__recommended strong {
     color: var(--ink);
     font-weight: 650;
-}
-
-@media (max-width: 40rem) {
-    .public-book__recommended {
-        display: block;
-        width: fit-content;
-        margin-inline: auto;
-    }
 }

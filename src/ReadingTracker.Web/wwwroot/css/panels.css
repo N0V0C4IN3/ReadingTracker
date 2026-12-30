@@ -397,6 +397,11 @@
     --days-gap: 7px;
 }
 
+/* A row is measured, so its two buttons can be their icons where the column is narrow (below). */
+.day {
+    container-type: inline-size;
+}
+
 .day__head {
     display: flex;
     flex-wrap: wrap;
@@ -432,6 +437,24 @@
 
 .day__delete:not(:hover) {
     background: transparent;
+}
+
+/* Beside the book's words on an iPad there is no room for both words: the two are their icons, and a
+   day stays one line. The words stay for a screen reader. */
+@container (max-width: 34rem) {
+    .day__head > .day__op {
+        width: 38px;
+        min-height: 38px;
+        padding: 0;
+    }
+
+    .day__op > span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
 }
 
 /* Being corrected: what is said of it on a line of its own, under the day and its two buttons. */

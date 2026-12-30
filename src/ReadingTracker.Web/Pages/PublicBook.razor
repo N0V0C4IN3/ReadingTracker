@@ -29,12 +29,14 @@
 }
 
 <section class="book">
-    <BookBack Label="ReadingTracker" />
+    <div class="public-book__top">
+        <BookBack Label="ReadingTracker" />
 
-    @if (_bookId is { } recommended)
-    {
-        <RecommendedBy BookId="recommended" Code="@From" Hidden="_book is null" />
-    }
+        @if (_bookId is { } recommended)
+        {
+            <RecommendedBy BookId="recommended" Code="@From" Hidden="_book is null" />
+        }
+    </div>
 
     @if (_book is { } book)
     {
