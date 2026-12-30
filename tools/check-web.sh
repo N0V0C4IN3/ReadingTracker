@@ -37,6 +37,10 @@ dropped() { # name regex reason
 dropped -webkit-box-reflect "-webkit-box-reflect([[:space:]]*:|['\"\`])|webkitBoxReflect" \
     'Firefox never implemented it and mobile browsers drop it; the reflection is a flipped copy in Components/FlowStage.razor'
 
+# A second theme, however it is asked for.
+dropped 'The light theme' "data-theme|prefers-color-scheme|light-dark[[:space:]]*\\(" \
+    'the app is dark only (#331), so a colour is said once, on :root'
+
 # The line budget.
 base=$(git merge-base HEAD origin/develop 2>/dev/null)
 if [ -z "$base" ]; then

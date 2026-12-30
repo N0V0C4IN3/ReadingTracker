@@ -11,7 +11,6 @@ namespace ReadingTracker.Catalog.Books;
 public sealed class BookCatalog(
     CatalogDbContext database,
     BookProviderChain providers,
-    IBookEvents events,
     TimeProvider clock)
 {
     public async Task<CatalogSearch> SearchByIsbnAsync(string isbn, CancellationToken cancellationToken)
@@ -93,19 +92,20 @@ public sealed class BookCatalog(
             CreatedAt = clock.GetUtcNow(),
         };
 
+        await using var turn = await database.TakeTurnStoringBooksAsync(cancellationToken);
+
         database.Books.Add(book);
 
         try
         {
             await database.SaveChangesAsync(cancellationToken);
+            await turn.CommitAsync(cancellationToken);
         }
         catch (DbUpdateException)
         {
             database.Entry(book).State = EntityState.Detached;
             return null;
         }
-
-        await AnnounceAsync([book], cancellationToken);
 
         return book;
     }
@@ -114,11 +114,22 @@ public sealed class BookCatalog(
     /// Looks up many Books at once. Ids matching nothing are left out rather than reported,
     /// so one stale id doesn't spoil a whole page of results.
     /// </summary>
-    public async Task<IReadOnlyList<Book>> FindAllAsync(
+    public async Task<IReadOnlyList<ListedBook>> FindAllAsync(
         IReadOnlyList<Guid> bookIds,
         CancellationToken cancellationToken) =>
         await database.Books
             .Where(book => bookIds.Contains(book.Id))
+            .Select(book => new ListedBook(
+                book.Id,
+                book.Title,
+                book.Authors,
+                book.Isbn,
+                book.CoverUrl,
+                book.TotalPages,
+                book.Source,
+                book.ExternalId,
+                book.DetailsLookedAt,
+                book.Categories))
             .ToListAsync(cancellationToken);
 
     /// <summary>
@@ -137,7 +148,7 @@ public sealed class BookCatalog(
             return null;
         }
 
-        if (book.DetailsLookedAt is not null || book.Source == BookSource.Manual || book.ExternalId is null)
+        if (!book.AwaitsDetails)
         {
             return new BookLookup(book, PageFor(book), DetailsUnavailable: false);
         }
@@ -165,12 +176,17 @@ public sealed class BookCatalog(
         return new BookLookup(book, PageFor(book), DetailsUnavailable: false);
     }
 
-    private Uri? PageFor(Book book) =>
-        book.ExternalId is null ? null : providers.PageFor(book.Source, book.ExternalId);
+    /// <summary>The Book's page at its provider, worked out without asking it. None for a Book entered by hand.</summary>
+    public Uri? PageFor(ListedBook book) => PageFor(book.Source, book.ExternalId);
+
+    private Uri? PageFor(Book book) => PageFor(book.Source, book.ExternalId);
+
+    private Uri? PageFor(BookSource source, string? externalId) =>
+        externalId is null ? null : providers.PageFor(source, externalId);
 
     /// <summary>
-    /// Turns provider results into stored Books, reusing any that are already known so the
-    /// same title never ends up with two BookIds.
+    /// Turns provider results into stored Books, in the provider's order, reusing any that are
+    /// already known so the same title never ends up with two BookIds.
     /// </summary>
     private async Task<IReadOnlyList<Book>> StoreAsync(
         IReadOnlyList<BookSearchResult> results,
@@ -193,61 +209,36 @@ public sealed class BookCatalog(
 
         var known = await FindKnownAsync(isbns, externalIds, cancellationToken);
 
+        // Most searches find nothing new, and have no need to wait for a turn.
+        if (distinct.All(result => known.Any(book => IsSameBook(book, result))))
+        {
+            return [.. distinct.Select(result => known.First(book => IsSameBook(book, result)))];
+        }
+
+        await using var turn = await database.TakeTurnStoringBooksAsync(cancellationToken);
+
+        // Again, now that nobody else is storing: another request may have stored some meanwhile.
+        known = await FindKnownAsync(isbns, externalIds, cancellationToken);
+
         var books = new List<Book>(distinct.Count);
-        var toInsert = new List<Book>();
 
         foreach (var result in distinct)
         {
-            var alreadyKnown = known.FirstOrDefault(book => IsSameBook(book, result));
+            var book = known.FirstOrDefault(book => IsSameBook(book, result));
 
-            if (alreadyKnown is not null)
+            if (book is null)
             {
-                books.Add(alreadyKnown);
-                continue;
+                book = ToBook(result);
+                database.Books.Add(book);
             }
 
-            var book = ToBook(result);
-            toInsert.Add(book);
             books.Add(book);
         }
 
-        if (toInsert.Count == 0)
-        {
-            return books;
-        }
-
-        database.Books.AddRange(toInsert);
-
-        try
-        {
-            await database.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateException)
-        {
-            // Another request stored one of these between our lookup and our insert. Theirs
-            // is just as good, and the unique index means only one of us can win.
-            foreach (var entry in database.ChangeTracker.Entries<Book>().ToList())
-            {
-                entry.State = EntityState.Detached;
-            }
-
-            return await FindKnownAsync(isbns, externalIds, cancellationToken);
-        }
-
-        // Only the newly stored ones: re-referencing a Book we already had is not news.
-        await AnnounceAsync(toInsert, cancellationToken);
+        await database.SaveChangesAsync(cancellationToken);
+        await turn.CommitAsync(cancellationToken);
 
         return books;
-    }
-
-    private async Task AnnounceAsync(IReadOnlyList<Book> newlyStored, CancellationToken cancellationToken)
-    {
-        foreach (var book in newlyStored)
-        {
-            await events.PublishAsync(
-                new BookCached(book.Id, book.Title, book.Isbn, book.Source.ToString(), book.CreatedAt),
-                cancellationToken);
-        }
     }
 
     private Task<List<Book>> FindKnownAsync(

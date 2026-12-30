@@ -14,7 +14,10 @@ public sealed class DevSignInAuthorizationHandler(DevSignInSession session) : De
         HttpRequestMessage request,
         CancellationToken cancellationToken)
     {
-        if (await session.GetTokenAsync() is not { } token)
+        // A request anybody may make goes without a token here too, so a local run takes the
+        // same path a signed-in reader's browser does in production.
+        if ((request.Options.TryGetValue(GatewayAuthorizationHandler.Anonymously, out var anonymously) && anonymously)
+            || await session.GetTokenAsync() is not { } token)
         {
             return await base.SendAsync(request, cancellationToken);
         }

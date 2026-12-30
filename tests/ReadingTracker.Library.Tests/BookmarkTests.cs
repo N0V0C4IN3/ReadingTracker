@@ -333,7 +333,6 @@ public sealed class BookmarkTests(LibraryApiFixture fixture)
     [InlineData("Dropped")]
     public async Task A_report_means_the_book_is_being_read(string before)
     {
-        await using var listener = await LibraryEventListener.StartAsync(fixture.RabbitMqConnectionString);
         var client = fixture.ClientFor($"picks-it-up-{before}");
         var entryId = await fixture.AddBookAsync(client, 300);
         await client.PutAsJsonAsync($"/api/library/{entryId}/status", new { status = before });
@@ -341,15 +340,6 @@ public sealed class BookmarkTests(LibraryApiFixture fixture)
         var answer = await ReportAndReadAsync(client, entryId, 10);
 
         Assert.Equal("Reading", answer.Entry.Status);
-        // Announced like any other change of status, so nothing listening can tell a device from
-        // a reader.
-        ReadingStatusChangedMessage announced;
-        do
-        {
-            announced = await listener.NextAsync();
-        }
-        while (announced.LibraryEntryId != entryId || announced.NewStatus != "Reading");
-        Assert.Equal(before, announced.PreviousStatus);
     }
 
     [Theory]

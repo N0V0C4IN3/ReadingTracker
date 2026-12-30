@@ -27,9 +27,9 @@ builder.Services.PostConfigure<GoogleBooksOptions>(googleBooks =>
 builder.Services.Configure<OpenLibraryOptions>(
     builder.Configuration.GetSection(OpenLibraryOptions.SectionName));
 
-// Ten seconds, not the default hundred: a Book opened for the first time — or added to a shelf,
-// which looks it up — waits on its provider, and a provider that is slow is one that is out of
-// reach (BookProviderChain), so the Book is answered as it is and asked about next time.
+// Ten seconds, not the default hundred: a Book opened before its details were looked up
+// waits on its provider, and a provider that is slow is one that is out of reach
+// (BookProviderChain), so the Book is answered as it is and asked about next time.
 var providerTimeout = TimeSpan.FromSeconds(10);
 
 builder.Services.AddHttpClient<GoogleBooksProvider>((serviceProvider, client) =>
@@ -60,10 +60,11 @@ builder.Services.AddDbContext<CatalogDbContext>(options =>
         catalogDbConnectionString,
         npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", CatalogDbContext.Schema)));
 
-builder.Services.Configure<RabbitMqOptions>(
-    builder.Configuration.GetSection(RabbitMqOptions.SectionName));
+builder.Services.Configure<DetailsAheadOptions>(
+    builder.Configuration.GetSection(DetailsAheadOptions.SectionName));
 
-builder.Services.AddSingleton<IBookEvents, RabbitMqBookEvents>();
+builder.Services.AddSingleton<DetailsAhead>();
+builder.Services.AddHostedService(services => services.GetRequiredService<DetailsAhead>());
 
 builder.Services.AddScoped<BookCatalog>();
 builder.Services.TryAddSingleton(TimeProvider.System);

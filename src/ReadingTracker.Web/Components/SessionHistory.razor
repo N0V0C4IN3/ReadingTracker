@@ -32,9 +32,9 @@ else
     var today = DateOnly.FromDateTime(DateTime.Now);
 
     <ol class="days @(Scrolling ? "days--scrolling" : null)" id="@_listId">
-        @foreach (var (day, at) in SessionDays.Shown(_days, _all).Select((day, at) => (day, at)))
+        @foreach (var (day, at) in SessionDays.Shown(_days, _all, AtFirst).Select((day, at) => (day, at)))
         {
-            <li class="day @(at >= SessionDays.ShownAtFirst ? "day--more" : null)" @key="day.Day">
+            <li class="day @(at >= AtFirst ? "day--more" : null)" @key="day.Day">
                 @if (_editing == day.Day)
                 {
                     <div class="day__edit">
@@ -75,7 +75,7 @@ else
         }
     </ol>
 
-    @if (SessionDays.Folded(_days))
+    @if (SessionDays.Folded(_days, AtFirst))
     {
         <button type="button" class="link-button book__more days__all" aria-expanded="@(_all ? "true" : "false")" aria-controls="@_listId"
                 @onclick="ToggleAllAsync">
@@ -88,6 +88,10 @@ else
     /// <summary>The sessions to show; null while they are being fetched.</summary>
     [Parameter]
     public IReadOnlyList<ReadingSessionView>? Sessions { get; set; }
+
+    /// <summary>How many days show before Show more. A wide Book page has room for more than a card or a phone.</summary>
+    [Parameter]
+    public int AtFirst { get; set; } = SessionDays.ShownAtFirst;
 
     /// <summary>The entry's TrackingMethod, which is the unit the correction form offers.</summary>
     [Parameter, EditorRequired]
@@ -121,7 +125,7 @@ else
     private bool _all;
 
     /// <summary>Unfolded, with something that was folded: the list scrolls in its own box.</summary>
-    private bool Scrolling => _all && SessionDays.Folded(_days);
+    private bool Scrolling => _all && SessionDays.Folded(_days, AtFirst);
 
     protected override void OnParametersSet()
     {
@@ -130,11 +134,11 @@ else
         // Nothing left to fold (days were deleted): folded, so a fourth day arrives folded rather
         // than already open. A day being corrected that a new day has pushed past the fold:
         // unfolded, so the form being typed into is not hidden while it is open.
-        if (!SessionDays.Folded(_days))
+        if (!SessionDays.Folded(_days, AtFirst))
         {
             _all = false;
         }
-        else if (_editing is { } editing && !SessionDays.Shown(_days, all: false).Any(day => day.Day == editing))
+        else if (_editing is { } editing && !SessionDays.Shown(_days, all: false, AtFirst).Any(day => day.Day == editing))
         {
             _all = true;
         }
@@ -143,7 +147,7 @@ else
     /// <summary>A day being corrected that folding would hide is put back first, so no form is left open out of sight.</summary>
     private async Task ToggleAllAsync()
     {
-        if (_all && _editing is { } editing && !SessionDays.Shown(_days, all: false).Any(day => day.Day == editing))
+        if (_all && _editing is { } editing && !SessionDays.Shown(_days, all: false, AtFirst).Any(day => day.Day == editing))
         {
             await CancelAsync();
         }

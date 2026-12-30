@@ -6,14 +6,13 @@
 //
 //   npm ci --prefix tools/dev                      (once)
 //   node tools/dev/shot.mjs [page] [--click <selector>]... [--wait <selector>] [--name <label>]
-//                           [--theme dark|light|both] [--only phone|desktop] [--full]
+//                           [--only phone|desktop] [--full]
 //
 // page        where to open under http://localhost:5200/, without a leading slash (default: the
 //             shelf). Git Bash rewrites an argument that starts with / into a Windows path.
 // --wait      a selector to wait for before anything else (default: a shelf card, on the shelf).
 // --click     a selector to click, in order, each waited for first; repeat it for a flow, e.g.
 //             --click ".entry__title a" --click ".days__all" opens a book and its whole history.
-// --theme     dark (the app's own default, what most readers see), light, or both.
 // --only      one of the two sizes.
 // --full      the whole page rather than the window. The window is centred on the last thing
 //             clicked; a whole-page shot paints the sticky header and the backdrop wherever the
@@ -50,7 +49,7 @@ function fail(message) {
 
 const args = process.argv.slice(2);
 const clicks = [];
-let path = null, wait = null, name = 'shot', theme = 'dark', only = null, full = false;
+let path = null, wait = null, name = 'shot', only = null, full = false;
 
 for (let i = 0; i < args.length; i++) {
     const a = args[i];
@@ -61,7 +60,6 @@ for (let i = 0; i < args.length; i++) {
     if (a === '--click') clicks.push(value());
     else if (a === '--wait') wait = value();
     else if (a === '--name') name = value();
-    else if (a === '--theme') theme = value();
     else if (a === '--only') only = value();
     else if (a === '--full') full = true;
     else if (a.startsWith('--')) fail(`Unknown flag ${a}. The flags are in the header of tools/dev/shot.mjs.`);
@@ -69,7 +67,6 @@ for (let i = 0; i < args.length; i++) {
     else path = a;
 }
 
-if (!['dark', 'light', 'both'].includes(theme)) fail(`--theme is dark, light or both, not "${theme}".`);
 if (only !== null && !['phone', 'desktop'].includes(only)) fail(`--only is phone or desktop, not "${only}".`);
 
 path ??= '';
@@ -102,60 +99,54 @@ const sizes = [
     { label: 'desktop', viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false },
 ].filter(size => only === null || size.label === only);
 
-const themes = theme === 'both' ? ['dark', 'light'] : [theme];
-
 const browser = await chromium.launch(process.env.CHROME_PATH
     ? { executablePath: process.env.CHROME_PATH }
     : { channel: 'chrome' });
 let failed = false;
 
 for (const size of sizes) {
-    for (const shade of themes) {
-        const { label, ...options } = size;
-        // One language for the dates whoever runs it, so shots compare across machines.
-        const context = await browser.newContext({ ...options, reducedMotion: 'reduce', locale: 'en-GB' });
-        const page = await context.newPage();
-        // The theme is chosen before the first paint, as index.html reads it.
-        await page.addInitScript(`try { localStorage.setItem('readingtracker.theme', ${JSON.stringify(shade)}); } catch {}`);
-        await page.addInitScript(signIn);
-        const file = join(out, `${name}-${label}-${shade}.png`);
+    const { label, ...options } = size;
+    // One language for the dates whoever runs it, so shots compare across machines.
+    const context = await browser.newContext({ ...options, reducedMotion: 'reduce', locale: 'en-GB' });
+    const page = await context.newPage();
+    await page.addInitScript(signIn);
+    const file = join(out, `${name}-${label}.png`);
 
-        try {
-            await page.goto(new URL(path, APP).href, { waitUntil: 'networkidle', timeout: 60000 });
-            // Dev sign-in asks for the reader by a form (Layout/DevSignInForm.razor).
-            const devSignIn = page.getByRole('button', { name: 'Sign in (dev)' });
-            if (await devSignIn.isVisible().catch(() => false)) {
-                await devSignIn.click();
-                await page.waitForLoadState('networkidle');
-                if (path !== '') {
-                    await page.goto(new URL(path, APP).href, { waitUntil: 'networkidle', timeout: 60000 });
-                }
+    try {
+        await page.goto(new URL(path, APP).href, { waitUntil: 'networkidle', timeout: 60000 });
+        // On the welcome page, a wide one having it twice, or in the header of any other (Layout/DevSignInForm.razor).
+        const devSignIn = page.getByRole('button', { name: 'Sign in (dev)' }).first();
+        if (await devSignIn.isVisible().catch(() => false)) {
+            await devSignIn.click();
+            await page.waitForLoadState('networkidle');
+            if (path !== '') {
+                await page.goto(new URL(path, APP).href, { waitUntil: 'networkidle', timeout: 60000 });
             }
-            if (wait) {
-                await page.waitForSelector(wait, { timeout: 30000 });
-            }
-            for (const selector of clicks) {
-                await page.locator(selector).first().click({ timeout: 30000 });
-                await page.waitForLoadState('networkidle');
-                await page.waitForTimeout(AFTER_CLICK_MS);
-            }
-            if (clicks.length > 0 && !full) {
-                await page.locator(clicks[clicks.length - 1]).first()
-                    .evaluate(el => el.scrollIntoView({ block: 'center' }), null, { timeout: 1000 })
-                    .catch(() => {});   // the click left the page, and the selector with it
-            }
-            await page.waitForTimeout(BEFORE_SHOT_MS);
-            await page.screenshot({ path: file, fullPage: full });
-            console.log(file);
-        } catch (error) {
-            failed = true;
-            const seen = file.replace(/\.png$/, '-failed.png');
-            await page.screenshot({ path: seen, fullPage: true }).catch(() => {});
-            console.error(`${label} ${shade}: ${error.message.split('\n')[0]} (what was on screen: ${seen})`);
         }
-
-        await context.close();
+        if (wait) {
+            await page.waitForSelector(wait, { timeout: 30000 });
+        }
+        for (const selector of clicks) {
+            await page.locator(selector).first().click({ timeout: 30000 });
+            await page.waitForLoadState('networkidle');
+            await page.waitForTimeout(AFTER_CLICK_MS);
+        }
+        if (clicks.length > 0 && !full) {
+            await page.locator(clicks[clicks.length - 1]).first()
+                .evaluate(el => el.scrollIntoView({ block: 'center' }), null, { timeout: 1000 })
+                .catch(() => {});   // the click left the page, and the selector with it
+        }
+        await page.waitForTimeout(BEFORE_SHOT_MS);
+        await page.screenshot({ path: file, fullPage: full });
+        console.log(file);
+    } catch (error) {
+        failed = true;
+        const seen = file.replace(/\.png$/, '-failed.png');
+        await page.screenshot({ path: seen, fullPage: true }).catch(() => {});
+        console.error(`${label}: ${error.message.split('\n')[0]} (what was on screen: ${seen})`);
     }
+
+    await context.close();
 }
 
 await browser.close();

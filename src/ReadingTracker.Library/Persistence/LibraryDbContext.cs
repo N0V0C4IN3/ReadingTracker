@@ -20,6 +20,8 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
 
     public DbSet<Quote> Quotes => Set<Quote>();
 
+    public DbSet<Recommendation> Recommendations => Set<Recommendation>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
@@ -81,6 +83,24 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
             // A highlight is one Quote on its entry, however many times it is sent (ADR-0017). It
             // leads with the entry, so it also serves listing an entry's Quotes and counting them.
             quote.HasIndex(q => new { q.LibraryEntryId, q.HighlightId }).IsUnique();
+        });
+
+        modelBuilder.Entity<Recommendation>(recommendation =>
+        {
+            recommendation.HasKey(r => r.Id);
+
+            // A Recommendation is of a book on the shelf, and goes when the book does (ADR-0020).
+            recommendation.HasOne<LibraryEntry>()
+                .WithMany()
+                .HasForeignKey(r => r.LibraryEntryId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            recommendation.Property(r => r.Code).HasMaxLength(22).IsRequired();
+            recommendation.Property(r => r.Name).HasMaxLength(Recommendation.LongestName);
+
+            // What a link is read by.
+            recommendation.HasIndex(r => r.Code).IsUnique();
+            recommendation.HasIndex(r => r.LibraryEntryId);
         });
     }
 }

@@ -18,7 +18,7 @@ namespace ReadingTracker.Library.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("library")
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -158,6 +158,40 @@ namespace ReadingTracker.Library.Persistence.Migrations
                     b.ToTable("ReadingSessions", "library");
                 });
 
+            modelBuilder.Entity("ReadingTracker.Library.Entries.Recommendation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BookId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(22)
+                        .HasColumnType("character varying(22)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("LibraryEntryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("LibraryEntryId");
+
+                    b.ToTable("Recommendations", "library");
+                });
+
             modelBuilder.Entity("ReadingTracker.Library.Entries.Quote", b =>
                 {
                     b.HasOne("ReadingTracker.Library.Entries.LibraryEntry", null)
@@ -168,6 +202,15 @@ namespace ReadingTracker.Library.Persistence.Migrations
                 });
 
             modelBuilder.Entity("ReadingTracker.Library.Entries.ReadingSession", b =>
+                {
+                    b.HasOne("ReadingTracker.Library.Entries.LibraryEntry", null)
+                        .WithMany()
+                        .HasForeignKey("LibraryEntryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ReadingTracker.Library.Entries.Recommendation", b =>
                 {
                     b.HasOne("ReadingTracker.Library.Entries.LibraryEntry", null)
                         .WithMany()

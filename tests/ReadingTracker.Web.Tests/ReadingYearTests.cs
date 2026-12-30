@@ -3,8 +3,8 @@ using ReadingTracker.Web.Services;
 namespace ReadingTracker.Web.Tests;
 
 /// <summary>
-/// A year of reading, day by day: sessions placed on the reader's own days, the calendar's
-/// weeks, the streaks, the busiest day and the day of the week read most on.
+/// A year of reading, day by day: sessions placed on the reader's own days, the
+/// streaks, the busiest day and the day of the week read most on.
 /// </summary>
 public class ReadingYearTests
 {
@@ -34,8 +34,6 @@ public class ReadingYearTests
         Assert.Equal(64m, day.Pages);
         Assert.Equal(55, day.Minutes);
         Assert.Equal([Dune, Piranesi], day.Books.Select(book => book.EntryId));
-        Assert.True(day.Books[0].FromDevice);
-        Assert.Equal(4, day.Level);
     }
 
     [Fact]
@@ -54,18 +52,6 @@ public class ReadingYearTests
         Assert.Equal(0m, day.Pages);
         Assert.Null(day.Books.Single().Pages);
         Assert.True(day.SomePagesUnknown);
-        Assert.Equal(1, day.Level);
-    }
-
-    [Theory]
-    [InlineData(5, 1)]
-    [InlineData(14.9, 1)]
-    [InlineData(15, 2)]
-    [InlineData(30, 3)]
-    [InlineData(60, 4)]
-    public void Colours_a_day_by_how_much_was_read(double pages, int level)
-    {
-        Assert.Equal(level, Year(new DateOnly(2026, 9, 28), Read(Dune, "2026-04-04T10:00:00Z", (decimal)pages)).Days.Values.Single().Level);
     }
 
     [Fact]
@@ -114,42 +100,62 @@ public class ReadingYearTests
     }
 
     [Fact]
-    public void Lays_the_calendar_out_in_weeks_from_monday_with_the_days_outside_the_year_left_blank()
+    public void Adds_up_the_year_and_each_month()
     {
-        var year = Year(new DateOnly(2026, 9, 28), Read(Dune, "2026-01-01T10:00:00Z", 20));
+        var year = Year(new DateOnly(2026, 9, 28),
+            Read(Dune, "2026-01-05T10:00:00Z", 10.5m),
+            Read(Dune, "2026-01-06T10:00:00Z", 9.5m),
+            Read(Piranesi, "2026-03-01T10:00:00Z", 40),
+            Read(Piranesi, "2026-03-02T10:00:00Z", null));
 
-        // 1 January 2026 is a Thursday; 31 December a Thursday too.
-        Assert.Equal(53, year.Weeks.Count);
-        Assert.Equal([null, null, null], year.Weeks[0].Days.Take(3));
-        Assert.Equal(new DateOnly(2026, 1, 1), year.Weeks[0].Days[3]!.Date);
-        Assert.Equal(20m, year.Weeks[0].Days[3]!.Read!.Pages);
-        Assert.Equal(new DateOnly(2026, 12, 31), year.Weeks[^1].Days[3]!.Date);
-        Assert.Null(year.Weeks[^1].Days[4]);
+        Assert.Equal(60m, year.LoggedPages);
+        Assert.Equal([20m, 0m, 40m], year.LoggedMonths.Take(3).Select(month => month.Pages));
+        Assert.False(year.LoggedMonths[8].Ahead);
+        Assert.True(year.LoggedMonths[9].Ahead);
+        // The day of unknown pages does not water the average down.
+        Assert.Equal(20m, year.PagesPerDayRead);
     }
 
     [Fact]
-    public void Names_each_month_over_the_week_it_starts_in()
+    public void Known_pages_are_kept_beside_a_sitting_of_unknown_ones()
     {
-        var weeks = Year(new DateOnly(2026, 9, 28)).Weeks;
+        var day = Year(new DateOnly(2026, 9, 28),
+            Read(Dune, "2026-05-05T10:00:00Z", null),
+            Read(Dune, "2026-05-05T12:00:00Z", 30),
+            Read(Dune, "2026-05-05T14:00:00Z", null)).Days.Values.Single();
 
-        Assert.Equal("Jan", weeks[0].Month);
-        Assert.Null(weeks[1].Month);
-        // 1 February 2026 is a Sunday, the last day of the fifth week.
-        Assert.Equal("Feb", weeks[4].Month);
+        Assert.Equal((30m, true), (day.Pages, day.SomePagesUnknown));
+        Assert.Equal("30 pages and some unknown", StoryWords.PagesOn(day));
     }
 
     [Fact]
-    public void Marks_the_weeks_a_phone_shows_and_the_ones_still_to_come()
+    public void Two_weekdays_close_together_are_told_apart()
     {
-        // 28 September 2026 is the Monday of the 40th week.
-        var weeks = Year(new DateOnly(2026, 9, 28)).Weeks;
+        // The first Monday and the first Saturday of a week: 17.6 and 18.4 are both 18 when rounded.
+        var year = Year(new DateOnly(2026, 1, 11), Read(Dune, "2026-01-05T12:00:00Z", 17.6m), Read(Dune, "2026-01-10T12:00:00Z", 36.8m));
 
-        Assert.Equal(ReadingYear.RecentWeeks, weeks.Count(week => week.Recent));
-        Assert.True(weeks[39].Recent);
-        Assert.False(weeks[39].Ahead);
-        Assert.True(weeks[40].Ahead);
-        Assert.True(weeks[39].Days[1]!.Ahead);
-        Assert.False(weeks[22].Recent);
+        Assert.Equal(DayOfWeek.Saturday, year.BestWeekday.Day);
+    }
+
+    [Fact]
+    public void Puts_the_book_with_the_most_pages_first()
+    {
+        var books = Year(new DateOnly(2026, 9, 28),
+            Read(Dune, "2026-01-05T10:00:00Z", 30),
+            Read(Piranesi, "2026-01-05T20:00:00Z", 25),
+            Read(Piranesi, "2026-01-06T10:00:00Z", 15)).Books;
+
+        Assert.Equal([new BookOverYear(Piranesi, 40, 2, 25), new BookOverYear(Dune, 30, 1, 30)], books);
+    }
+
+    [Fact]
+    public void One_day_far_past_the_rest_does_not_set_the_scale()
+    {
+        var days = Enumerable.Range(1, 28).Select(day => Read(Dune, $"2026-02-{day:00}T10:00:00Z", 20)).ToArray();
+
+        Assert.Equal(20m, Year(new DateOnly(2026, 9, 28), days).BigDay);
+        Assert.Equal(30m, Year(new DateOnly(2026, 9, 28), [.. days, Read(Dune, "2026-03-01T10:00:00Z", 900)]).BigDay);
+        Assert.Equal(0m, Year(new DateOnly(2026, 9, 28)).BigDay);
     }
 
     [Fact]
@@ -189,6 +195,22 @@ public class ReadingYearTests
 
         Assert.Equal(30m, year.ByWeekday.Single(day => day.Day == DayOfWeek.Sunday).Pages);
         Assert.Equal(0m, year.ByWeekday.Single(day => day.Day == DayOfWeek.Monday).Pages);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(6)]
+    [InlineData(7)]
+    [InlineData(100)]
+    [InlineData(365)]
+    public void Counts_every_weekday_there_has_been(int days)
+    {
+        // Seven pages every day so far: whatever the day of the week, seven on average, or none of it yet.
+        var first = new DateOnly(2026, 1, 1);
+        var year = Year(first.AddDays(days - 1), [.. Enumerable.Range(0, days).Select(n => Read(Dune, $"{first.AddDays(n):yyyy-MM-dd}T10:00:00Z", 7))]);
+
+        Assert.All(year.ByWeekday, day => Assert.True(day.Pages == 7 || (day.Pages == 0 && days < 7)));
+        Assert.Equal(Math.Min(7, days), year.ByWeekday.Count(day => day.Pages == 7));
     }
 
     [Fact]

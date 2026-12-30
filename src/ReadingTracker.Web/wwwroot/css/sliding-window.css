@@ -1,0 +1,98 @@
+/*
+    A phone's window over the page: the search (css/find.css) and a book's Quotes (css/quotes.css),
+    both moved by js/slidingWindow.js, which says why it is part of the page rather than fixed to the
+    screen. This is what the two share: their place, size and paint, the scrim, and the grip.
+
+    Nothing here animates but transform and opacity, and the window never changes size: its foot runs
+    on under the keyboard and Safari's address bar. It is glass that is painted, not live: what is
+    behind it is drawn small and stretched into .sliding__tint as it opens. A backdrop filter is worked
+    out again on every frame of a slide, and that was the stutter.
+
+    The Quotes are a sheet from the side on a wide screen, and are given these classes by the script on
+    a phone, so this comes after the sheets' own rules in app.css.
+*/
+
+:root {
+    /* How far under the top of the screen it stops: just under the header. */
+    --sliding-top: calc(env(safe-area-inset-top) + 3.9rem);
+}
+
+.sliding {
+    position: absolute;
+    inset: auto;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: calc(100vh - var(--sliding-top) + 8rem);
+    height: calc(100lvh - var(--sliding-top) + 8rem);
+    margin-top: var(--sliding-top);
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    border-width: 1px 0 0;
+    border-radius: 22px 22px 0 0;
+    background-color: var(--card);
+    background-image:
+        radial-gradient(30rem 22rem at 8% 0, var(--wash-accent), transparent 70%),
+        radial-gradient(28rem 20rem at 96% 14rem, var(--wash-warm), transparent 70%),
+        radial-gradient(30rem 26rem at 70% 90%, var(--wash-cool), transparent 70%);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: 0 -10px 30px rgb(0 0 0 / 18%);
+    transform: translate3d(0, 110vh, 0);
+    animation: none;
+    will-change: transform;
+}
+
+.sliding__scrim,
+.sliding__scrim:hover:not(:disabled) {
+    position: absolute;
+    inset: auto;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: calc(100vh + 14rem);
+    height: calc(100lvh + 14rem);
+    background: #000;
+    opacity: 0;
+    animation: none;
+    touch-action: none;
+    will-change: opacity;
+}
+
+/* Their heights are measured the moment they are given, and asked for less motion the app gives every
+   change a transition, if a short one: measured in it, they are still nothing. */
+.sliding,
+.sliding__scrim {
+    transition-property: none;
+}
+
+.sliding__tint,
+.sliding__grip {
+    display: none;
+}
+
+.sliding > .sliding__tint {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    width: 100%;
+    height: 100vh;
+    opacity: 0.2;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(#000 55%, transparent);
+    mask-image: linear-gradient(#000 55%, transparent);
+}
+
+.sliding > .sliding__grip {
+    position: absolute;
+    z-index: 2;
+    top: 0.55rem;
+    left: calc(50% - 1.25rem);
+    display: block;
+    width: 2.5rem;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--line-strong);
+    pointer-events: none;
+}

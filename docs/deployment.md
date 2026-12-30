@@ -3,7 +3,7 @@
 ## What is deployed today
 
 Everything runs on a Raspberry Pi, reached through Tailscale Funnel at
-**https://readingtracker.tail03af11.ts.net**: the frontend, the services, Postgres and the broker
+**https://readingtracker.tail03af11.ts.net**: the frontend, the services and Postgres
 ([ADR-0012](adr/0012-self-host-on-a-raspberry-pi-behind-tailscale-funnel.md),
 [ADR-0016](adr/0016-the-pi-serves-the-frontend-too.md)). It ships by hand. Secrets are in an
 untracked `.env` beside `docker-compose.pi.yml` on the Pi.
@@ -14,7 +14,7 @@ To deploy, on the Pi, in the repository's checkout there (`master`, or a branch 
 git pull
 RT_VERSION=$(bash tools/version.sh) && export RT_VERSION && echo "building $RT_VERSION"
 docker compose -f docker-compose.pi.yml build --pull
-docker compose -f docker-compose.pi.yml up -d
+docker compose -f docker-compose.pi.yml up -d --remove-orphans
 curl -s https://readingtracker.tail03af11.ts.net/health   # through the Funnel; says the version
 ```
 
@@ -25,7 +25,8 @@ version". It is not in `.env`, because it changes with every commit.
 Microsoft moves to each 10.0.x release, and Dependabot never offers a patch for a tag like that.
 `up --build` alone builds on the copy already on the Pi, so the runtime stays at whatever patch
 was there first. `build --pull` refreshes only the base images of the services the stack builds.
-Postgres, RabbitMQ and the Tailscale sidecar stay at the image they already have.
+Postgres and the Tailscale sidecar stay at the image they already have. `--remove-orphans` takes away
+the container of a service the file no longer has.
 
 Funnel sends every request to the `web` service. That is nginx: it serves the published frontend
 and passes `/api/` and `/health` on to the Gateway, so the app and the API share one origin. Its
@@ -76,7 +77,7 @@ then: Blazor writes the import map into `index.html` at publish time, fingerprin
 changes with every build that touches a framework file. The script hashes every inline `<script>`
 it finds rather than pinning hashes, so editing one of the page's own scripts cannot silently break
 the deployed site. (A local `dotnet run` sends no policy at all.) The other headers are in
-`deploy/pi/web/headers.conf` and `nginx.conf`.
+`deploy/pi/web/nginx.conf`.
 
 What each source is for, so the next origin goes in the right place:
 
@@ -86,8 +87,9 @@ What each source is for, so the next origin goes in the right place:
 - `style-src 'self' 'unsafe-inline'` — components set `style` attributes (arrival delays, the
   loading bar), which counts as inline style. Blocking that would need every one rewritten as a
   class; inline *style* is a far smaller risk than inline script, so it is allowed.
-- `img-src 'self' https:` — book jackets come from whichever provider had the book, and from
-  hand-entered cover URLs, so any `https` origin; never `http`, never `data:`.
+- `img-src 'self'` and the hosts jackets come from: Google Books, Open Library, and the Internet
+  Archive, where Open Library sends a browser on to. No other: whoever runs a picture's server sees
+  who loads it (ADR-0019). Never `http`, never `data:`.
 - `connect-src` — `'self'`, which is the Gateway too, and Google's two endpoints the sign-in library fetches
   (discovery at `accounts.google.com`, signing keys at `www.googleapis.com`).
 - `frame-src 'self' https://accounts.google.com` — the hidden iframe that asks Google whether a
@@ -97,9 +99,34 @@ What each source is for, so the next origin goes in the right place:
   needs `SAMEORIGIN` for. A CSP directive here would override that for every route at once.
 - `upgrade-insecure-requests` — some providers still hand out `http://` jacket URLs.
 
-Adding a provider that serves covers means nothing; adding one the *browser* has to call means
-its origin in `connect-src`. `Permissions-Policy` turns off camera, microphone, geolocation and
-payment, none of which this application has any use for.
+A new provider's covers need their host in `img-src`, in the Gateway's `CoverEndpoints` and in
+Catalog's `CoverAddress`; one the *browser* has to call, its origin in `connect-src`.
+`Strict-Transport-Security` keeps a browser that has been here on https for a year.
+`Permissions-Policy` turns off camera, microphone, geolocation and payment, none of which this
+application has any use for.
+
+## Link previews
+
+A shared Book's link (`/books/{id}?from=…`) previews in a messenger as a card in the app's look
+([ADR-0021](adr/0021-messengers-preview-a-shared-book-from-the-gateway.md)). nginx knows the
+messengers' fetchers by user agent (the `$previewer` map in `deploy/pi/web/nginx.conf`) and sends
+them to the Gateway's `/api/previews/books/{id}`, which answers with Open Graph tags; the picture
+those name is `/api/previews/books/{id}/card`, drawn by the Gateway with SkiaSharp.
+
+Locally the Gateway answers both directly, as a messenger would see them through nginx:
+
+```sh
+curl -s "http://localhost:5100/api/previews/books/<bookId>?from=<code>"
+curl -s -o card.png "http://localhost:5100/api/previews/books/<bookId>/card?from=<code>"
+```
+
+To try the rewrite itself, run the Pi's nginx locally as above and ask it as a fetcher:
+`curl -s -A TelegramBot http://localhost:5300/books/<bookId>`.
+
+On the Pi, through the Funnel, Telegram's @WebpageBot shows what Telegram makes of a link, and
+refreshes a preview it has kept; Facebook's Sharing Debugger does the same for Facebook and
+WhatsApp. Messengers keep previews for a long while, so a link shared before a change goes on
+showing the old one until refreshed there.
 
 ## Known rough edges
 
@@ -125,13 +152,6 @@ ReadingTracker could not be reached. `docker compose -f docker-compose.pi.yml re
 fixed it in seconds. The `funnel-watch` service in the compose file now does that unattended: it
 probes `/health` through public DNS (so through the ingress) once a minute and restarts the sidecar
 after three misses; `docker compose logs funnel-watch` shows every miss and restart.
-
-**A silent broker.** `/health` does not cover RabbitMQ, deliberately: a service that cannot reach
-the broker is still able to serve every request a reader makes, so reporting it unhealthy would
-take a working service out of rotation over a degraded feature. The cost is that a broken
-broker connection is invisible to every automated check there is. Adding a book and watching it
-reach the shelf is the manual test; a `degraded` health status that nothing acts
-on is the fix, if this ever bites.
 
 ## Google sign-in
 

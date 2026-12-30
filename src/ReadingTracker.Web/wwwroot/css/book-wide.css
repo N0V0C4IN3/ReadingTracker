@@ -1,0 +1,334 @@
+/*
+    A book's page on a wide window (BookReading): the jacket and what is done to the book at the left;
+    at the right its title, its figures, and then two columns of the rest. No cards and no panels: it
+    sits on the page. The page's width is wide.css's.
+*/
+
+/* Beside the arrow only where there is room for it: a shared book's page has the arrow alone. */
+.book__back-word {
+    display: none;
+}
+
+@media (min-width: 1200px) {
+    .book--wide {
+        max-width: none;
+        font-size: 15px;
+    }
+
+    .book--wide > .book__back {
+        position: static;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        width: auto;
+        height: 40px;
+        margin: -14px 0 18px -12px;
+        padding: 0 12px;
+        font-weight: 600;
+        color: #dfe7e2;
+        text-decoration: none;
+    }
+
+    .book--wide > .book__back .book__back-word {
+        display: inline;
+    }
+
+    .book--wide > .share {
+        top: -11px;
+        right: -12px;
+        left: auto;
+    }
+
+    .book--wide .share__button {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        width: auto;
+        height: 40px;
+        padding: 0 12px;
+        font-size: 15px;
+        font-weight: 600;
+        color: #dfe7e2;
+    }
+
+    /* The word beside the icon, not a tip under it: as heavy as the rules that show, move and hide the tip. */
+    .book--wide .share__button .share__tip {
+        position: static;
+        padding: 0;
+        border: 0;
+        background: none;
+        box-shadow: none;
+        color: inherit;
+        font: inherit;
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+    }
+
+    .book-wide {
+        display: grid;
+        grid-template-columns: 180px minmax(0, 1fr);
+        gap: clamp(36px, 3.2vw, 52px);
+        align-items: start;
+    }
+
+    /* Everything on the column's middle line: the jacket is as wide as the button under it, whatever its picture's size. */
+    .book-wide__side {
+        display: grid;
+        gap: 14px;
+        justify-items: center;
+        text-align: center;
+    }
+
+    .book-wide .book__cover {
+        position: relative;
+        width: 180px;
+        border-radius: 10px;
+        box-shadow: 0 12px 30px rgb(0 0 0 / 42%);
+    }
+
+    .book-wide .book__cover img {
+        width: 100%;
+    }
+
+    .book-wide .book__cover > .entry__cover-placeholder {
+        width: 180px;
+        font: 900 60px var(--serif);
+    }
+
+    .book-wide__side .button--log {
+        justify-self: stretch;
+        justify-content: center;
+        margin: 0;
+        padding: 11px 14px;
+        border-radius: 11px;
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    .book-wide .progress__device {
+        margin: 0;
+        font-size: 14px;
+    }
+
+    .book-wide .progress__device-when {
+        display: block;
+        color: inherit;
+    }
+
+    .book-wide .progress__device-when::before {
+        content: none;
+    }
+
+    .book-wide__ops {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin: -4px 0 0;
+        font-size: 14px;
+    }
+
+    .book-wide__ops .link-button {
+        font-weight: 600;
+        color: #eef3f0;
+    }
+
+    .book-wide__main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 26px;
+    }
+
+    .book-wide__main > :is(.panel, .entry__reasons) {
+        margin: 0;
+    }
+
+    .book-wide__top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 28px;
+    }
+
+    .book-wide .book__title {
+        font-size: clamp(32px, 2.7vw, 40px);
+        line-height: 1.08;
+    }
+
+    .book-wide .book__authors {
+        margin-top: 8px;
+        font-size: 16px;
+        font-weight: 500;
+        color: #c9d3cd;
+    }
+
+    .book-wide .book__categories {
+        gap: 7px;
+        margin-top: 13px;
+    }
+
+    .book-wide .chip--tag {
+        padding: 4px 12px;
+        background: rgb(255 255 255 / 10%);
+        font-size: 13.5px;
+        color: #dfe7e2;
+    }
+
+    .book-wide .status__trigger {
+        padding: 8px 12px;
+        background: rgb(255 255 255 / 10%);
+        font-size: 14.5px;
+    }
+
+    .book-figures {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 16px 30px;
+        align-items: end;
+        padding-bottom: 24px;
+        border-bottom: 1px solid rgb(255 255 255 / 13%);
+    }
+
+    .book-figures__percent {
+        font: 900 44px/.9 var(--serif);
+        letter-spacing: -.04em;
+        color: var(--accent);
+    }
+
+    .book-figures__bar p {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 500;
+        color: #dfe7e2;
+    }
+
+    .book-figures__bar .progress__track {
+        height: 8px;
+        margin: 9px 0 3px;
+        background: rgb(255 255 255 / 17%);
+    }
+
+    .book-figures .figures {
+        gap: 32px;
+    }
+
+    .book-figures .figures dt {
+        font-size: 13.5px;
+    }
+
+    .book-figures .figures dd {
+        font-size: 19px;
+    }
+
+    .book-wide__two {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+        gap: clamp(36px, 3.6vw, 60px);
+    }
+
+    .book-wide__col {
+        display: grid;
+        gap: 30px;
+        align-content: start;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .book-wide__col > *,
+    .book-wide__col .book__about {
+        margin-top: 0;
+    }
+
+    .book-wide .group {
+        margin: 0 0 12px;
+        font-size: 12.5px;
+        font-weight: 700;
+        letter-spacing: .08em;
+        color: var(--ink-soft);
+    }
+
+    .book-wide .group span {
+        font-size: 13.5px;
+        color: #dfe7e2;
+    }
+
+    .book-wide .book__about {
+        max-width: 68ch;
+        font-size: 16px;
+        line-height: 1.6;
+    }
+
+    .book-wide .book__edition {
+        font-size: 14px;
+    }
+
+    .book-wide .book__more {
+        min-width: 0;
+        padding: 4px 0;
+        border: 0;
+        background: none;
+        color: var(--accent);
+        font-size: 14px;
+    }
+
+    .book-wide .book__more:hover:not(:disabled) {
+        background: none;
+        text-decoration: underline;
+    }
+
+    .book-wide .chart__plot {
+        height: 104px;
+    }
+
+    .book-wide .chart__bars {
+        gap: 4px;
+    }
+
+    .book-wide :is(.chart__axis, .chart__max) {
+        font-size: 12px;
+        color: var(--ink-soft);
+    }
+
+    .book-wide .days {
+        gap: 0;
+    }
+
+    .book-wide .day {
+        border-width: 1px 0 0;
+        border-color: rgb(255 255 255 / 13%);
+        border-radius: 0;
+        background: none;
+        box-shadow: none;
+    }
+
+    .book-wide .day:not(.is-leaving) {
+        overflow: visible;
+    }
+
+    .book-wide .day:last-child {
+        border-bottom-width: 1px;
+    }
+
+    .book-wide .day__head {
+        padding: 8px 0;
+        background: none;
+        font-size: 14.5px;
+    }
+
+    .book-wide .day__date {
+        font-size: 13.5px;
+        color: var(--ink-soft);
+    }
+
+    .book-wide .day__total {
+        font-size: 14.5px;
+        font-weight: 700;
+    }
+
+    .book-wide .day__ops {
+        font-size: 13.5px;
+    }
+
+    .book-wide .day__edit {
+        padding: 10px 0 14px;
+    }
+}

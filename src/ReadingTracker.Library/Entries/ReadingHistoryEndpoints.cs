@@ -55,10 +55,7 @@ public static class ReadingHistoryEndpoints
                 [.. read.Select(session => new SessionInPagesResponse(
                     session.EntryId,
                     session.Session.OccurredAt,
-                    UnitConversion.PagesRead(
-                        session.Session.Amount,
-                        session.Session.Unit,
-                        LibraryEntry.EffectivePageCount(session.PageCountOverride, books.GetValueOrDefault(session.BookId)?.TotalPages)),
+                    session.PagesRead(books.GetValueOrDefault(session.BookId)?.TotalPages),
                     session.Session.DurationMinutes,
                     session.Session.Source == SessionSource.Device))]));
         })

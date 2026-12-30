@@ -35,12 +35,24 @@ public abstract class EntryHost : ComponentBase
     [Parameter]
     public EventCallback OnSignedOut { get; set; }
 
+    /// <summary>
+    /// Set for a book with no reader behind it, on the welcome page: what the entry becomes when a
+    /// status is picked, in Library's place, which is asked for nothing.
+    /// </summary>
+    [Parameter]
+    public Func<LibraryEntry, string, LibraryEntry>? Sample { get; set; }
+
+    protected bool IsSample => Sample is not null;
+
     protected bool Working { get; private set; }
 
     protected IReadOnlyList<string> Reasons { get; private set; } = [];
 
     /// <summary>The entry's sessions, once asked for; null until then and after a change that stales them.</summary>
     protected IReadOnlyList<ReadingSessionView>? Sessions { get; private set; }
+
+    /// <summary>Whether the sessions were last asked for and did not come, which is not the same as on their way.</summary>
+    protected bool SessionsMissed { get; private set; }
 
     /// <summary>
     /// Whether reading can be logged against this book: only while it is being read or waiting
@@ -85,16 +97,33 @@ public abstract class EntryHost : ComponentBase
 
     protected void ClearReasons() => Reasons = [];
 
-    protected Task LoadSessionsAsync()
+    protected async Task LoadSessionsAsync()
     {
         Sessions = null;
-        return RunAsync(token => Library.GetSessionsAsync(Entry.Id, token), sessions => Sessions = sessions);
+        SessionsMissed = false;
+
+        try
+        {
+            await RunAsync(token => Library.GetSessionsAsync(Entry.Id, token), sessions => Sessions = sessions);
+        }
+        finally
+        {
+            // Said at once: an error of Library's own goes on up from here, and redraws nothing.
+            SessionsMissed = Sessions is null;
+            StateHasChanged();
+        }
     }
 
     protected async Task ChangeStatusAsync(string status)
     {
         if (status == Entry.Status)
         {
+            return;
+        }
+
+        if (Sample is { } sample)
+        {
+            await Show(sample(Entry, status));
             return;
         }
 

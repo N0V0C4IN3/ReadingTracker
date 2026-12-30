@@ -1,21 +1,24 @@
 // On a phone the shelf's status tabs can be swiped through as well as tapped: a sideways swipe
-// across the shelf moves to the tab beside the chosen one, left for the next, right for the one
-// before. The list follows the finger while it is down — held back at either end, where there is
+// anywhere on the shelf's page moves to the tab beside the chosen one, left for the next, right
+// for the one before. The list follows the finger while it is down — held back at either end, where there is
 // no tab to go to — and on letting go either slides away and brings the next tab's list in from
 // the other side, or springs back. The change itself is a press of that tab's button, so Blazor
 // hears it the same way it hears a tap, and the strip is scrolled to keep the new tab in view.
 //
 // Listened for on the document rather than on the shelf, so it is attached once and outlives the
-// shelf coming and going with sign-in; a touch that does not start on the shelf is ignored. The
-// listeners are passive: the list is marked touch-action: pan-y in app.css, so a drag that
+// shelf coming and going with sign-in; a touch while another page shows is ignored. The empty
+// space round the list counts as the shelf: below the last card, and the page's own margins. The
+// listeners are passive: the page is marked touch-action: pan-y in app.css, so a drag that
 // starts sideways is never also a scroll, and nothing here has to hold the page's scrolling up.
 
 const phone = window.matchMedia('(max-width: 40rem)');
 const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 // Things a sideways drag already means something to, or that sit over the shelf: a touch that
-// starts in one of these is theirs, not the shelf's.
-const theirs = 'input, textarea, select, .filters, .sheet, .sheet__scrim, .status__menu, .status__scrim, .flow--shelf';
+// starts in one of these is theirs, not the shelf's. Anything that opens over the page is a dialog
+// or a menu, or the scrim behind one.
+const theirs = 'input, textarea, select, .filters, .sheet, .search, .search__fab, .preview, '
+    + '[role="dialog"], [role="menu"], .status__menu, [class*="__scrim"]';
 
 // The list that moves: the cards, or the line saying there are none.
 const listSelector = '.shelf > .entries, .shelf > .empty';
@@ -52,7 +55,10 @@ function began(e) {
     }
 
     const target = e.target instanceof Element ? e.target : null;
-    if (!target?.closest('.shelf') || target.closest(theirs)) {
+    const shelf = document.querySelector('.shelf');
+    // The shelf is kept, hidden, while another page shows (MainLayout), and on a phone on its side
+    // it is the cover flow, which has a swipe of its own.
+    if (!target || !shelf || shelf.closest('[hidden]') || shelf.querySelector('.flow--shelf') || target.closest(theirs)) {
         return;
     }
 

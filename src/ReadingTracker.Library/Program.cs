@@ -31,9 +31,6 @@ builder.Services.AddDbContext<LibraryDbContext>(options =>
         libraryDbConnectionString,
         npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", LibraryDbContext.Schema)));
 
-builder.Services.Configure<RabbitMqOptions>(builder.Configuration.GetSection(RabbitMqOptions.SectionName));
-builder.Services.AddSingleton<ILibraryEvents, RabbitMqLibraryEvents>();
-
 builder.Services.AddScoped<ReadingLibrary>();
 builder.Services.TryAddSingleton(TimeProvider.System);
 
@@ -54,7 +51,9 @@ if (app.Environment.IsDevelopment())
 app.MapVersionedHealthChecks();
 app.MapLibraryEndpoints();
 app.MapReadingHistoryEndpoints();
+app.MapWidgetEndpoints();
 app.MapQuoteEndpoints();
+app.MapRecommendationEndpoints();
 
 app.Run();
 

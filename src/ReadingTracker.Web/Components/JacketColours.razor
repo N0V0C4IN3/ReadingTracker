@@ -1,0 +1,85 @@
+@using ReadingTracker.Web.Services
+@inject IJSRuntime JS
+@inject GatewayCatalogClient Catalog
+@implements IAsyncDisposable
+
+@*
+    A page in its book's jacket colours: the mesh behind it and the accent on it, worked out from
+    the cover's bytes in the browser (js/coverPalette.js) and put back to the theme's own when the
+    page is left. Draws nothing.
+
+    What was read of a jacket before is painted at once, by Key, before anything is fetched; the
+    cover is fetched as soon as its address is known, and a cover that cannot be had leaves the
+    theme's colours, which is the quietest way for it to fail.
+*@
+
+@code {
+    /// <summary>What the colours are kept under between visits.</summary>
+    [Parameter]
+    public Guid Key { get; set; }
+
+    /// <summary>The cover's address at its provider; null until known, or when there is none.</summary>
+    [Parameter]
+    public string? CoverUrl { get; set; }
+
+    /// <summary>Whether the cover is fetched with no token: on a page anybody may see (ADR-0019).</summary>
+    [Parameter]
+    public bool Anonymously { get; set; }
+
+    private Guid? _begun;
+    private string? _painting;
+    private bool _gone;
+
+    /// <summary>Imported once and shared: the first paint and the cover's arrival race, and either may need it first.</summary>
+    private Task<IJSObjectReference>? _palette;
+
+    private Task<IJSObjectReference> PaletteAsync() =>
+        _palette ??= JS.InvokeAsync<IJSObjectReference>("import", "./js/coverPalette.js").AsTask();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_begun != Key)
+        {
+            (_begun, _painting) = (Key, null);
+            await (await PaletteAsync()).InvokeVoidAsync("begin", Key);
+        }
+
+        if (CoverUrl is not { Length: > 0 } coverUrl || coverUrl == _painting)
+        {
+            return;
+        }
+
+        _painting = coverUrl;
+        var key = Key;
+        var bytes = await Catalog.GetCoverAsync(coverUrl, CancellationToken.None, Anonymously);
+
+        // Left, or moved on to another book or another cover, before the cover came.
+        if (bytes is null || _gone || key != Key || coverUrl != _painting)
+        {
+            return;
+        }
+
+        await (await PaletteAsync()).InvokeVoidAsync("apply", key, bytes);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _gone = true;
+
+        if (_palette is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var palette = await _palette;
+            await palette.InvokeVoidAsync("end");
+            await palette.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone with the circuit; there is nothing left to put back.
+        }
+    }
+}

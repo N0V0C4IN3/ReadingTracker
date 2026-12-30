@@ -47,6 +47,22 @@ public static class Progress
             : null;
 
     /// <summary>
+    /// The same to one decimal, for a display with room for it. Rounding is held off the two ends
+    /// as the whole percent's is (<see cref="WholePercent"/>): 100 means the whole book.
+    /// </summary>
+    public static decimal? ToOneDecimal(ReadingTotals totals, int? totalPages)
+    {
+        if (totals.Pages > 0m && totalPages is not > 0)
+        {
+            return null;
+        }
+
+        var exact = totals.Percent + (totalPages is > 0 ? Math.Min(totals.Pages, totalPages.Value) * 100m / totalPages.Value : 0m);
+
+        return HeldOffTheEnds(exact, step: 0.1m);
+    }
+
+    /// <summary>
     /// What a device's report is measured against: the furthest point already counted, as a
     /// percent (ADR-0015). A book tracked in percent is measured against Amount read, so after a
     /// report Amount read is what the device said and paging back then reading on counts nothing
@@ -119,10 +135,12 @@ public static class Progress
     /// So 100 means the whole book and nothing less, which is what lets a client ask "have you
     /// finished?" on the strength of it without ever asking someone who has a chapter to go.
     /// </summary>
-    private static int WholePercent(decimal exact) => exact switch
+    private static int WholePercent(decimal exact) => (int)HeldOffTheEnds(exact, step: 1m);
+
+    private static decimal HeldOffTheEnds(decimal exact, decimal step) => exact switch
     {
-        <= 0m => 0,
-        >= 100m => 100,
-        _ => Math.Clamp((int)Math.Round(exact, MidpointRounding.AwayFromZero), 1, 99),
+        <= 0m => 0m,
+        >= 100m => 100m,
+        _ => Math.Clamp(Math.Round(exact / step, MidpointRounding.AwayFromZero) * step, step, 100m - step),
     };
 }

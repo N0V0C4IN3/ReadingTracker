@@ -55,6 +55,22 @@ public sealed class ShelfMemory
     {
         _changedAt[entry.Id] = ++_version;
         _entries = _entries?.Select(kept => kept.Id == entry.Id ? entry : kept).ToArray();
+
+        // The list is still to go to this book, so it opens on the tab the book is on now.
+        if (entry.Id == _turnedTo)
+        {
+            Tab = entry.Status;
+        }
+    }
+
+    /// <summary>
+    /// A book went on the shelf, and Library could not then be asked for the shelf with it in: the
+    /// kept one has it at its end until it can. Answers what the shelf now is.
+    /// </summary>
+    public IReadOnlyList<LibraryEntry>? Add(LibraryEntry entry)
+    {
+        _changedAt[entry.Id] = ++_version;
+        return _entries = _entries is null || _entries.Any(kept => kept.Id == entry.Id) ? _entries : [.. _entries, entry];
     }
 
     /// <summary>The entry was taken off the shelf, on the shelf or on its page.</summary>
@@ -62,6 +78,12 @@ public sealed class ShelfMemory
     {
         _changedAt[entryId] = ++_version;
         _entries = _entries?.Where(kept => kept.Id != entryId).ToArray();
+
+        // Nowhere to go to any more, so the next book opened is not kept from the flow by it.
+        if (entryId == _turnedTo)
+        {
+            _turnedTo = null;
+        }
     }
 
     /// <summary>
@@ -117,19 +139,18 @@ public sealed class ShelfMemory
         return _entries;
     }
 
-    /// <summary>One list for both sides of a comparison, so it compares alike by reference.</summary>
-    private static readonly string[] NoAuthors = [];
-
     /// <summary>
-    /// Every field alike. A record's own equality would do but for the authors, a list, which it
-    /// compares by reference, and Library's every answer is a new list.
+    /// Every field alike. A record's own equality would do but for a Book's lists, its authors and
+    /// its categories, which it compares by reference, and Library's every answer is new lists.
     /// </summary>
     private static bool Same(LibraryEntry a, LibraryEntry b) =>
         a with { Book = null } == b with { Book = null }
         && (a.Book, b.Book) switch
         {
             (null, null) => true,
-            ({ } x, { } y) => x with { Authors = NoAuthors } == y with { Authors = NoAuthors } && x.Authors.SequenceEqual(y.Authors),
+            ({ } x, { } y) => x == y with { Authors = x.Authors, Categories = x.Categories }
+                && x.Authors.SequenceEqual(y.Authors)
+                && (x.Categories ?? []).SequenceEqual(y.Categories ?? []),
             _ => false,
         };
 
@@ -145,7 +166,7 @@ public sealed class ShelfMemory
         // is somewhere else to open.
         if (tab != Tab)
         {
-            Front = null;
+            Front = _turnedTo = null;
         }
 
         Tab = tab;
@@ -153,27 +174,35 @@ public sealed class ShelfMemory
     }
 
     /// <summary>
-    /// The book at the front of the cover flow (a phone on its side), so coming back from its page,
-    /// or turning the phone back, finds the flow on the same book rather than its shelf's first.
+    /// The book the cover flow (a phone on its side) opens at: the one last at its front, or last
+    /// opened from the list. So coming back from its page, or turning the phone back, finds the flow
+    /// on the same book rather than its shelf's first.
     /// </summary>
     public Guid? Front { get; private set; }
 
-    public void RememberFront(Guid entryId) => Front = entryId;
+    public void RememberFront(Guid entryId) => Front = _turnedTo = entryId;
 
     /// <summary>
-    /// Where the reader was when they left the shelf for another page — how far down it, and the
-    /// search they had open — so coming back puts them there rather than at the top with the
-    /// search gone (ShelfPlaceKeeper). Taken once: the shelf that comes back to it lets it go.
+    /// A book's page was opened, from the list or the flow: a phone turned on its side on that page
+    /// comes back to the flow at that book. Where the list goes is not changed. Nor is the flow, while
+    /// the list still has to go to a book it was turned to: that one stays at the front of both, for
+    /// a page come to by the browser's forward button.
     /// </summary>
-    private ShelfPlace? _left;
+    public void Opened(Guid entryId) => Front = _turnedTo ?? entryId;
 
-    public void Leave(ShelfPlace place) => _left = place;
+    /// <summary>
+    /// The book the reader has turned the cover flow to and the list has not been to yet, which is
+    /// where the list opens when the phone is upright again. Kept until then however often the
+    /// phone is turned meanwhile on another page; null once taken, so a flow left alone after that
+    /// leaves the list where it was (#277).
+    /// </summary>
+    private Guid? _turnedTo;
 
-    public ShelfPlace? Return()
+    public Guid? TakeTurnedTo()
     {
-        var place = _left;
-        _left = null;
-        return place;
+        var book = _turnedTo;
+        _turnedTo = null;
+        return book;
     }
 
     /// <summary>Another reader's shelf is another shelf.</summary>
@@ -181,27 +210,11 @@ public sealed class ShelfMemory
     {
         Tab = null;
         Remembers = false;
-        Front = null;
+        Front = _turnedTo = null;
         _entries = null;
         _reader = null;
-        _left = null;
         _changedAt.Clear();
         _forgottenAt = ++_version;
         _listedAt = 0;
     }
 }
-
-/// <summary>A place on the shelf: the search as it stood, and where the screen was.</summary>
-public sealed record ShelfPlace(ShelfSearch Search, ShelfScroll Scroll);
-
-/// <summary>
-/// The shelf's search as it stood: what was in the box, what was last searched for, the page of
-/// results it answered with, and whether the phone's dock was open — and whose shelf it was.
-/// </summary>
-public sealed record ShelfSearch(string Reader, string Query, string? Searched, BookSearchPage? Results, bool DockOpen);
-
-/// <summary>
-/// How far the page was scrolled, how far the phone's results were scrolled inside their dock,
-/// and the dock's height (js/sheet.js's peek, default or full; null where it is not a sheet).
-/// </summary>
-public sealed record ShelfScroll(double Page, double Results, string? Size);
