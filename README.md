@@ -139,7 +139,7 @@ Two things follow from tokens being minted per Gateway process:
 `src/ReadingTracker.Web/wwwroot/appsettings.Development.json`. The two are alternatives — with dev
 sign-in on, Google's OIDC stack is not registered at all, which is the point of it being a switch.
 
-The OAuth client is in Google's *Testing* status, so only accounts added as test users can sign in, and Google shows an "unverified app" warning first. Both are expected. Publishing needs a public home page, privacy policy and terms of service on a verified domain, which is deployment-time work.
+Anybody with a Google account can sign in. The OAuth client is in Google's *Testing* status, which lets in only the test users listed there, but [not when an app asks for no more than a name, an email address and a profile](https://support.google.com/cloud/answer/15549945), as this one does: then anybody may, and with no warning. Nothing here keeps a list either. Each reader has a shelf of their own, so a stranger who signs in sees only an empty one. Asking Google for any more than those three scopes would bring the list back.
 
 With the Gateway up, one address reaches everything: `/api/books/…` goes to Catalog and `/api/library/…` to Library — but only with a token it has verified, so `curl` alone gets you a `401`. Sign in through Web, or mint a dev token as above, to see it work.
 
