@@ -30,6 +30,7 @@ public sealed class ManualBookEntryTests(CatalogApiFixture fixture)
         Assert.Equal("An Unpublished Manuscript", fetched.Title);
         Assert.Equal(["A. Writer"], fetched.Authors);
         Assert.Equal(210, fetched.TotalPages);
+        Assert.Equal("https://covers.openlibrary.org/b/id/890630-L.jpg", fetched.CoverUrl);
     }
 
     [Fact]

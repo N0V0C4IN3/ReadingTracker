@@ -18,21 +18,27 @@ public static class CoverAddress
             : cover;
 
     /// <summary>
-    /// Whether a cover typed in by hand may be kept: only one from where the providers' own come from.
-    /// Every reader shown the Book has their browser load it, so any other address would tell whoever
-    /// runs it who they are. Neither host's way of sending a browser on to an address it is given
-    /// is let through either: Google's is not under <c>/books/</c>, and Open Library's is in the query.
-    /// Kept in step with the cover endpoint's hosts (the Gateway's CoverEndpoints) and the site's
-    /// <c>img-src</c> (deploy/pi/web/csp.py).
+    /// The address to keep for a cover typed in by hand, or null when it is not one on a host the
+    /// providers' own covers come from. Every reader shown the Book has their browser load it, so any
+    /// other address would tell whoever runs it who they are. That goes for one that sends the browser on,
+    /// too: Google's way of doing that is not under <c>/books/</c>, and Open Library's is in the query,
+    /// which no cover of its own needs.
+    ///
+    /// The address as it was read here, not as it was typed: a browser drops a tab or a line break
+    /// inside one, and so could have gone somewhere other than what was checked.
+    ///
+    /// The same hosts are the Gateway's CoverEndpoints' and the site's <c>img-src</c> (deploy/pi/web/csp.py).
     /// </summary>
-    public static bool IsFromACoverHost(Uri cover) =>
-        cover.Scheme == Uri.UriSchemeHttps
-        && cover.IsDefaultPort
-        && cover.UserInfo.Length == 0
-        && cover.Host switch
-        {
-            "books.google.com" => cover.AbsolutePath.StartsWith("/books/", StringComparison.Ordinal),
-            "covers.openlibrary.org" => cover.Query.Length == 0,
-            _ => false,
-        };
+    public static string? TypedIn(string? cover) =>
+        Uri.TryCreate(cover?.Trim(), UriKind.Absolute, out var address)
+        && address.Scheme == Uri.UriSchemeHttps
+        && address.IsDefaultPort
+        && address.UserInfo.Length == 0
+            ? address.Host switch
+            {
+                "books.google.com" when address.AbsolutePath.StartsWith("/books/", StringComparison.Ordinal) => address.AbsoluteUri,
+                "covers.openlibrary.org" => address.GetLeftPart(UriPartial.Path),
+                _ => null,
+            }
+            : null;
 }

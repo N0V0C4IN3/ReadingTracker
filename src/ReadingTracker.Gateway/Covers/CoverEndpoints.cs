@@ -28,6 +28,10 @@ public static partial class CoverEndpoints
 {
     public const string ClientName = "covers";
 
+    /// <summary>
+    /// Where covers come from. The same hosts are in Catalog's CoverAddress, for one typed in by hand,
+    /// and in the site's <c>img-src</c> (deploy/pi/web/csp.py).
+    /// </summary>
     private static readonly HashSet<string> Hosts = new(StringComparer.OrdinalIgnoreCase)
     {
         "books.google.com",
@@ -41,7 +45,7 @@ public static partial class CoverEndpoints
     /// anything, and Open Library will send a request on to whatever address it is given
     /// (its <c>default</c>).
     /// </summary>
-    [GeneratedRegex(@"^https?://(archive\.org/download|[a-z0-9]+\.us\.archive\.org/(view_archive\.php\?archive=/)?[0-9]+/items)/(olcovers[0-9]+|[sml]_covers_[0-9]+)/", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^https?://(archive\.org/download|[a-z0-9]+\.(us|ca)\.archive\.org/(view_archive\.php\?archive=/)?[0-9]+/items)/(olcovers[0-9]+|[sml]_covers_[0-9]+)/", RegexOptions.IgnoreCase)]
     private static partial Regex OpenLibrarysOwnCovers();
 
     /// <summary>How many times one cover may be sent on. Open Library's are, twice.</summary>

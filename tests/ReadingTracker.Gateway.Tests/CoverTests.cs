@@ -55,6 +55,26 @@ public sealed class CoverTests(GatewayFixture fixture)
         Assert.Empty(fixture.CoverHosts.Requests);
     }
 
+    /// <summary>The shelf's covers are loaded by the browser itself, which the deployed site lets load from these hosts and no other.</summary>
+    [Theory]
+    [InlineData("https://books.google.com")]
+    [InlineData("https://covers.openlibrary.org")]
+    public async Task The_sites_policy_lets_a_browser_load_from_every_cover_host(string host)
+    {
+        CoverHostAnswers(HttpStatusCode.OK, Jpeg, "image/jpeg");
+        var repository = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(repository.FullName, "ReadingTracker.slnx")))
+        {
+            repository = repository.Parent!;
+        }
+
+        var pictures = (await File.ReadAllLinesAsync(Path.Combine(repository.FullName, "deploy", "pi", "web", "csp.py")))
+            .Single(line => line.Contains("img-src", StringComparison.Ordinal));
+
+        Assert.Equal(HttpStatusCode.OK, (await fixture.ClientFor("reader").GetAsync($"/api/covers?url={host}/a.jpg")).StatusCode);
+        Assert.Contains($" {host} ", pictures, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Hands_back_nothing_that_is_not_an_image()
     {
@@ -91,10 +111,12 @@ public sealed class CoverTests(GatewayFixture fixture)
     }
 
     /// <summary>Open Library keeps its covers on the Internet Archive, and answers with where each one is.</summary>
-    [Fact]
-    public async Task Follows_open_library_to_where_it_keeps_its_covers()
+    [Theory]
+    [InlineData("ia800100.us")]
+    [InlineData("dn721807.ca")]
+    public async Task Follows_open_library_to_where_it_keeps_its_covers(string machine)
     {
-        CoverHostSendsOnTo("https://archive.org/download/l_covers_0012/l_covers_0012_45.zip/1-L.jpg", "https://ia800100.us.archive.org/view_archive.php?archive=/14/items/l_covers_0012/l_covers_0012_45.zip&file=1-L.jpg");
+        CoverHostSendsOnTo("https://archive.org/download/l_covers_0012/l_covers_0012_45.zip/1-L.jpg", $"https://{machine}.archive.org/view_archive.php?archive=/14/items/l_covers_0012/l_covers_0012_45.zip&file=1-L.jpg");
 
         var response = await fixture.ClientFor("reader")
             .GetAsync("/api/covers?url=" + Uri.EscapeDataString("https://covers.openlibrary.org/b/id/1-L.jpg"));

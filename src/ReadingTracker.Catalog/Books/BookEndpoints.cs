@@ -140,7 +140,7 @@ public static class BookEndpoints
                 request.Title!,
                 request.Authors!,
                 Isbn.TryNormalise(request.Isbn, out var isbn) ? isbn : null,
-                string.IsNullOrWhiteSpace(request.CoverUrl) ? null : request.CoverUrl.Trim(),
+                CoverAddress.TypedIn(request.CoverUrl),
                 request.TotalPages,
                 cancellationToken);
 
@@ -248,23 +248,15 @@ public static class BookEndpoints
             errors[nameof(request.Isbn)] = ["An ISBN is ten or thirteen digits, with or without hyphens."];
         }
 
-        // Every reader's browser will load this as an image, so it has to be an address a
-        // browser can be sent to: absolute, and https, since the site is.
         if (!string.IsNullOrWhiteSpace(request.CoverUrl))
         {
-            var cover = request.CoverUrl.Trim();
-
-            if (cover.Length > MaxCoverUrlLength)
+            if (CoverAddress.TypedIn(request.CoverUrl) is not { } cover)
+            {
+                errors[nameof(request.CoverUrl)] = ["A cover has to be an https:// address on books.google.com or covers.openlibrary.org."];
+            }
+            else if (cover.Length > MaxCoverUrlLength)
             {
                 errors[nameof(request.CoverUrl)] = [$"A cover URL can be at most {MaxCoverUrlLength} characters."];
-            }
-            else if (!Uri.TryCreate(cover, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
-            {
-                errors[nameof(request.CoverUrl)] = ["A cover URL must be a full https:// address."];
-            }
-            else if (!CoverAddress.IsFromACoverHost(uri))
-            {
-                errors[nameof(request.CoverUrl)] = ["A cover has to be a picture on books.google.com or covers.openlibrary.org."];
             }
         }
 

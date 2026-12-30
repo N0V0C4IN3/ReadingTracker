@@ -77,7 +77,7 @@ then: Blazor writes the import map into `index.html` at publish time, fingerprin
 changes with every build that touches a framework file. The script hashes every inline `<script>`
 it finds rather than pinning hashes, so editing one of the page's own scripts cannot silently break
 the deployed site. (A local `dotnet run` sends no policy at all.) The other headers are in
-`deploy/pi/web/headers.conf` and `nginx.conf`.
+`deploy/pi/web/nginx.conf`.
 
 What each source is for, so the next origin goes in the right place:
 

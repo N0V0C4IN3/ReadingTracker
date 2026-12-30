@@ -17,9 +17,9 @@ nothing of any shelf can reach it.
   sign-in.
 - **The jacket comes through the cover endpoint**, which fetches only from the two hosts covers
   come from, and Open Library's own collections on the Internet Archive when it is sent on
-  there, and hands on only plain pictures. Loaded from an address a Reader typed, it would tell
-  that server of everybody the link is sent to. The page's colours are read from the same bytes,
-  which the browser has kept.
+  there, and hands on only plain pictures. Loaded from there by
+  the browser itself, it would tell those hosts of everybody the link is sent to. The page's colours
+  are read from the same bytes, which the browser has kept.
 - **The page asks with no token**, even when somebody is signed in: a stale one would be refused,
   and a page anybody may see should not tell a reader their session has ended.
 - **A wrong token is still refused.** A caller who sends none may read these; one whose token does
