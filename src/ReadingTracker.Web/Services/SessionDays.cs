@@ -17,19 +17,19 @@ public sealed record SessionDay(
 {
     /// <summary>Today and yesterday by name, every other day by its weekday.</summary>
     public string Name(DateOnly today) =>
-        Day == today ? "Today"
-        : Day == today.AddDays(-1) ? "Yesterday"
-        : Day.ToString("dddd");
+        Day == today ? CommonWords.Today
+        : Day == today.AddDays(-1) ? CommonWords.Yesterday
+        : Dates.Weekday(Day.DayOfWeek);
 
     /// <summary>What the day added up to: pages where they could be counted, percent where they could not.</summary>
     public string Total => string.Join(" + ", new[]
     {
-        Pages is { } pages ? LogPlace.Much(pages, "Pages") : null,
-        Percent is { } percent ? LogPlace.Much(percent, "Percentage") : null,
+        Pages is { } pages ? Figures.Much(pages, "Pages") : null,
+        Percent is { } percent ? Figures.Much(percent, "Percentage") : null,
     }.OfType<string>());
 
     /// <summary>The date, with the year only when it is not this one.</summary>
-    public string Date(DateOnly today) => Day.Year == today.Year ? Day.ToString("d MMM") : Day.ToString("d MMM yyyy");
+    public string Date(DateOnly today) => Dates.Brief(Day, today);
 }
 
 /// <summary>

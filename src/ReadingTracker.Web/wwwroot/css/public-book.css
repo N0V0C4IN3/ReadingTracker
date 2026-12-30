@@ -14,6 +14,13 @@
     object-fit: cover;
 }
 
+/* On a phone the title is straight under the jacket, with no status between them as on the Book page. */
+@media (max-width: 40rem) {
+    .book__cover--held {
+        margin-bottom: 0.9rem;
+    }
+}
+
 .public-book__shelf {
     display: flex;
     flex-direction: column;

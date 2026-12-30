@@ -35,7 +35,7 @@
                     }
                     else
                     {
-                        <span class="goal__figure">@goal.Finished <span class="goal__of">read in @goal.Year</span></span>
+                        <span class="goal__figure">@goal.Finished <span class="goal__of">@GoalWords.ReadIn(goal.Year)</span></span>
                     }
                 </button>
 
@@ -94,10 +94,11 @@
         await Keeper.SaveAsync();
     }
 
-    private static string Said(ReadingGoal goal) =>
-        goal.Books is { } books
-            ? $"{goal.Finished} of {books} books finished in {goal.Year} — {GoalPace.Of(goal.Finished, books, Today).Label}. Change the goal."
-            : $"{goal.Finished} books finished in {goal.Year}. Set a goal.";
+    private static string Said(ReadingGoal goal) => GoalWords.Badge(
+        goal.Finished,
+        goal.Books,
+        goal.Year,
+        goal.Books is { } books ? GoalPace.Of(goal.Finished, books, Today).Label : null);
 
     public void Dispose() => Keeper.Changed -= Redraw;
 }

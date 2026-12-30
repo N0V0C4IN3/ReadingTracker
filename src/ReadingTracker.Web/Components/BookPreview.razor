@@ -22,7 +22,7 @@
 
 <button type="button" class="preview__scrim" tabindex="-1" aria-hidden="true" @onclick="OnClose"></button>
 <aside class="preview" role="dialog" aria-modal="true" aria-labelledby="@($"preview-{Book.Id:N}")" @onkeydown="CloseOnEscape" @ref="_sheetEl">
-    <button type="button" class="search__grip" aria-label="Resize the book's details"></button>
+    <button type="button" class="search__grip" aria-label="@BookWords.ResizeDetails"></button>
     <div class="preview__bar">
         <CloseButton OnClick="OnClose" @ref="_close" />
     </div>
@@ -47,17 +47,17 @@
                 }
                 @if ((_book?.TotalPages ?? Book.TotalPages) is > 0 and var pages)
                 {
-                    <p class="preview__pages"><strong>@pages</strong> @(pages == 1 ? "page" : "pages")</p>
+                    <p class="preview__pages"><Marked In="@BookWords.LengthInBold(pages)" Context="many"><strong>@many</strong></Marked></p>
                 }
                 else
                 {
-                    <p class="preview__pages preview__pages--unknown">Page count not known — you can set it once the book is on your shelf</p>
+                    <p class="preview__pages preview__pages--unknown">@BookWords.SetLengthLater</p>
                 }
                 <BookCategories Book="_book" Problem="_bookProblem" />
             </div>
         </div>
 
-        <BookAbout Book="_book" Problem="_bookProblem" Facts="Facts" Heading="@(Wide.Is ? "About" : null)" />
+        <BookAbout Book="_book" Problem="_bookProblem" Facts="Facts" Heading="@(Wide.Is ? BookWords.About : null)" />
     </div>
 
     <div class="preview__foot">
@@ -89,7 +89,7 @@
     private bool _disposed;
 
     /// <summary>The edition line: the ISBN, when there is one. The page count is said above.</summary>
-    private IReadOnlyList<string> Facts => _book?.Isbn is { Length: > 0 } isbn ? [$"ISBN {isbn}"] : [];
+    private IReadOnlyList<string> Facts => _book?.Isbn is { Length: > 0 } isbn ? [BookWords.Isbn(isbn)] : [];
 
     protected override async Task OnInitializedAsync() =>
         (_book, _bookProblem) = await Catalog.GetBookAsync(Book.Id, CancellationToken.None);

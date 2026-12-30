@@ -59,10 +59,10 @@
     protected override void OnParametersSet() =>
         Day = SessionDays.Of(Sessions ?? [], TimeZoneInfo.Local).FirstOrDefault(day => day.Day == On) ?? Day;
 
-    private string? Heading => _stated is not null ? "Correct" : Day is { } day ? Named(day) : null;
+    private string? Heading => _stated is not null ? LogWords.Correct : Day is { } day ? Named(day) : null;
 
     private static string Named(SessionDay day) =>
-        day.Day >= Today.AddDays(-1) ? day.Name(Today) : $"{day.Name(Today)}, {day.Date(Today)}";
+        day.Day >= Today.AddDays(-1) ? day.Name(Today) : LogWords.DayNamed(day.Name(Today), day.Date(Today));
 
     private RenderFragment OneDay =>
         @<text>
@@ -76,28 +76,28 @@
 
     private RenderFragment DayFoot =>
         @<text>
-            <button type="button" class="button button--primary" disabled="@Working" @onclick="CorrectAsync">@Icons.Pen Correct</button>
-            <button type="button" class="button button--bad" disabled="@Working" @onclick="DeleteAsync">@Icons.Bin @(Working ? "Deleting…" : "Delete")</button>
+            <button type="button" class="button button--primary" disabled="@Working" @onclick="CorrectAsync">@Icons.Pen @LogWords.Correct</button>
+            <button type="button" class="button button--bad" disabled="@Working" @onclick="DeleteAsync">@Icons.Bin @(Working ? LogWords.Deleting : CommonWords.Delete)</button>
         </text>;
 
     private RenderFragment Correcting =>
         @<text>
-            <p class="sheet__label">@(Unit == "Percentage" ? "Percent read" : "Pages read")</p>
-            <NumberStep Label="Amount read" Of="@(Unit == "Percentage" ? "percent" : "page")" @bind-Value="_stated!.Amount" OnEnter="SaveAsync" />
+            <p class="sheet__label">@(Unit == "Percentage" ? LogWords.PercentRead : LogWords.PagesRead)</p>
+            <NumberStep Label="@LogWords.AmountRead" Percent="@(Unit == "Percentage")" @bind-Value="_stated!.Amount" OnEnter="SaveAsync" />
             <label class="sheet__line">
-                Day
+                @LogWords.Day
                 <input class="pill-field" type="date" max="@Today.ToString("yyyy-MM-dd")" @bind="_stated.On" />
             </label>
             <label class="sheet__line">
-                <span>Minutes <small>Optional</small></span>
-                <input class="pill-field" type="number" min="1" inputmode="numeric" placeholder="Not set" @bind="_stated.Minutes" />
+                <span>@LogWords.MinutesField <small>@CommonWords.Optional</small></span>
+                <input class="pill-field" type="number" min="1" inputmode="numeric" placeholder="@CommonWords.NotSet" @bind="_stated.Minutes" />
             </label>
             <Problem Reasons="Reasons" />
         </text>;
 
     private RenderFragment SaveIt =>
         @<button type="button" class="button button--primary" disabled="@(Working || !_stated!.CanSave)" @onclick="SaveAsync">
-            @(Working ? "Saving…" : _stated!.Asks)
+            @(Working ? CommonWords.Saving : _stated!.Asks)
         </button>;
 
     private Task CorrectAsync()

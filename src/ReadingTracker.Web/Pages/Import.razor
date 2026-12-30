@@ -19,24 +19,24 @@
     Below it, ShelfExport: the way back out, the whole shelf as one CSV.
 *@
 
-<PageTitle>Import and export · ReadingTracker</PageTitle>
+<PageTitle>@CommonWords.Tab(ImportWords.ImportAndExport)</PageTitle>
 
 <AuthorizeView>
     <Authorizing>
         <Settling />
     </Authorizing>
     <NotAuthorized>
-        <p class="notice"><SignInLink>Sign in</SignInLink> to import or export your books.</p>
+        <p class="notice"><Marked In="@ImportWords.SignInFirst" Context="words"><SignInLink>@words</SignInLink></Marked></p>
     </NotAuthorized>
     <Authorized>
         <section class="import">
             <aside class="import__side">
-                <h1>Import and export</h1>
+                <h1>@ImportWords.ImportAndExport</h1>
 
                 @if (!Job.Running && !Job.Done)
                 {
                     <fieldset class="import__from">
-                        <legend>From</legend>
+                        <legend>@ImportWords.From</legend>
                         <div class="import__sources">
                             @foreach (var source in LibraryExport.All)
                             {
@@ -49,7 +49,7 @@
                     </fieldset>
 
                     <ol class="import__steps">
-                        @foreach (var step in _source.Steps)
+                        @foreach (var step in ImportWords.StepsFor(_source.Name))
                         {
                             <li>@step</li>
                         }
@@ -62,10 +62,10 @@
                             <span class="import__drop-glyph" aria-hidden="true">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
                             </span>
-                            <span class="import__drop-text"><strong>Choose the export</strong><span>@(_source.FileName ?? $"the CSV from {_source.Name}")</span></span>
+                            <span class="import__drop-text"><strong>@ImportWords.ChooseExport</strong><span>@(_source.FileName ?? ImportWords.CsvFrom(_source.Name))</span></span>
                         </label>
 
-                        @if (_readingProblem is { } problem)
+                        @if (_readingProblem?.Invoke() is { } problem)
                         {
                             <p class="notice notice--bad" role="alert">@problem</p>
                         }
@@ -75,7 +75,7 @@
                         <div class="import__file">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
                             <span class="import__file-name">@file.Name</span>
-                            <button type="button" class="import__change" @onclick="Reset">Change</button>
+                            <button type="button" class="import__change" @onclick="Reset">@ImportWords.Change</button>
                         </div>
 
                         <dl class="import__counts">
@@ -84,13 +84,13 @@
                                 <dt class="import__tone--@group.Status.ToLowerInvariant()"><span class="status__dot" aria-hidden="true"></span>@ReadingStatuses.Label(group.Status)</dt>
                                 <dd>@group.Books.Count</dd>
                             }
-                            <dt class="import__counts-all">All</dt>
+                            <dt class="import__counts-all">@ImportWords.All</dt>
                             <dd class="import__counts-all">@file.Books.Count</dd>
                         </dl>
 
                         <div class="import__go">
-                            <button type="button" class="button button--primary" @onclick="Begin">Import @file.Books.Count @(file.Books.Count == 1 ? "book" : "books")</button>
-                            <p class="hint">About @Minutes(file.Books.Count) · you can leave this page</p>
+                            <button type="button" class="button button--primary" @onclick="Begin">@ImportWords.Import(file.Books.Count)</button>
+                            <p class="hint">@ImportWords.About(Minutes(file.Books.Count))</p>
                         </div>
                     }
                 }
@@ -100,15 +100,15 @@
                         <p class="import__count">
                             @if (Job.Done)
                             {
-                                <strong>Done.</strong> <text>@Job.Count(ImportOutcome.Added) added, @Job.Count(ImportOutcome.AlreadyOnShelf) already here@(Job.Count(ImportOutcome.Failed) is > 0 and var failed ? $", {failed} could not be" : "").</text>
+                                <strong>@ImportWords.Done</strong> <text>@ImportWords.Outcome(Job.Count(ImportOutcome.Added), Job.Count(ImportOutcome.AlreadyOnShelf), Job.Count(ImportOutcome.Failed))</text>
                             }
                             else if (Job.WaitingSeconds is { } seconds)
                             {
-                                <strong>@Job.Results.Count of @Job.Books.Count</strong> <text>· the library takes ten lookups a minute — carrying on in @seconds s</text>
+                                <strong>@ImportWords.DoneOf(Job.Results.Count, Job.Books.Count)</strong> <text>@ImportWords.Waiting(seconds)</text>
                             }
                             else
                             {
-                                <strong>@Job.Results.Count of @Job.Books.Count</strong> <text>· @Job.Current</text>
+                                <strong>@ImportWords.DoneOf(Job.Results.Count, Job.Books.Count)</strong> <text>· @Job.Current</text>
                             }
                         </p>
                         <div class="progress__track" aria-hidden="true">
@@ -119,13 +119,13 @@
                     @if (Job.Done)
                     {
                         <div class="import__actions">
-                            <a class="button button--primary import__shelf" href="/">See your shelf</a>
-                            <button type="button" class="button button--small" @onclick="Reset">Import another file</button>
+                            <a class="button button--primary import__shelf" href="/">@ImportWords.SeeYourShelf</a>
+                            <button type="button" class="button button--small" @onclick="Reset">@ImportWords.AnotherFile</button>
                         </div>
                     }
                     else
                     {
-                        <p class="hint">You can leave this page; the import carries on and the header shows how it is going.</p>
+                        <p class="hint">@ImportWords.YouCanLeave</p>
                     }
                 }
 
@@ -158,7 +158,7 @@
                         <ul class="import__rows">
                             @foreach (var book in group.Books)
                             {
-                                <ImportRow Book="book">@book.FinishedOn?.ToString("d MMM yyyy")</ImportRow>
+                                <ImportRow Book="book">@(book.FinishedOn is { } finished ? Dates.WithYear(finished) : null)</ImportRow>
                             }
                         </ul>
                     }
@@ -166,8 +166,7 @@
                 else
                 {
                     <p class="import__empty">
-                        The books in your file show up here, grouped by how they go on your shelf.
-                        Books already on it are left alone; ratings and reviews have no home here and stay behind.
+                        @ImportWords.WhatShowsHere
                     </p>
                 }
             </div>
@@ -180,7 +179,7 @@
 
     private LibraryExport _source = LibraryExport.Hardcover;
     private Loaded? _file;
-    private string? _readingProblem;
+    private Func<string>? _readingProblem;
 
     /// <summary>A file read and ready to import: its books, and the same books under each status.</summary>
     private sealed record Loaded(string Name, IReadOnlyList<ImportedBook> Books)
@@ -199,7 +198,7 @@
     private void Redraw() => _ = InvokeAsync(StateHasChanged);
 
     /// <summary>The library looks up ten books a minute.</summary>
-    private static string Minutes(int books) => (books + 9) / 10 is var minutes && minutes <= 1 ? "a minute" : $"{minutes} minutes";
+    private static int Minutes(int books) => (books + 9) / 10;
 
     private void Pick(LibraryExport source)
     {
@@ -219,7 +218,7 @@
 
             if (books.Count == 0)
             {
-                _readingProblem = "There are no books in that file.";
+                _readingProblem = () => ImportWords.NoBooks;
                 return;
             }
 
@@ -228,11 +227,11 @@
         }
         catch (NotAnExport problem)
         {
-            _readingProblem = problem.Message;
+            _readingProblem = () => problem.Says;
         }
         catch (IOException)
         {
-            _readingProblem = "That file is too large to be an export.";
+            _readingProblem = () => ImportWords.TooLarge;
         }
     }
 
@@ -256,9 +255,9 @@
 
     private static string Describe(ImportOutcome outcome) => outcome switch
     {
-        ImportOutcome.Added => "Added",
-        ImportOutcome.AlreadyOnShelf => "Already here",
-        _ => "Could not",
+        ImportOutcome.Added => ImportWords.Added,
+        ImportOutcome.AlreadyOnShelf => ImportWords.AlreadyHere,
+        _ => ImportWords.CouldNot,
     };
 
     private static string PillFor(ImportOutcome outcome) => outcome switch

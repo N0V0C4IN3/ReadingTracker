@@ -16,7 +16,7 @@ namespace ReadingTracker.Web.Components;
 /// <see cref="Reasons"/> in Library's own words; a session that has ended is the whole page's
 /// problem and goes up as <see cref="OnSignedOut"/>.
 /// </summary>
-public abstract class EntryHost : ComponentBase
+public abstract class EntryHost : SpokenComponent
 {
     [Inject]
     protected GatewayLibraryClient Library { get; set; } = default!;
@@ -46,7 +46,9 @@ public abstract class EntryHost : ComponentBase
 
     protected bool Working { get; private set; }
 
-    protected IReadOnlyList<string> Reasons { get; private set; } = [];
+    protected IReadOnlyList<string> Reasons => _reasons?.Invoke() ?? [];
+
+    private Func<IReadOnlyList<string>>? _reasons;
 
     /// <summary>The entry's sessions, once asked for; null until then and after a change that stales them.</summary>
     protected IReadOnlyList<ReadingSessionView>? Sessions { get; private set; }
@@ -95,7 +97,7 @@ public abstract class EntryHost : ComponentBase
     {
     }
 
-    protected void ClearReasons() => Reasons = [];
+    protected void ClearReasons() => _reasons = null;
 
     protected async Task LoadSessionsAsync()
     {
@@ -108,7 +110,7 @@ public abstract class EntryHost : ComponentBase
         }
         finally
         {
-            // Said at once: an error of Library's own goes on up from here, and redraws nothing.
+            // Said at once: an answer that cannot be read goes on up from here, and redraws nothing.
             SessionsMissed = Sessions is null;
             StateHasChanged();
         }
@@ -347,7 +349,7 @@ public abstract class EntryHost : ComponentBase
     private void Begin()
     {
         Working = true;
-        Reasons = [];
+        _reasons = null;
         StateHasChanged();
     }
 
@@ -365,13 +367,13 @@ public abstract class EntryHost : ComponentBase
             return;
         }
 
-        Reasons = problem switch
+        _reasons = problem switch
         {
             // Library's own wording, which already explains the mistake to a person.
-            LibraryChangeProblem.Refused when reasons.Count > 0 => reasons,
-            LibraryChangeProblem.Refused => ["That change was refused."],
-            LibraryChangeProblem.NoLongerThere => ["That is no longer on your shelf. Reload to see where things stand."],
-            _ => ["ReadingTracker could not be reached just now. Try again shortly."],
+            LibraryChangeProblem.Refused when reasons.Count > 0 => () => reasons,
+            LibraryChangeProblem.Refused => () => [ShelfWords.ChangeRefused],
+            LibraryChangeProblem.NoLongerThere => () => [ShelfWords.NoLongerThere],
+            _ => () => [CommonWords.Unreachable],
         };
     }
 }

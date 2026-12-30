@@ -118,7 +118,7 @@
     font-size: 1.38rem;
     font-weight: 700;
     line-height: 1.27;
-    letter-spacing: -0.01em;
+    letter-spacing: calc(-0.01em * var(--tight));
     color: var(--ink);
     overflow-wrap: anywhere;
 }
@@ -403,6 +403,30 @@
 .sheet .list-row--tall {
     min-height: 88px;
     border-radius: 26px;
+}
+
+/* The site's language (AccountMenu.razor): a row like the pages over it, but only its switch is pressed. */
+.language-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 42px;
+    padding: 0 0.4rem 0 1rem;
+    font-size: 0.94rem;
+    font-weight: 500;
+}
+
+.language-row .icon {
+    color: var(--ink-soft);
+}
+
+.sheet .language-row {
+    gap: 0.9rem;
+    min-height: 58px;
+    padding: 0 7px 0 1.25rem;
+    border-radius: 999px;
+    background: var(--fill);
+    font-size: 1.06rem;
 }
 
 .sheet__rows {

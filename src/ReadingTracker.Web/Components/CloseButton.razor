@@ -1,10 +1,10 @@
 @* The round ✕ on everything that opens over the page or in a card. Its name says where it goes when that is not simply shut. *@
 
-<button type="button" class="round round--x" aria-label="@Label" @onclick="OnClick" @attributes="Rest" @ref="_button">@Icons.Cross</button>
+<button type="button" class="round round--x" aria-label="@(Label ?? CommonWords.Close)" @onclick="OnClick" @attributes="Rest" @ref="_button">@Icons.Cross</button>
 
 @code {
     [Parameter]
-    public string Label { get; set; } = "Close";
+    public string? Label { get; set; }
 
     [Parameter]
     public EventCallback OnClick { get; set; }

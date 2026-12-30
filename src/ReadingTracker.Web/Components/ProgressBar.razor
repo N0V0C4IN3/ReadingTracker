@@ -29,15 +29,15 @@
     @if (Finished)
     {
         <div class="progress__figure">
-            <strong>Read</strong>
+            <strong>@ProgressWords.Read</strong>
             @if (FinishedOn is { } day)
             {
-                <time class="progress__when" datetime="@day.ToString("yyyy-MM-dd")">@day.ToString("d MMM yyyy")</time>
+                <time class="progress__when" datetime="@day.ToString("yyyy-MM-dd")">@Dates.WithYear(day)</time>
             }
         </div>
         <div class="progress__track" role="progressbar"
              aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"
-             aria-label="Finished">
+             aria-label="@ProgressWords.Finished">
             <div class="progress__fill" style="width: 100%"></div>
         </div>
     }
@@ -45,7 +45,7 @@
     {
         <div class="progress__figure progress__figure--none">
             <strong aria-hidden="true">—</strong>
-            <span>Not started</span>
+            <span>@ProgressWords.NotStarted</span>
         </div>
         <div class="progress__track" aria-hidden="true"></div>
     }
@@ -55,7 +55,7 @@
            together with. The reader can fix it, and the Settings panel is where. *@
         <div class="progress__figure progress__figure--none">
             <strong aria-hidden="true">—</strong>
-            <span>Set a page count to total this up</span>
+            <span>@ProgressWords.SetPageCount</span>
         </div>
         <div class="progress__track" aria-hidden="true"></div>
     }
@@ -75,11 +75,11 @@
         </div>
         <div class="progress__track" role="progressbar"
              aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100"
-             aria-label="How much of this book you have read">
+             aria-label="@ProgressWords.HowMuchRead">
             <div class="progress__fill" style="width: @(percent)%"></div>
             @if (Bookmark is { } mark)
             {
-                <div class="progress__bookmark" style="left: @(Figures.Trim(mark.Percent))%" aria-hidden="true"></div>
+                <div class="progress__bookmark" style="left: @StoryCardView.Percent(mark.Percent, 100)" aria-hidden="true"></div>
             }
         </div>
     }
@@ -89,7 +89,7 @@
            worth showing: it is what the reader actually told us. *@
         <div class="progress__figure">
             <strong>@Figures.Trim(Amount.PagesRead ?? 0)</strong>
-            <span>pages read</span>
+            <span>@ProgressWords.PagesRead(Amount.PagesRead ?? 0)</span>
         </div>
         <div class="progress__track" aria-hidden="true"></div>
     }
@@ -97,8 +97,8 @@
     @if (!Finished && Bookmark is { } bookmark)
     {
         <p class="progress__device">
-            On your device: <strong>@Figures.Trim(bookmark.Percent)%</strong>
-            <span class="progress__device-when">@bookmark.ReportedAt.ToLocalTime().ToString("d MMM, HH:mm")</span>
+            <Marked In="@ProgressWords.OnYourDevice(bookmark.Percent)" Context="percent"><strong>@percent</strong></Marked>
+            <span class="progress__device-when">@Dates.WithTime(bookmark.ReportedAt.LocalDateTime)</span>
         </p>
     }
 </div>
@@ -129,10 +129,5 @@
     /// worth saying what the total is out of, and Library has already stopped that total at the
     /// whole book — so this says "208 of 208 pages" and never more, however much was logged.
     /// </summary>
-    private string Read(decimal pagesRead)
-    {
-        var amount = Figures.Trim(pagesRead);
-
-        return EffectivePageCount is { } total ? $"{amount} of {total} pages" : $"{amount} pages read";
-    }
+    private string Read(decimal pagesRead) => ProgressWords.PagesReadOf(pagesRead, EffectivePageCount);
 }

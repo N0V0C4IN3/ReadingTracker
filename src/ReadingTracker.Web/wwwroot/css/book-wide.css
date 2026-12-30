@@ -219,6 +219,11 @@
         min-height: 52px;
     }
 
+    /* «Записати читання» on one line under the jacket. */
+    .book-wide__side .button--log:lang(uk) {
+        padding-inline: 0.5rem;
+    }
+
     /* The status is one of the column's buttons here, with its list under it from its left edge. */
     .book-wide__side .book__status {
         justify-self: stretch;
@@ -263,6 +268,11 @@
         padding: 0;
         border-radius: 22px;
         font-size: 14.5px;
+    }
+
+    /* «Параметри». */
+    .book-wide__ops > .button:lang(uk) {
+        font-size: 13.5px;
     }
 
     .book-wide__main > :is(.panel, .sheet__problem) {

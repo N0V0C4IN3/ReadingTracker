@@ -19,14 +19,14 @@
     cards, out of sight, on every letter.
 *@
 
-<button type="button" class="search__fab" aria-label="Find a book" @ref="_opener">
+<button type="button" class="search__fab" aria-label="@SearchWords.FindABook" @ref="_opener">
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14" /></svg>
 </button>
 
 <div class="find" @ref="_root">
     <div class="find__scrim sliding__scrim" data-find="scrim"></div>
     <div class="find__stage" data-find="stage" data-sideways="@Sideways">
-        <section class="find__window sliding" data-find="window" role="dialog" aria-modal="true" aria-label="Find a book" inert>
+        <section class="find__window sliding" data-find="window" role="dialog" aria-modal="true" aria-label="@SearchWords.FindABook" inert>
             <canvas class="sliding__tint" data-find="tint" width="96" height="190" aria-hidden="true"></canvas>
             <i class="sliding__grip" aria-hidden="true"></i>
 
@@ -36,8 +36,8 @@
                         <div class="find__field">
                             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14" /></svg>
                             <input type="text" data-find="field" value="@_query" @oninput="Typed" inputmode="search" enterkeyhint="search" maxlength="@BookSearch.MaxQueryLength"
-                                   placeholder="Find a book" aria-label="Find a book" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
-                            <button type="button" class="find__clear" data-find="clear" aria-label="Clear">
+                                   placeholder="@SearchWords.FindABook" aria-label="@SearchWords.FindABook" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+                            <button type="button" class="find__clear" data-find="clear" aria-label="@SearchWords.Clear">
                                 <i><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg></i>
                             </button>
                         </div>
@@ -47,7 +47,7 @@
 
                 <div class="find__scroll" data-find="list">
                     <div class="find__in find__in--list">
-                        <p class="group" data-glides hidden="@(_matching.Count == 0)">On your shelf <span>· @_matching.Count</span></p>
+                        <p class="group" data-glides hidden="@(_matching.Count == 0)">@SearchWords.OnYourShelf <span>· @_matching.Count</span></p>
                         @if (_built)
                         {
                             @foreach (var (entry, book) in _rows)
@@ -58,18 +58,18 @@
                             }
                         }
                         <p class="find__none" data-glides hidden="@(_matching.Count > 0)">
-                            @(Shelf is null ? "Your shelf hasn’t loaded. You can still search the library."
-                                : Searching ? "Not on your shelf yet." : "Your shelf is empty. Search for your first book.")
+                            @(Shelf is null ? SearchWords.ShelfNotLoaded
+                                : Searching ? SearchWords.NotOnShelfYet : ShelfWords.Empty)
                         </p>
                         <button type="button" class="find__ask" data-glides hidden="@(!Searching || _searched is not null)" @onclick="AskAsync">
                             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14" /></svg>
-                            <span>Search the library for “@_query.Trim()”</span>
+                            <span>@SearchWords.SearchLibraryFor(_query.Trim())</span>
                         </button>
 
                         <div data-glides data-find="library" hidden="@(_searched is null)">
                             @if (_searched is not null)
                             {
-                                <p class="group">In the library @if (_found.Count > 0) { <span>· @_found.Count@(_hasMore ? "+" : null)</span> }</p>
+                                <p class="group">@SearchWords.InTheLibrary @if (_found.Count > 0) { <span>· @_found.Count@(_hasMore ? "+" : null)</span> }</p>
                                 @foreach (var book in _found)
                                 {
                                     <div class="find__row" data-book="@book.Id" @key="book.Id">
@@ -79,7 +79,7 @@
                                     <AddProblemNotice Problem="@AddOf(book.Id)?.Problem" />
                                     @if (AddOf(book.Id)?.Refused is { } refused)
                                     {
-                                        <p class="notice">@refused</p>
+                                        <p class="notice">@refused()</p>
                                     }
                                 }
                                 @if (_searching && _found.Count == 0)
@@ -88,13 +88,13 @@
                                     {
                                         <div class="find__row find__ghost" aria-hidden="true"><span class="find__jacket"></span><span class="find__words"><b></b><b></b></span></div>
                                     }
-                                    <span class="visually-hidden" role="status">Searching the library</span>
+                                    <span class="visually-hidden" role="status">@SearchWords.SearchingLibrary</span>
                                 }
                                 <SearchProblem Problem="_searchProblem" />
                                 @if (!_searching && _searchProblem is null && _found.Count == 0 && !_byHand)
                                 {
-                                    <p class="find__none">No books in the library matched your search.</p>
-                                    <button type="button" class="find__ask" @onclick="() => _byHand = true">Add it by hand</button>
+                                    <p class="find__none">@SearchWords.NothingInLibrary</p>
+                                    <button type="button" class="find__ask" @onclick="() => _byHand = true">@SearchWords.AddByHand</button>
                                 }
                                 @if (_byHand)
                                 {
@@ -103,7 +103,7 @@
                                 }
                                 @if (_hasMore)
                                 {
-                                    <button type="button" class="find__ask" disabled="@_searching" @onclick="MoreAsync"><span>@(_searching ? "Searching…" : "Show more")</span></button>
+                                    <button type="button" class="find__ask" disabled="@_searching" @onclick="MoreAsync"><span>@(_searching ? SearchWords.Searching : CommonWords.ShowMore)</span></button>
                                 }
                             }
                         </div>
@@ -114,9 +114,9 @@
             <div class="find__pane find__pane--book is-away" data-find="book-pane" inert>
                 <div class="find__head">
                     <div class="find__line">
-                        <button type="button" class="find__back" data-find="back" aria-label="Back to the search">
+                        <button type="button" class="find__back" data-find="back" aria-label="@SearchWords.BackToSearch">
                             @Icons.Back
-                            <span>@(Searching ? $"“{_query.Trim()}”" : "Search")</span>
+                            <span>@(Searching ? SearchWords.Quoted(_query.Trim()) : SearchWords.TheSearch)</span>
                         </button>
                         @CloseButton
                     </div>
@@ -166,9 +166,9 @@
     /// Where adding one book stands: under way, or what came of it. <paramref name="Refused"/> is said
     /// of a book that went on the shelf some other way than the reader chose.
     /// </summary>
-    private sealed record Add(bool Busy = false, bool Done = false, AddToLibraryProblem? Problem = null, string? Refused = null)
+    private sealed record Add(bool Busy = false, bool Done = false, AddToLibraryProblem? Problem = null, Func<string>? Refused = null)
     {
-        public string? Note => Done ? Refused ?? "Added to your shelf" : null;
+        public string? Note => Done ? Refused?.Invoke() ?? SearchWords.Added : null;
     }
 
     private IReadOnlyList<Row> _rows = [];
@@ -213,7 +213,7 @@
     private (IReadOnlyList<LibraryEntry>? Shelf, bool Showing, bool Sideways)? _had;
 
     private RenderFragment CloseButton =>
-        @<CloseButton Label="Close search" data-find="close" />;
+        @<CloseButton Label="@SearchWords.CloseSearch" data-find="close" />;
 
     private RenderFragment AddButton(BookSearchResult book)
     {
@@ -223,7 +223,7 @@
         return @<button type="button"
                         class="find__add @(there ? "is-on" : adding ? "is-adding" : null)"
                         disabled="@(there || adding)"
-                        aria-label="@(there ? $"{book.Title} is on your shelf" : $"Add {book.Title} to your shelf")"
+                        aria-label="@(there ? SearchWords.IsOnShelf(book.Title) : SearchWords.AddToYourShelf(book.Title))"
                         @onclick="() => AddAsync(book, ReadingStatuses.OnAdding)">
             <i>
                 <svg class="find__add-plus" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
@@ -264,10 +264,10 @@
         _had = (Shelf, Showing, Sideways);
     }
 
-    /// <summary>A book on the shelf, said as a search result: one row shows either.</summary>
+    /// <summary>A book on the shelf, said as a search result: one row shows either. With no title when Catalog is out of reach, which FindRow says.</summary>
     private static BookSearchResult Told(LibraryEntry entry) => entry.Book is { } book
         ? new(entry.BookId, book.Title, book.Authors, book.CoverUrl, book.TotalPages)
-        : new(entry.BookId, "(catalog unreachable)", [], null, entry.EffectivePageCount);
+        : new(entry.BookId, "", [], null, entry.EffectivePageCount);
 
     private Add? AddOf(Guid bookId) => _adds.GetValueOrDefault(bookId);
 

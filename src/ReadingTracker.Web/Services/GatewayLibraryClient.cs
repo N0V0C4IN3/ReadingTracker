@@ -132,9 +132,7 @@ public sealed record NewSession(
 public sealed record Shelved(LibraryEntry? Entry, AddToLibraryProblem? Problem, bool StatusRefused)
 {
     /// <summary>What the reader is told when the book went on, but not as <paramref name="status"/>.</summary>
-    public string? NoteFor(string status) => StatusRefused
-        ? $"Added as Want to read: it could not be put on {ReadingStatuses.Label(status)} just now."
-        : null;
+    public Func<string>? NoteFor(string status) => StatusRefused ? () => ShelfWords.NotPutOn(status) : null;
 }
 
 /// <summary>
@@ -164,7 +162,10 @@ public enum AddToLibraryProblem
     /// <summary>There is no session, or it has ended. The Gateway said 401.</summary>
     NotSignedIn,
 
-    /// <summary>The Gateway itself could not be reached — a network failure, not a refusal.</summary>
+    /// <summary>
+    /// The Gateway could not be reached, or could not answer (<c>CouldNotAnswer</c>). Not a refusal:
+    /// to a reader it is "try again shortly".
+    /// </summary>
     GatewayUnreachable,
 
     /// <summary>This reader already has this Book. One entry per book per reader.</summary>
@@ -181,7 +182,10 @@ public enum LibraryChangeProblem
     /// <summary>There is no session, or it has ended. The Gateway said 401.</summary>
     NotSignedIn,
 
-    /// <summary>The Gateway itself could not be reached — a network failure, not a refusal.</summary>
+    /// <summary>
+    /// The Gateway could not be reached, or could not answer (<c>CouldNotAnswer</c>). Not a refusal:
+    /// to a reader it is "try again shortly".
+    /// </summary>
     GatewayUnreachable,
 
     /// <summary>Gone, or never this reader's to change. Library does not distinguish the two.</summary>
@@ -338,6 +342,11 @@ public sealed class GatewayLibraryClient(HttpClient httpClient, ShelfChanges she
         if (response.StatusCode is HttpStatusCode.Conflict)
         {
             return (null, AddToLibraryProblem.AlreadyInLibrary);
+        }
+
+        if (CouldNotAnswer(response))
+        {
+            return (null, AddToLibraryProblem.GatewayUnreachable);
         }
 
         response.EnsureSuccessStatusCode();
@@ -672,8 +681,15 @@ public sealed class GatewayLibraryClient(HttpClient httpClient, ShelfChanges she
         HttpStatusCode.Unauthorized => LibraryChangeProblem.NotSignedIn,
         HttpStatusCode.NotFound => LibraryChangeProblem.NoLongerThere,
         HttpStatusCode.BadRequest => LibraryChangeProblem.Refused,
-        _ => null,
+        _ => CouldNotAnswer(response) ? LibraryChangeProblem.GatewayUnreachable : null,
     };
+
+    /// <summary>
+    /// A 5xx, such as the 502 the Gateway gives for a Library it cannot reach, or nginx for a Gateway
+    /// that is restarting; or a 429, the Gateway's pace for everything a reader does (ADR-0013).
+    /// </summary>
+    private static bool CouldNotAnswer(HttpResponseMessage response) =>
+        response.StatusCode is HttpStatusCode.TooManyRequests or >= HttpStatusCode.InternalServerError;
 
     /// <summary>
     /// What Library said when it refused. Its validation problems name the reader's mistake in

@@ -99,6 +99,17 @@
         border-radius: 16px;
     }
 
+    /* The row above has its room under the jacket already; the card has none at its foot. */
+    .lib-card:has(> .notice) {
+        row-gap: 0;
+    }
+
+    .lib-card > .notice {
+        margin: 0 -4px 12px 0;
+        border-radius: 14px;
+        font-size: 14.5px;
+    }
+
     .lib-card img,
     .lib-card .result__cover-placeholder {
         width: 62px;
@@ -241,7 +252,7 @@
 
         .book__title {
             font: 700 27px/1.18 var(--serif);
-            letter-spacing: -.02em;
+            letter-spacing: calc(-.02em * var(--tight));
         }
 
         .book__authors {

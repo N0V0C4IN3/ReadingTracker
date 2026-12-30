@@ -22,11 +22,11 @@
     <div class="sheet__head" @ref="_head">
         @if (OnBack.HasDelegate)
         {
-            <button type="button" class="round round--x" aria-label="Back" @onclick="OnBack" @key="@("back")" @ref="_back">@Icons.Back</button>
+            <button type="button" class="round round--x" aria-label="@CommonWords.Back" @onclick="OnBack" @key="@("back")" @ref="_back">@Icons.Back</button>
         }
         else
         {
-            <CloseButton Label="@(CrossLabel ?? "Close")" OnClick="Cross" @key="@("cross")" @ref="_close" />
+            <CloseButton Label="@CrossLabel" OnClick="Cross" @key="@("cross")" @ref="_close" />
         }
         <div class="sheet__names">
             @if (Title is not null)

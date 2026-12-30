@@ -34,7 +34,7 @@ public sealed class StatedDay
     public bool CanSave => Amount > 0 && (On <= DateOnly.FromDateTime(DateTime.Now) || On == _was.Day);
 
     /// <summary>"Save 5 pages"; with no amount yet, only "Save".</summary>
-    public string Asks => Amount is > 0 and { } amount ? $"Save {LogPlace.Much(amount, Unit)}" : "Save";
+    public string Asks => Amount is > 0 and { } amount ? LogWords.SaveMuch(amount, Unit) : CommonWords.Save;
 
     public IReadOnlyList<Guid> Replaces => _was.Sessions.Select(session => session.Id).ToList();
 

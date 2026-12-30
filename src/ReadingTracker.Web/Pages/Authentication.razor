@@ -26,14 +26,14 @@
 
 @if (DevSignIn.Value.Enabled)
 {
-    <h1>Sign in</h1>
-    <p>Google sign-in is switched off for this build. Sign in as any reader id you like.</p>
+    <h1>@SignInWords.SignIn</h1>
+    <p>@SignInWords.SwitchedOff</p>
     <DevSignInForm />
-    <p><a href="/">Back to ReadingTracker</a></p>
+    <p><a href="/">@SignInWords.BackToSite</a></p>
 }
 else if (_stalled)
 {
-    <h1>Sign-in did not complete</h1>
+    <h1>@SignInWords.DidNotComplete</h1>
 
     @if (_reason is { Length: > 0 })
     {
@@ -41,16 +41,15 @@ else if (_stalled)
     }
     else
     {
-        <p class="notice notice--bad" role="alert">Google sent us back, but the sign-in could not be finished.</p>
+        <p class="notice notice--bad" role="alert">@SignInWords.CouldNotBeFinished</p>
     }
 
     <p>
-        Signing in again usually settles it: a sign-in that was started in another tab, already
-        used once, or left half-finished cannot be completed here.
+        @SignInWords.TryAgainWhy
     </p>
     <p>
-        <a href="authentication/login">Sign in again</a> ·
-        <a href="/">Back to ReadingTracker</a>
+        <a href="authentication/login">@SignInWords.Again</a> ·
+        <a href="/">@SignInWords.BackToSite</a>
     </p>
 }
 else
@@ -76,17 +75,17 @@ else
             <Settling />
         </CompletingLogOut>
         <LogInFailed>
-            <h1>Sign-in did not complete</h1>
+            <h1>@SignInWords.DidNotComplete</h1>
             <p class="notice notice--bad" role="alert">@context</p>
             <p>
-                <a href="authentication/login">Sign in again</a> ·
-                <a href="/">Back to ReadingTracker</a>
+                <a href="authentication/login">@SignInWords.Again</a> ·
+                <a href="/">@SignInWords.BackToSite</a>
             </p>
         </LogInFailed>
         <LogOutFailed>
-            <h1>Sign-out did not complete</h1>
+            <h1>@SignInWords.OutDidNotComplete</h1>
             <p class="notice notice--bad" role="alert">@context</p>
-            <p><a href="/">Back to ReadingTracker</a></p>
+            <p><a href="/">@SignInWords.BackToSite</a></p>
         </LogOutFailed>
         @*
             Signing out from the header hands this a return url, so it redirects to the welcome

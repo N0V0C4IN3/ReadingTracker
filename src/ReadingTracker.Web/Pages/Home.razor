@@ -33,13 +33,13 @@
             @if (!Flowing)
             {
                 <div class="shelf__heading">
-                    <h1>Your shelf</h1>
+                    <h1>@ShelfWords.YourShelf</h1>
 
                     @if (_entries is { Count: > 0 } || (_filter is not null && _problem is null))
                     {
                         @* Dimmed and out of reach while a search is on: the search spans every status,
                            so a status filter would only fight it. Clearing the search brings them back. *@
-                        <div class="filters @(Searching ? "filters--muted" : null)" role="group" aria-label="Filter by reading status">
+                        <div class="filters @(Searching ? "filters--muted" : null)" role="group" aria-label="@ShelfWords.FilterByStatus">
                             @foreach (var (value, label) in Filters)
                             {
                                 <button type="button"
@@ -76,16 +76,16 @@
                 <div class="search-row">
                     <label class="search__field">
                         <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-                        <input value="@_query" @oninput="OnQueryInput" maxlength="@BookSearch.MaxQueryLength" placeholder="Find a book — on your shelf, or in the library" aria-label="Find a book" @onkeydown="SearchOnEnterAsync" />
+                        <input value="@_query" @oninput="OnQueryInput" maxlength="@BookSearch.MaxQueryLength" placeholder="@SearchWords.FindABookInFull" aria-label="@SearchWords.FindABook" @onkeydown="SearchOnEnterAsync" />
                         @if (_query.Length > 0)
                         {
-                            <button type="button" class="search__clear" aria-label="Clear search" @onclick="ClearSearch">
+                            <button type="button" class="search__clear" aria-label="@SearchWords.ClearSearch" @onclick="ClearSearch">
                                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
                             </button>
                         }
                     </label>
                     <button type="button" class="button button--primary" @onclick="SearchAsync" disabled="@_searching">
-                        @(_searching ? "Searching…" : "Search")
+                        @(_searching ? SearchWords.Searching : SearchWords.Search)
                     </button>
                 </div>
                 @* A wide window says as much in the headings, and in the row that asks the library. *@
@@ -98,7 +98,7 @@
             @if (_behind && _entries is not null)
             {
                 @* Over the deck's top edge on a phone on its side, where the deck has the screen. *@
-                <p class="notice @(Flowing ? "notice--over" : null)" role="status">Your shelf could not be brought up to date just now, so it may be behind.</p>
+                <p class="notice @(Flowing ? "notice--over" : null)" role="status">@ShelfWords.Behind</p>
             }
 
             @if (Flowing && (_entries is not null || _problem is null))
@@ -110,11 +110,11 @@
                     One per reader, so the next reader's flow starts from their own shelf.
                 *@
                 <ShelfDeck @key="_shelfBelongsTo" Shelf="_entries" Start="@_filter" Showing="Showing">
-                    <Empty>Your shelf is empty. Turn your phone upright to search for your first book.</Empty>
+                    <Empty>@ShelfWords.EmptySideways</Empty>
                 </ShelfDeck>
                 @if (_entries is null)
                 {
-                    <p class="visually-hidden" role="status">Loading your shelf</p>
+                    <p class="visually-hidden" role="status">@ShelfWords.Loading</p>
                 }
             }
             else if (_entries is { } entries)
@@ -137,11 +137,11 @@
             }
             else if (_problem == LibraryUnavailable.NotSignedIn)
             {
-                <p class="notice">Your session has ended. <a href="authentication/login">Sign in again</a> to see your shelf.</p>
+                <p class="notice"><Marked In="@ShelfWords.SessionEnded" Context="words"><a href="authentication/login">@words</a></Marked></p>
             }
             else if (_problem == LibraryUnavailable.GatewayUnreachable)
             {
-                <p class="notice">ReadingTracker could not be reached just now. Try again shortly.</p>
+                <p class="notice">@CommonWords.Unreachable</p>
             }
             else
             {
@@ -168,7 +168,7 @@
                         </div>
                     }
                 </div>
-                <p class="visually-hidden" role="status">Loading your shelf</p>
+                <p class="visually-hidden" role="status">@ShelfWords.Loading</p>
             }
         </section>
 
@@ -177,7 +177,7 @@
             <div class="search__found">
             @if (Searching && (_results is not null || _searching))
             {
-                <p class="group">In the library@(_results is { } lib ? $" · {(lib.HasMore ? lib.Results.Count + "+" : lib.Results.Count.ToString())}" : "")</p>
+                <p class="group">@SearchWords.InTheLibrary@(_results is { } lib ? $" · {(lib.HasMore ? lib.Results.Count + "+" : lib.Results.Count.ToString())}" : "")</p>
             }
             @if (_results is { } found)
             {
@@ -187,11 +187,11 @@
                     {
                         <div class="panel library-none">
                             <div>
-                                <h2>Nothing in the library either</h2>
-                                <p>Check the spelling, try the ISBN, or add the book yourself.</p>
+                                <h2>@SearchWords.NothingInLibraryEither</h2>
+                                <p>@SearchWords.NothingInLibraryAdvice</p>
                             </div>
                             <button type="button" class="button button--primary" @onclick="() => _addingByHand = true">
-                                @Icons.Plus Add it by hand
+                                @Icons.Plus @SearchWords.AddByHand
                             </button>
                         </div>
                     }
@@ -199,14 +199,14 @@
                 else if (found.Results.Count == 0)
                 {
                     <p class="muted">
-                        @(found.Page > 1 ? "Nothing more on this page." : "No books in the library matched your search.")
+                        @(found.Page > 1 ? SearchWords.NothingMoreOnPage : SearchWords.NothingInLibrary)
                     </p>
 
                     @if (!_addingByHand)
                     {
                         <p>
                             <button type="button" class="button button--primary" @onclick="() => _addingByHand = true">
-                                Add it by hand
+                                @SearchWords.AddByHand
                             </button>
                         </p>
                     }
@@ -226,6 +226,7 @@
                                          At="at"
                                          Mine="OnShelf(book.Id)"
                                          Adding="_adding.Contains(book.Id)"
+                                         Problem="@(_addProblemFor == book.Id && _previewing?.Id != book.Id ? _addProblem : null)"
                                          Full="Wide.Is"
                                          OnOpen="() => OpenResult(book)"
                                          OnAdd="() => AddToLibraryAsync(book.Id, ReadingStatuses.OnAdding)" />
@@ -237,21 +238,21 @@
                    needs no way to leave it. *@
                 @if (found.Page > 1 || found.HasMore)
                 {
-                    <nav class="pager" aria-label="Search result pages">
+                    <nav class="pager" aria-label="@SearchWords.Pages">
                         <button type="button"
                                 class="@(Wide.Is ? "button" : null)"
                                 disabled="@(found.Page <= 1 || _searching)"
                                 @onclick="() => ShowPageAsync(found.Page - 1)">
-                            @(Wide.Is ? Icons.Back : null)Previous
+                            @(Wide.Is ? Icons.Back : null)@SearchWords.Previous
                         </button>
 
-                        <span class="muted">Page @(found.Page)</span>
+                        <span class="muted">@SearchWords.Page(found.Page)</span>
 
                         <button type="button"
                                 class="@(Wide.Is ? "button" : null)"
                                 disabled="@(!found.HasMore || _searching)"
                                 @onclick="() => ShowPageAsync(found.Page + 1)">
-                            Next@(Wide.Is ? Icons.On : null)
+                            @SearchWords.Next@(Wide.Is ? Icons.On : null)
                         </button>
                     </nav>
                 }
@@ -264,7 +265,7 @@
             {
                 @* Typing has only ever narrowed the shelf; the library is a request, and this is
                    where it is offered rather than fired on every keystroke into two providers. *@
-                var ask = _searching ? "Searching…" : $"Search the library for “{_query.Trim()}”";
+                var ask = _searching ? SearchWords.Searching : SearchWords.SearchLibraryFor(_query.Trim());
 
                 @if (Wide.Is)
                 {
@@ -273,7 +274,7 @@
                         <span class="library-ask__what">@ask</span>
                         @if (!_searching)
                         {
-                            <span class="library-ask__or">or press Enter</span>
+                            <span class="library-ask__or">@SearchWords.OrPressEnter</span>
                         }
                     </button>
                 }
@@ -282,7 +283,7 @@
                     <div class="library-offer">
                         @if (VisibleEntries.Count == 0)
                         {
-                            <p>Not on your shelf yet.</p>
+                            <p>@SearchWords.NotOnShelfYet</p>
                         }
                         <button type="button" class="button button--primary button--large" @onclick="SearchAsync" disabled="@_searching">
                             @ask
@@ -296,12 +297,13 @@
                 <AddByHand Searched="@(_searched ?? "")" OnAdded="AddedByHandAsync" OnCancel="() => _addingByHand = false" />
             }
 
-            @* A problem adding from a result's sheet is the sheet's to say, at its foot. *@
-            @if (_addProblemFor is null || _addProblemFor != _previewing?.Id)
+            @* A problem adding is said in the result's card, or at the foot of its sheet while that is
+               open. Here only for a book no longer among the results, on another page of them by now. *@
+            @if (_addProblemFor is { } failed && failed != _previewing?.Id && _results?.Results.Any(book => book.Id == failed) != true)
             {
                 <AddProblemNotice Problem="_addProblem" />
             }
-            @if (_addedNote is { } note)
+            @if (_addedNote?.Invoke() is { } note)
             {
                 <p class="notice">@note</p>
             }
@@ -337,9 +339,9 @@
 
 @code {
     /// <summary>Null is "everything"; the rest are the ReadingStatus values Library accepts.</summary>
-    private static readonly (string? Value, string Label)[] Filters =
+    private static IReadOnlyList<(string? Value, string Label)> Filters =>
     [
-        (null, "All"),
+        (null, ShelfWords.All),
         .. ShelfOrder.Statuses.Select(status => ((string?)status, ReadingStatuses.Label(status))),
     ];
 
@@ -372,22 +374,9 @@
     private bool OnShelf(Guid bookId) => _entries?.Any(entry => entry.BookId == bookId) ?? false;
 
     /// <summary>The line under the field while searching: what is on the shelf, and where the library stands.</summary>
-    private string Hint
-    {
-        get
-        {
-            var shelf = $"{VisibleEntries.Count} on your shelf";
-
-            if (_results is { } found)
-            {
-                var count = found.HasMore ? $"{found.Results.Count}+" : found.Results.Count.ToString();
-
-                return $"{shelf} · {count} in the library";
-            }
-
-            return $"{shelf} · press Enter to search the library";
-        }
-    }
+    private string Hint => SearchWords.Found(
+        VisibleEntries.Count,
+        _results is { } found ? $"{found.Results.Count}{(found.HasMore ? "+" : null)}" : null);
 
     private string _query = "";
 
@@ -841,7 +830,7 @@
     private Guid? _addProblemFor;
 
     /// <summary>A book went on, but not as the reader chose; said under the results.</summary>
-    private string? _addedNote;
+    private Func<string>? _addedNote;
 
     /// <summary>A book already on the shelf has its own page; any other result opens in the sheet.</summary>
     private void OpenResult(BookSearchResult book)

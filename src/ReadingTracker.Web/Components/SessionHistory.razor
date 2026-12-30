@@ -29,7 +29,7 @@
             <li class="day @(at >= AtFirst ? "day--more" : null)" @key="day.Day">
                 @if (OnOpenDay.HasDelegate)
                 {
-                    <button type="button" class="list-row day__row" aria-label="@($"{day.Name(today)}, {day.Date(today)}, {day.Total}. Correct or delete")"
+                    <button type="button" class="list-row day__row" aria-label="@LogWords.DayRow(day.Name(today), day.Date(today), day.Total)"
                             @onclick="() => OnOpenDay.InvokeAsync(day.Day)">
                         <span class="list-row__words">@day.Name(today) <small>@day.Date(today)</small></span>
                         <b class="day__total">@day.Total</b>
@@ -41,13 +41,13 @@
                     <div class="day__head day__head--open" @onkeydown="CancelOnEscape">
                         <span class="day__name">@day.Name(today)</span>
                         <span class="day__fields">
-                            <NumberStep Label="Amount read" Of="@(Unit == "Percentage" ? "percent" : "page")" @bind-Value="stated.Amount" OnEnter="() => SaveAsync(stated)" />
-                            <span class="panel__soft">@(Unit == "Percentage" ? "%" : "pages")</span>
-                            <input class="pill-field" type="date" aria-label="Day" max="@today.ToString("yyyy-MM-dd")" @bind="stated.On" />
-                            <label class="panel__soft"><input class="pill-field pill-field--minutes" type="number" min="1" inputmode="numeric" placeholder="Optional" @bind="stated.Minutes" /> minutes</label>
+                            <NumberStep Label="@LogWords.AmountRead" Percent="@(Unit == "Percentage")" @bind-Value="stated.Amount" OnEnter="() => SaveAsync(stated)" />
+                            <span class="panel__soft">@(Unit == "Percentage" ? "%" : LogWords.PagesAfter(stated.Amount))</span>
+                            <input class="pill-field" type="date" aria-label="@LogWords.Day" max="@today.ToString("yyyy-MM-dd")" @bind="stated.On" />
+                            <label class="panel__soft"><input class="pill-field pill-field--minutes" type="number" min="1" inputmode="numeric" placeholder="@LogWords.MinutesHint" @bind="stated.Minutes" /> @LogWords.MinutesAfter(stated.Minutes)</label>
                         </span>
-                        <button type="button" class="button button--small button--primary" disabled="@(!stated.CanSave || _saving)" @onclick="() => SaveAsync(stated)">@(_saving ? "Saving…" : "Save")</button>
-                        <CloseButton Label="Leave it as it was" OnClick="CancelAsync" />
+                        <button type="button" class="button button--small button--primary" disabled="@(!stated.CanSave || _saving)" @onclick="() => SaveAsync(stated)">@(_saving ? CommonWords.Saving : CommonWords.Save)</button>
+                        <CloseButton Label="@LogWords.LeaveAsItWas" OnClick="CancelAsync" />
                     </div>
                     <Problem Reasons="Reasons" />
                 }
@@ -57,8 +57,8 @@
                         <span class="day__name">@day.Name(today)</span>
                         <span class="day__date">@day.Date(today)</span>
                         <span class="day__total">@day.Total</span>
-                        <button type="button" class="button button--small day__op" title="Correct" @onclick="() => StartEditingAsync(day)">@Icons.Pen <span>Correct</span></button>
-                        <button type="button" class="button button--small button--bad day__op day__delete" title="Delete" @onclick="() => OnDeleteDay!(Ids(day))">@Icons.Bin <span>Delete</span></button>
+                        <button type="button" class="button button--small day__op" title="@LogWords.Correct" @onclick="() => StartEditingAsync(day)">@Icons.Pen <span>@LogWords.Correct</span></button>
+                        <button type="button" class="button button--small button--bad day__op day__delete" title="@CommonWords.Delete" @onclick="() => OnDeleteDay!(Ids(day))">@Icons.Bin <span>@CommonWords.Delete</span></button>
                     </div>
                 }
             </li>
@@ -69,7 +69,7 @@
     {
         <button type="button" class="button button--small book__more days__all" aria-expanded="@(_all ? "true" : "false")" aria-controls="@_listId"
                 @onclick="ToggleAllAsync">
-            @(_all ? "Show less" : "Show more")
+            @(_all ? CommonWords.ShowLess : CommonWords.ShowMore)
         </button>
     }
 }

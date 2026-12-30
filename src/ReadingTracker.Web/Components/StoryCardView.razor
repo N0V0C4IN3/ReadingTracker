@@ -51,7 +51,7 @@
     {
         case StoryCard.Streak:
             var days = DaysToRun(year, 28);
-            <div class="run-dots" role="img" aria-label="@($"The longest run: {StoryWords.DatesOf(StoryWords.RunOf(year))}")">
+            <div class="run-dots" role="img" aria-label="@StoryWords.LongestRunShown(StoryWords.DatesOf(StoryWords.RunOf(year)))">
                 @for (var i = 0; i < days.Count; i++)
                 {
                     <i class="@(InRun(year, days[i]) ? "is-on" : null)" style="--o: @i"></i>
@@ -61,10 +61,10 @@
 
         case StoryCard.Pages:
             var most = Story.Months.Max(month => month.Pages);
-            <div class="months" role="img" aria-label="@($"Pages by month: {string.Join(", ", Story.Months.Where(month => !month.Ahead).Select(month => $"{MonthName(month)} {Figures.Whole(month.Pages)}"))}")">
+            <div class="months" role="img" aria-label="@StoryWords.PagesByMonth(Story.Months.Where(month => !month.Ahead).Select(month => $"{Dates.Month(month.Month)} {Figures.Whole(month.Pages)}"))">
                 @foreach (var month in Story.Months)
                 {
-                    <div title="@(month.Ahead ? null : $"{MonthName(month)}: {Figures.Pages(month.Pages)}")">
+                    <div title="@(month.Ahead ? null : $"{Dates.Month(month.Month)}: {Figures.Pages(month.Pages)}")">
                         <i class="@(month.Pages == most ? "is-on" : null)" style="--o: @month.Month; height: @Percent(month.Pages, most)"></i>
                     </div>
                 }
@@ -72,18 +72,18 @@
             <div class="months__names" aria-hidden="true">
                 @foreach (var month in Story.Months)
                 {
-                    <span>@MonthName(month)[..1]</span>
+                    <span>@Dates.Month(month.Month)[..1]</span>
                 }
             </div>
             break;
 
         case StoryCard.When:
-            <div class="weekdays" role="img" aria-label="@($"Pages on average: {string.Join(", ", year.ByWeekday.Select(day => $"{day.Day} {Figures.Whole(day.Pages)}"))}")">
+            <div class="weekdays" role="img" aria-label="@StoryWords.PagesOnAverage(year.ByWeekday.Select(day => $"{Dates.Weekday(day.Day)} {Figures.Whole(day.Pages)}"))">
                 @for (var i = 0; i < year.ByWeekday.Count; i++)
                 {
                     var day = year.ByWeekday[i];
                     <div>
-                        <span>@day.Day.ToString()[..3]</span>
+                        <span>@Dates.ShortWeekday(day.Day)</span>
                         <i class="@(Picked(Story, day.Day) ? "is-on" : null)" style="--o: @i; width: max(2.6em, @Percent(day.Pages, year.BestWeekday.Pages))"><span>@Figures.Whole(day.Pages)</span></i>
                     </div>
                 }
@@ -97,11 +97,11 @@
             break;
 
         case StoryCard.Genres:
-            <ul class="genres" aria-label="Books by genre">
+            <ul class="genres" aria-label="@StoryWords.BooksByGenre">
                 @foreach (var (at, shelf) in Story.Genres.Take(MostShelves).Index())
                 {
                     <li class="pop" style="--o: @(at * 2)">
-                        <span>@shelf.Name</span>
+                        <span>@GenreWords.Of(shelf.Name)</span>
                         <b>@shelf.Books.Count</b>
                         <span class="genres__shelf">
                             @foreach (var book in shelf.Books.Take(OnShelf))
@@ -118,7 +118,7 @@
             var shown = Story.Finished.Count > MostJackets ? MostJackets - 1 : Story.Finished.Count;
             var (across, rows) = Across(Story.Finished.Count);
             var width = shown > 4 ? 400 : 800;
-            <ul class="jackets" style="--across: @across; --rows: @rows" aria-label="Books finished">
+            <ul class="jackets" style="--across: @across; --rows: @rows" aria-label="@StoryWords.NameOf(StoryCard.Finished)">
                 @for (var i = 0; i < shown; i++)
                 {
                     var book = Story.Finished[i];
@@ -132,7 +132,7 @@
             break;
 
         case StoryCard.Kind:
-            <div class="burst" role="img" aria-label="@($"A ray for each day read, longer for more pages. The amber ones are {Story.Kind!.Rays}.")">
+            <div class="burst" role="img" aria-label="@StoryWords.BurstShown(Story.Kind!.Rays)">
                 <div @ref="_burst" data-year="@year.Year" data-marks="@Story.Marks" data-biggest="@Story.Biggest"></div>
                 <span aria-hidden="true">@year.Year</span>
             </div>
@@ -221,12 +221,12 @@
     /// <summary>The year's figures, the kind of reader first; and the whole of one that is shortened, for a screen reader.</summary>
     private IEnumerable<(string Name, string Figure, string? Whole)> Sums() => Story.Sums.OrderByDescending(card => card == StoryCard.Kind).Select(card => card switch
     {
-        StoryCard.Kind => (Story.Year.IsCurrent ? "You are a" : "You were a", Story.Kind!.Name, null),
-        StoryCard.Pages => ("Pages", Figures.Whole(Story.Pages), null),
-        StoryCard.Finished => ("Books finished", $"{Story.Finished.Count}", null),
-        StoryCard.Genres => ("Favourite genre", Story.Favourite!, null),
-        StoryCard.Streak => ("Longest streak", $"{StoryWords.RunOf(Story.Year).Days}", null),
-        StoryCard.MostRead when Story.MostRead!.Title is var title && StoryWords.Shortened(title) is var shown => ("Most read", shown, shown == title ? null : title),
+        StoryCard.Kind => (StoryWords.YouAre(Story.Year.IsCurrent), Story.Kind!.Name, null),
+        StoryCard.Pages => (StoryWords.NameOf(StoryCard.Pages), Figures.Whole(Story.Pages), null),
+        StoryCard.Finished => (StoryWords.NameOf(StoryCard.Finished), $"{Story.Finished.Count}", null),
+        StoryCard.Genres => (StoryWords.FavouriteGenre, GenreWords.Of(Story.Favourite!), null),
+        StoryCard.Streak => (StoryWords.LongestStreak, $"{StoryWords.RunOf(Story.Year).Days}", null),
+        StoryCard.MostRead when Story.MostRead!.Title is var title && StoryWords.Shortened(title) is var shown => (StoryWords.NameOf(StoryCard.MostRead), shown, shown == title ? null : title),
         _ => throw new ArgumentOutOfRangeException(nameof(card), card, "Not a figure of the year."),
     });
 
@@ -245,8 +245,6 @@
         _ => (5, 3),
     };
 
-    private string MonthName(MonthOfYear month) => StoryWords.On(new DateOnly(Story.Year.Year, month.Month, 1), "MMMM");
-
     public static string Percent(decimal part, decimal whole) =>
         string.Create(CultureInfo.InvariantCulture, $"{(whole == 0 ? 0 : part / whole * 100):0.#}%");
 
@@ -261,14 +259,18 @@
 
     /// <summary>
     /// A title comes down in size until its longest word fits across, or until all of it takes
-    /// few enough lines, whichever asks for less. Letters past Latin run wider.
+    /// few enough lines, whichever asks for less. Letters past Latin run wider, and a phone has the
+    /// least to spare for a long word of them: «фантастика».
     /// </summary>
     private static string TitleSize(string title)
     {
         var longest = Math.Max(1, title.Split(' ', '-').Max(word => word.Length));
-        var room = title.Any(letter => letter > 'ɏ') ? 6.4 : 7.4;
+        var wide = title.Any(letter => letter > 'ɏ');
+        var room = wide ? 6.4 : 7.4;
         var scale = Math.Min(1, Math.Min(room / longest, Math.Sqrt(26.0 / Math.Max(1, title.Length))));
 
-        return string.Create(CultureInfo.InvariantCulture, $"--desk: min({10 * scale:0.#}cqw, {(title.Contains(' ') ? 19 : 26)}cqh); --phone: min({17.5 * scale:0.#}cqw, 11cqh)");
+        var onPhone = wide && longest >= 10 ? scale * 0.88 : scale;
+
+        return string.Create(CultureInfo.InvariantCulture, $"--desk: min({10 * scale:0.#}cqw, {(title.Contains(' ') ? 19 : 26)}cqh); --phone: min({17.5 * onPhone:0.#}cqw, 11cqh)");
     }
 }

@@ -16,14 +16,14 @@
     wide screen, one under the other below that (css/devices.css, css/wide.css).
 *@
 
-<PageTitle>Devices · ReadingTracker</PageTitle>
+<PageTitle>@CommonWords.Tab(DeviceWords.Devices)</PageTitle>
 
 <AuthorizeView>
     <Authorizing>
         <Settling />
     </Authorizing>
     <NotAuthorized>
-        <p class="notice"><SignInLink>Sign in</SignInLink> to manage your devices.</p>
+        <p class="notice"><Marked In="@DeviceWords.SignInFirst" Context="words"><SignInLink>@words</SignInLink></Marked></p>
     </NotAuthorized>
     <Authorized>
         <div class="devices">
@@ -39,10 +39,9 @@
                 </div>
                 <div class="devices__body">
                     <div class="devices__heading">
-                        <h1>Your devices</h1>
+                        <h1>@DeviceWords.YourDevices</h1>
                         <p class="muted">
-                            A token lets an e-reader sync as you, without a Google sign-in. Paste it into the
-                            ReadingTracker plugin.
+                            @DeviceWords.WhatATokenIs
                         </p>
                     </div>
 
@@ -52,11 +51,11 @@
                     }
                     else if (_devices is null)
                     {
-                        <p class="muted">Loading your devices…</p>
+                        <p class="muted">@DeviceWords.Loading</p>
                     }
                     else if (_devices.Count == 0)
                     {
-                        <p class="muted">No devices yet. Create a token to connect one.</p>
+                        <p class="muted">@DeviceWords.None</p>
                     }
                     else
                     {
@@ -66,18 +65,18 @@
                                 <li class="device" @key="device.Id">
                                     <DeviceRow Device="device">
                                         <Actions>
-                                            <button type="button" class="button button--small button--bad" @onclick="() => _revoking = device.Id" disabled="@(_working || _revoking == device.Id)">Revoke</button>
-                                            <MoreMenu Label="@($"What to do with {device.Name}")" Title="@device.Name" Under="@Dates(device)" Rows="@RowsFor(device)" Disabled="@(_working || _revoking == device.Id)">
+                                            <button type="button" class="button button--small button--bad" @onclick="() => _revoking = device.Id" disabled="@(_working || _revoking == device.Id)">@DeviceWords.Revoke</button>
+                                            <MoreMenu Label="@DeviceWords.WhatToDoWith(device.Name)" Title="@device.Name" Under="@Dates(device)" Rows="@RowsFor(device)" Disabled="@(_working || _revoking == device.Id)">
                                                 <Head><DevicePill Device="device" /></Head>
                                             </MoreMenu>
                                         </Actions>
                                         <ChildContent>
                                             @if (_revoking == device.Id)
                                             {
-                                                <DeviceQuestion Label="@($"Revoke {device.Name}?")">
-                                                    <p>Revoke <strong>@device.Name</strong>? Anything holding its token stops working at once.</p>
-                                                    <button type="button" class="button button--red" @onclick="() => RevokeAsync(device.Id)" disabled="@_working">Revoke it</button>
-                                                    <button type="button" class="button button--small" @onclick="() => _revoking = null" disabled="@_working">Keep it</button>
+                                                <DeviceQuestion Label="@DeviceWords.RevokeQuestion(device.Name)">
+                                                    <p><Marked In="@DeviceWords.RevokeInFull(device.Name)" Context="name"><strong>@name</strong></Marked></p>
+                                                    <button type="button" class="button button--red" @onclick="() => RevokeAsync(device.Id)" disabled="@_working">@DeviceWords.RevokeIt</button>
+                                                    <button type="button" class="button button--small" @onclick="() => _revoking = null" disabled="@_working">@CommonWords.KeepIt</button>
                                                 </DeviceQuestion>
                                             }
                                         </ChildContent>
@@ -90,12 +89,12 @@
                     <div class="devices__add">
                         @* One row, like the search box: a name and the one thing to do with it. *@
                         <div class="devices__mint">
-                            <label class="visually-hidden" for="device-name">Name</label>
-                            <input id="device-name" type="text" maxlength="100" placeholder="Name, e.g. my e-reader" @bind="_name" @bind:event="oninput" @onkeydown="MintOnEnterAsync" />
-                            <button type="button" class="button button--primary" @onclick="MintAsync" disabled="@(_working || string.IsNullOrWhiteSpace(_name))">Create<span class="devices__mint-what"> a token</span></button>
+                            <label class="visually-hidden" for="device-name">@DeviceWords.Name</label>
+                            <input id="device-name" type="text" maxlength="100" placeholder="@DeviceWords.NameExample" @bind="_name" @bind:event="oninput" @onkeydown="MintOnEnterAsync" />
+                            <button type="button" class="button button--primary" @onclick="MintAsync" disabled="@(_working || string.IsNullOrWhiteSpace(_name))"><Marked In="@DeviceWords.CreateToken" Context="what"><span class="devices__mint-what">@what</span></Marked></button>
                         </div>
 
-                        @if (_mintComplaint is { } complaint)
+                        @if (_mintComplaint?.Invoke() is { } complaint)
                         {
                             <p class="sheet__problem" role="alert">@complaint</p>
                         }
@@ -103,8 +102,8 @@
                         @if (_minted is { } minted)
                         {
                             @* The one and only showing. Reloading this page, or minting another, loses it for good. *@
-                            <SecretReveal Secret="@minted.Token" CopyLabel="Copy token" OnDone="() => _minted = null">
-                                <strong>@minted.Name</strong> is ready. Copy this token now — it will not be shown again.
+                            <SecretReveal Secret="@minted.Token" CopyLabel="@DeviceWords.CopyToken" OnDone="() => _minted = null">
+                                <Marked In="@DeviceWords.TokenReady(minted.Name)" Context="name"><strong>@name</strong></Marked>
                             </SecretReveal>
                         }
                     </div>
@@ -121,7 +120,7 @@
     private static string Dates(Device device) => string.Join(" · ", new[]
     {
         DeviceDates.LastUsed(device, DateTime.Today),
-        $"Added {DeviceDates.Added(device)}",
+        DeviceWords.Added(DeviceDates.Added(device)),
     }.OfType<string>());
 
     [CascadingParameter]
@@ -130,7 +129,7 @@
     private IReadOnlyList<Device>? _devices;
     private DeviceProblem? _problem;
     private string _name = "";
-    private string? _mintComplaint;
+    private Func<string>? _mintComplaint;
     private MintedDevice? _minted;
     private Guid? _revoking;
     private bool _working;
@@ -156,7 +155,7 @@
     /// <summary>What a device's ⋯ offers on a phone, where its row has no room for the button.</summary>
     private MoreRow[] RowsFor(Device device) =>
     [
-        new("Revoke", EventCallback.Factory.Create(this, () => _revoking = device.Id), $"{device.Name} stops syncing at once", Danger: true),
+        new(DeviceWords.Revoke, EventCallback.Factory.Create(this, () => _revoking = device.Id), DeviceWords.StopsSyncing(device.Name), Danger: true),
     ];
 
     private async Task LoadAsync()
@@ -193,11 +192,11 @@
         {
             _mintComplaint = minted.Problem switch
             {
-                DeviceProblem.Refused => minted.Reasons.Count > 0
+                DeviceProblem.Refused => () => minted.Reasons.Count > 0
                     ? string.Join(" ", minted.Reasons)
-                    : "That name could not be used.",
-                DeviceProblem.TooManyRequests => "You are creating tokens faster than is sensible. Give it a minute.",
-                { } problem => problem.Said(),
+                    : DeviceWords.NameRefused,
+                DeviceProblem.TooManyRequests => () => DeviceWords.TooManyTokens,
+                { } problem => () => problem.Said(),
                 null => null,
             };
         }

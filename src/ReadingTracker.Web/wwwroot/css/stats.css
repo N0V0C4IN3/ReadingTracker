@@ -321,6 +321,11 @@
 @media (max-width: 40rem) {
     .stats { gap: 1rem; }
     .stats__play { min-height: 11rem; padding: 1.25rem; }
+    /* «статистика» beside the year. */
+    .stats__heading h1:lang(uk) { font-size: min(1.75rem, 7.1vw); }
+    /* «Ваш 2026 на сьогодні», clear of the jackets. */
+    .stats__play-words:lang(uk) { flex: 1 1 0; }
+    .stats__play-words:lang(uk) strong { max-width: min-content; }
     /* Smaller on the narrowest, where they would lie over the words. */
     .stats__fan { --jacket: min(4.6rem, 4.6rem - (390px - 100vw) * 0.55); padding-right: 0.25rem; }
     .stats__fan .jacket + .jacket { margin-left: calc(var(--jacket) * -0.63); }
@@ -333,6 +338,12 @@
     .stats__wide .stats__picture--genres { height: 5.1rem; }
     .stats__wide .stats__picture--finished { --jacket: min(3.1rem, 3.1rem - (360px - 100vw) * 0.35); }
     .stats__wide .stats__picture--finished .jacket + .jacket { margin-left: calc(var(--jacket) * -0.387); }
+}
+
+/* «Ваша статистика» and the year, on the narrowest. */
+@media (max-width: 359px) {
+    .stats__heading:lang(uk) { gap: 0.5rem; }
+    .stats__heading h1:lang(uk) { font-size: 6.1vw; }
 }
 
 /* A tile's place, while the first year is on its way. */

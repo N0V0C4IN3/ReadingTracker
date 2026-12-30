@@ -16,6 +16,40 @@ public class FiguresTests
         Assert.Equal(said, Figures.Pages((decimal)pages));
     }
 
+    /// <summary>The same in either language: a keyboard has one of the two, whatever the page is in.</summary>
+    [Theory]
+    [InlineData("12.5", 12.5)]
+    [InlineData("12,5", 12.5)]
+    [InlineData(" 12, ", 12.0)]
+    [InlineData("186", 186.0)]
+    [InlineData("", null)]
+    [InlineData("1,200.5", null)]
+    [InlineData("-3", null)]
+    [InlineData("many", null)]
+    public void Reads_a_number_typed_with_a_comma_or_a_point(string typed, double? number)
+    {
+        Assert.Equal((decimal?)number, Figures.Typed(typed));
+    }
+
+    [Theory]
+    [InlineData("1,234", 1234.0)]
+    [InlineData("1.234", 1234.0)]
+    [InlineData("1 234", 1234.0)]
+    [InlineData("1\u00a0234", 1234.0)]
+    [InlineData("1,234,567", 1234567.0)]
+    [InlineData("1234", 1234.0)]
+    [InlineData("12,5", 12.5)]
+    [InlineData("12.25", 12.25)]
+    [InlineData("0.125", 0.125)]
+    [InlineData("1,23", 1.23)]
+    [InlineData("1 2", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void Reads_pages_typed_with_their_thousands_apart(string? typed, double? number)
+    {
+        Assert.Equal((decimal?)number, Figures.TypedPages(typed));
+    }
+
     [Theory]
     [InlineData(1, "1 day")]
     [InlineData(4, "4 days")]

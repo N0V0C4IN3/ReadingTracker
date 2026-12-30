@@ -8,7 +8,7 @@
     in over the shelf's own, which the browser already has, so there is no wait and no gap if it fails.
 *@
 <span class="jacket" aria-hidden="true">
-    <span>@(Title ?? "A book")</span>
+    <span>@(Title ?? BookWords.ABook)</span>
     @if (Cover is { } cover && _failed != cover)
     {
         <img src="@cover" alt="" @onerror="() => _failed = cover" />

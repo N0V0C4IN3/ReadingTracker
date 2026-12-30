@@ -41,7 +41,7 @@
             if (Card == StoryCard.EveryDay)
             {
                 var days = Story.Year.DaysRead;
-                return ($"{days}", $"{(days == 1 ? "day" : "days")} read out of {Story.Year.DaysSoFar}");
+                return ($"{days}", StoryWords.DaysReadOutOf(days, Story.Year.DaysSoFar));
             }
 
             var words = StoryWords.Of(Card, Story);

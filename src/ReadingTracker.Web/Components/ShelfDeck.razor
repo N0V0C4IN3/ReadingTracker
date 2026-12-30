@@ -115,7 +115,7 @@
         _ordered = ShelfOrder.ByStatus(shelf);
         _jackets = [.. _ordered.Select(entry => new FlowJacket(
             entry.Id.ToString(),
-            entry.Book?.Title ?? "A book",
+            entry.Book?.Title,
             entry.Book is { Authors.Count: > 0 } book ? string.Join(", ", book.Authors) : "",
             entry.Book?.CoverUrl,
             (int)((uint)entry.Id.GetHashCode() % FlowJacket.Tones)))];

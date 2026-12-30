@@ -4,33 +4,29 @@ namespace ReadingTracker.Web.Tests;
 
 public class SayingsTests
 {
-    [Fact]
-    public void Every_saying_has_words_and_a_name_to_go_with_them()
+    public static TheoryData<Language> Languages => [Language.English, Language.Ukrainian];
+
+    private static IReadOnlyList<Saying> In(Language language) => language == Language.Ukrainian ? Sayings.Ukrainian : Sayings.English;
+
+    [Theory, MemberData(nameof(Languages))]
+    public void Every_saying_has_words_and_a_name_to_go_with_them(Language language)
     {
-        Assert.NotEmpty(Sayings.All);
-        Assert.All(Sayings.All, saying =>
+        Assert.NotEmpty(In(language));
+        Assert.All(In(language), saying =>
         {
             Assert.False(string.IsNullOrWhiteSpace(saying.Text));
             Assert.False(string.IsNullOrWhiteSpace(saying.Author));
         });
     }
 
-    [Fact]
-    public void Says_each_thing_once()
-    {
-        Assert.Equal(Sayings.All.Length, Sayings.All.Select(saying => saying.Text).Distinct().Count());
-    }
+    [Theory, MemberData(nameof(Languages))]
+    public void Says_each_thing_once(Language language) =>
+        Assert.Equal(In(language).Count, In(language).Select(saying => saying.Text).Distinct().Count());
 
-    [Fact]
-    public void Picks_one_of_its_own()
+    [Theory, MemberData(nameof(Languages))]
+    public void Picks_differently_from_one_visit_to_the_next(Language language)
     {
-        Assert.Contains(Sayings.Pick(new Random(7)), Sayings.All);
-    }
-
-    [Fact]
-    public void Picks_differently_from_one_visit_to_the_next()
-    {
-        var seen = Enumerable.Range(0, 200).Select(seed => Sayings.Pick(new Random(seed))).Distinct().Count();
+        var seen = Enumerable.Range(0, 200).Select(seed => Sayings.Pick(In(language), new Random(seed))).Distinct().Count();
 
         Assert.True(seen > 1, "two hundred visits saw the same saying every time");
     }

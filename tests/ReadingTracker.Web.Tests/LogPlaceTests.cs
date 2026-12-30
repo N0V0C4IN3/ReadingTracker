@@ -111,7 +111,7 @@ public class LogPlaceTests
     [InlineData(0, "Pages", "0 pages")]
     [InlineData(12, "Percentage", "12%")]
     public void Says_an_amount_with_its_unit(int amount, string unit, string said) =>
-        Assert.Equal(said, LogPlace.Much(amount, unit));
+        Assert.Equal(said, Figures.Much(amount, unit));
 
     [Fact]
     public void The_button_says_what_it_will_log()

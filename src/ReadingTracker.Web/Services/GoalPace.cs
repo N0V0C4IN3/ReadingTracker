@@ -19,16 +19,16 @@ public sealed record GoalPace(int OnPaceToday, string Label, bool Behind, string
         var onPace = (int)Math.Ceiling(books * (double)today.DayOfYear / daysInYear);
         var done = finished >= books;
 
-        var label = done ? "Done for the year"
-            : finished > onPace ? $"{finished - onPace} ahead of pace"
-            : finished == onPace ? "On pace"
-            : $"{onPace - finished} behind pace";
+        var label = done ? GoalWords.DoneForTheYear
+            : finished > onPace ? GoalWords.Ahead(finished - onPace)
+            : finished == onPace ? GoalWords.OnPace
+            : GoalWords.Behind(onPace - finished);
 
         return new(
             onPace,
             label,
             Behind: !done && finished < onPace,
-            done ? "Every book from here is extra." : LeftOf(books - finished, daysInYear - today.DayOfYear + 1));
+            done ? GoalWords.EveryBookIsExtra : LeftOf(books - finished, daysInYear - today.DayOfYear + 1));
     }
 
     /// <summary>How much of the goal is read, up to all of it.</summary>
@@ -40,17 +40,15 @@ public sealed record GoalPace(int OnPaceToday, string Label, bool Behind, string
     /// <summary>Today is one of the days left. Under a month of them, a monthly rate says nothing.</summary>
     private static string LeftOf(int books, int days)
     {
-        var toGo = books == 1 ? "1 book to go" : $"{books} books to go";
-
         if (days <= 30)
         {
-            return $"{toGo} in {Figures.Days(days)}.";
+            return GoalWords.LeftInDays(books, days);
         }
 
         var aMonth = books * 30.4m / days;
 
         return aMonth < 1
-            ? $"{toGo}, under one a month."
-            : $"{toGo}, about {Figures.Trim(Math.Round(aMonth * 2, MidpointRounding.AwayFromZero) / 2)} a month.";
+            ? GoalWords.LeftUnderOneAMonth(books)
+            : GoalWords.LeftAMonth(books, Math.Round(aMonth * 2, MidpointRounding.AwayFromZero) / 2);
     }
 }

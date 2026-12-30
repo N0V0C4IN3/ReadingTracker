@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="ReadingTracker.Web.Words" />
     <Using Include="ReadingTracker.TestSupport" />
   </ItemGroup>
 

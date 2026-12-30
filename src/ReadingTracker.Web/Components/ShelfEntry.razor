@@ -55,7 +55,7 @@
     *@
     <div class="entry__body">
         <div class="entry__head">
-            <h3 class="entry__title"><a href="@PageHref" inert="@IsSample">@(Entry.Book?.Title ?? "(catalog unreachable)")</a></h3>
+            <h3 class="entry__title"><a href="@PageHref" inert="@IsSample">@(Entry.Book?.Title ?? BookWords.Unreachable)</a></h3>
 
             @if (Entry.Book is { Authors.Count: > 0 } book)
             {
@@ -100,9 +100,9 @@
             @if (!IsSample)
             {
                 @* The bin alone, its name in a tip; the big card has room for the word (css/big-card.css). *@
-                <button type="button" class="button button--bad entry__remove" data-tip="Remove"
+                <button type="button" class="button button--bad entry__remove" data-tip="@ShelfWords.Remove"
                         aria-expanded="@(_panel == Panel.Remove ? "true" : "false")" disabled="@Working" @onclick="() => Toggle(Panel.Remove)">
-                    @Icons.Bin <span>Remove</span>
+                    @Icons.Bin <span>@ShelfWords.Remove</span>
                 </button>
             }
         </div>
@@ -154,8 +154,9 @@
     /// to show: it takes nothing and draws nothing. Whoever draws the card draws again often (a
     /// shelf on every tab chosen and every key typed in its search), and fifty cards drawn again
     /// held the page still for a moment each time (#285). A changed entry is always a new object
-    /// (LibraryEntry is a record), and any other parameter handed over is taken as ever. The card's
-    /// own changes (a panel opened, a status picked) do not come through here at all.
+    /// (LibraryEntry is a record), and any other parameter handed over is taken as ever: one a card on
+    /// the shelf is always handed, cascaded ones too, has to be compared here, or no card is spared.
+    /// The card's own changes (a panel opened, a status picked) do not come through here at all.
     /// </summary>
     public override Task SetParametersAsync(ParameterView parameters) =>
         Entry is { } current && NothingNew(parameters, current)
@@ -169,6 +170,7 @@
             var same = parameter.Name == nameof(Entry)
                 ? ReferenceEquals(parameter.Value, current)
                 : parameter.Name == nameof(Big) ? parameter.Value is bool big && big == Big
+                : parameter.Name == nameof(ShelfShowing) ? parameter.Value is bool showing && showing == ShelfShowing
                 : parameter.Value is EventCallback or EventCallback<LibraryEntry>;
 
             if (!same)

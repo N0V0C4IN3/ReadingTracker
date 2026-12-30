@@ -18,7 +18,7 @@
     @if (Folds)
     {
         <button type="button" class="button button--small book__more" @onclick="() => _readingMore = !_readingMore">
-            @(_readingMore ? "Show less" : "Read more")
+            @(_readingMore ? CommonWords.ShowLess : BookWords.ReadMore)
         </button>
     }
 </div>

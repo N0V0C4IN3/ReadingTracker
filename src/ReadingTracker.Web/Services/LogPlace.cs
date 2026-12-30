@@ -82,18 +82,14 @@ public sealed record LogPlace(string Unit, int? PageCount, AmountRead Read, Said
     /// <summary>The slider moved to a stop, or nudged to it.</summary>
     public Said SlidTo(int stop) => new(Range?.Clamp(stop) ?? stop, Unit, Range?.Read ?? 0);
 
-    /// <summary>"36 pages", "1 page", "12%".</summary>
-    public static string Much(decimal amount, string unit) =>
-        unit == Percentage ? $"{Figures.Trim(amount)}%" : $"{Figures.Trim(amount)} {(amount == 1 ? "page" : "pages")}";
-
     /// <summary>
     /// What the form's button says: what it will log, and on a phone, where the button is as wide as the
     /// sheet, what to do first while there is nothing to.
     /// </summary>
     public string Asks(bool phone) =>
-        Amount > 0 || !phone ? $"Log {Much(Amount, Unit)}"
-        : Range is null ? "Say how much you read"
-        : "Slide to where you stopped";
+        Amount > 0 || !phone ? LogWords.Log(Amount, Unit)
+        : Range is null ? LogWords.SayHowMuch
+        : LogWords.SlideToStop;
 
     /// <summary>What was said, in the unit the book is in. Null when no page count is there to put it in it with.</summary>
     private decimal? InUnit => Said switch

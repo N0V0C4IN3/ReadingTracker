@@ -23,10 +23,11 @@
         <dl class="figures big__figures">
             @if (Entry.AmountRead.PagesOf(count) is { } read)
             {
-                <Figure Label="pages left" Value="@Math.Ceiling(Math.Max(0, count - read)).ToString("0")" />
+                var left = Math.Ceiling(Math.Max(0, count - read));
+                <Figure Label="@ProgressWords.PagesLeft(left)" Value="@Figures.Trim(left)" />
             }
-            <Figure Label="pages a day" Value="@(pace?.PagesADay is { } rate ? Figures.Rate(rate) : null)" Coming="Coming" />
-            <Figure Label="done at this pace" Value="@(pace?.FinishOn is { } on ? Figures.Day(on, today) : null)" Coming="Coming" />
+            <Figure Label="@ProgressWords.PagesADay(pace?.PagesADay)" Value="@(pace?.PagesADay is { } rate ? Figures.Rate(rate) : null)" Coming="Coming" />
+            <Figure Label="@ProgressWords.DoneAtThisPace" Value="@(pace?.FinishOn is { } on ? Figures.Day(on, today) : null)" Coming="Coming" />
         </dl>
     }
 

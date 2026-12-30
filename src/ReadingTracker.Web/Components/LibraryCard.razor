@@ -36,14 +36,16 @@
 
     @if (Mine)
     {
-        <span class="onshelf">@(Full ? Icons.Tick : null)On your shelf</span>
+        <span class="onshelf">@(Full ? Icons.Tick : null)@SearchWords.OnYourShelf</span>
     }
     else
     {
         <button type="button" class="button--add" @onclick="OnAdd" disabled="@Adding">
-            @(Full ? Icons.Plus : null)@(Adding ? "Adding…" : "Add to shelf")
+            @(Full ? Icons.Plus : null)@(Adding ? SearchWords.Adding : SearchWords.AddToShelf)
         </button>
     }
+
+    <AddProblemNotice Problem="Problem" />
 </div>
 
 @code {
@@ -64,6 +66,10 @@
     /// <summary>Whether the shelf is adding it right now.</summary>
     [Parameter]
     public bool Adding { get; set; }
+
+    /// <summary>Why the last try at adding it failed, said here: under the results it was a screen or more away.</summary>
+    [Parameter]
+    public AddToLibraryProblem? Problem { get; set; }
 
     /// <summary>A wide window's card, with room for all of it.</summary>
     [Parameter]

@@ -130,7 +130,10 @@ public sealed class ReadingYear
     public DateOnly FirstPicked { get; }
 
     /// <summary>The book's title, or just "A book" when Catalog could not say.</summary>
-    public string TitleOf(Guid entryId) => _titles.GetValueOrDefault(entryId) ?? "A book";
+    public string TitleOf(Guid entryId) => NameOf(entryId) ?? BookWords.ABook;
+
+    /// <summary>The same as it was recorded; null when no title is known.</summary>
+    public string? NameOf(Guid entryId) => _titles.GetValueOrDefault(entryId);
 
     /// <summary>
     /// The year's reading from the stretch Library sent. Each session is placed on the day it

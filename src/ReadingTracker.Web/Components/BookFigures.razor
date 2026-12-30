@@ -17,23 +17,23 @@
         <strong class="book-figures__percent">@(percent is { } p ? $"{p}%" : "—")</strong>
         <div class="book-figures__bar">
             <p>@Figures.PagesOf(Entry)</p>
-            <div class="progress__track" role="progressbar" aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100" aria-label="How much of this book you have read">
+            <div class="progress__track" role="progressbar" aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100" aria-label="@ProgressWords.HowMuchRead">
                 <div class="progress__fill" style="width: @(percent ?? 0)%"></div>
             </div>
         </div>
         <dl class="figures">
             @if (pace is null or { NothingLogged: false })
             {
-                <Figure Label="pages a day" Value="@(pace?.PagesADay is { } rate ? Figures.Rate(rate) : null)" Coming="coming" />
-                <Figure Label="@(pace?.DaysRead == 1 ? "day read" : "days read")" Value="@pace?.DaysRead?.ToString()" Coming="coming" />
+                <Figure Label="@ProgressWords.PagesADay(pace?.PagesADay)" Value="@(pace?.PagesADay is { } rate ? Figures.Rate(rate) : null)" Coming="coming" />
+                <Figure Label="@ProgressWords.DaysRead(pace?.DaysRead)" Value="@pace?.DaysRead?.ToString()" Coming="coming" />
             }
             @if (Finished)
             {
-                <Figure Label="finished" Value="@(Entry.FinishedOn is { } on ? Figures.Day(on, today) : null)" />
+                <Figure Label="@ProgressWords.FinishedOn" Value="@(Entry.FinishedOn is { } on ? Figures.Day(on, today) : null)" />
             }
             else
             {
-                <Figure Label="finish at this pace" Value="@(pace?.FinishOn is { } on ? Figures.Day(on, today) : null)" Coming="coming" />
+                <Figure Label="@ProgressWords.FinishAtThisPace" Value="@(pace?.FinishOn is { } on ? Figures.Day(on, today) : null)" Coming="coming" />
             }
         </dl>
     </div>

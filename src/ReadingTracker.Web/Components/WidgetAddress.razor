@@ -14,54 +14,53 @@
     <div class="devices__stage devices__stage--widget"><WidgetPicture /></div>
     <div class="devices__body">
         <div class="devices__heading">
-            <h2>Home screen widget</h2>
+            <h2>@DeviceWords.Widget</h2>
             <p class="muted">
-                An address your phone's widget reads your progress from. Anyone who has it can see your books,
-                streak and goal, and nothing else.
+                @DeviceWords.WhatTheWidgetIs
             </p>
         </div>
 
         @if (_minted is { } minted)
         {
-            <SecretReveal Secret="@minted.Url" CopyLabel="Copy URL" OnDone="() => _minted = null">
-                Your <strong>widget URL</strong> is ready. Copy it now — it will not be shown again.
+            <SecretReveal Secret="@minted.Url" CopyLabel="@DeviceWords.CopyUrl" OnDone="() => _minted = null">
+                <Marked In="@DeviceWords.WidgetUrlReady" Context="words"><strong>@words</strong></Marked>
             </SecretReveal>
         }
 
-        @if (_complaint is { } complaint)
+        @if (_complaint?.Invoke() is { } complaint)
         {
             <p class="sheet__problem" role="alert">@complaint</p>
         }
 
         @if (_widget is { CreatedAt: { } createdAt } widget)
         {
-            var made = $"Made {createdAt.LocalDateTime:d MMM yyyy}";
+            var made = DeviceWords.Made(Dates.WithYear(createdAt.LocalDateTime));
             @* A row like a device's, with a phone for its glyph. *@
             <div class="devices__list">
                 <div class="device">
                     <DeviceGlyph Phone />
-                    <p class="device__name">Widget URL</p>
-                    <p class="device__when">@made<span class="device__more-dates"> · days in @widget.TimeZone</span></p>
+                    <p class="device__name">@DeviceWords.WidgetUrl</p>
+                    <p class="device__when">@made<span class="device__more-dates"> · @DeviceWords.DaysInAfter(widget.TimeZone)</span></p>
                     <div class="device__actions">
-                        <button type="button" class="button button--small" @onclick="() => _asking = Question.Replace" disabled="@(_working || _asking == Question.Replace)">New URL</button>
-                        <button type="button" class="button button--small button--bad" @onclick="() => _asking = Question.Revoke" disabled="@(_working || _asking == Question.Revoke)">Revoke</button>
-                        <MoreMenu Label="What to do with the widget URL" Title="Widget URL" Under="@($"{made} · Days in {widget.TimeZone}")" Rows="@Rows" Disabled="@_working" />
+                        <button type="button" class="button button--small" @onclick="() => _asking = Question.Replace" disabled="@(_working || _asking == Question.Replace)">@DeviceWords.NewUrl</button>
+                        <button type="button" class="button button--small button--bad" @onclick="() => _asking = Question.Revoke" disabled="@(_working || _asking == Question.Revoke)">@DeviceWords.Revoke</button>
+                        <MoreMenu Label="@DeviceWords.WhatToDoWithUrl" Title="@DeviceWords.WidgetUrl" Under="@($"{made} · {DeviceWords.DaysIn(widget.TimeZone)}")" Rows="@Rows" Disabled="@_working" />
                     </div>
 
                     @if (_asking is { } question)
                     {
-                        <DeviceQuestion Label="@(question == Question.Replace ? "Make a new URL?" : "Revoke the widget's URL?")">
+                        <DeviceQuestion Label="@(question == Question.Replace ? DeviceWords.MakeNewUrlQuestion : DeviceWords.RevokeUrlQuestion)">
                             @if (question == Question.Replace)
                             {
-                                <p>Make a new URL? The one your widget has now stops working at once. Days will follow this browser's timezone, @TimeZoneInfo.Local.Id.</p>
-                                <button type="button" class="button button--red" @onclick="MintAsync" disabled="@_working">Make a new one</button>
+                                <p>@DeviceWords.MakeNewUrlInFull(TimeZoneInfo.Local.Id)</p>
+                                <button type="button" class="button button--red" @onclick="MintAsync" disabled="@_working">@DeviceWords.MakeNewOne</button>
                             }
                             else
                             {
-                                <p>Revoke the widget's URL? It stops working at once.</p>
-                                <button type="button" class="button button--red" @onclick="RevokeAsync" disabled="@_working">Revoke it</button>
+                                <p>@DeviceWords.RevokeUrlInFull</p>
+                                <button type="button" class="button button--red" @onclick="RevokeAsync" disabled="@_working">@DeviceWords.RevokeIt</button>
                             }
-                            <button type="button" class="button button--small" @onclick="() => _asking = null" disabled="@_working">Keep it</button>
+                            <button type="button" class="button button--small" @onclick="() => _asking = null" disabled="@_working">@CommonWords.KeepIt</button>
                         </DeviceQuestion>
                     }
                 </div>
@@ -69,11 +68,11 @@
         }
         else if (_widget is not null)
         {
-            <button type="button" class="button button--primary" @onclick="MintAsync" disabled="@_working">Get widget URL</button>
+            <button type="button" class="button button--primary" @onclick="MintAsync" disabled="@_working">@DeviceWords.GetWidgetUrl</button>
         }
         else if (_complaint is null)
         {
-            <p class="muted">Loading your widget URL…</p>
+            <p class="muted">@DeviceWords.LoadingWidgetUrl</p>
         }
     </div>
 </section>
@@ -90,22 +89,24 @@
 
     private MintedWidget? _minted;
     private Question? _asking;
-    private string? _complaint;
+    private Func<string>? _complaint;
     private bool _working;
 
     /// <summary>What the ⋯ offers on a phone, where the row has no room for the buttons.</summary>
     private MoreRow[] Rows =>
     [
-        new("Make a new URL", EventCallback.Factory.Create(this, () => _asking = Question.Replace), "The one your widget has now stops working"),
-        new("Revoke", EventCallback.Factory.Create(this, () => _asking = Question.Revoke), "The widget goes blank", Danger: true),
+        new(DeviceWords.MakeNewUrl, EventCallback.Factory.Create(this, () => _asking = Question.Replace), DeviceWords.OldUrlStops),
+        new(DeviceWords.Revoke, EventCallback.Factory.Create(this, () => _asking = Question.Revoke), DeviceWords.WidgetGoesBlank, Danger: true),
     ];
+
+    private static Func<string>? Said(DeviceProblem? problem) => problem is { } what ? () => what.Said() : null;
 
     protected override async Task OnInitializedAsync()
     {
         var widget = await Gateway.WidgetAsync(CancellationToken.None);
 
         _widget = widget.Value;
-        _complaint = widget.Problem?.Said();
+        _complaint = Said(widget.Problem);
     }
 
     private async Task MintAsync()
@@ -123,7 +124,7 @@
         }
         else
         {
-            _complaint = minted.Reasons.Count > 0 ? string.Join(" ", minted.Reasons) : minted.Problem?.Said();
+            _complaint = minted.Reasons.Count > 0 ? () => string.Join(" ", minted.Reasons) : Said(minted.Problem);
         }
 
         _working = false;
@@ -144,7 +145,7 @@
         }
         else
         {
-            _complaint = revoked.Problem?.Said();
+            _complaint = Said(revoked.Problem);
         }
 
         _working = false;

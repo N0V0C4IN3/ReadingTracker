@@ -8,19 +8,19 @@
 @switch (Problem)
 {
     case SearchUnavailable.ProvidersUnavailable:
-        <p class="notice">Book search is temporarily unavailable. Try again shortly.</p>
+        <p class="notice">@SearchWords.ProvidersUnavailable</p>
         break;
     case SearchUnavailable.NotSignedIn:
-        <p class="notice">Your session has ended. <a href="authentication/login">Sign in again</a> to search.</p>
+        <p class="notice"><Marked In="@SearchWords.SessionEnded" Context="words"><a href="authentication/login">@words</a></Marked></p>
         break;
     case SearchUnavailable.GatewayUnreachable:
-        <p class="notice">ReadingTracker could not be reached just now. Try again shortly.</p>
+        <p class="notice">@CommonWords.Unreachable</p>
         break;
     case SearchUnavailable.Refused:
-        <p class="notice">That search could not be run. Try fewer words, or an earlier page.</p>
+        <p class="notice">@SearchWords.Refused</p>
         break;
     case SearchUnavailable.TooManyRequests:
-        <p class="notice">You are searching faster than the library can keep up with. Give it a minute.</p>
+        <p class="notice">@SearchWords.TooMany</p>
         break;
 }
 

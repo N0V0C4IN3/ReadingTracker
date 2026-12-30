@@ -32,16 +32,18 @@ public static class WelcomeSamples
         public static AmountRead Read { get; } = AmountRead.Of(new Progress(152, "Pages", 31));
     }
 
-    public static QuoteView Quote { get; } = new(
+    public static QuoteView Quote => new(
         Id, "sample", "I ought to be thy Adam, but I am rather the fallen angel.",
-        "The creature speaks better than its maker.", 46.1m, "Chapter 10", DateTimeOffset.Now.AddDays(-5));
+        WelcomeWords.SampleNote, 46.1m, WelcomeWords.SampleChapter, Loaded.AddDays(-5));
 
     /// <summary>Used a little while ago, and today whatever the hour: just past midnight, a minute ago is yesterday.</summary>
-    public static Device Reader { get; } = LastUsedToday(DateTimeOffset.Now);
+    public static Device Reader => LastUsedToday(Loaded);
+
+    private static readonly DateTimeOffset Loaded = DateTimeOffset.Now;
 
     /// <summary>Forty minutes ago, or at midnight when today is not that old.</summary>
     public static Device LastUsedToday(DateTimeOffset now) => new(
-        Id, "My e-reader", now.AddDays(-120), now - TimeSpan.FromTicks(Math.Min(TimeSpan.FromMinutes(40).Ticks, now.TimeOfDay.Ticks)));
+        Id, WelcomeWords.SampleDevice, now.AddDays(-120), now - TimeSpan.FromTicks(Math.Min(TimeSpan.FromMinutes(40).Ticks, now.TimeOfDay.Ticks)));
 
     /// <summary>
     /// 231 days read out of 361, whatever day it really is: a year that followed the calendar would be a

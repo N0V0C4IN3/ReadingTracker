@@ -37,7 +37,7 @@
         @if (_book is null && _bookProblem is null)
         {
             <div class="find__ghost find__waiting" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
-            <span class="visually-hidden" role="status">Loading</span>
+            <span class="visually-hidden" role="status">@CommonWords.Loading</span>
         }
         else
         {
@@ -52,7 +52,7 @@
     }
     @if (Entry is { } entry)
     {
-        <a class="find__page" @ref="_way" href="@($"shelf/{entry.Id}")">Open its page</a>
+        <a class="find__page" @ref="_way" href="@($"shelf/{entry.Id}")">@SearchWords.OpenItsPage</a>
     }
     else
     {
@@ -85,7 +85,7 @@
     private BookUnavailable? _bookProblem;
 
     /// <summary>The edition line: the ISBN, when there is one. The page count is said above.</summary>
-    private IReadOnlyList<string> Facts => _book?.Isbn is { Length: > 0 } isbn ? [$"ISBN {isbn}"] : [];
+    private IReadOnlyList<string> Facts => _book?.Isbn is { Length: > 0 } isbn ? [BookWords.Isbn(isbn)] : [];
 
     private ElementReference _way;
     private LibraryEntry? _had;

@@ -42,13 +42,8 @@ public sealed record StopRange(bool Pages, int Total, int Read)
     public int AmountTo(int stop) => Clamp(stop) - Read;
 
     /// <summary>"Page 180" or "68%".</summary>
-    public string Place(int stop) => Pages ? $"Page {Clamp(stop)}" : $"{Clamp(stop)}%";
+    public string Place(int stop) => LogWords.Place(Clamp(stop), Pages);
 
     /// <summary>"+42 pages", "+1 page", "+12%".</summary>
-    public string Gain(int stop) => AmountTo(stop) switch
-    {
-        var amount when !Pages => $"+{amount}%",
-        1 => "+1 page",
-        var amount => $"+{amount} pages",
-    };
+    public string Gain(int stop) => LogWords.Gain(AmountTo(stop), Pages);
 }

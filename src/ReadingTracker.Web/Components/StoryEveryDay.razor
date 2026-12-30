@@ -13,20 +13,20 @@
 
 <div class="story__text">
     <div class="day-words" aria-live="polite">
-        <p class="story__question">What did you read on @StoryWords.On(_picked, "dddd")</p>
+        <p class="story__question">@StoryWords.WhatDidYouReadOn(_picked)</p>
         <p class="story__title day-words__date" style="--desk: 8.6cqw; --phone: @(Math.Min(15.5, 148.0 / Math.Max(1, Date.Length)).ToString("0.#", CultureInfo.InvariantCulture))cqw">@Date</p>
         <p class="story__unit">
             @if (Read is { } read)
             {
-                @(read.Pages == 0 ? "Read, pages unknown" : StoryWords.PagesOn(read))
+                @(read.Pages == 0 ? StoryWords.ReadPagesUnknown : StoryWords.PagesOn(read))
                 @if (read.Minutes > 0)
                 {
-                    @(" ")<small>in @Figures.Duration(read.Minutes)</small>
+                    @(" ")<small>@StoryWords.InTime(read.Minutes)</small>
                 }
             }
             else
             {
-                <text>Nothing that day</text>
+                <text>@StoryWords.NothingThatDay</text>
             }
         </p>
     </div>
@@ -42,25 +42,25 @@
             }
             @if (day.Books.Count > Shown(day))
             {
-                <li class="day-books__more"><p><b>And @(day.Books.Count - Shown(day)) more</b></p></li>
+                <li class="day-books__more"><p><b>@StoryWords.AndMore(day.Books.Count - Shown(day))</b></p></li>
             }
         }
     </ul>
 </div>
 
 <div class="story__art" @onclick="Touched" @onclick:stopPropagation @ref="_days" data-year="@Story.Year.Year" data-marks="@_marks" data-biggest="@((int)Math.Ceiling(Story.Year.BigDay))" data-picked="@_picked.DayOfYear">
-    <div class="year-dots" role="group" aria-label="Every day of @Story.Year.Year"></div>
+    <div class="year-dots" role="group" aria-label="@StoryWords.EveryDayOf(Story.Year.Year)"></div>
     <div class="month">
-        <div class="month__names" role="group" aria-label="Month">
+        <div class="month__names" role="group" aria-label="@StoryWords.Month">
             @foreach (var month in Story.Year.LoggedMonths)
             {
-                var name = StoryWords.On(new DateOnly(Story.Year.Year, month.Month, 1), "MMMM");
+                var name = Dates.Month(month.Month);
                 <button type="button" aria-label="@name" aria-pressed="@(month.Month == _picked.Month ? "true" : "false")" disabled="@month.Ahead" @onclick="() => ToMonth(month.Month)">@name[..1]</button>
             }
         </div>
-        <div class="month__days" role="group" aria-label="@StoryWords.On(_picked, "MMMM")"></div>
+        <div class="month__days" role="group" aria-label="@Dates.Month(_picked.Month)"></div>
     </div>
-    <p class="story__key">The bigger the dot, the more you read.</p>
+    <p class="story__key">@StoryWords.BiggerDot</p>
 </div>
 
 @code {
@@ -81,7 +81,7 @@
     private string _marks = "";
     private ElementReference _days;
 
-    private string Date => StoryWords.On(_picked, "d MMMM");
+    private string Date => Dates.Long(_picked);
 
     private ReadingDay? Read => Story.Year.Days.GetValueOrDefault(_picked);
 

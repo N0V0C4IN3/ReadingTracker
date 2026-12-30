@@ -3,10 +3,10 @@
     Book's public page both have it, drawn once here.
 *@
 
-<a class="round book__back" href="" aria-label="@Label">@Icons.Back<span class="book__back-word" aria-hidden="true">Your shelf</span></a>
+<a class="round book__back" href="" aria-label="@(Label ?? ShelfWords.YourShelf)">@Icons.Back<span class="book__back-word" aria-hidden="true">@ShelfWords.YourShelf</span></a>
 
 @code {
     /// <summary>Where it goes, said for a screen reader: the shelf, or the app to someone without one.</summary>
     [Parameter]
-    public string Label { get; set; } = "Your shelf";
+    public string? Label { get; set; }
 }

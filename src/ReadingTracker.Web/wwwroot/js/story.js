@@ -1,6 +1,8 @@
 // The story of a year (Components/StoryPlayer.razor): where it opens from and closes to, the keys and the clock that turn its cards, the figures that
 // count up as a card arrives, the days of the Every day card, drawn and picked, and the burst.
 
+import { dayInWords, figure, shortMonth } from './words.js';
+
 const arrows = { ArrowRight: 1, ArrowLeft: -1 };
 
 /** The player, to tell what was done on it. */
@@ -172,16 +174,13 @@ export function countUp(card) {
                 text.data = shown;
                 return;
             }
-            text.data = Math.round(to * (1 - (1 - t) ** 3)).toLocaleString('en');
+            text.data = figure(Math.round(to * (1 - (1 - t) ** 3)));
             requestAnimationFrame(step);
         };
         text.data = '0';
         requestAnimationFrame(step);
     }
 }
-
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 // A day with this many pages is drawn solid on a phone, its date over it in the card's colour;
 // one with fewer is faint, the date in ink.
@@ -211,19 +210,6 @@ function daysOf(year, marks) {
     });
 }
 
-/** As StoryWords.PagesOn has it in C#. */
-function pagesOn(day) {
-    if (!day.read) {
-        return 'nothing read';
-    }
-    if (!day.pages) {
-        return 'pages unknown';
-    }
-    const whole = Math.round(day.pages);
-    const pages = whole === 0 ? 'under a page' : whole === 1 ? '1 page' : `${whole} pages`;
-    return day.unknown ? `${pages} and some unknown` : pages;
-}
-
 /** The pages the largest mark stands for. */
 const biggestOf = el => Math.max(1, Number(el.dataset.biggest));
 
@@ -235,7 +221,7 @@ function dot(day, biggest, dated) {
     }
     const size = day.read ? Math.max(SMALLEST, Math.sqrt(Math.min(1, day.pages / biggest))) : NOT_READ;
     const kind = !day.read ? ' dot--none' : day.pages >= SOLID ? ' dot--solid' : '';
-    const said = `${WEEKDAYS[day.weekday]} ${day.date} ${MONTHS[day.month]}: ${pagesOn(day)}`;
+    const said = dayInWords(day);
     return `<button type="button" class="dot${kind}" data-day="${day.n}" tabindex="-1" aria-pressed="false" aria-label="${said}"${dated ? '' : ` title="${said}"`}><i style="--r:${Math.round(size * 100)}%"></i>${date}</button>`;
 }
 
@@ -249,7 +235,7 @@ function yearOf(all, biggest) {
     for (let week = 0; week * 7 < cells.length; week++) {
         const days = cells.slice(week * 7, week * 7 + 7);
         const first = days.find(day => day?.date === 1);
-        html += `<div style="--o:${week}"><em>${first ? MONTHS[first.month].slice(0, 3) : ''}</em>${days.map(day => day ? dot(day, biggest, false) : NO_DAY).join('')}</div>`;
+        html += `<div style="--o:${week}"><em>${first ? shortMonth(first.month) : ''}</em>${days.map(day => day ? dot(day, biggest, false) : NO_DAY).join('')}</div>`;
     }
     return html;
 }

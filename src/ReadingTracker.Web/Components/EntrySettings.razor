@@ -17,33 +17,33 @@
 
 @if (Phone.Is)
 {
-    <Sheet Title="@(_editionOpen ? FindName : "Settings")"
-           Under="@(_editionOpen ? "Only the page count changes" : Entry.Book?.Title)"
+    <Sheet Title="@(_editionOpen ? BookWords.FindEdition : BookWords.Settings)"
+           Under="@(_editionOpen ? BookWords.OnlyCountChanges : Entry.Book?.Title)"
            Class="@(_editionOpen ? "sheet--tall" : null)"
            Step="@(_editionOpen ? "edition" : "settings")"
            OnClose="OnClose"
            OnCross="@(_editionOpen ? EventCallback.Factory.Create(this, CloseEditionSearch) : default)"
-           CrossLabel="@(_editionOpen ? BackName : null)"
+           CrossLabel="@(_editionOpen ? BookWords.BackToSettings : null)"
            ChildContent="@(_editionOpen ? Editions : Count)"
            Foot="@(_editionOpen ? Field : CountFoot)" />
 }
 else if (_editionOpen)
 {
-    <CardPanel Title="@FindName" CrossLabel="@BackName" OnClose="CloseEditionSearch">
+    <CardPanel Title="@BookWords.FindEdition" CrossLabel="@BookWords.BackToSettings" OnClose="CloseEditionSearch">
         <div class="editions__field">
             @Field
-            <button type="button" class="button" @onclick="() => SearchEditionAsync(1)" disabled="@(_editionBusy || string.IsNullOrWhiteSpace(_editionQuery))">Search</button>
+            <button type="button" class="button" @onclick="() => SearchEditionAsync(1)" disabled="@(_editionBusy || string.IsNullOrWhiteSpace(_editionQuery))">@SearchWords.Search</button>
         </div>
-        <p class="panel__soft">Only the page count changes. Your status and reading history stay.</p>
+        <p class="panel__soft">@BookWords.OnlyCountChangesInFull</p>
         <div class="editions">@Editions</div>
     </CardPanel>
 }
 else
 {
-    <CardPanel Title="Settings" OnClose="OnClose">
+    <CardPanel Title="@BookWords.Settings" OnClose="OnClose">
         <div class="panel__halves">
             <div>
-                <p class="panel__soft">Pages in your edition</p>
+                <p class="panel__soft">@BookWords.PagesInEdition</p>
                 <div class="panel__line">
                     @CountStep
                     @SaveCount
@@ -51,9 +51,9 @@ else
                 <div class="panel__line">@Catalogued @OwnOrCatalog</div>
             </div>
             <div>
-                <p class="panel__soft">Edition</p>
+                <p class="panel__soft">@BookWords.Edition</p>
                 @FindEdition
-                <p class="panel__soft">Your status and reading history stay.</p>
+                <p class="panel__soft">@BookWords.StatusAndHistoryStay</p>
             </div>
         </div>
         <Problem Reasons="Reasons" />
@@ -61,12 +61,9 @@ else
 }
 
 @code {
-    private const string FindName = "Find your edition";
-    private const string BackName = "Close, back to Settings";
-
     private RenderFragment Count =>
         @<text>
-            <p class="sheet__label">Pages in your edition</p>
+            <p class="sheet__label">@BookWords.PagesInEdition</p>
             @CountStep
             <div class="sheet__hint">@Catalogued</div>
             @OwnOrCatalog
@@ -76,40 +73,40 @@ else
     private RenderFragment CountFoot => @<text>@SaveCount @FindEdition</text>;
 
     private RenderFragment CountStep =>
-        @<NumberStep Label="Pages in your edition" Whole Disabled="Disabled" @bind-Value="_pageCount" OnEnter="SaveCountAsync" />;
+        @<NumberStep Label="@BookWords.PagesInEdition" Whole Disabled="Disabled" @bind-Value="_pageCount" OnEnter="SaveCountAsync" />;
 
     private RenderFragment SaveCount =>
         @<button type="button" class="button button--primary" @onclick="SaveCountAsync" disabled="@(!CanSave)">
-            @(_saving ? "Saving…" : _pageCount is > 0 and { } pages ? $"Save {LogPlace.Much(pages, "Pages")}" : "Save")
+            @(_saving ? CommonWords.Saving : _pageCount is > 0 and { } pages ? LogWords.SaveMuch(pages, "Pages") : CommonWords.Save)
         </button>;
 
     private RenderFragment Catalogued =>
         @<span class="panel__soft">@(Entry.Book?.TotalPages is { } catalogued
-            ? $"The catalog says {LogPlace.Much(catalogued, "Pages")}."
-            : "Nobody has a page count for this book yet. Set one to see percentages.")</span>;
+            ? BookWords.CatalogSays(catalogued)
+            : BookWords.NobodyHasCount)</span>;
 
     private RenderFragment OwnOrCatalog =>
         @<text>
             @if (Entry.PageCountOverride is not null)
             {
-                <button type="button" class="button button--small" @onclick="() => SetCountAsync(null)" disabled="@Disabled">Use the catalog’s count</button>
+                <button type="button" class="button button--small" @onclick="() => SetCountAsync(null)" disabled="@Disabled">@BookWords.UseCatalogsCount</button>
             }
         </text>;
 
     private RenderFragment FindEdition =>
-        @<button type="button" class="button" @onclick="OpenEditionSearchAsync" disabled="@Disabled">@Icons.Search Find a different edition</button>;
+        @<button type="button" class="button" @onclick="OpenEditionSearchAsync" disabled="@Disabled">@Icons.Search @BookWords.FindDifferentEdition</button>;
 
     private RenderFragment Field =>
         @<label class="pill-search">
             @Icons.Search
-            <input class="pill-field" type="text" @ref="_queryBox" placeholder="Title, author or ISBN" aria-label="Title, author or ISBN" maxlength="@BookSearch.MaxQueryLength"
+            <input class="pill-field" type="text" @ref="_queryBox" placeholder="@BookWords.EditionField" aria-label="@BookWords.EditionField" maxlength="@BookSearch.MaxQueryLength"
                    enterkeyhint="search" autocomplete="off" @bind="_editionQuery" @bind:event="oninput" @onkeydown="SearchEditionOnEnterAsync" />
         </label>;
 
     private RenderFragment Editions =>
         @<text>
             @* The library could not be searched, or the host refused the switch: said here, where the reader is. *@
-            @if ((_editionProblem ?? (Reasons.Count > 0 ? string.Join(" ", Reasons) : null)) is { } problem)
+            @if ((_editionProblem?.Invoke() ?? (Reasons.Count > 0 ? string.Join(" ", Reasons) : null)) is { } problem)
             {
                 <p class="sheet__problem" role="alert">@problem</p>
             }
@@ -128,8 +125,8 @@ else
                             <span class="edition__jacket" aria-hidden="true"></span>
                         }
                         <span class="list-row__words">
-                            @(found.TotalPages is > 0 and { } length ? LogPlace.Much(length, "Pages") : "Length unknown")
-                            <small>@(IsMine(found) ? "This is your edition" : _using == found.Id ? "Switching…" : BookLine(found))</small>
+                            @(found.TotalPages is > 0 and { } length ? Figures.Much(length, "Pages") : BookWords.LengthUnknown)
+                            <small>@(IsMine(found) ? BookWords.YourEdition : _using == found.Id ? BookWords.Switching : BookLine(found))</small>
                         </span>
                         @if (IsMine(found))
                         {
@@ -141,17 +138,17 @@ else
                 @if (editions.HasMore)
                 {
                     <button type="button" class="button" @onclick="() => SearchEditionAsync(editions.Page + 1)" disabled="@(Disabled || _editionBusy)">
-                        @(_editionBusy ? "Searching…" : "More results")
+                        @(_editionBusy ? SearchWords.Searching : BookWords.MoreResults)
                     </button>
                 }
             }
             else if (_editionBusy)
             {
-                <p class="sheet__hint">Searching the library…</p>
+                <p class="sheet__hint">@SearchWords.SearchingLibraryNow</p>
             }
             else if (_editions is not null)
             {
-                <p class="sheet__hint">Nothing in the library matches that.</p>
+                <p class="sheet__hint">@SearchWords.NothingMatches</p>
             }
         </text>;
 
@@ -188,7 +185,7 @@ else
     private bool _editionBusy;
     private BookSearchPage? _editions;
     private readonly List<BookSearchResult> _found = [];
-    private string? _editionProblem;
+    private Func<string>? _editionProblem;
     private bool _focusQuery;
     private ElementReference _queryBox;
 
@@ -288,9 +285,9 @@ else
             {
                 _editionProblem = problem switch
                 {
-                    SearchUnavailable.NotSignedIn => "Your session has ended. Sign in again.",
-                    SearchUnavailable.TooManyRequests => "That is a lot of searching — give the library a minute.",
-                    _ => "The library could not be searched just now. Try again shortly.",
+                    SearchUnavailable.NotSignedIn => () => SignInWords.SessionEnded,
+                    SearchUnavailable.TooManyRequests => () => SearchWords.TooManyEditions,
+                    _ => () => SearchWords.NoEditions,
                 };
             }
         }

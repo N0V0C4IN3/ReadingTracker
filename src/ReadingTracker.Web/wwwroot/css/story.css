@@ -274,6 +274,22 @@ html:has(.story:not(.is-leaving)) {
     font-weight: 700;
 }
 
+/* «Поділитися», «Готово» and a round button between them, on the narrowest phone too. */
+@media (max-width: 23.5rem) {
+    .story .story__share:lang(uk),
+    .story .story__share:lang(uk):hover:not(:disabled) {
+        gap: 0.4rem;
+        padding: 0 0.7rem 0 0.6rem;
+    }
+
+    .story .story__turn:lang(uk) { gap: 0.35rem; }
+
+    .story .story__turn .story__done:lang(uk),
+    .story .story__turn .story__done:lang(uk):hover:not(:disabled) {
+        padding: 0 0.75rem;
+    }
+}
+
 .story__share svg {
     width: 1.15rem;
     height: 1.15rem;

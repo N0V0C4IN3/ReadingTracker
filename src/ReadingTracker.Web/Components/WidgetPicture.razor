@@ -20,7 +20,7 @@
         }
         <g>
             <text class="devices__figure" x="186" y="69">@goal.Finished</text>
-            <text class="devices__of" x="186" y="84">@(goal.Books is { } of ? $"of {of}" : "read")</text>
+            <text class="devices__of" x="186" y="84">@DeviceWords.InWidget(goal.Books)</text>
         </g>
     }
     @for (var day = 0; day < 30; day++)

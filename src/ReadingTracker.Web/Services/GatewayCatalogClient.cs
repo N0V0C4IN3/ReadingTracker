@@ -101,7 +101,7 @@ public enum SearchUnavailable
     /// <summary>No book data provider could be reached. This does not mean the book doesn't exist.</summary>
     ProvidersUnavailable,
 
-    /// <summary>The Gateway itself could not be reached — a network failure, not a refusal.</summary>
+    /// <summary>The Gateway could not be reached, or could not reach Catalog — a failure, not a refusal.</summary>
     GatewayUnreachable,
 
     /// <summary>
@@ -124,7 +124,7 @@ public enum BookCreationProblem
     /// <summary>There is no session, or it has ended. The Gateway said 401.</summary>
     NotSignedIn,
 
-    /// <summary>The Gateway itself could not be reached — a network failure, not a refusal.</summary>
+    /// <summary>The Gateway could not be reached, or could not reach Catalog — a failure, not a refusal.</summary>
     GatewayUnreachable,
 
     /// <summary>Catalog read the details and said no. <c>FieldErrors</c> carries what it said.</summary>
@@ -219,7 +219,12 @@ public sealed class GatewayCatalogClient(HttpClient httpClient)
             return (null, SearchUnavailable.TooManyRequests);
         }
 
-        response.EnsureSuccessStatusCode();
+        // The Gateway answering for a Catalog it could not reach, 502 or 504, or failing itself: to
+        // the reader it is the same as not reaching the Gateway, and the same thing puts it right.
+        if (!response.IsSuccessStatusCode)
+        {
+            return (null, SearchUnavailable.GatewayUnreachable);
+        }
 
         var body = await response.Content.ReadFromJsonAsync<SearchResponseBody>(cancellationToken);
 
@@ -343,7 +348,11 @@ public sealed class GatewayCatalogClient(HttpClient httpClient)
             return BookCreation.Failed(BookCreationProblem.Rejected, await FieldErrorsFrom(response, cancellationToken));
         }
 
-        response.EnsureSuccessStatusCode();
+        // As for a search: the Gateway could not reach Catalog (502, 503, 504), or failed itself.
+        if (!response.IsSuccessStatusCode)
+        {
+            return BookCreation.Failed(BookCreationProblem.GatewayUnreachable);
+        }
 
         var created = await response.Content.ReadFromJsonAsync<BookSearchResult>(cancellationToken);
 

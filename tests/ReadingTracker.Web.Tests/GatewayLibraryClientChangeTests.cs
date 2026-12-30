@@ -109,6 +109,30 @@ public sealed class GatewayLibraryClientChangeTests
         Assert.Equal(LibraryChangeProblem.GatewayUnreachable, outcome.Problem);
     }
 
+    /// <summary>
+    /// The Gateway answering for a Library it cannot reach, failing itself, or pacing the reader. A
+    /// removal and a deletion answer with nothing, so they are read apart from the rest.
+    /// </summary>
+    [Theory]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    [InlineData(HttpStatusCode.BadGateway)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    [InlineData(HttpStatusCode.GatewayTimeout)]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    public async Task Reports_a_gateway_that_cannot_answer_rather_than_throwing(HttpStatusCode status)
+    {
+        var (client, gateway) = CreateClient();
+        gateway.Respond = _ => new HttpResponseMessage(status);
+
+        var moved = await client.SetStatusAsync(EntryId, "Reading", CancellationToken.None);
+        var logged = await client.LogSessionAsync(EntryId, new NewSession(10, null, null), CancellationToken.None);
+        var removed = await client.RemoveAsync(EntryId, CancellationToken.None);
+
+        Assert.Equal(LibraryChangeProblem.GatewayUnreachable, moved.Problem);
+        Assert.Equal(LibraryChangeProblem.GatewayUnreachable, logged.Problem);
+        Assert.Equal(LibraryChangeProblem.GatewayUnreachable, removed.Problem);
+    }
+
     [Fact]
     public async Task Sets_a_tracking_method()
     {

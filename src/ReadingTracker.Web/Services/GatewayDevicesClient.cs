@@ -59,13 +59,13 @@ public static class DeviceProblems
 {
     public static string Said(this DeviceProblem problem) => problem switch
     {
-        DeviceProblem.NotSignedIn => "Your session has ended. Sign in again to manage your devices.",
-        DeviceProblem.NotInPerson => "Devices can only be managed from a signed-in browser, not from a device.",
-        DeviceProblem.GatewayUnreachable => "ReadingTracker could not be reached just now. Try again shortly.",
-        DeviceProblem.TooManyRequests => "Too many requests just now. Give it a minute.",
-        DeviceProblem.NoLongerThere => "That device is already gone.",
-        DeviceProblem.Refused => "That could not be done.",
-        _ => "Something went wrong.",
+        DeviceProblem.NotSignedIn => DeviceWords.SessionEnded,
+        DeviceProblem.NotInPerson => DeviceWords.NotInPerson,
+        DeviceProblem.GatewayUnreachable => CommonWords.Unreachable,
+        DeviceProblem.TooManyRequests => DeviceWords.TooMany,
+        DeviceProblem.NoLongerThere => DeviceWords.AlreadyGone,
+        DeviceProblem.Refused => DeviceWords.Refused,
+        _ => DeviceWords.WentWrong,
     };
 }
 

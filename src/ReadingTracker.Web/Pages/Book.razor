@@ -29,7 +29,7 @@
     third arrival, and the quietest: a cover that cannot be had leaves the theme's colours.
 *@
 
-<PageTitle>@(_entry?.Book?.Title ?? "Your shelf") · ReadingTracker</PageTitle>
+<PageTitle>@CommonWords.Tab(_entry?.Book?.Title ?? ShelfWords.YourShelf)</PageTitle>
 
 @* Only once somebody is signed in, as before: a visitor told to sign in sees the theme's colours. *@
 @if (_asked is not null)
@@ -44,8 +44,8 @@
     <NotAuthorized>
         <section class="book">
             <BookBack />
-            <p class="notice">Sign in to see this book. You will be brought back here.</p>
-            <button type="button" class="button button--primary" @onclick="SignIn">Sign in</button>
+            <p class="notice">@BookWords.SignInToSee</p>
+            <button type="button" class="button button--primary" @onclick="SignIn">@SignInWords.SignIn</button>
         </section>
     </NotAuthorized>
     <Authorized>
@@ -78,17 +78,17 @@
             }
             else if (_problem is LibraryUnavailable.NotSignedIn)
             {
-                <p class="notice">Your session has ended. <SignInLink>Sign in again</SignInLink> to see this book.</p>
+                <p class="notice"><Marked In="@BookWords.SessionEnded" Context="words"><SignInLink>@words</SignInLink></Marked></p>
             }
             else if (_problem is LibraryUnavailable.GatewayUnreachable)
             {
-                <p class="notice notice--bad">ReadingTracker could not be reached just now. Try again shortly.</p>
+                <p class="notice notice--bad">@CommonWords.Unreachable</p>
             }
             else if (_answered)
             {
-                <h1 class="book__title">Not on your shelf</h1>
-                <p class="muted">There is no book at this address on your shelf — it may have been removed, or the link was never yours.</p>
-                <p><a href="">Back to your shelf</a></p>
+                <h1 class="book__title">@BookWords.NotOnShelf</h1>
+                <p class="muted">@BookWords.NotOnShelfWhy</p>
+                <p><a href="">@BookWords.BackToShelf</a></p>
             }
             else
             {
@@ -106,7 +106,7 @@
 
                     None of the mesh reaches a screen reader, so the wait is still said here.
                 *@
-                <span class="visually-hidden" role="status">Loading</span>
+                <span class="visually-hidden" role="status">@CommonWords.Loading</span>
             }
         </section>
     </Authorized>

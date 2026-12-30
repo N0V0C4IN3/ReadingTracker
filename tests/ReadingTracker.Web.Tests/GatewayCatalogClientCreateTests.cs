@@ -141,6 +141,22 @@ public sealed class GatewayCatalogClientCreateTests
         Assert.Equal(BookCreationProblem.GatewayUnreachable, creation.Problem);
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    [InlineData(HttpStatusCode.BadGateway)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    [InlineData(HttpStatusCode.GatewayTimeout)]
+    public async Task Reports_when_the_gateway_could_not_get_the_book_added(HttpStatusCode status)
+    {
+        var (client, gateway) = CreateClient();
+        gateway.Respond = _ => new HttpResponseMessage(status);
+
+        var creation = await client.CreateAsync(ABookNobodyHas, CancellationToken.None);
+
+        Assert.Null(creation.Book);
+        Assert.Equal(BookCreationProblem.GatewayUnreachable, creation.Problem);
+    }
+
     private static HttpResponseMessage Created(string body) =>
         new(HttpStatusCode.Created) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 

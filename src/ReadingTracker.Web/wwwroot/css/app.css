@@ -282,7 +282,7 @@ h1,
     margin: 0;
     font-family: var(--serif);
     font-weight: 900;
-    letter-spacing: -0.035em;
+    letter-spacing: calc(-0.035em * var(--tight));
     line-height: 1.1;
     color: var(--amber);
 }
@@ -1015,6 +1015,18 @@ a.entry__cover {
     flex: 0 0 auto;
 }
 
+.account--nobody {
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/* The dev sign-in's form (Layout/DevSignInForm.razor) goes under the language where a phone has no room beside it. */
+.account--nobody:has(input) {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
 .account__monogram {
     width: 2rem;
     height: 2rem;
@@ -1637,7 +1649,7 @@ button:disabled {
 }
 
 .shelf__heading h1 {
-    letter-spacing: -0.04em;
+    letter-spacing: calc(-0.04em * var(--tight));
 }
 
 .shelf .shelf__heading h1 {
@@ -2603,6 +2615,21 @@ button:disabled {
 
 .lib-card__open:hover strong {
     color: var(--accent);
+}
+
+/* Why it could not be added, on a line of its own under the rest of the card. The words start from
+   nothing and grow, or a long title would send the button to the next line too. */
+.lib-card:has(> .notice) {
+    flex-wrap: wrap;
+}
+
+.lib-card:has(> .notice) > .lib-card__open {
+    flex-basis: 0;
+}
+
+.lib-card > .notice {
+    flex: 1 0 100%;
+    margin: 0;
 }
 
 /*
