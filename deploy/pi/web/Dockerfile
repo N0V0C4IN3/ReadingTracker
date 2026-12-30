@@ -47,7 +47,7 @@ RUN dotnet publish src/ReadingTracker.Web/ReadingTracker.Web.csproj \
 
 # The Content-Security-Policy names every inline script by hash, and Blazor writes the import
 # map into index.html at publish time, so the hashes are only known now.
-FROM python:3.13-alpine AS policy
+FROM python:3.15-alpine AS policy
 COPY deploy/pi/web/csp.py /csp.py
 COPY --from=publish /published/wwwroot/index.html /index.html
 RUN python /csp.py /index.html > /csp.conf
