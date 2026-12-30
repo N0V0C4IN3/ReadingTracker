@@ -1,0 +1,57 @@
+@using ReadingTracker.Web.Services
+
+@*
+    A book's jacket at the head of a page about it; with no picture, or one that fails, its initial.
+
+    Held, the jacket's place is held at a jacket's shape from the first frame, with the initial in it
+    until the picture lands, so nothing below jumps when it does. That is for a page visited cold, as a
+    public page usually is; the Book page is opened from a shelf whose jackets are already to hand, and
+    from where its jacket flies in (js/coverFlight.js).
+*@
+
+<div class="book__cover @(Held ? "book__cover--held" : null)" data-entry="@EntryId">
+    @if (Held || CoverSrc is null || _failed)
+    {
+        <div class="entry__cover-placeholder" aria-hidden="true">@BookText.Initial(Title)</div>
+    }
+    @if (CoverSrc is { } cover && !_failed)
+    {
+        <img src="@cover" alt="" @onerror="() => _failed = true" />
+        @if (LargerWidth is { } width)
+        {
+            <LargerCover Cover="@cover" Width="width" />
+        }
+    }
+</div>
+
+@code {
+    [Parameter]
+    public string? Title { get; set; }
+
+    /// <summary>The jacket's address as the page should load it; none draws the initial.</summary>
+    [Parameter]
+    public string? CoverSrc { get; set; }
+
+    /// <summary>The entry whose jacket this is, for a jacket flying in from the shelf to land on.</summary>
+    [Parameter]
+    public Guid? EntryId { get; set; }
+
+    /// <summary>Whether the jacket's place is held before it lands (see above).</summary>
+    [Parameter]
+    public bool Held { get; set; }
+
+    /// <summary>How wide a picture to bring in over the shelf's own, where the jacket is drawn wider than that one is.</summary>
+    [Parameter]
+    public int? LargerWidth { get; set; }
+
+    private bool _failed;
+    private string? _for;
+
+    protected override void OnParametersSet()
+    {
+        if (CoverSrc != _for)
+        {
+            (_for, _failed) = (CoverSrc, false);
+        }
+    }
+}

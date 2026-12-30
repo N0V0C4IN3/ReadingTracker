@@ -6,7 +6,8 @@ namespace ReadingTracker.Web.Services;
 /// the LibraryEntry and its ReadingSessions, for the stripe on the Book page.
 ///
 /// Every figure is given only when it means something: pages a day needs a known length and at
-/// least one calendar day gone; the forecast needs that and a book not yet finished. A finished
+/// least one calendar day gone; the forecast needs that, a book not yet finished, and a day the
+/// calendar has (it ends with the year 9999). A finished
 /// book's rate is frozen at Finished on. A book tracked in percent is measured in pages too,
 /// as its share of the page count, so its pace reads like any other book's.
 ///
@@ -84,20 +85,21 @@ public sealed record ReadingPace(
         }
 
         var pagesADay = soFar / calendarDays;
-        var finishOn = finished ? (DateOnly?)null : Forecast(today, soFar, count, pagesADay);
+        var finishOn = finished ? null : Forecast(today, soFar, count, pagesADay);
 
         return new ReadingPace(started, daysRead, pagesRead, pageCount, pagesADay, finishOn);
     }
 
     /// <summary>
     /// Today plus the days the rest will take at this rate, rounded up: a book that needs two
-    /// and a bit more days is done on the third. A book already read to the end is done today.
+    /// and a bit more days is done on the third. A book already read to the end is done today. Null
+    /// past the last day a date can be, which a mistyped page count reaches.
     /// </summary>
-    private static DateOnly Forecast(DateOnly today, decimal pagesRead, int pageCount, decimal pagesADay)
+    private static DateOnly? Forecast(DateOnly today, decimal pagesRead, int pageCount, decimal pagesADay)
     {
         var remaining = Math.Max(0, pageCount - pagesRead);
-        var days = (int)Math.Ceiling(remaining / pagesADay);
+        var days = Math.Ceiling(remaining / pagesADay);
 
-        return today.AddDays(days);
+        return days > DateOnly.MaxValue.DayNumber - today.DayNumber ? null : today.AddDays((int)days);
     }
 }

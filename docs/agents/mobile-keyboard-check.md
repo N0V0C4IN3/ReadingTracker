@@ -1,6 +1,6 @@
 # Phone keyboard check
 
-Run this on any change that touches a text field on a phone: the shelf's search window, Settings' edition search, a form in a sheet, or anything that decides what a phone's screen is (`Orientation`, `readingTracker.isSideways` in `index.html`, the `sheet` and `preview` rules in `wwwroot/css/app.css`, `css/find.css`, `js/findWindow.js`, `js/sheet.js`).
+Run this on any change that touches a text field on a phone: the shelf's search window, Settings' edition search, a form in a sheet, or anything that decides what a phone's screen is (`Orientation`, `readingTracker.isSideways` in `index.html`, the `sheet` and `preview` rules in `wwwroot/css/app.css`, `css/sliding-window.css`, `css/find.css`, `css/quotes.css`, `js/slidingWindow.js`, `js/findWindow.js`, `js/quotesWindow.js`, `js/sheet.js`).
 
 A phone's keyboard is only raised by a `focus()` made inside the tap that asked for it, and once up it must stay up. A change can break either without failing a build or a test, so check it in the browser.
 
@@ -19,7 +19,7 @@ On an iPhone the keyboard lies over the page, and `index.html` asks for that by 
 
 ## What it cannot show
 
-An emulated window cannot raise a real keyboard, so this catches the layout and focus half of the bug and not a `focus()` a phone refuses. Say so in the review when the change moves focus code (`show` in `js/findWindow.js`, `FocusAsync`, `focusOpener`), and ask for it to be tried on a phone.
+An emulated window cannot raise a real keyboard, so this catches the layout and focus half of the bug and not a `focus()` a phone refuses. Say so in the review when the change moves focus code (`show` in `js/findWindow.js` and `js/slidingWindow.js`, `FocusAsync`, `focusOpener`), and ask for it to be tried on a phone.
 
 A browser with no `screen.orientation` falls back to the window's shape, which is the old bug. To see that path, pass `Object.defineProperty(window.screen, 'orientation', { value: undefined, configurable: true })` in the `initScript` and repeat step 2: the cover flow comes back. It is only old iOS, which does not shrink the window for the keyboard anyway.
 

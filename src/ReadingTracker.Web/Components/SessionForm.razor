@@ -20,6 +20,9 @@
     the status list does (the stylesheet decides; on a wide screen the scrim and the title are
     not drawn and the form stays in the card). A tap on the scrim, or Escape, is Cancel. A
     correction stays where it is: it is a row of the history being edited in place.
+
+    A Sample is the same form on the welcome page, with no reader behind it: a card in the page rather
+    than a sheet over it, whose slider moves and whose buttons are out of reach.
 *@
 
 @if (Sheet)
@@ -28,7 +31,7 @@
 }
 
 <div class="panel @(Sheet ? "sheet" : null)" @ref="_panel" @onkeydown="CancelOnEscape">
-    @if (Sheet && Title is { } title)
+    @if (Existing is null && Title is { } title)
     {
         <p class="sheet__title">Log reading <span class="sheet__book">@title</span></p>
     }
@@ -66,7 +69,7 @@
 
     @if (Brief && DetailsHref is { } details)
     {
-        <p class="hint session-form__brief">Logged for today. <a href="@details">A different day, or the time it took?</a></p>
+        <p class="hint session-form__brief" inert="@IsSample">Logged for today. <a href="@details">A different day, or the time it took?</a></p>
     }
 
     @if (_complaint is { } complaint)
@@ -74,7 +77,7 @@
         <p class="entry__reasons" role="alert">@complaint</p>
     }
 
-    <div class="session-form__actions">
+    <div class="session-form__actions" inert="@IsSample">
         <button type="button" @onclick="SubmitAsync">@SubmitLabel</button>
         <button type="button" class="link-button" @onclick="OnCancel">Cancel</button>
     </div>
@@ -118,11 +121,17 @@
     [Parameter]
     public string? Title { get; set; }
 
+    /// <summary>Set for a form with no reader behind it, on the welcome page: the amount it starts at.</summary>
+    [Parameter]
+    public decimal? Sample { get; set; }
+
+    private bool IsSample => Sample is not null;
+
     private ElementReference _panel;
     private IJSObjectReference? _lift;
 
-    /// <summary>A new log is a sheet on a phone; a correction is not.</summary>
-    private bool Sheet => Existing is null;
+    /// <summary>A new log is a sheet on a phone; a correction is not, nor a sample.</summary>
+    private bool Sheet => Existing is null && !IsSample;
 
     private Task CancelOnEscape(KeyboardEventArgs e) => e.Key == "Escape" ? OnCancel.InvokeAsync() : Task.CompletedTask;
 
@@ -172,6 +181,7 @@
         {
             // A new stretch was read today until the reader says otherwise.
             _occurredOn ??= DateTime.Today;
+            _amount ??= Sample;
             return;
         }
 

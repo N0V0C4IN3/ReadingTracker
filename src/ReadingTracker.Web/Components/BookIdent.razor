@@ -1,0 +1,27 @@
+@using ReadingTracker.Web.Services
+
+@* What a page about a book calls it: the title, the byline and the categories. *@
+
+<div class="book__ident">
+    <h1 class="book__title">@(Title ?? "(catalog unreachable)")</h1>
+    @if (BookText.Byline(Authors, Book?.Imprint) is { } byline)
+    {
+        <p class="book__authors">@byline</p>
+    }
+    <BookCategories Book="Book" Problem="Problem" />
+</div>
+
+@code {
+    [Parameter]
+    public string? Title { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<string>? Authors { get; set; }
+
+    /// <summary>What Catalog said of the book in full (the imprint, the categories); null until it has.</summary>
+    [Parameter]
+    public CatalogBook? Book { get; set; }
+
+    [Parameter]
+    public BookUnavailable? Problem { get; set; }
+}

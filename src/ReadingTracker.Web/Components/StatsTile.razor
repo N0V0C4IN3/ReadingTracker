@@ -1,0 +1,51 @@
+@using ReadingTracker.Web.Services
+
+@*
+    What a tile of Your stats holds: its name, its picture, and its card's answer, shorter where the
+    card's is a picture. The tile itself (.stats__tile, in its card's colour) is the caller's: a link to
+    the card on Your stats, and only a card on the welcome page.
+*@
+
+<span class="stats__name">@StoryWords.NameOf(Card)</span>
+<StatsPicture Story="Story" Card="Card" Wide="Wide" Module="Module" />
+<span class="stats__answer">
+    @if (Says is var (answer, unit) && unit is null)
+    {
+        <strong class="is-words">@answer</strong>
+    }
+    else
+    {
+        <strong><span data-count aria-hidden="true">@answer</span><span class="visually-hidden">@answer</span></strong>
+        <span>@unit</span>
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public required YearStory Story { get; set; }
+
+    [Parameter, EditorRequired]
+    public required StoryCard Card { get; set; }
+
+    [Parameter]
+    public bool Wide { get; set; }
+
+    /// <summary>js/story.js, for the pictures that need it.</summary>
+    [Parameter]
+    public IJSObjectReference? Module { get; set; }
+
+    private (string Answer, string? Unit) Says
+    {
+        get
+        {
+            if (Card == StoryCard.EveryDay)
+            {
+                var days = Story.Year.DaysRead;
+                return ($"{days}", $"{(days == 1 ? "day" : "days")} read out of {Story.Year.DaysSoFar}");
+            }
+
+            var words = StoryWords.Of(Card, Story);
+            return (words.Answer, words.Unit);
+        }
+    }
+}

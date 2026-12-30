@@ -2,6 +2,7 @@
 <button type="button"
         class="button--log @(Open ? "button--log--open" : null)"
         @onclick="OnClick"
+        inert="@Inert"
         disabled="@Disabled">
     @if (Open)
     {
@@ -33,6 +34,10 @@
 
     [Parameter]
     public bool Disabled { get; set; }
+
+    /// <summary>Shown as ever and out of reach: on the welcome page's sample card.</summary>
+    [Parameter]
+    public bool Inert { get; set; }
 
     [Parameter]
     public EventCallback OnClick { get; set; }

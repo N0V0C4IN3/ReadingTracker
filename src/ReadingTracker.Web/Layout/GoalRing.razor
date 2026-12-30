@@ -1,0 +1,29 @@
+@using ReadingTracker.Web.Services
+
+@* The year's goal as a ring, with what is left said beside it: the face of ReadingGoalBadge on a wide shelf. *@
+
+<svg viewBox="0 0 80 80" aria-hidden="true">
+    <circle cx="40" cy="40" r="33" />
+    @if (Goal.Finished > 0 && Goal.Books is > 0 and var of)
+    {
+        <circle class="goal__done" cx="40" cy="40" r="33" pathLength="100" stroke-dasharray="@GoalPace.Percent(Goal.Finished, of) 100" />
+    }
+    <text x="40" y="48" text-anchor="middle">@Goal.Finished</text>
+</svg>
+<span class="goal__words">
+    @if (Goal.Books is { } books)
+    {
+        <b>of @books books</b>
+        <span>@(Goal.Finished >= books ? $"Done for {Goal.Year}" : $"{books - Goal.Finished} to go in {Goal.Year}")</span>
+    }
+    else
+    {
+        <b>@(Goal.Finished == 1 ? "book read" : "books read")</b>
+        <span>Set a goal for @Goal.Year</span>
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public required ReadingGoal Goal { get; set; }
+}

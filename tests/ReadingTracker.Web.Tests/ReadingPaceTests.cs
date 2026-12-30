@@ -371,4 +371,25 @@ public class ReadingPaceTests
         Assert.Equal(10m, pace.PagesADay);
         Assert.Equal(Today.AddDays(30), pace.FinishOn);
     }
+
+    [Theory]
+    [InlineData(100_000)]
+    [InlineData(int.MaxValue)]
+    public void A_forecast_past_the_end_of_the_calendar_is_not_given(int pageCount)
+    {
+        var pace = ReadingPace.Of(Entry(pageCount: pageCount, amountRead: 1), [Session(40, 1)], Today, Utc);
+
+        Assert.Null(pace.FinishOn);
+        Assert.Equal(1 / 40m, pace.PagesADay);
+    }
+
+    [Fact]
+    public void A_forecast_can_be_the_calendars_last_day_and_not_the_day_after()
+    {
+        // A page a day, so the days left are the pages left.
+        var daysLeft = DateOnly.MaxValue.DayNumber - Today.DayNumber;
+
+        Assert.Equal(DateOnly.MaxValue, ReadingPace.Of(Entry(pageCount: daysLeft + 1, amountRead: 1), [Session(1, 1)], Today, Utc).FinishOn);
+        Assert.Null(ReadingPace.Of(Entry(pageCount: daysLeft + 2, amountRead: 1), [Session(1, 1)], Today, Utc).FinishOn);
+    }
 }
