@@ -87,8 +87,9 @@ What each source is for, so the next origin goes in the right place:
 - `style-src 'self' 'unsafe-inline'` — components set `style` attributes (arrival delays, the
   loading bar), which counts as inline style. Blocking that would need every one rewritten as a
   class; inline *style* is a far smaller risk than inline script, so it is allowed.
-- `img-src 'self' https:` — book jackets come from whichever provider had the book, and from
-  hand-entered cover URLs, so any `https` origin; never `http`, never `data:`.
+- `img-src 'self'` and the hosts jackets come from: Google Books, Open Library, and the Internet
+  Archive, where Open Library sends a browser on to. No other: whoever runs a picture's server sees
+  who loads it (ADR-0019). Never `http`, never `data:`.
 - `connect-src` — `'self'`, which is the Gateway too, and Google's two endpoints the sign-in library fetches
   (discovery at `accounts.google.com`, signing keys at `www.googleapis.com`).
 - `frame-src 'self' https://accounts.google.com` — the hidden iframe that asks Google whether a
@@ -98,9 +99,11 @@ What each source is for, so the next origin goes in the right place:
   needs `SAMEORIGIN` for. A CSP directive here would override that for every route at once.
 - `upgrade-insecure-requests` — some providers still hand out `http://` jacket URLs.
 
-Adding a provider that serves covers means nothing; adding one the *browser* has to call means
-its origin in `connect-src`. `Permissions-Policy` turns off camera, microphone, geolocation and
-payment, none of which this application has any use for.
+A new provider's covers need their host in `img-src`, in the Gateway's `CoverEndpoints` and in
+Catalog's `CoverAddress`; one the *browser* has to call, its origin in `connect-src`.
+`Strict-Transport-Security` keeps a browser that has been here on https for a year.
+`Permissions-Policy` turns off camera, microphone, geolocation and payment, none of which this
+application has any use for.
 
 ## Link previews
 

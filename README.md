@@ -151,7 +151,7 @@ The two services can still be called directly on their own ports, which is how y
 
 Each service exposes `/health`, and each answers `{"status":"Healthy","version":"1.2.0+2a90984"}` (its build, docs/releasing.md) only when it can actually reach its own database. Catalog, Library and the Gateway share one Postgres instance but own separate schemas and never read each other's tables; the Gateway's holds DeviceTokens and WidgetTokens and nothing else (ADR-0014, ADR-0018).
 
-> **Ports.** Postgres is on **55432**, deliberately off the default port so it doesn't collide with anything already installed locally.
+> **Ports.** Postgres is on **55432**, deliberately off the default port so it doesn't collide with anything already installed locally. Every port in `docker-compose.yml` answers this machine only, since anybody who can reach them can be any reader; another device needs something in between, such as `tailscale serve`.
 
 ### The Google Books API key
 

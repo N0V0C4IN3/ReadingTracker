@@ -262,6 +262,10 @@ public static class BookEndpoints
             {
                 errors[nameof(request.CoverUrl)] = ["A cover URL must be a full https:// address."];
             }
+            else if (!CoverAddress.IsFromACoverHost(uri))
+            {
+                errors[nameof(request.CoverUrl)] = ["A cover has to be a picture on books.google.com or covers.openlibrary.org."];
+            }
         }
 
         if (request.TotalPages is <= 0)
