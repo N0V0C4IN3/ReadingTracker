@@ -2896,7 +2896,7 @@ body:has(.preview) .search__fab {
     }
 }
 
-/* Already on the shelf: dimmed, and offering nothing to add. */
+/* Already on the shelf: dimmed, and offering nothing to add. Not on a wide window (search.css). */
 .lib-card--mine {
     opacity: 0.6;
 }
@@ -2915,11 +2915,6 @@ body:has(.preview) .search__fab {
     box-shadow: inset 0 0 0 1px var(--line-strong);
     color: var(--ink);
     white-space: nowrap;
-}
-
-.button--add svg {
-    width: 0.85em;
-    height: 0.85em;
 }
 
 .button--add:hover:not(:disabled) {

@@ -264,11 +264,13 @@
             {
                 @* Typing has only ever narrowed the shelf; the library is a request, and this is
                    where it is offered rather than fired on every keystroke into two providers. *@
+                var ask = _searching ? "Searching…" : $"Search the library for “{_query.Trim()}”";
+
                 @if (Wide.Is)
                 {
                     <button type="button" class="button library-ask" @onclick="SearchAsync" disabled="@_searching">
                         @Icons.Search
-                        <span class="library-ask__what">@(_searching ? "Searching…" : $"Search the library for “{_query.Trim()}”")</span>
+                        <span class="library-ask__what">@ask</span>
                         @if (!_searching)
                         {
                             <span class="library-ask__or">or press Enter</span>
@@ -283,7 +285,7 @@
                             <p>Not on your shelf yet.</p>
                         }
                         <button type="button" class="button button--primary button--large" @onclick="SearchAsync" disabled="@_searching">
-                            @(_searching ? "Searching…" : $"Search the library for “{_query.Trim()}”")
+                            @ask
                         </button>
                     </div>
                 }
@@ -308,7 +310,7 @@
 
         @if (_previewing is { } previewing)
         {
-            <BookPreview @key="previewing.Id" Book="previewing" OnClose="ClosePreview">
+            <BookPreview @key="previewing.Id" Book="previewing" OpenerId="@LibraryCard.OpenerId(previewing.Id)" OnClose="ClosePreview">
                 <Foot>
                     <AddToShelfFoot Adding="@_adding.Contains(previewing.Id)"
                                     Problem="@(_addProblemFor == previewing.Id ? _addProblem : null)"

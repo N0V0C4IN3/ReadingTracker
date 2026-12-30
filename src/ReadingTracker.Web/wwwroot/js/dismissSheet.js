@@ -68,7 +68,7 @@ export function openMenu(menu) {
     // One that opens past the window's foot is brought into it whole, and again if it grows, as a list
     // does with why a status was refused. The header's stay where the header is.
     if (!menu.closest('header')) {
-        const watch = new ResizeObserver(() => revealGrown(menu));
+        const watch = new ResizeObserver(() => revealGrown(menu, () => menus.has(menu)));
         watch.observe(menu);
         menus.set(menu, watch);
     }

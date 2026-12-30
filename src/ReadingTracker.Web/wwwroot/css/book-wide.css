@@ -146,18 +146,8 @@
         background: rgb(255 255 255 / 17%);
     }
 
-    /* A card a figure, as on the shelf's big card (big-card.css), the words in its middle. The card is as
-       wide while its figure is on the way, so nothing moves when it comes. */
-    .book-figures .figures {
-        gap: 10px;
-    }
-
+    /* The big card's cards (.figures, wide.css), with the words in their middle. */
     .book-figures .figures > div {
-        min-width: 118px;
-        box-sizing: border-box;
-        padding: 12px 18px;
-        border-radius: 18px;
-        background: rgb(255 255 255 / 9%);
         text-align: center;
     }
 
@@ -275,33 +265,19 @@
         font-size: 14.5px;
     }
 
-    /* The tile says "Remove"; a screen reader still hears what from. */
-    .book-wide__ops .book__off-shelf {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-    }
-
     .book-wide__main > :is(.panel, .sheet__problem) {
         margin: 0;
     }
 }
 
-/* The narrowest of the wide: the cards a little tighter, as the big card's are. */
+/* The narrowest of the wide, where the figures' cards are tighter. */
 @media (min-width: 1200px) and (max-width: 1399px) {
     .book-figures {
         column-gap: 24px;
     }
 
-    .book-figures .figures {
-        gap: 8px;
-    }
-
     .book-figures .figures > div {
         min-width: 100px;
-        padding: 10px 12px;
     }
 
     .book-figures .figures > div:last-child {

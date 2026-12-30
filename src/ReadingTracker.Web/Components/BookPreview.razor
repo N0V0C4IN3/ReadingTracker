@@ -7,9 +7,9 @@
 @*
     A search result, opened: the book as its page would show it, in a sheet over the results
     rather than on a page of its own, so closing it puts the reader back exactly where they were
-    in the search. A glass panel at the right on a wide screen (css/search.css); up from the foot on a phone, where it is a
-    sheet with a handle to drag it between a peek
-    (just the way to add it), half the screen and nearly all of it (js/sheet.js).
+    in the search. A glass panel at the right on a wide screen (css/search.css); up from the foot on
+    a phone, where it is a sheet with a handle to drag it between a peek (just the way to add it),
+    half the screen and nearly all of it (js/sheet.js).
 
     What the result already knew — cover, title, authors, page count — is there at once. The
     rest comes from Catalog on its own and is said as the Book page says it (BookCategories,
@@ -45,9 +45,9 @@
                 {
                     <p class="book__authors">@byline</p>
                 }
-                @if ((_book?.TotalPages ?? Book.TotalPages) is { } pages)
+                @if ((_book?.TotalPages ?? Book.TotalPages) is > 0 and var pages)
                 {
-                    <p class="preview__pages"><strong>@pages</strong> pages</p>
+                    <p class="preview__pages"><strong>@pages</strong> @(pages == 1 ? "page" : "pages")</p>
                 }
                 else
                 {
@@ -68,6 +68,10 @@
 @code {
     [Parameter, EditorRequired]
     public required BookSearchResult Book { get; set; }
+
+    /// <summary>The id of the control that opened it, which the focus goes back to.</summary>
+    [Parameter, EditorRequired]
+    public required string OpenerId { get; set; }
 
     [Parameter]
     public EventCallback OnClose { get; set; }
@@ -128,7 +132,7 @@
         try
         {
             await _sheet.InvokeVoidAsync("detach", _sheetEl, true);
-            await _sheet.InvokeVoidAsync("focusOpener", LibraryCard.OpenerId(Book.Id));
+            await _sheet.InvokeVoidAsync("focusOpener", OpenerId);
             await _sheet.DisposeAsync();
         }
         catch (JSDisconnectedException)

@@ -3,7 +3,7 @@
     import widen at. WideScreen (Services/MatchedMedia.cs) asks the same, for what a stylesheet cannot do alone. Below
     it every page is as it is in app.css. Each page's width is set here, once, for all of them.
 
-    The big card is big-card.css, and a book's page book-wide.css.
+    The big card is big-card.css, a book's page book-wide.css, and the search search.css.
 */
 @media (min-width: 1200px) {
     header {
@@ -40,10 +40,6 @@
     .shelf-kept:has(> .shelf) > .search {
         margin-top: 32px;
         margin-left: 276px;
-    }
-
-    .shelf-kept:has(> .search) > .shelf > .empty {
-        margin-bottom: 0;
     }
 
     .shelf__heading:has(> .filters, > .goal--ring) {
@@ -171,7 +167,8 @@
         gap: 14px;
     }
 
-    /* An iPad on its side: two there as well. Two of 470px need a shelf of 954px, which it is from 1341px. */
+    /* An iPad on its side: two there as well. Two of 470px need a window of 1326px, and
+       a scrollbar more where one takes room. */
     @media (max-width: 1399px) {
         .shelf .entries {
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -202,10 +199,14 @@
     }
 
     .shelf .entry-slot:not(.entry-slot--big) > .entry {
+        --jacket: 8.25rem;
+        --side: 1.3rem;
+
         border-radius: 24px;
     }
 
     .shelf .entry-slot:not(.entry-slot--big) .entry__cover {
+        width: var(--jacket);
         border-radius: 23px 0 0 23px;
     }
 
@@ -222,6 +223,7 @@
 
     .shelf .entry-slot:not(.entry-slot--big) > .entry > .entry__body {
         grid-template-rows: 1fr;
+        padding-inline: var(--side);
     }
 
     /* With a panel under it the jacket is not at the card's foot. */
@@ -233,7 +235,7 @@
        box then, and its margins are the padding it had. */
     .shelf .entry-slot:not(.entry-slot--big) > .entry:has(> .entry__body > :is(.panel, .sheet__problem)) {
         display: grid;
-        grid-template-columns: 8.25rem minmax(0, 1fr) auto;
+        grid-template-columns: var(--jacket) minmax(0, 1fr) auto;
         grid-template-rows: 1fr;
         align-items: start;
 
@@ -256,36 +258,36 @@
         .entry__head {
             grid-column: 2;
             grid-row: 1;
-            margin: 1.1rem 0 0 1.3rem;
+            margin: 1.1rem 0 0 var(--side);
         }
 
         .entry__status {
             grid-column: 3;
             grid-row: 1;
-            margin: 1.1rem 1.3rem 0 1rem;
+            margin: 1.1rem var(--side) 0 1rem;
         }
 
         .progress__figure {
             grid-column: 2 / -1;
             grid-row: 2;
-            margin: .55rem 1.3rem 0;
+            margin: .55rem var(--side) 0;
         }
 
         .progress__track {
             grid-column: 2 / -1;
             grid-row: 3;
-            margin: .55rem 1.3rem 0;
+            margin: .55rem var(--side) 0;
         }
 
         .progress__device {
             grid-column: 2 / -1;
             grid-row: 4;
-            margin: .55rem 1.3rem 0;
+            margin: .55rem var(--side) 0;
         }
 
         .entry__actions {
             grid-row: 5;
-            margin: .9rem 1.3rem 1.1rem;
+            margin: .9rem var(--side) 1.1rem;
         }
 
         > .entry__body > :is(.panel, .sheet__problem) {
@@ -294,45 +296,44 @@
         }
     }
 
-    /* Under 470px, the title has the room a smaller jacket leaves. */
-    @media (max-width: 1340px) {
-        .shelf .entry-slot:not(.entry-slot--big) > .entry > .entry__cover {
-            width: 120px;
-        }
+    /* A card under 470px: a smaller jacket, so that the title has room. */
+    @media (max-width: 1325px) {
+        .shelf .entry-slot:not(.entry-slot--big) > .entry {
+            --jacket: 120px;
+            --side: 18px;
 
-        .shelf .entry-slot:not(.entry-slot--big) > .entry > .entry__body {
-            padding-inline: 18px;
-        }
+            /* Beside the status a line holds about ten letters, so the title flows round it: two lines next
+               to it, held off by a box of its size, and the rest across the card. */
+            .entry__head {
+                grid-column: 1 / -1;
+            }
 
-        .shelf .entry-slot:not(.entry-slot--big) > .entry:has(> .entry__body > :is(.panel, .sheet__problem)) {
-            grid-template-columns: 120px minmax(0, 1fr) auto;
-        }
+            .entry__head::before {
+                content: "";
+                float: right;
+                width: 134px;
+                height: 40px;
+            }
 
-        /* Beside the status a line holds about ten letters, so the title flows round it: two lines next to
-           it, held off by a box of its size, and the rest across the card. */
-        .shelf .entry-slot:not(.entry-slot--big) > .entry .entry__head {
-            grid-column: 1 / -1;
-        }
+            &:has(.status__trigger--wanttoread) .entry__head::before {
+                width: 158px;
+            }
 
-        .shelf .entry-slot:not(.entry-slot--big) > .entry .entry__head::before {
-            content: "";
-            float: right;
-            width: 134px;
-            height: 40px;
-        }
+            /* With a panel under it too: the title stays where it was. */
+            &:has(> .entry__body > :is(.panel, .sheet__problem)) .entry__head {
+                grid-column: 2 / -1;
+                margin-right: var(--side);
+            }
 
-        .shelf .entry-slot:not(.entry-slot--big) > .entry--unstarted .entry__head::before {
-            width: 158px;
-        }
+            /* Log reading's title, its unit and the ✕ are too much for one line: the unit goes under them. */
+            .panel__head {
+                flex-wrap: wrap;
+            }
 
-        /* Log reading's title, its unit and the ✕ are too much for one line: the unit goes under them. */
-        .shelf .entry-slot:not(.entry-slot--big) .panel__head {
-            flex-wrap: wrap;
-        }
-
-        .shelf .entry-slot:not(.entry-slot--big) .panel__aside {
-            order: 1;
-            width: 100%;
+            .panel__aside {
+                order: 1;
+                width: 100%;
+            }
         }
     }
 
@@ -347,16 +348,33 @@
         width: 200px;
     }
 
-    /* A row of figures, each a number over its label, on the big card and on the Book page. The label
-       holds the width, so a number that comes late moves nothing: until then it is there and not seen. */
+    /* A row of figures, a card each with a number over its label, on the big card and on the Book page. The
+       label holds the width, so a number that comes late moves nothing: until then it is there and not seen. */
     .figures {
         display: flex;
+        gap: 10px;
         margin: 0;
     }
 
-    .figures div {
+    .figures > div {
         display: flex;
         flex-direction: column-reverse;
+        min-width: 118px;
+        padding: 12px 18px;
+        border-radius: 18px;
+        background: rgb(255 255 255 / 9%);
+    }
+
+    /* The narrowest of the wide: closer together. */
+    @media (max-width: 1399px) {
+        .figures {
+            gap: 8px;
+        }
+
+        .figures > div {
+            min-width: 0;
+            padding: 10px 12px;
+        }
     }
 
     .figures :is(dt, dd) {

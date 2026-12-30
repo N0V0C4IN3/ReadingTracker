@@ -4,7 +4,7 @@
     phone has a window of its own (find.css). At the foot, a result opened (BookPreview).
 */
 @media (min-width: 1200px) {
-    /* Foot to foot 64.4px, as the lower row before it: the shelf under it stays where it was. */
+    /* With the row 64.4px, which keeps the shelf level with the first tab beside it. */
     .shelf .search-row {
         margin: 0 0 18.4px;
     }
@@ -19,8 +19,7 @@
         padding-right: 52px;
     }
 
-    .shelf .search__clear,
-    .shelf .search__clear:hover:not(:disabled) {
+    .shelf .search__clear {
         right: 5px;
         width: 36px;
         height: 36px;
@@ -33,12 +32,17 @@
     }
 
     .shelf > .group,
-    .search .group {
-        margin: 0 0 12px;
+    .search .group,
+    .preview .preview__about {
         font-size: 13px;
         font-weight: 700;
         letter-spacing: .05em;
         color: var(--ink-soft);
+    }
+
+    .shelf > .group,
+    .search .group {
+        margin: 0 0 12px;
     }
 
     .shelf--searching > .search-row {
@@ -54,7 +58,6 @@
 
     /* The library is asked for, not searched at every letter: one row to press, as Enter does. */
     .library-ask {
-        justify-content: flex-start;
         gap: 14px;
         width: 100%;
         min-height: 56px;
@@ -80,14 +83,11 @@
 
     /* A book the library found (LibraryCard): the shelf card's surface, with less to say. */
     .search .lib-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 12px 16px;
     }
 
     .lib-card {
         gap: 12px;
-        min-height: 116px;
-        box-sizing: border-box;
         padding: 0 16px 0 12px;
         border-radius: 24px;
     }
@@ -108,7 +108,6 @@
     }
 
     .lib-card .result__cover-placeholder {
-        aspect-ratio: auto;
         background: rgb(255 255 255 / 9%);
         color: var(--ink-soft);
         font: 900 26px/1 var(--serif);
@@ -202,7 +201,6 @@
         right: 14px;
         bottom: 14px;
         width: 480px;
-        box-sizing: border-box;
         overflow: hidden;
         border: 1px solid var(--line-strong);
         border-radius: 34px;
@@ -271,10 +269,6 @@
 
         .preview__about {
             margin: 28px 0 10px;
-            font-size: 13px;
-            font-weight: 700;
-            letter-spacing: .05em;
-            color: var(--ink-soft);
         }
 
         .preview__about + * {

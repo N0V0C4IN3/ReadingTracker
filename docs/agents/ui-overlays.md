@@ -29,6 +29,7 @@ All the values below are tokens that already exist on `:root`. Never hard-code a
 
 - Put a `<button type="button" class="…__scrim" tabindex="-1" aria-hidden="true">` behind the surface. A tap on it closes the surface.
 - The scrim is `rgb(0 0 0 / 40%)` on a phone. Behind a menu beside its button it's transparent.
+- A menu beside its button that would run past the window's foot is brought into view whole, as it opens and if it grows (`openMenu`, `js/dismissSheet.js`), at any width; not one in the header.
 - Layers:
   - The header is 20.
   - A sheet's scrim is 21, the sheet 22.

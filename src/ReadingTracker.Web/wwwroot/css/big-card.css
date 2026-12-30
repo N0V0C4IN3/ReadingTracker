@@ -98,20 +98,12 @@
         display: contents;
     }
 
-    /* A tile a figure, standing on the big one's line. */
+    /* Standing on the big one's line. */
     .big__figures {
         grid-area: amount;
         align-self: end;
         justify-self: end;
-        gap: 10px;
         margin: 0 28px 0 0;
-    }
-
-    .big__figures > div {
-        min-width: 118px;
-        padding: 12px 18px;
-        border-radius: 18px;
-        background: rgb(255 255 255 / 9%);
     }
 
     .big__from {
@@ -160,7 +152,7 @@
     }
 }
 
-/* The narrowest of the wide: the figures closer together, clear of "100%". */
+/* The narrowest of the wide: the figures (wide.css) clear of "100%". */
 @media (min-width: 1200px) and (max-width: 1399px) {
     .entry-slot--big > .entry {
         grid-template-columns: 200px minmax(0, 1fr) auto;
@@ -168,15 +160,6 @@
 
     .entry-slot--big .progress__figure strong {
         font-size: 56px;
-    }
-
-    .big__figures {
-        gap: 8px;
-    }
-
-    .big__figures > div {
-        min-width: 0;
-        padding: 10px 12px;
     }
 
     .entry-slot--big .button--log {

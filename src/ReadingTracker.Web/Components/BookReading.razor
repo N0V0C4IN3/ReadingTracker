@@ -12,15 +12,16 @@
     e-reader last was comes under it; the log form opens under its button; Settings and Remove
     sit at the foot, where a page keeps the things done once.
 
-    The status is a change this half owns but does not sit here: it stands at the right end of
+    The status is a change this half owns but does not sit here: narrower than wide, it stands at the right end of
     the page's head, level with the title, the way it does on the card. So the page hands the
     head over — the jacket and the words — and this draws it with the status beside it, then the
     rest of the page's own content, then the reading.
 
-    On a wide window (WideScreen) the same pieces stand in columns: the jacket and what is done to
-    the book at the left, the status among it; the words, the figures and then two columns of the rest at the right. Each
-    piece is written once, below, and the two layouts only place them, in the order they are seen,
-    which is the order the keyboard and a screen reader take them in.
+    On a wide window (WideScreen) the same pieces stand in columns: the jacket and everything done to
+    the book under it, the status and Settings and Remove too, at the left; the words, the figures and
+    then two columns of the rest at the right. Each piece is written once, below, and the two layouts
+    only place them, in the order they are seen, which is the order the keyboard and a screen reader
+    take them in.
 
     Unlike the card, the sessions are always wanted here — the page draws them — so they are
     loaded with the page and kept fresh through every change.
@@ -294,7 +295,7 @@ else
                 @Icons.Sliders Settings
             </button>
             <button type="button" class="button button--bad" aria-expanded="@(_panel == Panel.Remove ? "true" : "false")" @onclick="() => Toggle(Panel.Remove)" disabled="@Working">
-                @Icons.Bin <span>Remove<span class="book__off-shelf"> from shelf</span></span>
+                @Icons.Bin <span>Remove<span class="@(Wide.Is ? "visually-hidden" : null)"> from shelf</span></span>
             </button>
         </text>;
 
@@ -302,7 +303,7 @@ else
     [Parameter, EditorRequired]
     public required RenderFragment Jacket { get; set; }
 
-    /// <summary>The title, the byline and the categories (<see cref="BookIdent"/>), which the status stands beside.</summary>
+    /// <summary>The title, the byline and the categories (<see cref="BookIdent"/>), which the status stands beside but on a wide window.</summary>
     [Parameter, EditorRequired]
     public required RenderFragment Ident { get; set; }
 
