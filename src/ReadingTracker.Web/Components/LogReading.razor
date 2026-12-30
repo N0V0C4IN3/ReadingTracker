@@ -34,7 +34,7 @@ else if (Phone.Is)
     <Sheet Title="@(_when is null ? Name : "Day and time")"
            Under="@Title"
            Step="@(_when is null ? "log" : "when")"
-           OnBack="@(_when is null ? default : EventCallback.Factory.Create(this, () => _when = null))"
+           OnBack="@(_when is null ? default : EventCallback.Factory.Create(this, LeaveWhen))"
            OnClose="OnClose"
            ChildContent="@(_when is null ? Logging : DayAndTime)"
            Foot="@(_when is null ? Go : UseThisDay)" />
@@ -290,6 +290,13 @@ else
     {
         _dayRefused = !DateOnly.TryParseExact(e.Value as string, "yyyy-MM-dd", out var on) || on > Today;
         return _dayRefused ? had : on;
+    }
+
+    /// <summary>Back from the day and time, with nothing of it kept, a refused day included.</summary>
+    private void LeaveWhen()
+    {
+        _when = null;
+        LeaveDay();
     }
 
     /// <summary>A refused day goes as the field is left, and not while it is still being typed.</summary>

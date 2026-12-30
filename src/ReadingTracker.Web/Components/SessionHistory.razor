@@ -106,7 +106,7 @@
     [Parameter]
     public IReadOnlyList<string> Reasons { get; set; } = [];
 
-    /// <summary>Raised with whether a correction is now under way, so the host can clear what it was saying and know where to say it next.</summary>
+    /// <summary>Raised with whether a correction is now under way.</summary>
     [Parameter]
     public EventCallback<bool> OnEditingChanged { get; set; }
 

@@ -1,6 +1,6 @@
 // What opens over the page and is shut again: a phone's sheet (Components/Sheet.razor), dragged down
 // by its head to close it, and the menu beside its button that the same content is on a wide
-// screen (Components/Popup.razor). While either is open the focus stays in it: Tab goes round,
+// screen (Components/Menu.razor). While either is open the focus stays in it: Tab goes round,
 // since everything behind it is covered and out of reach of Escape. When it goes, the focus goes
 // back to what opened it. A sheet is also kept above the keyboard (js/liftSheet.js).
 

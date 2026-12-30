@@ -393,12 +393,10 @@
 
 /* A history's days ----------------------------------------------------------------- */
 
+/* Measured, so a row's two buttons can be their icons where the column is narrow (below). */
 .days {
     --days-gap: 7px;
-}
 
-/* A row is measured, so its two buttons can be their icons where the column is narrow (below). */
-.day {
     container-type: inline-size;
 }
 
@@ -440,9 +438,11 @@
 }
 
 /* Beside the book's words on an iPad there is no room for both words: the two are their icons, and a
-   day stays one line. The words stay for a screen reader. */
+   day stays one line. The words stay for a screen reader, each held in its button: loose, they made the
+   page as tall as every day of an unfolded history. */
 @container (max-width: 34rem) {
     .day__head > .day__op {
+        position: relative;
         width: 38px;
         min-height: 38px;
         padding: 0;

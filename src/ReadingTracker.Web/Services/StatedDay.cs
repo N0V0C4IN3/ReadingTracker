@@ -27,7 +27,11 @@ public sealed class StatedDay
 
     public int? Minutes { get; set; }
 
-    public bool CanSave => Amount > 0;
+    /// <summary>
+    /// Something read, and not on a day to come: a date field lets one be typed whatever its max says. A
+    /// day already on the record as one, from a clock set ahead, can still be corrected.
+    /// </summary>
+    public bool CanSave => Amount > 0 && (On <= DateOnly.FromDateTime(DateTime.Now) || On == _was.Day);
 
     /// <summary>"Save 5 pages"; with no amount yet, only "Save".</summary>
     public string Asks => Amount is > 0 and { } amount ? $"Save {LogPlace.Much(amount, Unit)}" : "Save";

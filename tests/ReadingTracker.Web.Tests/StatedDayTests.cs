@@ -28,6 +28,19 @@ public class StatedDayTests
         Assert.Equal("Save", stated.Asks);
     }
 
+    [Fact]
+    public void Is_not_saved_on_a_day_to_come()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        var stated = new StatedDay(Day(LibrarySays.Session(At, 10)), "Pages");
+
+        Assert.True(stated.CanSave);
+        stated.On = today;
+        Assert.True(stated.CanSave);
+        stated.On = today.AddDays(2);
+        Assert.False(stated.CanSave);
+    }
+
     [Theory]
     [InlineData(1, "Save 1 page")]
     [InlineData(5, "Save 5 pages")]
