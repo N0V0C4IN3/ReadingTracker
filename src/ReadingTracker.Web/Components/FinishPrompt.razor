@@ -1,3 +1,5 @@
+@using ReadingTracker.Web.Services
+
 @*
     Offered, never done for them: people log the last page and keep going into the end matter,
     and a book that marks itself finished is a book arguing with its reader. Only ever raised by
@@ -5,18 +7,21 @@
     already said no.
 *@
 
-<div class="panel">
-    <p>That is all of <strong>@Title</strong>. Mark it as finished?</p>
-    <button type="button" @onclick="OnFinish" disabled="@Disabled">Mark it finished</button>
-    <button type="button" class="link-button" @onclick="OnNotYet" disabled="@Disabled">Not yet</button>
-</div>
+<Question Named="Finished?" Cover="@Book?.CoverUrl" Disabled="Disabled" Reasons="Reasons"
+          YesWords="Mark it finished" YesKind="button--gold" NoWords="Not yet" OnYes="OnFinish" OnNo="OnNotYet">
+    <Asks>Mark it as finished?</Asks>
+    <Under>That is all of <em>@(Book?.Title ?? "this book")</em>.</Under>
+</Question>
 
 @code {
     [Parameter, EditorRequired]
-    public required string Title { get; set; }
+    public required BookDetails? Book { get; set; }
 
     [Parameter]
     public bool Disabled { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<string> Reasons { get; set; } = [];
 
     [Parameter]
     public EventCallback OnFinish { get; set; }

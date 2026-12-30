@@ -1,0 +1,36 @@
+@*
+    What a button in a card, or on a book's page, opens on anything wider than a phone: a panel in
+    the card, with its title and a round ✕ (css/panels.css). A phone has a Sheet for the same thing.
+    Escape closes it.
+*@
+
+<div class="panel" role="group" aria-label="@Title" @onkeydown="CloseOnEscape">
+    <div class="panel__head">
+        <h3>@Title</h3>
+        @Head
+        <CloseButton Label="@(CrossLabel ?? "Close")" OnClick="OnClose" />
+    </div>
+    @ChildContent
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public required string Title { get; set; }
+
+    /// <summary>What stands between the title and the ✕.</summary>
+    [Parameter]
+    public RenderFragment? Head { get; set; }
+
+    /// <summary>Where the ✕ goes, when that is not out.</summary>
+    [Parameter]
+    public string? CrossLabel { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    private Task CloseOnEscape(KeyboardEventArgs e) =>
+        e.Key == "Escape" ? OnClose.InvokeAsync() : Task.CompletedTask;
+}

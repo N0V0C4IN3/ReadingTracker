@@ -12,7 +12,6 @@ public class StopRangeTests
         var range = StopRange.For("Pages", 248, Read(LibrarySays.Pages(138, 56)))!;
 
         Assert.Equal(new StopRange(true, 248, 138), range);
-        Assert.Equal(110, range.Left);
     }
 
     [Fact]
@@ -85,9 +84,6 @@ public class StopRangeTests
 
         Assert.Equal(42, range.AmountTo(180));
         Assert.Equal(0, range.AmountTo(120));
-        Assert.Equal(180, range.StopFor(42));
-        Assert.Equal(138, range.StopFor(null));
-        Assert.Equal(248, range.StopFor(500));
     }
 
     [Theory]

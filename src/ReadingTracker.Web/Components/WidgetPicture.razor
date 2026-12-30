@@ -1,0 +1,45 @@
+@using ReadingTracker.Web.Services
+@implements IDisposable
+@inject GoalKeeper Keeper
+
+@*
+    A phone with the widget on it, over the widget's half of the Devices page: what the address is for,
+    seen before it is read. The figure is the reader's own, as the header has it (GoalKeeper, which the
+    header starts); the days are only a drawing of days.
+*@
+
+<svg viewBox="23 0 320 190" fill="none" aria-hidden="true">
+    <path class="devices__device" d="M112 192V32a18 18 0 0 1 18-18h106a18 18 0 0 1 18 18v160" />
+    <rect class="devices__widget" x="126" y="34" width="114" height="106" rx="14" />
+    <circle class="devices__ring" cx="158" cy="70" r="17" />
+    @if (Keeper.Shown is { } goal)
+    {
+        @if (goal.Books is { } books && goal.Finished > 0)
+        {
+            <circle class="devices__ring devices__ring--read" cx="158" cy="70" r="17" pathLength="100" stroke-dasharray="@(GoalPace.Percent(goal.Finished, books)) 100" transform="rotate(-90 158 70)" />
+        }
+        <g>
+            <text class="devices__figure" x="186" y="69">@goal.Finished</text>
+            <text class="devices__of" x="186" y="84">@(goal.Books is { } of ? $"of {of}" : "read")</text>
+        </g>
+    }
+    @for (var day = 0; day < 30; day++)
+    {
+        <rect class="devices__day @(Unread.Contains(day) ? "devices__day--unread" : null)" x="@(139 + (day % 10 * 9))" y="@(106 + (day / 10 * 9))" width="6" height="6" rx="2" />
+    }
+    @foreach (var x in Apps)
+    {
+        <rect class="devices__app" x="@x" y="152" width="22" height="22" rx="6" />
+    }
+</svg>
+
+@code {
+    private static readonly int[] Unread = [3, 4, 11, 17, 18, 24];
+    private static readonly int[] Apps = [126, 157, 187, 218];
+
+    protected override void OnInitialized() => Keeper.Changed += Redraw;
+
+    private void Redraw() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Keeper.Changed -= Redraw;
+}

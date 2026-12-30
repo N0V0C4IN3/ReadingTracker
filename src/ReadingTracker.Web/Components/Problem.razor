@@ -1,0 +1,11 @@
+@* Why the last change did not take, said in the sheet, menu or panel that asked for it. *@
+
+@if (Reasons.Count > 0)
+{
+    <p class="sheet__problem" role="alert">@string.Join(" ", Reasons)</p>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<string> Reasons { get; set; }
+}

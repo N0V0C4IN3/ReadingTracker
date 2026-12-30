@@ -41,9 +41,28 @@
     }
 }
 
+/* The way back and who sent it, on one line. The arrow's circle stands on the column's edge here, as
+   the pill beside it is a shape too, and not its glyph as on the Book page. With a margin for it to
+   hang in (app.css), who sent it has the line to itself, level with the arrow. */
+.public-book__top {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+}
+
+.public-book__top > .round.book__back {
+    margin: 0 0 1.1rem;
+}
+
+@media (min-width: 49rem) {
+    .public-book__top:has(.public-book__recommended) > .round.book__back {
+        top: 0;
+    }
+}
+
 /* Who sent it (ADR-0020): above the book, in the jacket's accent, the name in the ink. */
 .public-book__recommended {
-    display: inline-block;
+    min-width: 0;
     margin: 0 0 1.1rem;
     padding: 0.4rem 0.85rem;
     border-radius: 999px;
@@ -56,12 +75,4 @@
 .public-book__recommended strong {
     color: var(--ink);
     font-weight: 650;
-}
-
-@media (max-width: 40rem) {
-    .public-book__recommended {
-        display: block;
-        width: fit-content;
-        margin-inline: auto;
-    }
 }

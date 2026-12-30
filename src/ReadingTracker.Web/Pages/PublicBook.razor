@@ -3,6 +3,7 @@
 @inject GatewayCatalogClient Catalog
 @inject GatewayLibraryClient Library
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 @*
     A Book's public page (ADR-0019): the Book itself, for anybody with its address, signed in or
@@ -28,12 +29,14 @@
 }
 
 <section class="book">
-    <BookBack Label="ReadingTracker" />
+    <div class="public-book__top">
+        <BookBack Label="ReadingTracker" />
 
-    @if (_bookId is { } recommended)
-    {
-        <RecommendedBy BookId="recommended" Code="@From" Hidden="_book is null" />
-    }
+        @if (_bookId is { } recommended)
+        {
+            <RecommendedBy BookId="recommended" Code="@From" Hidden="_book is null" />
+        }
+    </div>
 
     @if (_book is { } book)
     {
@@ -50,11 +53,11 @@
             {
                 case Standing.SignedOut:
                     <p class="muted">Keep track of it with ReadingTracker.</p>
-                    <button type="button" class="button--primary button--large" @onclick="SignIn">Sign in to add it to your shelf</button>
+                    <button type="button" class="button button--primary button--large" @onclick="SignIn">Sign in to add it to your shelf</button>
                     break;
                 case Standing.SessionEnded:
                     <p class="notice">Your session has ended. Sign in again to add it to your shelf.</p>
-                    <button type="button" class="button--primary button--large" @onclick="SignIn">Sign in again</button>
+                    <button type="button" class="button button--primary button--large" @onclick="SignIn">Sign in again</button>
                     break;
                 case Standing.ShelfUnreachable:
                     <p class="notice">Your shelf could not be reached just now. Try again shortly.</p>
@@ -65,7 +68,7 @@
                     {
                         <p class="notice">@note</p>
                     }
-                    <a class="button--primary button--large public-book__open" href="shelf/@entry.Id">Open it on your shelf</a>
+                    <a class="button button--primary button--large public-book__open" href="shelf/@entry.Id">Open it on your shelf</a>
                     break;
                 case Standing.CanAdd:
                     <AddToShelfFoot Adding="_adding" Problem="_addProblem" OnAdd="AddAsync" />
@@ -142,7 +145,10 @@
 
             if (bookId is { } id)
             {
-                var (book, problem) = await Catalog.GetBookAsync(id, CancellationToken.None, anonymously: true);
+                // On the link's own load js/opening.js has asked for it, before there was an app.
+                var (book, problem) = await JS.InvokeAsync<CatalogBook?>("readingTracker.sharedBook", id) is { } asked
+                    ? (asked, null)
+                    : await Catalog.GetBookAsync(id, CancellationToken.None, anonymously: true);
 
                 if (_bookId != id)
                 {

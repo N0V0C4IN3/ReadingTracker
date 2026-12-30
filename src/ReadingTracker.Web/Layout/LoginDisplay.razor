@@ -4,11 +4,16 @@
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject IOptions<DevSignInOptions> DevSignIn
 @inject GatewayDevicesClient Devices
+@inject RememberedReader Remembered
 
 @*
     Who is signed in, and the way in or out.
 
-    Signed in, that is one round initial at the end of the bar. Tapping it opens AccountMenu:
+    Signed out, that is a round button with a person on it, the same size and in the same place as
+    the initial that replaces it. Its title is also its name for a screen reader. Your stats,
+    Devices and Import say it in words as well (SignInLink).
+
+    Signed in, it is one round initial at the end of the bar. Tapping it opens AccountMenu:
     the name in full, the pages, and Sign out. The bar used to carry "Signed in as <name>" and a filled
     button all the time, which on a phone was four things on one line, two of them a sentence the
     reader had no need to re-read on every page.
@@ -33,7 +38,7 @@
             <button type="button" class="account__monogram"
                     aria-haspopup="dialog" aria-expanded="@(_open ? "true" : "false")"
                     aria-label="@($"Account: {context.User.Identity?.Name}")"
-                    @onclick="Toggle" @ref="_monogram">@Initial(context.User.Identity?.Name)</button>
+                    @onclick="Toggle">@Initial(context.User.Identity?.Name)</button>
 
             @if (_open)
             {
@@ -48,7 +53,11 @@
         }
         else
         {
-            <button @onclick="SignIn">Sign in with Google</button>
+            <button type="button" class="account__monogram account__monogram--nobody" title="Sign in with Google" @onclick="SignIn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="12" cy="8.2" r="3.7" /><path d="M4.8 20c.7-4 3.6-6 7.2-6s6.5 2 7.2 6" />
+                </svg>
+            </button>
         }
     </NotAuthorized>
 </AuthorizeView>
@@ -57,8 +66,6 @@
     private bool _open;
     private IReadOnlyList<Device>? _devices;
     private bool _askedForDevices;
-
-    private ElementReference _monogram;
 
     private async Task Toggle()
     {
@@ -98,15 +105,7 @@
         }
     }
 
-    /// <summary>
-    /// The menu took focus when it opened, so it is given back. By a row too: the page it goes to
-    /// takes focus to its own heading after.
-    /// </summary>
-    private async Task Close()
-    {
-        _open = false;
-        await _monogram.FocusAsync(preventScroll: true);
-    }
+    private void Close() => _open = false;
 
     /// <summary>
     /// The first letter of the name, for the monogram. A name from Google has one; a dev reader
@@ -126,6 +125,8 @@
     /// </summary>
     private async Task SignOut()
     {
+        await Remembered.ForgetAsync();
+
         // Registered only when dev sign-in is enabled, so this is what tells the two apart.
         if (AuthenticationStateProvider is DevAuthenticationStateProvider dev)
         {

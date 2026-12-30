@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text.RegularExpressions;
 using ReadingTracker.Gateway.Previews;
 using SkiaSharp;
 
@@ -42,7 +43,7 @@ public sealed class PreviewTests(GatewayFixture fixture)
     }
 
     private static string Tag(string page, string property) =>
-        System.Text.RegularExpressions.Regex.Match(page, $"""(?:property|name)="{property}" content="([^"]*)" """.TrimEnd()).Groups[1].Value;
+        Regex.Match(page, $"""(?:property|name)="{property}" content="([^"]*)" """.TrimEnd()).Groups[1].Value;
 
     [Fact]
     public async Task Names_the_book_and_who_recommends_it_in_tags_a_messenger_reads()
@@ -201,6 +202,125 @@ public sealed class PreviewTests(GatewayFixture fixture)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var card = SKBitmap.Decode(await response.Content.ReadAsByteArrayAsync());
         Assert.Equal((1200, 630), (card.Width, card.Height));
+    }
+
+    [Theory]
+    [InlineData("Frankenstein", "Besley")]
+    [InlineData("Les Misérables", "Besley")]
+    [InlineData("Válka s mloky: Čapek", "Besley")]
+    [InlineData("“It’s 1984…” — Orwell & co.", "Besley")]
+    [InlineData("Преступление и наказание", "Inter")]
+    [InlineData("Мастер и Margarita", "Inter")]
+    [InlineData("Οδύσσεια", "Inter")]
+    [InlineData("ノルウェイの森", null)]
+    [InlineData("Frankenstein 森", null)]
+    public void Sets_a_title_whole_in_besley_or_in_inter_or_leaves_it_off(string title, string? family) =>
+        Assert.Equal(family, PreviewCard.TitleFace(title)?.FamilyName.Split(' ')[0]);
+
+    [Theory]
+    [InlineData("It")]
+    [InlineData("Frankenstein; or, the Modern Prometheus")]
+    [InlineData("The Strange Case of Dr Jekyll and Mr Hyde, with Other Fables, Collected Letters and a Long Afterword by the Editor of the First Edition")]
+    [InlineData("Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft, Donaudampfschifffahrtsgesellschaftskapitän")]
+    public void Keeps_a_title_clear_of_the_cover_the_authors_line_and_the_cards_edge(string title)
+    {
+        using var bare = Card(Undrawn);
+        using var titled = Card(title);
+        using var signed = Card(title, "Mary Shelley");
+        var words = Differing(titled, bare);
+        var author = Differing(signed, titled);
+
+        Assert.True(words.Left > 390, $"The title starts at {words.Left}, over the cover.");
+        Assert.True(words.Right <= 1100, $"The title runs to {words.Right}, past its column.");
+        Assert.True(words.Bottom < author.Top, $"The title reaches down to {words.Bottom}, and the author's line starts at {author.Top}.");
+        Assert.True(author.Bottom < 570, $"The author's line reaches down to {author.Bottom}, past the card.");
+    }
+
+    [Theory]
+    [InlineData("Frankenstein", 500)]
+    [InlineData("Мастер", 246)]
+    public void Draws_a_title_as_wide_as_its_font_and_spacing_make_it(string title, int width)
+    {
+        using var bare = Card(Undrawn);
+        using var titled = Card(title);
+
+        Assert.InRange(Differing(titled, bare).Width, width - 4, width + 4);
+    }
+
+    [Theory]
+    [InlineData("Pourquoi\u202F?", "Pourquoi\u00A0?")]
+    [InlineData("\uFEFFLes Mise\u0301rables", "Les Misérables")]
+    [InlineData("War\tand\u200B Peace", "War and Peace")]
+    [InlineData("Word™\uFE0F", "Word™")]
+    [InlineData("Broken\uFFFE", Undrawn)]
+    public void Draws_a_title_with_no_box_for_what_cannot_be_seen_and_its_accents_in_place(string title, string plain)
+    {
+        using var one = Card(title);
+        using var other = Card(plain);
+
+        Assert.Equal(other.Pixels, one.Pixels);
+    }
+
+    [Fact]
+    public void Lets_the_card_show_through_the_logo_on_a_books_picture()
+    {
+        foreach (var cover in new byte[]?[] { null, Png(40, 60, SKColors.DarkGreen), Png(40, 60, SKColors.White), Png(40, 60, SKColors.Crimson) })
+        {
+            using var card = SKBitmap.Decode(PreviewCard.DrawBook(new("Frankenstein", "Mary Shelley", RecommendedBy: null, cover)));
+
+            // In the stem of the R and of the T, and the bare card just under each.
+            Assert.Equal(0.40f, WhiteOver(card.GetPixel(455, 120), card.GetPixel(455, 134)), 0.02f);
+            Assert.Equal(0.28f, WhiteOver(card.GetPixel(578, 120), card.GetPixel(578, 134)), 0.02f);
+        }
+    }
+
+    [Fact]
+    public void Has_the_logo_in_its_own_colours_on_readingtrackers_picture()
+    {
+        using var card = SKBitmap.Decode(PreviewCard.DrawWelcome());
+
+        Assert.Equal(new SKColor(0xf2, 0xb8, 0x4b), card.GetPixel(152, 268));
+        Assert.Equal(new SKColor(0xf6, 0xf3, 0xea), card.GetPixel(402, 268));
+        Assert.Equal(new SKColor(0x6f, 0xae, 0x8e), card.GetPixel(430, 268));
+    }
+
+    [Theory]
+    [InlineData("wm-reading", "read")]
+    [InlineData("wm-tracker", "left")]
+    public void Draws_the_logo_from_the_same_outlines_as_the_web_frontend(string there, string here)
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+
+        while (!Directory.Exists(Path.Combine(root.FullName, "src", "ReadingTracker.Web")))
+        {
+            root = root.Parent ?? throw new InvalidOperationException("Not run from inside the repository.");
+        }
+
+        string Read(params string[] path) => File.ReadAllText(Path.Combine([root.FullName, "src", .. path]));
+        var word = Regex.Match(Read("ReadingTracker.Web", "wwwroot", "index.html"), $"""<g id="{there}">(.*?)</g>""", RegexOptions.Singleline).Value;
+        var letters = string.Concat(Regex.Matches(word, """ d="([^"]+)" """.TrimEnd()).Select(letter => letter.Groups[1].Value));
+
+        Assert.NotEmpty(letters);
+        Assert.Contains($"""<path id="{here}" d="{letters}"/>""", Read("ReadingTracker.Gateway", "Previews", "Logo.svg"));
+    }
+
+    /// <summary>How strong a white laid over <paramref name="ground"/> makes <paramref name="seen"/>, from 0 to 1.</summary>
+    private static float WhiteOver(SKColor seen, SKColor ground) =>
+        (seen.Red + seen.Green + seen.Blue - ground.Red - ground.Green - ground.Blue) / (765f - ground.Red - ground.Green - ground.Blue);
+
+    /// <summary>A title no font here has, which is left off: a card with nothing where the title goes.</summary>
+    private const string Undrawn = "森";
+
+    private static SKBitmap Card(string title, string? byline = null) =>
+        SKBitmap.Decode(PreviewCard.DrawBook(new(title, byline, RecommendedBy: "Ana", Cover: Png(40, 60, SKColors.DarkGreen))));
+
+    /// <summary>The box round every pixel two pictures of one size do not share.</summary>
+    private static SKRectI Differing(SKBitmap one, SKBitmap other)
+    {
+        var (a, b) = (one.Pixels, other.Pixels);
+        var at = Enumerable.Range(0, a.Length).Where(i => a[i] != b[i]).Select(i => (X: i % one.Width, Y: i / one.Width)).ToList();
+
+        return new SKRectI(at.Min(p => p.X), at.Min(p => p.Y), at.Max(p => p.X), at.Max(p => p.Y));
     }
 
     [Fact]

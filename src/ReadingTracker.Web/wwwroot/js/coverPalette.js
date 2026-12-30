@@ -2,24 +2,29 @@
 //
 // Two things are taken from the cover. The washes — the broad fields of colour in the mesh behind
 // the page (--mesh in app.css) — become the cover's three most present colours. And the accent —
-// buttons, the progress bar, the monogram — becomes the cover's most saturated colour, made pale,
+// buttons, the progress bar — becomes the cover's most saturated colour, made pale,
 // and paler still where it needs to be to read (see coloursOf), with a little of its hue in the
-// ground under it all. Everything else is left to the theme; the ink never changes.
+// ground under it all. The header (the logo, the goal, the monogram) is in the accent too, "Tracker" in a
+// softer shade of it. Everything else is left to the theme; the ink never changes.
 //
 // The colours are read here rather than in Catalog because the reading is cheap — forty pixels
 // across — and putting it there would mean a migration and a library to decode images for what
-// is a tint. The bytes come from Blazor, which fetched them through the Gateway: a browser may
+// is a tint. The bytes come through the Gateway, fetched by Blazor or by js/opening.js: a browser may
 // not read the pixels of a cross-origin image, and Google Books sends no CORS headers.
 //
 // What was read is kept in localStorage by book, so a page revisited is painted from the first
 // frame and only re-read afterwards; on a first visit the colours glide in a beat after the
 // page appears, once the cover arrives (the tokens are registered in app.css so that they can,
-// and data-jacket on <html> is what switches the transition on).
+// and data-jacket on <html> is what switches the transition on). A shared link does not wait for
+// the app to ask: js/opening.js has the colours found as the site loads (find).
 
-const STORAGE = "readingtracker.palette.";
+const STORAGE = "readingtracker.palette.";    // KEEP IN STEP with js/opening.js
 const root = document.documentElement;
 const washNames = ["--wash-accent", "--wash-warm", "--wash-cool"];
 const accentNames = ["--accent", "--accent-hover", "--accent-soft", "--accent-ink", "--ground"];
+// The header under any jacket, whatever its accent turns out to be: the theme's, if it has no colour of its own.
+const headerNames = ["--header-read", "--header-left", "--header-ink"];
+const headerWorn = ["var(--accent)", "color-mix(in srgb, var(--accent) 74%, var(--ground))", "var(--accent-ink)"];
 const washTints = [30, 25, 18];   // percent. The Gateway's link previews read a cover as this file does (Previews/JacketPalette.cs).
 
 let current = null;   // the colours read from the cover on screen, or null
@@ -173,11 +178,28 @@ function putOn(element, names, values) {
     names.forEach((name, i) => values ? element.style.setProperty(name, values[i]) : element.style.removeProperty(name));
 }
 
+/** What a page in these colours sets, token by token. */
+function lookOf(palette) {
+    const { washes, accents } = coloursOf(palette);
+    const look = washes.map((rgb, i) => [washNames[i], `rgb(${rgb} / ${washTints[i]}%)`]);
+    accents?.forEach((value, i) => look.push([accentNames[i], value]));
+    headerWorn.forEach((value, i) => look.push([headerNames[i], value]));
+    return Object.fromEntries(look);
+}
+
 /** The page in the current colours; with none, in the theme's own. */
 function paint() {
-    const { washes, accents } = current ? coloursOf(current) : {};
-    putOn(root, washNames, washes?.map((rgb, i) => `rgb(${rgb} / ${washTints[i]}%)`));
-    putOn(root, accentNames, accents);
+    const look = current ? lookOf(current) : {}, names = [...washNames, ...accentNames, ...headerNames];
+    putOn(root, names, names.map(name => look[name] ?? ""));
+}
+
+// The transition is switched on a frame after what is on the page now has been painted, so that is on
+// screen at once and only what comes after it glides.
+function glideFromHere(then) {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        root.setAttribute("data-jacket", "");
+        then?.();
+    }));
 }
 
 /** The colours of a cover's bytes, kept for next time; null where they are not an image after all. */
@@ -193,8 +215,9 @@ async function readAndKeep(bookId, bytes) {
     }
 }
 
+// With the look it gives a page: js/opening.js puts that on before the first paint, which is before this file can have come.
 function remember(bookId, palette) {
-    try { localStorage.setItem(STORAGE + bookId, JSON.stringify(palette)); } catch { /* then next time is a first time */ }
+    try { localStorage.setItem(STORAGE + bookId, JSON.stringify({ ...palette, look: lookOf(palette) })); } catch { /* then next time is a first time */ }
 }
 
 function recall(bookId) {
@@ -211,15 +234,39 @@ function recall(bookId) {
 /** The book the page is about; null once it is over. */
 let shown = null;
 
+/**
+ * A shared link's colours, found while the site loads. js/opening.js has dressed the page for the wait, in what was
+ * remembered or in none, and hands over the cover's bytes to come; with nothing in them the page goes to what was
+ * remembered or to the theme's own.
+ */
+export async function find(bookId, cover) {
+    shown = bookId;
+    current = recall(bookId);
+    // Remembered from before there was a look to put on: the page is still dressed for the wait.
+    glideFromHere(() => {
+        if (current && bookId === shown) {
+            paint();
+        }
+    });
+
+    const bytes = await cover;
+    if (bytes) {
+        await apply(bookId, bytes);
+    }
+    if (bookId === shown) {
+        paint();
+    }
+}
+
 /** Paints the page from what was read of this book's cover last time, if anything was. The page may have been another book's. */
 export function begin(bookId) {
+    // find() is on it, and has dressed the page.
+    if (bookId === shown) { return; }
+
     shown = bookId;
     current = recall(bookId);
     paint();
-
-    // The transition is switched on a frame after what was remembered has been painted, so
-    // that is on screen at once and only what comes after it glides.
-    requestAnimationFrame(() => requestAnimationFrame(() => root.setAttribute("data-jacket", "")));
+    glideFromHere();
 }
 
 /** Reads the cover's bytes, paints the page from them, and keeps what was read for next time. */

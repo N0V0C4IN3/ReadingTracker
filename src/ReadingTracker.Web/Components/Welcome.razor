@@ -17,21 +17,23 @@
     a reader can be tried: a status picked, the slider moved. Everything else on them is out of reach,
     and nothing here asks the Gateway for anything.
 
-    The page waits for its jackets behind the boot screen's own animation (the curtain), because on a
-    cold visit they can be a moment behind the runtime: the last half second of the wait belongs to
-    the wait, not to the page. It is built and painted underneath the whole time, which is what lets
-    the two cross-fade. The cards come after that, one at a time, so they hold up nothing.
+    The page waits for its jackets behind the loading screen (the curtain), because on a cold visit
+    they can be a moment behind the runtime: the last half second of the wait belongs to the wait, not
+    to the page. It is built and painted underneath the whole time, which is what lets the two
+    cross-fade. On the first page of a visit the opening is over it instead, and brings in the title,
+    the button and the deck itself (js/opening.js, welcomeArrives). The cards come after that, one at a
+    time, so they hold up nothing.
 *@
 
 <div class="welcome">
     <div class="welcome__curtain @(_dressed ? "welcome__curtain--lifted" : null)" aria-hidden="@(_dressed ? "true" : null)">
-        <Settling />
+        <Settling Waiting="!_dressed" />
     </div>
 
     <div @ref="_page">
         @* Not a header element: the app's own header has rules and a script (js/headerAway.js) that would take it for theirs. *@
         <div class="welcome__bar">
-            <b>ReadingTracker</b>
+            <Logo />
         </div>
 
         <section class="welcome__top">
@@ -107,9 +109,8 @@
             @<ShelfEntry Entry="_wanted" Sample="WelcomeSamples.WithStatus" OnChanged="Picked" />),
 
         new("31%", "#a6cb92", @<text>Say where you stopped</text>, "One slider, and the bar moves.",
-            @<SessionForm Unit="Pages" EffectivePageCount="WelcomeSamples.Logging.Pages" Amount="WelcomeSamples.Logging.Read"
-                          Title="@WelcomeSamples.Logging.Title" Sample="WelcomeSamples.Logging.ReadToday"
-                          Brief DetailsHref="#" SubmitLabel="Log it" />),
+            @<LogReading Unit="Pages" PageCount="WelcomeSamples.Logging.Pages" Read="WelcomeSamples.Logging.Read"
+                         Title="@WelcomeSamples.Logging.Title" Sample="WelcomeSamples.Logging.StoppedAt" />),
 
         new("46%", "#b7cc86", @<text>Keep the line you stopped at</text>, "The words, your note, and the place in the book they came from.",
             @<ol class="quotes__list welcome__quote">
@@ -117,8 +118,8 @@
                     <p class="quotes__note">@WelcomeSamples.Quote.Note</p>
                     <p class="quotes__meta">@WelcomeSamples.Quote.Chapter · saved @WelcomeSamples.Quote.SavedAt.ToString("d MMM")</p>
                     <div class="quotes__ops" inert>
-                        <button type="button" class="link-button">Copy</button>
-                        <button type="button" class="link-button">Edit note</button>
+                        <button type="button" class="button button--small">Copy</button>
+                        <button type="button" class="button button--small">Edit note</button>
                     </div>
                 </QuoteRow>
             </ol>),
@@ -150,12 +151,13 @@
 
     private void Picked(LibraryEntry entry) => _wanted = entry;
 
-    /// <summary>The jackets are in: the page is shown, and only then are the cards built, a frame apart. Together they held it still.</summary>
+    /// <summary>The jackets are in: the page is shown, and only once the opening is over are the cards built, a frame apart. They held it still.</summary>
     private async Task Dressed()
     {
         _dressed = true;
         StateHasChanged();
         await Task.Delay(50);
+        await JS.InvokeVoidAsync("readingTracker.opened");
 
         while (_cards < _steps.Count && !_gone)
         {

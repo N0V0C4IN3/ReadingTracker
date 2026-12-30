@@ -5,8 +5,8 @@
                 @*
                     Without this the framework shows its own default — the words "Authorizing..."
                     in the top-left corner, unstyled — every time the app starts and asks who the
-                    reader is. It is the first thing anyone sees after the boot screen, so it gets
-                    the boot screen's own quiet placeholder rather than a debug string.
+                    reader is. The opening is over it then (js/opening.js), and this placeholder is
+                    also what tells the opening that the page is not ready.
                 *@
                 <Authorizing>
                     <Settling />

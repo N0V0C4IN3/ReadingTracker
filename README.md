@@ -16,7 +16,7 @@ Built as a portfolio project, with the weight on the back end: several small ser
 | Web | Blazor WebAssembly front end: the shelf, and everything a reader does to it | Built |
 | Identity | Maps a Google account to an internal reader | Designed |
 
-On the shelf, each book carries its reading status, a progress bar derived from what the reader has actually logged, and — behind one click each — reading history, the reader's own page count and tracking method, and removal. Each book also has a page of its own, with its Quotes, and a public page anybody can be sent, at `/books/{bookId}`, with the Book and nothing of the shelf. Progress is never stored: Library adds up the book's ReadingSessions every time it is asked (ADR-0010), so the number and the history behind it cannot disagree.
+On the shelf, each book carries its reading status, a progress bar derived from what the reader has actually logged, and — behind one click each — logging what was read, with its tracking method, and removal. Each book also has a page of its own, with its reading history, the reader's own page count and edition and its Quotes, and a public page anybody can be sent, at `/books/{bookId}`, with the Book and nothing of the shelf. Progress is never stored: Library adds up the book's ReadingSessions every time it is asked (ADR-0010), so the number and the history behind it cannot disagree.
 
 > **Everything through the Gateway now needs a verified token.** It verifies a Google token against Google's published keys, or a DeviceToken against the ones it minted (ADR-0014), discards whatever `X-Reader-Id` the caller sent, and sets that header itself from the token's subject. Only `/health`, a widget's own address (ADR-0018), and what a Book's public page reads (one Book's details and its cover, ADR-0019) answer without one. Locally you sign in without a Google account at all — see [Signing in locally](#signing-in-locally-without-a-google-account).
 
@@ -28,11 +28,11 @@ The shelf, grouped by status, with the book being read large at the top in its o
 
 Logging a session is one form on the card: say where you stopped.
 
-![A shelf card with the Log reading form open across its foot: the page reached on a slider with buttons either side, logged for today, with a link to change the day or add the time it took](docs/screenshots/log-reading.png)
+![A shelf card with the Log reading form open across its foot: the page reached on a slider with buttons either side, Track by set to pages, the day and the minutes under it, and a button saying Log 12 pages](docs/screenshots/log-reading.png)
 
 Each book has a page of its own: the description, the pace and when it will be done at it, the last three weeks of reading, its Quotes, and the sessions behind its progress, each to correct or delete.
 
-![A book's page in its jacket's colours: the cover and Log reading at the left; beside them the title, author, publisher and genres, how far through, pages a day, days read and the day it will be finished at this pace, then the description and a bar chart of pages a day in one column, the first Quotes and the history of sessions in the other](docs/screenshots/book.png)
+![A book's page in its jacket's colours: the cover at the left and under it Log reading, the status, Settings and Remove; beside them the title, author, publisher and genres, how far through, then cards for pages a day, days read and the day it will be finished at this pace, then the description and a bar chart of pages a day in one column, the first Quotes and the history of sessions in the other](docs/screenshots/book.png)
 
 A Quote is a passage highlighted on the e-reader and sent from KOReader's highlight menu with **Save to ReadingTracker**. A book's Quotes open over its page, in book order, under a line marking where each falls and where the reader is now. An opened Quote shows its note, chapter and day, with Copy, Edit note and Delete:
 
@@ -57,7 +57,7 @@ Finished books say when, and sit in that order; the year's goal opens from the r
 
 A device token puts an e-reader on the shelf without a Google sign-in:
 
-![Your devices: a freshly minted token for My e-reader, shown once, and the device listed beside it with Never used](docs/screenshots/devices.png)
+![Your devices: two panels under pictures of an e-reader and a phone, with My e-reader listed as Never used and its freshly minted token shown once beneath, and the home screen widget beside them](docs/screenshots/devices.png)
 
 An export from Hardcover, Goodreads or StoryGraph lands in one go, and the shelf goes back out as one CSV all three take in:
 
@@ -66,8 +66,8 @@ An export from Hardcover, Goodreads or StoryGraph lands in one go, and the shelf
 The shelf on a phone, and the account menu:
 
 <p>
-  <img src="docs/screenshots/phone.png" width="300" alt="The shelf on a phone, on the Reading tab: the same cards in one column, each with a wide Log reading button, and a round add button in the corner" />
-  <img src="docs/screenshots/account-menu.png" width="420" alt="The account menu: who is signed in, then Your shelf, Your stats, Devices and Import and export in one panel and Sign out in another, each with an icon" />
+  <img src="docs/screenshots/phone.png" width="300" alt="The shelf on a phone, on the Reading tab: the same cards in one column, each with a wide Log reading button and a round one to remove it, and a round search button in the corner" />
+  <img src="docs/screenshots/account-menu.png" width="420" alt="The account menu: who is signed in, then Your shelf, Your stats, Devices and Import and export, each with an icon, and Sign out under them" />
 </p>
 
 Turned on its side, a phone shows the shelf as a row of covers to swipe through, the one in front named below:

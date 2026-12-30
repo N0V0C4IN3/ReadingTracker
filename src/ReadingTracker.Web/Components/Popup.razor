@@ -1,0 +1,63 @@
+@using ReadingTracker.Web.Services
+@inject PhoneScreen Phone
+@implements IDisposable
+
+@*
+    What opens from a button and holds a short list or a small form (a status, the reading goal, the
+    account, sharing a book), there only while it is open: a frosted menu beside its button, and on a
+    phone a Sheet. The same content in both. Either way it is a dialog that takes the focus as it
+    opens and gives it back to its button.
+
+    It goes beside its button, in an element with position: relative.
+*@
+
+@if (Phone.Is)
+{
+    <Sheet Title="@Title" Under="@Under" Class="@Class" Arrows="Arrows" OnClose="OnClose" ChildContent="ChildContent" Foot="Foot" @ref="_sheet" />
+}
+else
+{
+    <Menu Title="@Title" Under="@Under" Class="@Class" Headed="Headed" Crossed="Crossed" Arrows="Arrows" OnClose="OnClose" ChildContent="ChildContent" Foot="Foot" @ref="_menu" />
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string? Title { get; set; }
+
+    [Parameter]
+    public string? Under { get; set; }
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    /// <summary>Whether the menu says its title too. A list that speaks for itself, as the statuses do, does not.</summary>
+    [Parameter]
+    public bool Headed { get; set; } = true;
+
+    /// <summary>Whether the menu has a ✕, for one that is a form.</summary>
+    [Parameter]
+    public bool Crossed { get; set; }
+
+    /// <summary>The arrow keys move through the rows. Not for a menu with a field they mean something in.</summary>
+    [Parameter]
+    public bool Arrows { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public RenderFragment? Foot { get; set; }
+
+    private Sheet? _sheet;
+    private Menu? _menu;
+
+    protected override void OnInitialized() => Phone.Changed += StateHasChanged;
+
+    /// <summary>To what is open itself, for when the control that had the focus has gone from it.</summary>
+    public ValueTask FocusAsync() => (Phone.Is ? _sheet?.FocusAsync() : _menu?.FocusAsync()) ?? ValueTask.CompletedTask;
+
+    public void Dispose() => Phone.Changed -= StateHasChanged;
+}

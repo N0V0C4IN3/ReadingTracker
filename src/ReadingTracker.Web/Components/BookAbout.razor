@@ -18,6 +18,10 @@
     <div class="book__reveal-inner">
         @if (Book is { Paragraphs.Count: > 0 } described)
         {
+            @if (Heading is not null)
+            {
+                <h3 class="group preview__about">@Heading</h3>
+            }
             <BookDescription @key="described" Described="described" Foldable="Foldable" />
         }
         else if (Book is { DetailsUnavailable: true } || Problem is BookUnavailable.GatewayUnreachable)
@@ -58,6 +62,10 @@
     /// <summary>The edition line's facts, in the order a jacket flap says them; the provider's link follows.</summary>
     [Parameter]
     public IReadOnlyList<string> Facts { get; set; } = [];
+
+    /// <summary>What to head the description with, where nothing else does.</summary>
+    [Parameter]
+    public string? Heading { get; set; }
 
     /// <summary>Whether a long description may fold behind Read more (BookDescription).</summary>
     [Parameter]

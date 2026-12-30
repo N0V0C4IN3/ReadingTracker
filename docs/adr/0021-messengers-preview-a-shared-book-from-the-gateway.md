@@ -24,10 +24,14 @@ the picture.**
 - **The card is drawn on the Pi, in the app's look.** SkiaSharp draws 1200×630: the dark page,
   the washes of the jacket's colours (`JacketPalette`, the same reading as `js/coverPalette.js`),
   the frosted card, the cover or its initial, the title and author, and "Ana recommends" in the
-  jacket's accent. Inter is built into the Gateway, so the card does not depend on the fonts of
-  the machine it runs on, and Cyrillic titles draw as Latin ones do. A title, author or name in a
-  script Inter does not have (Chinese, Arabic, emoji) is left off the picture rather than drawn as
-  boxes; the messenger shows it in the tags beside it. A cover is decoded no larger than the card
+  jacket's accent. The logo above them is a see-through white, the same on every book, so that the
+  cover and the title are seen first; ReadingTracker's own card has it in gold and green. The title
+  is in Besley 900 with the letter spacing of the title on the book's page, so the picture and the
+  page it opens match; everything else is in Inter. Both are built into the Gateway, so the card does not depend on the fonts of the machine it runs on. The page's
+  copy of Besley has only Latin. The Gateway's has Greek and Cyrillic too, but a title with a letter
+  of either is drawn whole in Inter, so that it is never in two fonts and never in a Besley the page
+  does not show. A title, author or name in a script Inter does not have (Chinese, Arabic, emoji)
+  is left off the picture rather than drawn as boxes; the messenger shows it in the tags beside it. A cover is decoded no larger than the card
   needs, and not at all past 16 megapixels.
 - **Nothing of the Reader but the name.** The Gateway asks Catalog for the Book and Library's
   public read for the code (ADR-0020), with no reader, as anybody could. The cover is fetched with
@@ -65,6 +69,6 @@ and the name would not be on the picture.
 - A fetcher that does not name itself, or names itself as a browser, gets the plain page. The list
   is in `deploy/pi/web/nginx.conf`.
 - The Gateway carries SkiaSharp's native library (`SkiaSharp.NativeAssets.Linux.NoDependencies`,
-  which needs no fontconfig) and about 1 MB of fonts.
+  which needs no fontconfig) and about 1.4 MB of fonts.
 - `/api/` addresses ending in a picture's extension are answered by nginx as the app's files, so
   the card's address has none.

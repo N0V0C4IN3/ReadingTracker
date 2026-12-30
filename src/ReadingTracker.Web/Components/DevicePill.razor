@@ -1,0 +1,19 @@
+@using ReadingTracker.Web.Services
+
+@* A device's state in a word and a colour: "is my e-reader still talking to this?" is what the Devices page is opened to find out, and a date makes the reader do the sum. *@
+
+@{
+    var state = DeviceState.Of(Device, DateTimeOffset.Now);
+}
+<span class="pill pill--@state.Kind.ToString().ToLowerInvariant()">
+    @if (state.Kind != DeviceStateKind.NeverUsed)
+    {
+        <i aria-hidden="true"></i>
+    }
+    @state.Label
+</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public required Device Device { get; set; }
+}

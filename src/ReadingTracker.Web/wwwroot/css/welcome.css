@@ -7,7 +7,7 @@
     A phone first, then wider than one (40rem), and from 72rem the steps either side of the line.
 */
 
-/* The boot screen's animation stays over the page until the jackets are in, then lifts. */
+/* The loading screen stays over the page until the jackets are in, then lifts. */
 .welcome__curtain {
     position: absolute;
     z-index: 5;
@@ -116,8 +116,8 @@ main:has(.welcome:not(.shelf-kept[hidden] *)) {
     padding: calc(24px + env(safe-area-inset-top)) 16px 0;
 }
 
-.welcome__bar b {
-    font-size: 18px;
+.welcome__bar .wordmark {
+    width: 184px;
 }
 
 /* On a phone the button is under the deck. */
@@ -288,20 +288,10 @@ main:has(.welcome:not(.shelf-kept[hidden] *)) {
 
 /* The narrowest phones: "Page 186 of 490" and its two buttons are wider than the card. */
 @media (max-width: 374px) {
-    .welcome__card .stop__place {
-        font-size: 1.15rem;
-        text-align: center;
-    }
 
     /* Six whole weeks of dots: nine lie over the figure. */
     .welcome__card .stats__picture--everyday {
         width: calc(7.25rem / 7 * 6);
-    }
-
-    .welcome__card .stop__of {
-        display: block;
-        margin: 0;
-        font-size: .8rem;
     }
 }
 
@@ -381,8 +371,8 @@ main:has(.welcome:not(.shelf-kept[hidden] *)) {
         padding: 26px 16px;
     }
 
-    .welcome__bar b {
-        font-size: 20px;
+    .welcome__bar .wordmark {
+        width: 223px;
     }
 
     .welcome__top {

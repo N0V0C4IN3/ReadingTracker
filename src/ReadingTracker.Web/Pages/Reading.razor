@@ -1,4 +1,5 @@
 @page "/reading"
+@using System.Text.Json
 @using ReadingTracker.Web.Services
 @inject GatewayLibraryClient Library
 @inject IJSRuntime JS
@@ -26,10 +27,11 @@
         <Settling />
     </Authorizing>
     <NotAuthorized>
-        <p class="notice">Sign in to see your stats.</p>
+        <p class="notice"><SignInLink>Sign in</SignInLink> to see your stats.</p>
     </NotAuthorized>
     <Authorized>
-        <section class="stats">
+        @* A story in the address is what is opened, so a first load waits for it (js/opening.js). *@
+        <section class="stats" data-waiting="@StoryToCome">
             <div class="stats__heading">
                 <h1 tabindex="-1" @ref="_heading">Your stats</h1>
                 <nav class="stats__years" aria-label="Year">
@@ -56,7 +58,7 @@
             {
                 <div class="notice notice--bad" role="alert">
                     <p>Your stats could not be fetched just now. Try again shortly.</p>
-                    <button type="button" @onclick="TryAgainAsync">Try again</button>
+                    <button type="button" class="button" @onclick="TryAgainAsync">Try again</button>
                 </div>
             }
             else if (_story is not { } story)
@@ -164,12 +166,16 @@
     private IReadOnlyList<LibraryEntry>? _shelf;
 
     private IJSObjectReference? _module;
+    private bool _moduleLost;
     private bool _gone;
 
     /// <summary>Where to open the story, when the address says it is open and the year has one.</summary>
     private StoryCard? Playing => AskedCard is null || _waiting || _story is not { } story || story.Cards[0] == StoryCard.Nothing ? null
         : Enum.TryParse<StoryCard>(AskedCard, ignoreCase: true, out var card) && story.Cards.Contains(card) ? card
         : story.Cards[0];
+
+    /// <summary>The address opens the story, and it is not up yet: its year or its script is on the way.</summary>
+    private bool StoryToCome => AskedCard is not null && !_failed && !_moduleLost && (_story is null || (Playing is not null && _module is null));
 
     private static string AddressOf(YearStory story, StoryCard card) => $"reading?year={story.Year.Year}&card={card}";
 
@@ -217,9 +223,9 @@
             await Task.WhenAll(reading, shelf, goals);
             (span, goal) = ((await reading).Value, await goals);
         }
-        catch (HttpRequestException)
+        catch (Exception problem) when (problem is HttpRequestException or TaskCanceledException or JsonException or NotSupportedException)
         {
-            // Library or the Gateway down: a 5xx, or no answer at all.
+            // Library or the Gateway down: a 5xx, no answer at all, or one that is not an answer.
         }
 
         if (_asked != year || _gone)
@@ -253,7 +259,7 @@
         {
             return (await Library.GetGoalAsync(year, CancellationToken.None)).Value?.Books;
         }
-        catch (HttpRequestException)
+        catch (Exception problem) when (problem is HttpRequestException or TaskCanceledException or JsonException or NotSupportedException)
         {
             return null;
         }
@@ -296,7 +302,19 @@
         }
 
         // While the year is on its way, so the story finds it there and opens at once.
-        var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/story.js");
+        IJSObjectReference module;
+
+        try
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/story.js");
+        }
+        catch (JSException)
+        {
+            // Still said by the error bar, over a page that no longer waits for a story.
+            _moduleLost = true;
+            StateHasChanged();
+            throw;
+        }
 
         if (_gone)
         {

@@ -1,23 +1,12 @@
-@* The way to the log form, and the way back out of it: one button that says which it is. *@
+@* The way to the log form, the one filled button of a card. While its form is open in the card it goes quiet, and closes it. *@
 <button type="button"
-        class="button--log @(Open ? "button--log--open" : null)"
+        class="button button--primary button--log"
+        aria-expanded="@(Open ? "true" : "false")"
         @onclick="OnClick"
         inert="@Inert"
         disabled="@Disabled">
-    @if (Open)
-    {
-        <text>Cancel</text>
-    }
-    else if (Starting)
-    {
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 2.7h3.8a2.5 2.5 0 0 1 2.7 2.5v8.2a2 2 0 0 0-2-1.9H1.5zM14.5 2.7h-3.8A2.5 2.5 0 0 0 8 5.2v8.2a2 2 0 0 1 2-1.9h4.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /></svg>
-        <text>Start reading</text>
-    }
-    else
-    {
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.4 1.6l3 3L5.2 13.8 1.5 14.5l.7-3.7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /></svg>
-        <text>Log reading</text>
-    }
+    @(Starting ? Icons.Book : Icons.Pen)
+    @(Starting ? "Start reading" : "Log reading")
 </button>
 
 @code {

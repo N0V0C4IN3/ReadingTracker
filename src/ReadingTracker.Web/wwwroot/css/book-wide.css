@@ -18,14 +18,13 @@
     .book--wide > .book__back {
         position: static;
         display: inline-flex;
-        align-items: center;
         gap: 8px;
         width: auto;
         height: 40px;
-        margin: -14px 0 18px -12px;
-        padding: 0 12px;
+        margin: -14px 0 18px;
+        padding: 0 16px 0 12px;
+        border-radius: 999px;
         font-weight: 600;
-        color: #dfe7e2;
         text-decoration: none;
     }
 
@@ -35,34 +34,13 @@
 
     .book--wide > .share {
         top: -11px;
-        right: -12px;
+        right: 0;
         left: auto;
     }
 
     .book--wide .share__button {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        width: auto;
+        width: 40px;
         height: 40px;
-        padding: 0 12px;
-        font-size: 15px;
-        font-weight: 600;
-        color: #dfe7e2;
-    }
-
-    /* The word beside the icon, not a tip under it: as heavy as the rules that show, move and hide the tip. */
-    .book--wide .share__button .share__tip {
-        position: static;
-        padding: 0;
-        border: 0;
-        background: none;
-        box-shadow: none;
-        color: inherit;
-        font: inherit;
-        opacity: 1;
-        visibility: visible;
-        transform: none;
     }
 
     .book-wide {
@@ -96,16 +74,6 @@
         font: 900 60px var(--serif);
     }
 
-    .book-wide__side .button--log {
-        justify-self: stretch;
-        justify-content: center;
-        margin: 0;
-        padding: 11px 14px;
-        border-radius: 11px;
-        font-size: 15px;
-        font-weight: 700;
-    }
-
     .book-wide .progress__device {
         margin: 0;
         font-size: 14px;
@@ -120,34 +88,10 @@
         content: none;
     }
 
-    .book-wide__ops {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        margin: -4px 0 0;
-        font-size: 14px;
-    }
-
-    .book-wide__ops .link-button {
-        font-weight: 600;
-        color: #eef3f0;
-    }
-
     .book-wide__main {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         gap: 26px;
-    }
-
-    .book-wide__main > :is(.panel, .entry__reasons) {
-        margin: 0;
-    }
-
-    .book-wide__top {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        gap: 28px;
     }
 
     .book-wide .book__title {
@@ -174,17 +118,11 @@
         color: #dfe7e2;
     }
 
-    .book-wide .status__trigger {
-        padding: 8px 12px;
-        background: rgb(255 255 255 / 10%);
-        font-size: 14.5px;
-    }
-
     .book-figures {
         display: grid;
         grid-template-columns: auto minmax(0, 1fr) auto;
-        gap: 16px 30px;
-        align-items: end;
+        gap: 16px 28px;
+        align-items: center;
         padding-bottom: 24px;
         border-bottom: 1px solid rgb(255 255 255 / 13%);
     }
@@ -208,16 +146,18 @@
         background: rgb(255 255 255 / 17%);
     }
 
-    .book-figures .figures {
-        gap: 32px;
+    /* The big card's cards (.figures, wide.css), with the words in their middle. */
+    .book-figures .figures > div {
+        text-align: center;
     }
 
-    .book-figures .figures dt {
-        font-size: 13.5px;
+    /* Room for a day in another year, the widest thing it can turn out to say. */
+    .book-figures .figures > div:last-child {
+        min-width: 172px;
     }
 
     .book-figures .figures dd {
-        font-size: 19px;
+        font-size: 20px;
     }
 
     .book-wide__two {
@@ -261,20 +201,6 @@
         font-size: 14px;
     }
 
-    .book-wide .book__more {
-        min-width: 0;
-        padding: 4px 0;
-        border: 0;
-        background: none;
-        color: var(--accent);
-        font-size: 14px;
-    }
-
-    .book-wide .book__more:hover:not(:disabled) {
-        background: none;
-        text-decoration: underline;
-    }
-
     .book-wide .chart__plot {
         height: 104px;
     }
@@ -288,47 +214,73 @@
         color: var(--ink-soft);
     }
 
-    .book-wide .days {
-        gap: 0;
+    .book-wide__side .button--log {
+        justify-self: stretch;
+        min-height: 52px;
     }
 
-    .book-wide .day {
-        border-width: 1px 0 0;
-        border-color: rgb(255 255 255 / 13%);
-        border-radius: 0;
-        background: none;
-        box-shadow: none;
+    /* The status is one of the column's buttons here, with its list under it from its left edge. */
+    .book-wide__side .book__status {
+        justify-self: stretch;
+        margin: 0;
     }
 
-    .book-wide .day:not(.is-leaving) {
-        overflow: visible;
+    .book-wide__side .entry__status {
+        display: block;
+        justify-self: stretch;
     }
 
-    .book-wide .day:last-child {
-        border-bottom-width: 1px;
+    .book-wide__side .status__trigger {
+        justify-content: center;
+        width: 100%;
+        min-height: 46px;
+        background: var(--fill-hover);
+        font-size: 15px;
     }
 
-    .book-wide .day__head {
-        padding: 8px 0;
-        background: none;
+    .book-wide__side .status__trigger:is(:hover:not(:disabled), [aria-expanded="true"]) {
+        background: rgb(255 255 255 / 22%);
+    }
+
+    .book-wide__side .status__menu {
+        right: auto;
+        left: 0;
+    }
+
+    /* Settings and Remove: two tiles, the icon over the word. */
+    .book-wide__ops {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        width: 100%;
+    }
+
+    .book-wide__ops > .button {
+        position: relative;
+        flex-direction: column;
+        gap: 5px;
+        min-height: 72px;
+        padding: 0;
+        border-radius: 22px;
         font-size: 14.5px;
     }
 
-    .book-wide .day__date {
-        font-size: 13.5px;
-        color: var(--ink-soft);
+    .book-wide__main > :is(.panel, .sheet__problem) {
+        margin: 0;
+    }
+}
+
+/* The narrowest of the wide, where the figures' cards are tighter. */
+@media (min-width: 1200px) and (max-width: 1399px) {
+    .book-figures {
+        column-gap: 24px;
     }
 
-    .book-wide .day__total {
-        font-size: 14.5px;
-        font-weight: 700;
+    .book-figures .figures > div {
+        min-width: 100px;
     }
 
-    .book-wide .day__ops {
-        font-size: 13.5px;
-    }
-
-    .book-wide .day__edit {
-        padding: 10px 0 14px;
+    .book-figures .figures > div:last-child {
+        min-width: 160px;
     }
 }

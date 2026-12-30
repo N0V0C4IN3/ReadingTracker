@@ -23,7 +23,7 @@
                         aria-haspopup="dialog" aria-expanded="@(_open ? "true" : "false")"
                         aria-label="@Said(goal)"
                         title="@Said(goal)"
-                        @onclick="Toggle" @ref="_badge">
+                        @onclick="Toggle">
                     @if (Ring)
                     {
                         <GoalRing Goal="goal" />
@@ -55,7 +55,6 @@
     public bool Ring { get; set; }
 
     private bool _open;
-    private ElementReference _badge;
 
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
 
@@ -87,12 +86,11 @@
         return Task.CompletedTask;
     }
 
-    /// <summary>Closed, with whatever was chosen a moment ago saved at once. The menu took focus as it opened, so it is given back.</summary>
+    /// <summary>Closed, with whatever was chosen a moment ago saved at once.</summary>
     private async Task CloseAsync()
     {
         _open = false;
         Keeper.PutProblemAway();
-        await _badge.FocusAsync(preventScroll: true);
         await Keeper.SaveAsync();
     }
 

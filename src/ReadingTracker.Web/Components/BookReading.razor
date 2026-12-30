@@ -1,6 +1,8 @@
 @using ReadingTracker.Web.Services
 @inherits EntryHost
 @inject WideScreen Wide
+@inject PhoneScreen Phone
+@implements IDisposable
 
 @*
     The reading half of the Book page: everything the reader has done with this book and
@@ -10,15 +12,16 @@
     e-reader last was comes under it; the log form opens under its button; Settings and Remove
     sit at the foot, where a page keeps the things done once.
 
-    The status is a change this half owns but does not sit here: it stands at the right end of
+    The status is a change this half owns but does not sit here: narrower than wide, it stands at the right end of
     the page's head, level with the title, the way it does on the card. So the page hands the
     head over — the jacket and the words — and this draws it with the status beside it, then the
     rest of the page's own content, then the reading.
 
-    On a wide window (WideScreen) the same pieces stand in columns: the jacket and what is done to
-    the book at the left; the words, the figures and then two columns of the rest at the right. Each
-    piece is written once, below, and the two layouts only place them, in the order they are seen,
-    which is the order the keyboard and a screen reader take them in.
+    On a wide window (WideScreen) the same pieces stand in columns: the jacket and everything done to
+    the book under it, the status and Settings and Remove too, at the left; the words, the figures and
+    then two columns of the rest at the right. Each piece is written once, below, and the two layouts
+    only place them, in the order they are seen, which is the order the keyboard and a screen reader
+    take them in.
 
     Unlike the card, the sessions are always wanted here — the page draws them — so they are
     loaded with the page and kept fresh through every change.
@@ -29,15 +32,13 @@
     <div class="book-wide @(Working ? "entry--working" : null) @(Parked ? "entry--parked" : null)">
         <div class="book-wide__side">
             @Jacket
-            @LogOpener
             @Device
+            @LogOpener
+            @Status
             <div class="book-wide__ops">@Ops</div>
         </div>
         <div class="book-wide__main">
-            <div class="book-wide__top">
-                @Ident
-                @Status
-            </div>
+            @Ident
             <BookFigures Entry="Entry" Sessions="Sessions" Missed="SessionsMissed" />
             @Said
             @LogForm
@@ -108,6 +109,20 @@ else
 </div>
 }
 
+@if (_openDay is { } openDay && Phone.Is)
+{
+    <DaySheet Sessions="Sessions"
+              Title="@Entry.Book?.Title"
+              Unit="@Entry.TrackingMethod"
+              On="openDay"
+              Working="Working"
+              Reasons="Reasons"
+              OnCorrectDay="CorrectDayAsync"
+              OnDeleteDay="DeleteDayAsync"
+              OnStep="ClearReasons"
+              OnClose="CloseDay" />
+}
+
 @* Beside the reading rather than in it: the reading fades while a change is in flight, and a
    sheet inside something faded is laid out against it instead of the screen. *@
 @if (_quotesOpen && _quotes is { Count: > 0 } open)
@@ -129,7 +144,7 @@ else
         @* Where the book stands colours the select, and the page's own cover and title stay as they
            are, so the standing is scoped to the select alone. *@
         @<div class="book__status @Standing">
-            <StatusSelect Entry="Entry" Disabled="Working" OnPick="ChangeStatusAsync" />
+            <StatusSelect Entry="Entry" Disabled="Working" Reasons="Reasons" OnPick="ChangeStatusAsync" />
         </div>;
 
     private RenderFragment LogOpener =>
@@ -158,16 +173,10 @@ else
 
     private RenderFragment Said =>
         @<text>
-            @* Settings says them itself: on a phone its sheet covers this page, and a reason said only
-               here would go unread. *@
-            @if (Reasons.Count > 0 && !_correcting && _panel != Panel.Settings)
+            @* What a panel or a sheet asked for, it says itself: a phone's sheet covers this page. *@
+            @if (Reasons.Count > 0 && !_correcting && _panel == Panel.None && _openDay is null)
             {
-                <ul class="entry__reasons" role="alert">
-                    @foreach (var reason in Reasons)
-                    {
-                        <li>@reason</li>
-                    }
-                </ul>
+                <Problem Reasons="Reasons" />
             }
         </text>;
 
@@ -175,13 +184,15 @@ else
         @<text>
             @if (_panel == Panel.Log && Logging)
             {
-                <SessionForm Unit="@Entry.TrackingMethod"
-                             EffectivePageCount="Entry.EffectivePageCount"
-                             Amount="Entry.AmountRead"
-                             Title="@Entry.Book?.Title"
-                             SubmitLabel="Log it"
-                             OnSubmit="LogAsync"
-                             OnCancel="Close" />
+                <LogReading Unit="@Entry.TrackingMethod"
+                            PageCount="Entry.EffectivePageCount"
+                            Read="Entry.AmountRead"
+                            Title="@Entry.Book?.Title"
+                            Starting="NotBegun"
+                            Reasons="Reasons"
+                            OnTrackBy="ChangeTrackingMethodAsync"
+                            OnLog="LogAsync"
+                            OnClose="Close" />
             }
         </text>;
 
@@ -189,8 +200,9 @@ else
         @<text>
             @if (_panel == Panel.Finished)
             {
-                <FinishPrompt Title="@Title"
+                <FinishPrompt Book="Entry.Book"
                               Disabled="Working"
+                              Reasons="Reasons"
                               OnFinish="FinishAsync"
                               OnNotYet="Close" />
             }
@@ -215,7 +227,7 @@ else
                     </ol>
                     <button type="button"
                             id="@AllId"
-                            class="link-button book__more quotes-preview__all"
+                            class="button button--small book__more quotes-preview__all"
                             aria-haspopup="dialog"
                             aria-expanded="@(_quotesOpen ? "true" : "false")"
                             @onclick="() => OpenQuotes(null)">
@@ -233,13 +245,21 @@ else
                     <h2 class="group history__eyebrow">
                         History <span>· @(logged.Count == 1 ? "1 session" : $"{logged.Count} sessions")</span>
                     </h2>
-                    <SessionHistory Sessions="Sessions"
-                                    AtFirst="DaysAtFirst"
-                                    Unit="@Entry.TrackingMethod"
-                                    Reasons="Reasons"
-                                    OnCorrectDay="CorrectDayAsync"
-                                    OnDeleteDay="DeleteDayAsync"
-                                    OnEditingChanged="EditingChanged" />
+                    @if (Phone.Is)
+                    {
+                        <SessionHistory Sessions="Sessions" AtFirst="DaysAtFirst" Unit="@Entry.TrackingMethod" OnOpenDay="OpenDay" />
+                    }
+                    else
+                    {
+                        <SessionHistory Sessions="Sessions"
+                                        AtFirst="DaysAtFirst"
+                                        Unit="@Entry.TrackingMethod"
+                                        Reasons="Reasons"
+                                        OnCorrectDay="CorrectDayAsync"
+                                        OnDeleteDay="DeleteDayAsync"
+                                        OnStep="ClearReasons"
+                                        OnEditingChanged="EditingChanged" />
+                    }
                 </section>
             }
         </text>;
@@ -251,11 +271,9 @@ else
                 <EntrySettings Entry="Entry"
                                Disabled="Working"
                                Reasons="Reasons"
-                               OnTrackingMethod="ChangeTrackingMethodAsync"
                                OnPageCount="SetPageCountAsync"
                                OnEdition="UseEditionAsync"
-                               OnClose="Close"
-                               Title="@Title" />
+                               OnClose="Close" />
             }
         </text>;
 
@@ -263,8 +281,9 @@ else
         @<text>
             @if (_panel == Panel.Remove)
             {
-                <RemovePrompt Title="@Title"
+                <RemovePrompt Book="Entry.Book"
                               Disabled="Working"
+                              Reasons="Reasons"
                               OnRemove="RemoveAsync"
                               OnKeep="Close" />
             }
@@ -272,11 +291,11 @@ else
 
     private RenderFragment Ops =>
         @<text>
-            <button type="button" class="link-button" @onclick="() => Toggle(Panel.Settings)" disabled="@Working">
-                Settings
+            <button type="button" class="button" aria-expanded="@(_panel == Panel.Settings ? "true" : "false")" @onclick="() => Toggle(Panel.Settings)" disabled="@Working">
+                @Icons.Sliders Settings
             </button>
-            <button type="button" class="link-button link-button--danger" @onclick="() => Toggle(Panel.Remove)" disabled="@Working">
-                Remove from shelf
+            <button type="button" class="button button--bad" aria-expanded="@(_panel == Panel.Remove ? "true" : "false")" @onclick="() => Toggle(Panel.Remove)" disabled="@Working">
+                @Icons.Bin <span>Remove<span class="@(Wide.Is ? "visually-hidden" : null)"> from shelf</span></span>
             </button>
         </text>;
 
@@ -284,7 +303,7 @@ else
     [Parameter, EditorRequired]
     public required RenderFragment Jacket { get; set; }
 
-    /// <summary>The title, the byline and the categories (<see cref="BookIdent"/>), which the status stands beside.</summary>
+    /// <summary>The title, the byline and the categories (<see cref="BookIdent"/>), which the status stands beside but on a wide window.</summary>
     [Parameter, EditorRequired]
     public required RenderFragment Ident { get; set; }
 
@@ -332,10 +351,33 @@ else
     /// <summary>Always: the page draws the sessions, so a change to them is always worth re-reading.</summary>
     protected override bool HistoryShowing => true;
 
-    private string Title => Entry.Book?.Title ?? "this book";
-
     /// <summary>The classes that colour a book set aside or read to the end — see the card.</summary>
     private string? Standing => Parked ? "entry--parked" : Finished ? "entry--finished" : null;
+
+    /// <summary>The day of history open in its sheet, on a phone.</summary>
+    private DateOnly? _openDay;
+
+    private void OpenDay(DateOnly day)
+    {
+        _openDay = day;
+        ClearReasons();
+    }
+
+    private void CloseDay()
+    {
+        _openDay = null;
+        ClearReasons();
+    }
+
+    protected override void OnInitialized() => Phone.Changed += Crossed;
+
+    private void Crossed()
+    {
+        (_correcting, _openDay) = (false, null);
+        StateHasChanged();
+    }
+
+    public void Dispose() => Phone.Changed -= Crossed;
 
     private bool _laidWide;
 
@@ -408,11 +450,7 @@ else
         ClearReasons();
     }
 
-    private void EditingChanged(bool correcting)
-    {
-        _correcting = correcting;
-        ClearReasons();
-    }
+    private void EditingChanged(bool correcting) => _correcting = correcting;
 
     protected override void Logged() => Close();
 

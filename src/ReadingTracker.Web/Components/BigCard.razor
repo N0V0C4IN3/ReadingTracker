@@ -32,7 +32,8 @@
 
     @if (Figures.ReadSoFar(Entry, DateTimeOffset.Now) is { } soFar)
     {
-        <p class="big__from">@soFar</p>
+        @* A word joiner, so that a line never ends at the hyphen. *@
+        <p class="big__from">@soFar.Replace("e-reader", "e-\u2060reader")</p>
     }
 </div>
 

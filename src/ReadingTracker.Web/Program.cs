@@ -81,10 +81,12 @@ else
 
 // Every client this application makes points at the Gateway, the only address this
 // application is allowed to know — never at Catalog or Library directly.
+builder.Services.AddScoped<RememberedReader>();
 builder.Services.AddScoped<ShelfChanges>();
 builder.Services.AddScoped<ShelfMemory>();
 builder.Services.AddScoped<Orientation>();
 builder.Services.AddScoped<WideScreen>();
+builder.Services.AddScoped<PhoneScreen>();
 builder.Services.AddScoped<GoalKeeper>();
 builder.Services.AddScoped<ImportJob>();
 

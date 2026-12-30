@@ -1,0 +1,31 @@
+@using ReadingTracker.Web.Services
+
+@* Statuses to pick one of, as rows with their dots, the chosen one tinted in its colour and ticked. *@
+
+@foreach (var status in Among)
+{
+    var on = status == Value;
+    <button type="button"
+            class="list-row status__row--@status.ToLowerInvariant() @(on ? "list-row--on" : null)"
+            aria-pressed="@(on ? "true" : "false")"
+            data-first="@on"
+            @onclick="() => OnPick.InvokeAsync(status)">
+        <i class="status__dot" aria-hidden="true"></i>
+        <span class="list-row__words">@ReadingStatuses.Label(status)</span>
+        @if (on)
+        {
+            @Icons.Tick
+        }
+    </button>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<string> Among { get; set; }
+
+    [Parameter, EditorRequired]
+    public required string Value { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnPick { get; set; }
+}

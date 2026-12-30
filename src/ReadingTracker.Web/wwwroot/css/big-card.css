@@ -17,9 +17,9 @@
         --ink-soft: #dfe7e2;
         grid-column: 1 / -1;
         display: grid;
-        grid-template: "cover head status" auto "cover amount amount" 1fr "cover track track" auto "cover actions actions" auto / 200px minmax(0, 1fr) auto;
+        grid-template: "cover head status" auto "cover amount amount" 1fr "cover track track" auto "cover actions actions" auto / 216px minmax(0, 1fr) auto;
         border-color: rgb(var(--one) / 26%);
-        border-radius: 18px;
+        border-radius: 28px;
         background:
             radial-gradient(70% 130% at 16% 0%, rgb(var(--one) / 36%), transparent 72%),
             radial-gradient(60% 130% at 100% 100%, rgb(var(--two) / 30%), transparent 72%),
@@ -35,7 +35,7 @@
         grid-area: cover;
         width: auto;
         min-height: 300px;
-        border-radius: 17px 0 0 17px;
+        border-radius: 27px 0 0 27px;
     }
 
     .entry-slot--big .entry__cover-placeholder {
@@ -65,9 +65,7 @@
     }
 
     .entry-slot--big .status__trigger {
-        padding: 8px 12px;
         background: rgb(0 0 0 / 30%);
-        font-size: 14px;
     }
 
     .entry-slot--big .progress__figure {
@@ -100,11 +98,11 @@
         display: contents;
     }
 
+    /* Standing on the big one's line. */
     .big__figures {
         grid-area: amount;
         align-self: end;
         justify-self: end;
-        gap: 30px;
         margin: 0 28px 0 0;
     }
 
@@ -112,7 +110,7 @@
         grid-area: actions;
         align-self: center;
         justify-self: end;
-        margin: 20px 28px 22px 0;
+        margin: 20px 28px 24px 0;
         font-size: 15px;
         font-weight: 500;
         color: var(--ink-soft);
@@ -120,45 +118,57 @@
 
     .entry-slot--big .entry__actions {
         grid-area: actions;
-        align-items: center;
-        gap: 8px;
-        margin: 20px 28px 22px 30px;
+        justify-self: start;
+        margin: 20px 28px 24px 30px;
     }
 
-    .entry-slot--big .entry__actions .button--log {
-        margin-right: 6px;
-        padding: 12px 22px;
-        border-radius: 11px;
-        background: var(--accent);
-        color: var(--accent-ink);
-        font-size: 16px;
-        font-weight: 700;
+    .entry-slot--big .entry__actions > .button {
+        min-height: 46px;
     }
 
-    .entry-slot--big .entry__actions .button--log:hover:not(:disabled) {
-        background: var(--accent-hover);
+    .entry-slot--big .button--log {
+        flex: none;
+        width: 15rem;
     }
 
-    .entry-slot--big .entry__actions .button--log--open,
-    .entry-slot--big .entry__actions .button--log--open:hover:not(:disabled) {
-        background: rgb(255 255 255 / 14%);
-        color: var(--ink);
+    .entry-slot--big .entry__remove {
+        --tip: none;
+
+        width: auto;
+        padding-inline: 1.4rem;
+        border-radius: 999px;
     }
 
-    .entry-slot--big .entry__actions .link-button {
-        font-size: 15px;
-        font-weight: 600;
-        color: #eef3f0;
+    .entry-slot--big .entry__remove > span {
+        position: static;
+        width: auto;
+        height: auto;
+        clip-path: none;
     }
 
-    .entry-slot--big .entry__body > :is(.panel, .history-sheet, .entry__reasons) {
+    .entry-slot--big .entry__body > :is(.panel, .sheet__problem) {
         grid-column: 1 / -1;
         margin: 14px;
     }
+}
 
-    .entry-slot--big .history-sheet {
-        padding: 14px 16px;
-        border-radius: var(--radius-sm);
-        background: rgb(0 0 0 / 18%);
+/* The narrowest of the wide: the figures (wide.css) clear of "100%". */
+@media (min-width: 1200px) and (max-width: 1399px) {
+    .entry-slot--big > .entry {
+        grid-template-columns: 200px minmax(0, 1fr) auto;
+    }
+
+    .entry-slot--big .progress__figure strong {
+        font-size: 56px;
+    }
+
+    .entry-slot--big .button--log {
+        width: 11rem;
+    }
+
+    .big__from {
+        max-width: 13.5rem;
+        text-align: right;
+        text-wrap: balance;
     }
 }

@@ -10,6 +10,10 @@
     could not show it again if asked. So the page says so, loudly, beside a copy button, and the
     list below never carries a secret. A device that has gone quiet is visible from its last use,
     and a lost one is revoked from the same row.
+
+    Two things live here that have nothing to do with each other, an e-reader's token and the phone
+    widget's address, so each is a panel of its own under a picture of what it is for: side by side on a
+    wide screen, one under the other below that (css/devices.css, css/wide.css).
 *@
 
 <PageTitle>Devices · ReadingTracker</PageTitle>
@@ -19,82 +23,107 @@
         <Settling />
     </Authorizing>
     <NotAuthorized>
-        <p class="notice">Sign in to manage your devices.</p>
+        <p class="notice"><SignInLink>Sign in</SignInLink> to manage your devices.</p>
     </NotAuthorized>
     <Authorized>
-        <section class="devices">
-            <div class="shelf__heading">
-                <h1>Your devices</h1>
-                <p class="muted">
-                    A device token lets an e-reader act as you without a Google sign-in. Paste it into the
-                    ReadingTracker plugin on the device; revoke it here if the device is lost.
-                </p>
-            </div>
+        <div class="devices">
+            <section class="devices__panel">
+                <div class="devices__stage devices__stage--reader">
+                    <svg viewBox="-40 0 320 190" fill="none" aria-hidden="true">
+                        <rect class="devices__device" x="58" y="14" width="124" height="166" rx="12" />
+                        <rect class="devices__page" x="70" y="26" width="100" height="130" rx="3" />
+                        <path class="devices__lines" d="M80 42h52M80 56h80M80 68h76M80 80h80M80 92h70M80 104h80M80 116h44" />
+                        <path class="devices__track" d="M80 142h80" />
+                        <path class="devices__track devices__track--read" d="M80 142h50" />
+                    </svg>
+                </div>
+                <div class="devices__body">
+                    <div class="devices__heading">
+                        <h1>Your devices</h1>
+                        <p class="muted">
+                            A token lets an e-reader sync as you, without a Google sign-in. Paste it into the
+                            ReadingTracker plugin.
+                        </p>
+                    </div>
 
-            @* One row, like the search box: a name and the one thing to do with it. *@
-            <div class="devices__mint">
-                <label class="visually-hidden" for="device-name">Name</label>
-                <input id="device-name" type="text" maxlength="100" placeholder="Name, e.g. my e-reader" @bind="_name" @bind:event="oninput" @onkeydown="MintOnEnterAsync" />
-                <button type="button" class="button--primary" @onclick="MintAsync" disabled="@(_working || string.IsNullOrWhiteSpace(_name))">Create a token</button>
-            </div>
-
-            @if (_mintComplaint is { } complaint)
-            {
-                <p class="entry__reasons" role="alert">@complaint</p>
-            }
-
-            @if (_minted is { } minted)
-            {
-                @* The one and only showing. Reloading this page, or minting another, loses it for good. *@
-                <SecretReveal Secret="@minted.Token" CopyLabel="Copy token" OnDone="() => _minted = null">
-                    <strong>@minted.Name</strong> is ready. Copy this token now — it will not be shown again.
-                </SecretReveal>
-            }
-
-            @if (_problem is { } problem)
-            {
-                <p class="notice notice--bad">@problem.Said()</p>
-            }
-            else if (_devices is null)
-            {
-                <p class="muted">Loading your devices…</p>
-            }
-            else if (_devices.Count == 0)
-            {
-                <p class="empty">No devices yet. Create a token to connect one.</p>
-            }
-            else
-            {
-                <ul class="entries">
-                    @foreach (var device in _devices)
+                    @if (_problem is { } problem)
                     {
-                        <li class="entry device">
-                            <DeviceRow Device="device">
-                                <Actions>
-                                    <button type="button" class="link-button link-button--danger" @onclick="() => _revoking = device.Id" disabled="@(_working || _revoking == device.Id)">Revoke</button>
-                                </Actions>
-                                <ChildContent>
-                                    @if (_revoking == device.Id)
-                                    {
-                                        <div class="panel panel--danger device__question">
-                                            <p>Revoke <strong>@device.Name</strong>? Anything holding its token stops working at once.</p>
-                                            <button type="button" class="danger" @onclick="() => RevokeAsync(device.Id)" disabled="@_working">Revoke it</button>
-                                            <button type="button" class="link-button" @onclick="() => _revoking = null" disabled="@_working">Keep it</button>
-                                        </div>
-                                    }
-                                </ChildContent>
-                            </DeviceRow>
-                        </li>
+                        <p class="notice notice--bad">@problem.Said()</p>
                     }
-                </ul>
-            }
-        </section>
+                    else if (_devices is null)
+                    {
+                        <p class="muted">Loading your devices…</p>
+                    }
+                    else if (_devices.Count == 0)
+                    {
+                        <p class="muted">No devices yet. Create a token to connect one.</p>
+                    }
+                    else
+                    {
+                        <ul class="devices__list">
+                            @foreach (var device in _devices)
+                            {
+                                <li class="device" @key="device.Id">
+                                    <DeviceRow Device="device">
+                                        <Actions>
+                                            <button type="button" class="button button--small button--bad" @onclick="() => _revoking = device.Id" disabled="@(_working || _revoking == device.Id)">Revoke</button>
+                                            <MoreMenu Label="@($"What to do with {device.Name}")" Title="@device.Name" Under="@Dates(device)" Rows="@RowsFor(device)" Disabled="@(_working || _revoking == device.Id)">
+                                                <Head><DevicePill Device="device" /></Head>
+                                            </MoreMenu>
+                                        </Actions>
+                                        <ChildContent>
+                                            @if (_revoking == device.Id)
+                                            {
+                                                <DeviceQuestion Label="@($"Revoke {device.Name}?")">
+                                                    <p>Revoke <strong>@device.Name</strong>? Anything holding its token stops working at once.</p>
+                                                    <button type="button" class="button button--red" @onclick="() => RevokeAsync(device.Id)" disabled="@_working">Revoke it</button>
+                                                    <button type="button" class="button button--small" @onclick="() => _revoking = null" disabled="@_working">Keep it</button>
+                                                </DeviceQuestion>
+                                            }
+                                        </ChildContent>
+                                    </DeviceRow>
+                                </li>
+                            }
+                        </ul>
+                    }
 
-        <WidgetAddress />
+                    <div class="devices__add">
+                        @* One row, like the search box: a name and the one thing to do with it. *@
+                        <div class="devices__mint">
+                            <label class="visually-hidden" for="device-name">Name</label>
+                            <input id="device-name" type="text" maxlength="100" placeholder="Name, e.g. my e-reader" @bind="_name" @bind:event="oninput" @onkeydown="MintOnEnterAsync" />
+                            <button type="button" class="button button--primary" @onclick="MintAsync" disabled="@(_working || string.IsNullOrWhiteSpace(_name))">Create<span class="devices__mint-what"> a token</span></button>
+                        </div>
+
+                        @if (_mintComplaint is { } complaint)
+                        {
+                            <p class="sheet__problem" role="alert">@complaint</p>
+                        }
+
+                        @if (_minted is { } minted)
+                        {
+                            @* The one and only showing. Reloading this page, or minting another, loses it for good. *@
+                            <SecretReveal Secret="@minted.Token" CopyLabel="Copy token" OnDone="() => _minted = null">
+                                <strong>@minted.Name</strong> is ready. Copy this token now — it will not be shown again.
+                            </SecretReveal>
+                        }
+                    </div>
+                </div>
+            </section>
+
+            <WidgetAddress />
+        </div>
     </Authorized>
 </AuthorizeView>
 
 @code {
+    /// <summary>When it was used and added, under its name at the head of its sheet.</summary>
+    private static string Dates(Device device) => string.Join(" · ", new[]
+    {
+        DeviceDates.LastUsed(device, DateTime.Today),
+        $"Added {DeviceDates.Added(device)}",
+    }.OfType<string>());
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
 
@@ -123,6 +152,12 @@
         _asked = true;
         await LoadAsync();
     }
+
+    /// <summary>What a device's ⋯ offers on a phone, where its row has no room for the button.</summary>
+    private MoreRow[] RowsFor(Device device) =>
+    [
+        new("Revoke", EventCallback.Factory.Create(this, () => _revoking = device.Id), $"{device.Name} stops syncing at once", Danger: true),
+    ];
 
     private async Task LoadAsync()
     {

@@ -6,27 +6,19 @@
 
 @*
     Share, on the story's last three cards: the picture that goes out, whether it names the reader,
-    and the one button that sends it. A sheet from the foot on a phone, dragged down by its head to
-    close it (js/dismissSheet.js), and a panel in the middle of a wide screen
-    (css/story-share.css, docs/agents/ui-overlays.md).
+    and the one button that sends it. A Sheet, which css/story-share.css makes a panel in the middle
+    of a wide screen.
 
     The picture is not the card but a poster of its own (Poster). js/poster.js draws it on the
     canvas here and has its file ready before the button can be tapped, since a browser opens the
     share menu only straight after a tap.
 *@
 
-<button type="button" class="story-share__scrim" tabindex="-1" aria-hidden="true" @onclick="OnClose" @ref="_scrim"></button>
-<div class="story-share" role="dialog" aria-modal="true" aria-labelledby="story-share-title" tabindex="-1" @onkeydown="CloseOnEscape" @ref="_sheet">
-    <div class="story-share__head" @ref="_head">
-        <h2 id="story-share-title">Share this card</h2>
-        <button type="button" class="story-share__close" aria-label="Close" @onclick="OnClose" @ref="_close">
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
-        </button>
-    </div>
-    <div class="story-share__picture @(_ready is null ? "is-coming" : null)">
-        <canvas width="1080" height="1920" role="img" aria-label="@_poster?.Described" @ref="_canvas"></canvas>
-    </div>
-    <div class="story-share__choices">
+<Sheet Title="Share this card" Class="story-share" OnClose="OnClose">
+    <ChildContent>
+        <div class="story-share__picture @(_ready is null ? "is-coming" : null)">
+            <canvas width="1080" height="1920" role="img" aria-label="@_poster?.Described" @ref="_canvas"></canvas>
+        </div>
         @if (Name.Length > 0)
         {
             <div class="story-share__row">
@@ -36,12 +28,14 @@
                 </button>
             </div>
         }
-        <button type="button" class="button--primary story-share__go" disabled="@(_ready is null or "failed" || _drawing)" @onclick="SendAsync">
-            @(_ready is null ? "Making the picture…" : _ready == "share" ? "Share" : "Save picture")
+    </ChildContent>
+    <Foot>
+        <button type="button" class="button button--primary" disabled="@(_ready is null or "failed" || _drawing)" @onclick="SendAsync">
+            @Icons.Share @(_ready is null ? "Making the picture…" : _ready == "share" ? "Share" : "Save picture")
         </button>
         <p class="story-share__said" role="status">@_said</p>
-    </div>
-</div>
+    </Foot>
+</Sheet>
 
 @code {
     [Parameter, EditorRequired]
@@ -69,13 +63,8 @@
     private string? _said;
     private bool _gone;
 
-    private ElementReference _sheet;
-    private ElementReference _head;
-    private ElementReference _scrim;
-    private ElementReference _close;
     private ElementReference _canvas;
     private IJSObjectReference? _draws;
-    private IJSObjectReference? _dismiss;
 
     protected override void OnInitialized() => _poster = Poster.Of(Card, Story, null);
 
@@ -84,15 +73,6 @@
         if (!firstRender)
         {
             return;
-        }
-
-        await _close.FocusAsync(preventScroll: true);
-
-        _dismiss = await ImportAsync("./js/dismissSheet.js");
-
-        if (_dismiss is not null)
-        {
-            await _dismiss.InvokeVoidAsync("attach", _sheet, _head, _scrim);
         }
 
         _draws = await ImportAsync("./js/poster.js");
@@ -190,17 +170,9 @@
         }
     }
 
-    private Task CloseOnEscape(KeyboardEventArgs e) =>
-        e.Key == "Escape" ? OnClose.InvokeAsync() : Task.CompletedTask;
-
     public async ValueTask DisposeAsync()
     {
         _gone = true;
-
-        if (_dismiss is not null)
-        {
-            await _dismiss.DisposeAsync();
-        }
 
         if (_draws is not null)
         {

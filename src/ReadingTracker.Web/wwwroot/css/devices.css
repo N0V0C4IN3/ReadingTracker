@@ -1,0 +1,361 @@
+/*
+    The Devices page: two panels, the e-readers' tokens (Pages/Devices.razor) and the phone widget's
+    address (WidgetAddress.razor), each under a picture of what it is for. One under the other, and side
+    by side in a wide window (wide.css). And a device's row (DeviceRow.razor), which the welcome page
+    draws too, as a card of its own.
+*/
+
+.devices {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+/* No overflow: hidden to round its corners by: the ⋯ sheets are fixed, and open from inside it. */
+.devices__panel {
+    --corner: 22px;
+
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--line);
+    border-radius: var(--corner);
+    background: var(--card-shelf);
+    box-shadow: var(--shadow);
+}
+
+/* The pictures ------------------------------------------------------------ */
+
+.devices__stage {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 14.4rem;
+    border-bottom: 1px solid var(--line);
+    border-radius: calc(var(--corner) - 1px) calc(var(--corner) - 1px) 0 0;
+}
+
+.devices__stage svg {
+    display: block;
+    height: 83%;
+    max-width: 100%;
+}
+
+.devices__stage--reader {
+    background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+
+/* The phone stands on the panel's edge, cut off by it. */
+.devices__stage--widget {
+    align-items: flex-end;
+    background: color-mix(in srgb, var(--amber) 8%, transparent);
+}
+
+.devices__stage--widget svg {
+    height: 90%;
+}
+
+.devices__device {
+    fill: var(--card);
+    stroke: var(--ink-soft);
+    stroke-width: 2;
+}
+
+/* An e-ink page: the one light thing on it, and its ink. */
+.devices__page {
+    fill: #dfe5dc;
+}
+
+.devices__lines {
+    stroke: #5b6b62;
+    stroke-width: 3;
+    stroke-linecap: round;
+}
+
+.devices__track {
+    stroke: #aab5ac;
+    stroke-width: 4;
+    stroke-linecap: round;
+}
+
+.devices__track--read {
+    stroke: #22684d;
+}
+
+.devices__widget {
+    fill: color-mix(in srgb, var(--accent) 30%, var(--page));
+    stroke: var(--line-strong);
+}
+
+.devices__ring {
+    stroke: rgb(255 255 255 / 16%);
+    stroke-width: 5;
+}
+
+.devices__ring--read {
+    stroke: var(--amber);
+    stroke-linecap: round;
+}
+
+.devices__figure {
+    fill: var(--ink);
+    font: 700 17px var(--serif);
+}
+
+.devices__of {
+    fill: var(--ink-soft);
+    font: 11px var(--sans);
+}
+
+.devices__day {
+    fill: var(--accent);
+}
+
+.devices__day--unread {
+    fill: rgb(255 255 255 / 18%);
+}
+
+.devices__app {
+    fill: rgb(255 255 255 / 12%);
+}
+
+/* What is under them ------------------------------------------------------ */
+
+.devices__body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1.25rem;
+    padding: 1.75rem;
+}
+
+.devices__body > * {
+    margin: 0;
+}
+
+.devices__heading {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.devices__heading p {
+    margin: 0;
+    text-wrap: pretty;
+}
+
+.devices__list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0;
+    list-style: none;
+}
+
+/* The mint form is the search box's row: a field and the one filled action beside it. */
+.devices__mint {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.devices__mint input {
+    min-height: var(--field-h);
+    padding-inline: 1.2rem;
+    border-radius: 999px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/*
+    A device's row: glyph, name and dates in a book card's places, and its state on the right. A grid,
+    because the name and the dates stack in one column while the glyph and the state span both.
+*/
+.device {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+        "glyph name state"
+        "glyph when state";
+    gap: 0.15rem 1rem;
+    align-items: center;
+    padding: 0.85rem 1rem;
+}
+
+.device__glyph {
+    grid-area: glyph;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.6rem;
+    height: 3.2rem;
+    border-radius: 6px;
+    background: var(--fill);
+    color: var(--ink-soft);
+}
+
+.device__glyph svg {
+    width: 1.4rem;
+    height: 1.9rem;
+}
+
+.device__name {
+    grid-area: name;
+    margin: 0;
+    font-weight: 650;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.device__when {
+    grid-area: when;
+    margin: 0;
+    font-size: 0.83rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-soft);
+}
+
+/* The name and the state are two of the row's places, but in a panel they are one line. */
+.device__title {
+    display: contents;
+}
+
+.device__title > .pill {
+    grid-area: state;
+}
+
+/* In a panel: the state beside the name, or under one too long to leave it room, what can be done to
+   it at the end, and no glyph, the picture over it being one already. */
+.devices__list > .device {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+        "name actions"
+        "when actions";
+    column-gap: 0.6rem;
+    padding: 0.7rem 0.5rem 0.7rem 1rem;
+    border-radius: 12px;
+    background: var(--fill);
+    animation: rise 420ms var(--ease-out) backwards;
+}
+
+.devices__list > .device > .device__glyph {
+    display: none;
+}
+
+.devices__list > .device > .device__title {
+    grid-area: name;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem 0.6rem;
+}
+
+.device__actions {
+    grid-area: actions;
+    display: flex;
+    align-items: center;
+}
+
+/* The question drops under the whole row rather than squeezing in beside the name. */
+.device__question {
+    grid-column: 1 / -1;
+    margin: 0.5rem 0.5rem 0.3rem 0;
+    /* Clear of the window's edge when it is brought into view. */
+    scroll-margin-block: 1.5rem;
+}
+
+/*
+    On a phone the rows run from edge to edge of the panel, ruled off rather than boxed, each with its
+    glyph; what can be done to one is behind its ⋯ (MoreMenu.razor), and the dates it has no room for
+    are at the head of what that opens.
+*/
+@media (max-width: 560px) {
+    /* A card of its own has no room beside the dates for the state, which goes under them. */
+    .device {
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-areas:
+            "glyph name"
+            "glyph when"
+            "glyph state";
+    }
+
+    .device__title > .pill {
+        justify-self: start;
+        margin-top: 0.3rem;
+    }
+
+    .devices .pill {
+        margin-top: 0;
+    }
+
+    .devices__stage {
+        height: 10.25rem;
+    }
+
+    .devices__body {
+        gap: 0;
+        padding: 1.25rem 0 0;
+    }
+
+    .devices__body > * {
+        margin: 0 1.25rem 1.25rem;
+    }
+
+    .devices__body > .devices__list {
+        gap: 0;
+        margin: 0;
+    }
+
+    .devices__list > .device {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            "glyph name actions"
+            "glyph when actions";
+        padding: 0.85rem 0.75rem 0.85rem 1.25rem;
+        border-top: 1px solid var(--line);
+        border-radius: 0;
+        background: none;
+    }
+
+    .devices__list > .device > .device__glyph {
+        display: grid;
+        margin-right: 0.3rem;
+    }
+
+    .device__more-dates,
+    .devices__mint-what {
+        display: none;
+    }
+
+    /* The panel's foot, where one more is added. */
+    .devices__body > .devices__add {
+        margin: 0;
+        padding: 1rem 1.25rem;
+        border-top: 1px solid var(--line);
+        border-radius: 0 0 calc(var(--corner) - 1px) calc(var(--corner) - 1px);
+        background: rgb(0 0 0 / 18%);
+    }
+}
+
+/* What can be done to a row, behind a ⋯ button on a phone (MoreMenu.razor); wider, the row's own buttons. */
+.more {
+    display: none;
+}
+
+.more .pill {
+    align-self: center;
+}
+
+@media (max-width: 560px) {
+    .more {
+        display: block;
+    }
+
+    .more__trigger {
+        width: 44px;
+        height: 44px;
+    }
+
+    .device__actions > .button {
+        display: none;
+    }
+}

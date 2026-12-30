@@ -1,9 +1,9 @@
 /*
     A wide window, 1200px and up: the one breakpoint the shelf, a book, Devices, Your stats and the
-    import widen at. Services/WideScreen.cs asks the same, for what a stylesheet cannot do alone. Below
+    import widen at. WideScreen (Services/MatchedMedia.cs) asks the same, for what a stylesheet cannot do alone. Below
     it every page is as it is in app.css. Each page's width is set here, once, for all of them.
 
-    The big card is big-card.css, and a book's page book-wide.css.
+    The big card is big-card.css, a book's page book-wide.css, and the search search.css.
 */
 @media (min-width: 1200px) {
     header {
@@ -11,8 +11,8 @@
     }
 
     .account__monogram {
-        width: 36px;
-        height: 36px;
+        width: 40px;
+        height: 40px;
     }
 
     .goal__track {
@@ -42,10 +42,6 @@
         margin-left: 276px;
     }
 
-    .shelf-kept:has(> .search) > .shelf > .empty {
-        margin-bottom: 0;
-    }
-
     .shelf__heading:has(> .filters, > .goal--ring) {
         position: absolute;
         top: 0;
@@ -70,8 +66,8 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 10px 14px;
-        border-radius: 10px;
+        padding: 10px 18px;
+        border-radius: 999px;
         font-size: 15.5px;
         font-weight: 600;
         color: var(--ink);
@@ -112,7 +108,7 @@
         gap: 16px;
         padding: 16px;
         border: 1px solid var(--line);
-        border-radius: var(--radius);
+        border-radius: 24px;
         background: var(--card-shelf);
         text-align: left;
     }
@@ -134,7 +130,7 @@
     }
 
     .goal--ring .goal__badge .goal__done {
-        stroke: var(--amber);
+        stroke: var(--accent);
         stroke-linecap: round;
         transform: rotate(-90deg);
         transform-origin: 50% 50%;
@@ -160,28 +156,23 @@
         color: var(--ink);
     }
 
-    .goal--ring .header-menu {
+    .goal--ring .goal__menu {
         left: 0;
         right: auto;
-        width: 340px;
-    }
-
-    .shelf .search-row {
-        margin: 0 0 20px;
-    }
-
-    .shelf .search__field input {
-        min-height: 44px;
-    }
-
-    .shelf .hint-line {
-        margin-top: -8px;
     }
 
     .shelf .entries {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(min(470px, 100%), 1fr));
         gap: 14px;
+    }
+
+    /* An iPad on its side: two there as well. Two of 470px need a window of 1326px, and
+       a scrollbar more where one takes room. */
+    @media (max-width: 1399px) {
+        .shelf .entries {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
     }
 
     .shelf .entries > .group--shelf {
@@ -197,18 +188,30 @@
         margin-top: 0;
     }
 
-    .shelf .entry-slot:not(.entry-slot--big) .entry__actions {
-        gap: 0;
-        flex-wrap: nowrap;
+    .shelf .entry-slot:not(.entry-slot--big) .entry__remove {
+        width: 40px;
+        min-height: 40px;
     }
 
-    .shelf .entry-slot:not(.entry-slot--big) .entry__actions > * {
-        padding-inline: 8px;
-        white-space: nowrap;
+    .shelf .entry-slot:not(.entry-slot--big) .button--log {
+        min-height: 40px;
+        padding-inline: 1.15rem;
+    }
+
+    .shelf .entry-slot:not(.entry-slot--big) > .entry {
+        --jacket: 8.25rem;
+        --side: 1.3rem;
+
+        border-radius: 24px;
+    }
+
+    .shelf .entry-slot:not(.entry-slot--big) .entry__cover {
+        width: var(--jacket);
+        border-radius: 23px 0 0 23px;
     }
 
     /* A card with something open in it grows alone, not with its neighbour. */
-    .shelf .entries:has(> .entry-slot:not(.entry-slot--big) > .entry > .entry__body > :is(.panel, .history-sheet, .entry__reasons)) {
+    .shelf .entries:has(> .entry-slot:not(.entry-slot--big) > .entry > .entry__body > :is(.panel, .sheet__problem)) {
         align-items: start;
     }
 
@@ -220,13 +223,19 @@
 
     .shelf .entry-slot:not(.entry-slot--big) > .entry > .entry__body {
         grid-template-rows: 1fr;
+        padding-inline: var(--side);
+    }
+
+    /* With a panel under it the jacket is not at the card's foot. */
+    .entry-slot--big > .entry:has(> .entry__body > :is(.panel, .sheet__problem)) .entry__cover {
+        border-radius: 27px 0 var(--radius-sm);
     }
 
     /* What opens in a small card runs across its foot, under the jacket, as on the big one: the body has no
        box then, and its margins are the padding it had. */
-    .shelf .entry-slot:not(.entry-slot--big) > .entry:has(> .entry__body > :is(.panel, .history-sheet, .entry__reasons)) {
+    .shelf .entry-slot:not(.entry-slot--big) > .entry:has(> .entry__body > :is(.panel, .sheet__problem)) {
         display: grid;
-        grid-template-columns: 8.25rem minmax(0, 1fr) auto;
+        grid-template-columns: var(--jacket) minmax(0, 1fr) auto;
         grid-template-rows: 1fr;
         align-items: start;
 
@@ -235,8 +244,7 @@
             grid-row: 1 / span 5;
             align-self: stretch;
             min-height: 196px;
-            border-bottom-right-radius: var(--radius-sm);
-            border-bottom-left-radius: 0;
+            border-radius: 23px 0 var(--radius-sm);
         }
 
         > .entry__body {
@@ -250,112 +258,123 @@
         .entry__head {
             grid-column: 2;
             grid-row: 1;
-            margin: 1.1rem 0 0 1.3rem;
+            margin: 1.1rem 0 0 var(--side);
         }
 
         .entry__status {
             grid-column: 3;
             grid-row: 1;
-            margin: 1.1rem 1.3rem 0 1rem;
+            margin: 1.1rem var(--side) 0 1rem;
         }
 
         .progress__figure {
             grid-column: 2 / -1;
             grid-row: 2;
-            margin: .55rem 1.3rem 0;
+            margin: .55rem var(--side) 0;
         }
 
         .progress__track {
             grid-column: 2 / -1;
             grid-row: 3;
-            margin: .55rem 1.3rem 0;
+            margin: .55rem var(--side) 0;
         }
 
         .progress__device {
             grid-column: 2 / -1;
             grid-row: 4;
-            margin: .55rem 1.3rem 0;
+            margin: .55rem var(--side) 0;
         }
 
         .entry__actions {
             grid-row: 5;
-            margin: .65rem 1.3rem 1.1rem .7rem;
+            margin: .9rem var(--side) 1.1rem;
         }
 
-        > .entry__body > :is(.panel, .history-sheet, .entry__reasons) {
+        > .entry__body > :is(.panel, .sheet__problem) {
             grid-column: 1 / -1;
             margin: 14px;
         }
+    }
 
-        .history-sheet {
-            padding: 14px 16px;
-            border-radius: var(--radius-sm);
-            background: rgb(0 0 0 / 18%);
+    /* A card under 470px: a smaller jacket, so that the title has room. */
+    @media (max-width: 1325px) {
+        .shelf .entry-slot:not(.entry-slot--big) > .entry {
+            --jacket: 120px;
+            --side: 18px;
+
+            /* Beside the status a line holds about ten letters, so the title flows round it: two lines next
+               to it, held off by a box of its size, and the rest across the card. */
+            .entry__head {
+                grid-column: 1 / -1;
+            }
+
+            .entry__head::before {
+                content: "";
+                float: right;
+                width: 134px;
+                height: 40px;
+            }
+
+            &:has(.status__trigger--wanttoread) .entry__head::before {
+                width: 158px;
+            }
+
+            /* With a panel under it too: the title stays where it was. */
+            &:has(> .entry__body > :is(.panel, .sheet__problem)) .entry__head {
+                grid-column: 2 / -1;
+                margin-right: var(--side);
+            }
+
+            /* Log reading's title, its unit and the ✕ are too much for one line: the unit goes under them. */
+            .panel__head {
+                flex-wrap: wrap;
+            }
+
+            .panel__aside {
+                order: 1;
+                width: 100%;
+            }
         }
-    }
-
-    .shelf .settings__grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 12px;
-    }
-
-    .shelf .settings__label {
-        font-size: 13.5px;
-        letter-spacing: 0;
-        text-transform: none;
-        color: var(--ink-soft);
-    }
-
-    .shelf .settings__item .hint {
-        font-size: 13px;
-    }
-
-    .shelf .settings__pages {
-        gap: 6px;
-    }
-
-    .shelf .settings__pages > button {
-        height: 36px;
-        padding-block: 0;
-    }
-
-    .shelf .settings__pages input {
-        width: 3.9rem;
-        height: 36px;
-        padding: 0 4px;
-    }
-
-    .shelf .settings__item > :is(.settings__find, .tracking),
-    .shelf .settings__item .status__trigger,
-    .shelf .settings__pages > * {
-        min-height: 36px;
-        box-sizing: border-box;
-    }
-
-    .shelf .entry-slot--big .settings__item .hint {
-        color: #c6d0ca;
     }
 
     /* While it loads: the big card's outline, then ordinary ones. */
     .shelf .entries--pending > .entry--pending:first-child {
         grid-column: 1 / -1;
         min-height: 300px;
+        border-radius: 28px;
     }
 
     .shelf .entries--pending > .entry--pending:first-child .entry__cover {
         width: 200px;
     }
 
-    /* A row of figures, each a number over its label, on the big card and on the Book page. The label
-       holds the width, so a number that comes late moves nothing: until then it is there and not seen. */
+    /* A row of figures, a card each with a number over its label, on the big card and on the Book page. The
+       label holds the width, so a number that comes late moves nothing: until then it is there and not seen. */
     .figures {
         display: flex;
+        gap: 10px;
         margin: 0;
     }
 
-    .figures div {
+    .figures > div {
         display: flex;
         flex-direction: column-reverse;
+        min-width: 118px;
+        padding: 12px 18px;
+        border-radius: 18px;
+        background: rgb(255 255 255 / 9%);
+    }
+
+    /* The narrowest of the wide: closer together. */
+    @media (max-width: 1399px) {
+        .figures {
+            gap: 8px;
+        }
+
+        .figures > div {
+            min-width: 0;
+            padding: 10px 12px;
+        }
     }
 
     .figures :is(dt, dd) {
@@ -381,25 +400,10 @@
         color: transparent;
     }
 
-    /* Devices: the form at the left, the devices at the right. */
+    /* Devices: the e-readers at the left, the phone's widget at the right, as tall as each other. */
     .devices {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-        grid-template-rows: repeat(5, auto) 1fr;
-        column-gap: 56px;
-        align-items: start;
-    }
-
-    .devices > * {
-        grid-column: 1;
-    }
-
-    main:has(> .devices) > :not(.devices) {
-        max-width: calc((100% - 56px) / 2.15);
-    }
-
-    .devices > :is(.entries, .empty) {
-        grid-column: 2;
-        grid-row: 1 / span 6;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 28px;
     }
 }

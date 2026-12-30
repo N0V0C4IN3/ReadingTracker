@@ -10,8 +10,7 @@
 // events are missing, it attaches nothing and the sheet keeps whatever height the stylesheet gave
 // it.
 //
-// A book's details (BookPreview.razor) and finding an edition inside Settings (EntrySettings.razor)
-// are these. Each has a .search__grip, which the stylesheet shows only
+// A book's details (BookPreview.razor) are one. It has a .search__grip, which the stylesheet shows only
 // where the sheet can be dragged; a grip that is not shown means it is not a sheet here, and nothing
 // is attached. The shelf's own search on a phone and a book's Quotes are windows of one size instead:
 // see slidingWindow.js.

@@ -1,31 +1,31 @@
 @using ReadingTracker.Web.Services
 
 @*
-    A device as a card like a book on the shelf: a glyph where the cover sits, the name as the title,
-    the dates beneath, and its state as a pill, because "is my e-reader still talking to this?" is what
-    the Devices page is opened to find out, and a date makes the reader do the sum. What can be done to
-    it goes beside the pill (Actions), and what that asks, under it all (ChildContent). The card itself
-    (.entry.device) is the caller's: a list item on the Devices page, not on the welcome page.
+    A device: a glyph where a book's cover sits, the name as the title, the dates beneath, and its state
+    as a pill. What can be done to it goes at the row's end (Actions), and what that asks, under it all
+    (ChildContent). The row itself (.device) is the caller's: a list item in the Devices page's panel, a
+    card of its own (.entry.device) on the welcome page. Both are css/devices.css.
 *@
 
-@{
-    var state = DeviceState.Of(Device, DateTimeOffset.Now);
-}
-<span class="device__glyph" aria-hidden="true">
-    <svg viewBox="0 0 22 30" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="20" height="28" rx="3" /><rect x="4" y="4" width="14" height="18" rx="1" /></svg>
-</span>
-<p class="device__name">@Device.Name</p>
-<p class="device__when">@When</p>
-<div class="device__state">
-    <span class="pill pill--@state.Kind.ToString().ToLowerInvariant()">
-        @if (state.Kind != DeviceStateKind.NeverUsed)
-        {
-            <i aria-hidden="true"></i>
-        }
-        @state.Label
-    </span>
-    @Actions
+<DeviceGlyph />
+<div class="device__title">
+    <p class="device__name">@Device.Name</p>
+    <DevicePill Device="Device" />
 </div>
+<p class="device__when">
+    @if (DeviceDates.LastUsed(Device, DateTime.Today) is { } used)
+    {
+        @used<span class="device__more-dates"> · added @DeviceDates.Added(Device)</span>
+    }
+    else
+    {
+        <text>Added @DeviceDates.Added(Device)</text>
+    }
+</p>
+@if (Actions is not null)
+{
+    <div class="device__actions">@Actions</div>
+}
 @ChildContent
 
 @code {
@@ -37,27 +37,4 @@
 
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
-
-    /// <summary>
-    /// The dates, in the reader's own time: "Last used today at 20:51 · added 20 Sep 2026". Today
-    /// gets the hour, because that is the difference between a device that just reported and one
-    /// that reported this morning; any other day, the day is enough.
-    /// </summary>
-    private string When
-    {
-        get
-        {
-            var added = $"added {Device.CreatedAt.LocalDateTime:d MMM yyyy}";
-
-            if (Device.LastUsedAt is not { } used)
-            {
-                return $"Added {Device.CreatedAt.LocalDateTime:d MMM yyyy}";
-            }
-
-            var local = used.LocalDateTime;
-            return local.Date == DateTime.Today
-                ? $"Last used today at {local:HH:mm} · {added}"
-                : $"Last used {local:d MMM yyyy} · {added}";
-        }
-    }
 }

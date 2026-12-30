@@ -1,0 +1,77 @@
+@using ReadingTracker.Web.Services
+@inject PhoneScreen Phone
+@implements IDisposable
+
+@*
+    What can be done to one row of a list, behind a ⋯ button, on a phone, where the row has no room
+    for it beside its words (css/devices.css; wider, the row shows its buttons itself): a Sheet of
+    rows. It closes when the screen is widened, which takes the button away; picking closes it
+    before what was picked happens.
+*@
+
+<span class="more">
+    <button type="button" class="round more__trigger" aria-label="@Label" aria-haspopup="dialog" aria-expanded="@(_open ? "true" : "false")"
+            disabled="@Disabled" @onclick="() => _open = !_open">@Icons.Dots</button>
+    @if (_open)
+    {
+        <Sheet Title="@Title" Under="@Under" Arrows OnClose="() => _open = false">
+            @Head
+            @foreach (var row in Rows)
+            {
+                <button type="button" class="list-row @(row.Danger ? "list-row--bad" : null) @(row.Under is null ? null : "list-row--tall")" @onclick="() => PickAsync(row)">
+                    <span class="list-row__words">
+                        @row.Words
+                        @if (row.Under is { } under)
+                        {
+                            <small>@under</small>
+                        }
+                    </span>
+                </button>
+            }
+        </Sheet>
+    }
+</span>
+
+@code {
+    /// <summary>What the button is for, said in full: it shows only ⋯.</summary>
+    [Parameter, EditorRequired]
+    public required string Label { get; set; }
+
+    /// <summary>What the row is, at the head of the sheet, which covers it.</summary>
+    [Parameter, EditorRequired]
+    public required string Title { get; set; }
+
+    [Parameter]
+    public string? Under { get; set; }
+
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<MoreRow> Rows { get; set; }
+
+    /// <summary>More about it, over the rows.</summary>
+    [Parameter]
+    public RenderFragment? Head { get; set; }
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    private bool _open;
+
+    protected override void OnInitialized() => Phone.Changed += Crossed;
+
+    private void Crossed()
+    {
+        if (_open)
+        {
+            _open = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task PickAsync(MoreRow row)
+    {
+        _open = false;
+        await row.Picked.InvokeAsync();
+    }
+
+    public void Dispose() => Phone.Changed -= Crossed;
+}

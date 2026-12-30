@@ -4,6 +4,11 @@
 // would sit wherever it was dropped, since Blazor sees the same value it drew last time and
 // has nothing to change.
 export function holdFloor(slider) {
+    // Closed again before this file was here.
+    if (!slider) {
+        return;
+    }
+
     slider.addEventListener("input", () => {
         const floor = Number(slider.dataset.floor);
         if (slider.valueAsNumber < floor) {

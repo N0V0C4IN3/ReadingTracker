@@ -29,10 +29,7 @@
             <h2 class="group" id="@_titleId">Quotes <span>@Quotes.Count</span></h2>
             <span class="quotes__caption">Where they fall in @(Entry.Book?.Title ?? "the book")</span>
         </div>
-        <button type="button" class="preview__close" aria-label="Close" @ref="_close" @onclick="CloseAsync">
-            <svg class="quotes__down" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" /></svg>
-            <svg class="quotes__cross" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
-        </button>
+        <CloseButton OnClick="CloseAsync" @ref="_close" />
     </div>
 
     <div class="quotes__head">
@@ -84,8 +81,8 @@
                             <label for="@($"note-{quote.Id:N}")">Your note</label>
                             <textarea id="@($"note-{quote.Id:N}")" rows="3" @bind="_draft" @ref="_noteBox" disabled="@_working"></textarea>
                             <div class="quotes__edit-actions">
-                                <button type="button" class="link-button" @onclick="StopEditing" disabled="@_working">Cancel</button>
-                                <button type="submit" class="button--primary" disabled="@_working">Save</button>
+                                <button type="button" class="button button--small" @onclick="StopEditing" disabled="@_working">Cancel</button>
+                                <button type="submit" class="button button--primary" disabled="@_working">Save</button>
                             </div>
                         </form>
                     }
@@ -100,13 +97,13 @@
                     {
                         var copied = _opened is { Mode: Mode.Copied };
                         <div class="quotes__ops">
-                            <button type="button" class="link-button @(copied ? "quotes__copied" : null)" @onclick="() => CopyAsync(quote)">
+                            <button type="button" class="button button--small @(copied ? "quotes__copied" : null)" @onclick="() => CopyAsync(quote)">
                                 @(copied ? "Copied" : "Copy")
                             </button>
-                            <button type="button" class="link-button" @onclick="() => StartEditing(quote)" disabled="@_working">
+                            <button type="button" class="button button--small" @onclick="() => StartEditing(quote)" disabled="@_working">
                                 @(quote.Note is null ? "Add note" : "Edit note")
                             </button>
-                            <button type="button" class="link-button link-button--danger" @onclick="() => DeleteAsync(quote)" disabled="@_working">
+                            <button type="button" class="button button--small button--bad" @onclick="() => DeleteAsync(quote)" disabled="@_working">
                                 Delete
                             </button>
                         </div>
@@ -166,7 +163,7 @@
     private bool _working;
     private After _after;
 
-    private ElementReference _close;
+    private CloseButton? _close;
     private ElementReference _sheetEl;
     private ElementReference _scrim;
     private DotNetObjectReference<QuoteSheet>? _self;
@@ -202,7 +199,7 @@
                 _after = After.Nothing;
             }
 
-            await _close.FocusAsync(preventScroll: true);
+            await _close!.FocusAsync();
             var sheet = await JS.InvokeAsync<IJSObjectReference>("import", "./js/sheet.js");
             var reveal = await JS.InvokeAsync<IJSObjectReference>("import", "./js/reveal.js");
 

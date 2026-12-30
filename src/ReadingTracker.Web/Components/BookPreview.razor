@@ -1,33 +1,30 @@
 @using ReadingTracker.Web.Services
 @inject GatewayCatalogClient Catalog
 @inject IJSRuntime JS
+@inject WideScreen Wide
 @implements IAsyncDisposable
 
 @*
     A search result, opened: the book as its page would show it, in a sheet over the results
     rather than on a page of its own, so closing it puts the reader back exactly where they were
-    in the search. From the right on a wide screen; up from the foot on a phone, where it is a
-    sheet with a handle to drag it between a peek
-    (just the way to add it), half the screen and nearly all of it (js/sheet.js).
+    in the search. A glass panel at the right on a wide screen (css/search.css); up from the foot on
+    a phone, where it is a sheet with a handle to drag it between a peek (just the way to add it),
+    half the screen and nearly all of it (js/sheet.js).
 
     What the result already knew — cover, title, authors, page count — is there at once. The
     rest comes from Catalog on its own and is said as the Book page says it (BookCategories,
     BookAbout). The page count stands out on its own line, since it is what the reader will be
     counting against once the book is theirs.
 
-    The foot is the caller's (Foot): what can be done with the book depends on who opened it.
-    The shelf's search offers to add it (AddToShelfFoot); Settings' edition search, where the
-    book is already the reader's, offers to switch to it (SwitchEditionFoot). One sheet is one
-    result: the caller keys it by the book, so another result is another sheet.
+    The foot is the caller's (Foot): the way to add it (AddToShelfFoot). One sheet is one result: the
+    caller keys it by the book, so another result is another sheet.
 *@
 
-<button type="button" class="preview__scrim @(Over ? "preview__scrim--over" : null)" tabindex="-1" aria-hidden="true" @onclick="OnClose"></button>
-<aside class="preview @(Over ? "preview--over" : null) @(OpensAtHalf ? "preview--half" : null)" role="dialog" aria-modal="true" aria-labelledby="@($"preview-{Book.Id:N}")" @onkeydown="CloseOnEscape" @ref="_sheetEl">
+<button type="button" class="preview__scrim" tabindex="-1" aria-hidden="true" @onclick="OnClose"></button>
+<aside class="preview" role="dialog" aria-modal="true" aria-labelledby="@($"preview-{Book.Id:N}")" @onkeydown="CloseOnEscape" @ref="_sheetEl">
     <button type="button" class="search__grip" aria-label="Resize the book's details"></button>
     <div class="preview__bar">
-        <button type="button" class="preview__close" aria-label="Close" @ref="_close" @onclick="OnClose">
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
-        </button>
+        <CloseButton OnClick="OnClose" @ref="_close" />
     </div>
 
     <div class="preview__body">
@@ -43,14 +40,14 @@
                 }
             </div>
             <div class="preview__ident">
-                <h2 class="book__title" id="@($"preview-{Book.Id:N}")">@Book.Title</h2>
+                <h2 class="book__title" id="@($"preview-{Book.Id:N}")">@(Wide.Is ? BookText.Title(Book.Title) : Book.Title)</h2>
                 @if (BookText.Byline(Book.Authors, _book?.Imprint) is { } byline)
                 {
                     <p class="book__authors">@byline</p>
                 }
-                @if ((_book?.TotalPages ?? Book.TotalPages) is { } pages)
+                @if ((_book?.TotalPages ?? Book.TotalPages) is > 0 and var pages)
                 {
-                    <p class="preview__pages"><strong>@pages</strong> pages</p>
+                    <p class="preview__pages"><strong>@pages</strong> @(pages == 1 ? "page" : "pages")</p>
                 }
                 else
                 {
@@ -60,7 +57,7 @@
             </div>
         </div>
 
-        <BookAbout Book="_book" Problem="_bookProblem" Facts="Facts" />
+        <BookAbout Book="_book" Problem="_bookProblem" Facts="Facts" Heading="@(Wide.Is ? "About" : null)" />
     </div>
 
     <div class="preview__foot">
@@ -72,31 +69,21 @@
     [Parameter, EditorRequired]
     public required BookSearchResult Book { get; set; }
 
+    /// <summary>The id of the control that opened it, which the focus goes back to.</summary>
+    [Parameter, EditorRequired]
+    public required string OpenerId { get; set; }
+
     [Parameter]
     public EventCallback OnClose { get; set; }
 
-    /// <summary>What can be done with the book: AddToShelfFoot, or SwitchEditionFoot.</summary>
+    /// <summary>What can be done with the book: AddToShelfFoot.</summary>
     [Parameter]
     public RenderFragment? Foot { get; set; }
-
-    /// <summary>
-    /// Opened over another sheet (Settings, on a phone) rather than over the page: one layer up,
-    /// so its scrim dims that sheet too and it is not left showing through.
-    /// </summary>
-    [Parameter]
-    public bool Over { get; set; }
-
-    /// <summary>
-    /// On a phone, opens at the half rather than nearly full: for a search that itself sits at the
-    /// half (finding an edition), whose result should not open taller than the search it came from.
-    /// </summary>
-    [Parameter]
-    public bool OpensAtHalf { get; set; }
 
     private CatalogBook? _book;
     private BookUnavailable? _bookProblem;
 
-    private ElementReference _close;
+    private CloseButton? _close;
     private ElementReference _sheetEl;
     private IJSObjectReference? _sheet;
     private bool _disposed;
@@ -109,8 +96,7 @@
 
     /// <summary>
     /// Focus goes to Close when the sheet opens, so Escape and Tab start from inside it. On a
-    /// phone the sheet is made draggable, opening nearly full (at the half with OpensAtHalf); elsewhere
-    /// attach does nothing.
+    /// phone the sheet is made draggable, opening nearly full; elsewhere attach does nothing.
     /// </summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -119,7 +105,7 @@
             return;
         }
 
-        await _close.FocusAsync();
+        await _close!.FocusAsync();
         var sheet = await JS.InvokeAsync<IJSObjectReference>("import", "./js/sheet.js");
 
         // Closed while the script was on its way: attaching now would leave its listeners on a
@@ -131,7 +117,7 @@
         }
 
         _sheet = sheet;
-        await _sheet.InvokeVoidAsync("attach", _sheetEl, OpensAtHalf ? "default" : "full");
+        await _sheet.InvokeVoidAsync("attach", _sheetEl, "full");
     }
 
     public async ValueTask DisposeAsync()
@@ -146,6 +132,7 @@
         try
         {
             await _sheet.InvokeVoidAsync("detach", _sheetEl, true);
+            await _sheet.InvokeVoidAsync("focusOpener", OpenerId);
             await _sheet.DisposeAsync();
         }
         catch (JSDisconnectedException)

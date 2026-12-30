@@ -21,13 +21,13 @@ node tools/dev/shot.mjs --click ".entry__title a" --click ".days__all" --name hi
 2. Chrome DevTools: `emulate` with `390x844x3,mobile,touch` (`,landscape` for a phone on its side), then `navigate_page` to `http://localhost:5200/` with `ignoreCache`.
 3. Sign in without editing config: pass the text of `tools/dev/dev-sign-in.js` as `initScript` on the navigation (its header says why), then press **Sign in (dev)** on the welcome page (a wide one has it twice: take the first).
 
-The shelf shows ghost cards for a few seconds while Library answers; wait for real cards (poll for `.search__fab` or a book link) before driving.
+The shelf shows ghost cards for a few seconds while Library answers; wait for real cards (poll for `.search__fab` or a book link, and for `#opening` to be gone) before driving.
 
 ## Flows worth driving
 
 - **Anything that lists a reader's days (History, stats, the calendar)**: give the dev reader a year of reading first, or a list too short to fill its box hides what a long one does. `docker compose exec -T postgres sh -lc 'psql -U $POSTGRES_USER -d $POSTGRES_DB -v reader=dev-reader' < tools/dev/seed-reading.sql` (local only; `unseed-reading.sql` takes it away). Then open a book and press Show more.
 - **Shelf cards**: Want to Read (meta line, Start reading), Reading (figure and bar), Finished (Read and its date).
-- **Settings → Find a different one → a result**: the details sheet, Use this edition, on desktop and at phone width.
+- **A book's page → Settings → Find a different edition**: the results and More results, on desktop and at phone width.
 - **A phone text field, or what decides a phone's screen**: the keyboard check in `docs/agents/mobile-keyboard-check.md`.
 
 ## Gotchas

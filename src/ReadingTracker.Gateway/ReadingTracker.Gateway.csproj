@@ -7,8 +7,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- The preview card's type (ADR-0021): Inter, under the SIL Open Font License (Inter-OFL.txt). -->
+    <!-- The preview card's type (ADR-0021): Besley and Inter, each under the SIL Open Font License beside it (*-OFL.txt). -->
     <EmbeddedResource Include="Previews\Fonts\*.ttf" />
+    <EmbeddedResource Include="Previews\Logo.svg" />
   </ItemGroup>
 
   <ItemGroup>

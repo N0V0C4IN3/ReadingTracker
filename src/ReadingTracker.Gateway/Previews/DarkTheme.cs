@@ -23,8 +23,14 @@ internal static class DarkTheme
     /// <summary>--ink-soft</summary>
     public static readonly SKColor InkSoft = new(0xb4, 0xc2, 0xba);
 
-    /// <summary>--ink-faint</summary>
-    public static readonly SKColor InkFaint = new(0x8f, 0xa2, 0x98);
+    /// <summary>--header-read</summary>
+    public static readonly SKColor HeaderRead = new(0xf2, 0xb8, 0x4b);
+
+    /// <summary>--header-left</summary>
+    public static readonly SKColor HeaderLeft = new(0x6f, 0xae, 0x8e);
+
+    /// <summary>--marker, in splash.css</summary>
+    public static readonly SKColor Marker = new(0xf6, 0xf3, 0xea);
 
     /// <summary>--accent</summary>
     public static readonly SKColor Accent = new(0x8e, 0xc5, 0xa4);

@@ -1,0 +1,28 @@
+@typeparam T where T : notnull
+
+@* One of two, side by side in one pill, the chosen one filled: Track by, Today or Yesterday. *@
+
+<div class="choice" role="group" aria-label="@Label">
+    @foreach (var (value, words) in Of)
+    {
+        var on = value.Equals(Value);
+        <button type="button" aria-pressed="@(on ? "true" : "false")" @onclick="() => PickAsync(value)">@words</button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public required string Label { get; set; }
+
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<(T Value, string Words)> Of { get; set; }
+
+    /// <summary>The one chosen, which may be neither.</summary>
+    [Parameter]
+    public T? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<T> OnPick { get; set; }
+
+    private Task PickAsync(T value) => value.Equals(Value) ? Task.CompletedTask : OnPick.InvokeAsync(value);
+}

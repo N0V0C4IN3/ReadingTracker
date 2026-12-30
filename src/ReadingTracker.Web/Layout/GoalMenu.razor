@@ -4,16 +4,16 @@
     ReadingGoalBadge's menu, there only while it is open: a ring filled by the books finished, with
     the pace beside it, and the goal to change under it. There is no Set button: each change is
     handed to the badge's GoalKeeper, which saves it. A number being typed is only a draft, which
-    the ring follows; it is a choice once the box is left, on Enter, or as the menu closes. HeaderMenu is the dropdown and the phone's
+    the ring follows; it is a choice once the box is left, on Enter, or as the menu closes. Popup is the menu and the phone's
     sheet round it; css/goal.css draws what is only the goal's.
 *@
 
-<HeaderMenu Title="Reading goal" Under="@Goal.Year.ToString()" OnClose="CloseAsync" @ref="_menu">
+<Popup Title="Reading goal" Under="@Goal.Year.ToString()" Class="goal__menu" OnClose="CloseAsync" @ref="_menu">
     @if ((Drafted ?? Goal.Books) is { } books)
     {
         var pace = GoalPace.Of(Goal.Finished, books, Today);
 
-        <div class="header-menu__group goal__now">
+        <div class="goal__now">
             <div class="goal__ring">
                 <svg viewBox="0 0 110 110" aria-hidden="true">
                     <circle cx="55" cy="55" r="48" />
@@ -24,43 +24,37 @@
                 </svg>
                 <p><strong>@Goal.Finished</strong> of @books</p>
             </div>
-            <div aria-live="polite">
-                <span class="pill @(pace.Behind ? "pill--warn" : "pill--good")">@pace.Label</span>
-                <p class="goal__left">@pace.Left</p>
+            <div class="goal__pace" aria-live="polite">
+                <strong>@pace.Label</strong>
+                <p>@pace.Left</p>
             </div>
         </div>
-        <div class="header-menu__group">
-            <div class="header-menu__control">
-                <svg class="header-menu__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3.5" /></svg>
-                <label class="header-menu__label" for="goal-books">Goal</label>
-                <span class="goal__step">
-                    <button type="button" aria-label="One book fewer" aria-disabled="@(books <= 1 ? "true" : null)" @onclick="() => ChooseAsync(books - 1)">
-                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9" /></svg>
-                    </button>
-                    <input id="goal-books" type="number" inputmode="numeric" min="1" max="@GoalPace.MostBooks"
-                           value="@(_draft ?? Goal.Books?.ToString())" @oninput="e => _draft = e.Value?.ToString()" @onchange="CommitAsync" />
-                    <button type="button" aria-label="One book more" aria-disabled="@(books >= GoalPace.MostBooks ? "true" : null)" @onclick="() => ChooseAsync(books + 1)">
-                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" /></svg>
-                    </button>
-                </span>
-            </div>
-            <button type="button" class="header-menu__row" @onclick="() => ChooseNowAsync(null)">
-                <svg class="header-menu__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M6.5 6.5l11 11" /></svg>
-                <span class="header-menu__label">No goal this year</span>
-            </button>
+        <div class="goal__step">
+            <button type="button" class="round" aria-label="One book fewer" aria-disabled="@(books <= 1 ? "true" : null)" @onclick="() => ChooseAsync(books - 1)">@Icons.Minus</button>
+            <span class="goal__books">
+                <label for="goal-books">Goal:</label>
+                <input id="goal-books" type="number" inputmode="numeric" min="1" max="@GoalPace.MostBooks" style="--digits: @books.ToString().Length"
+                       value="@(_draft ?? Goal.Books?.ToString())" @oninput="e => _draft = e.Value?.ToString()" @onchange="CommitAsync" />
+                @(books == 1 ? "book" : "books")
+            </span>
+            <button type="button" class="round" aria-label="One book more" aria-disabled="@(books >= GoalPace.MostBooks ? "true" : null)" @onclick="() => ChooseAsync(books + 1)">@Icons.Plus</button>
         </div>
     }
     else
     {
         <p class="goal__unset"><strong>@Goal.Finished @(Goal.Finished == 1 ? "book" : "books")</strong> finished so far. Set a goal to see your pace.</p>
-        <button type="button" class="button--primary goal__set" @onclick="() => ChooseNowAsync(GoalPace.FirstGoal(Goal.Finished))">Set a goal</button>
     }
 
     @if (Problem is not null)
     {
-        <p class="hint hint--bad goal__problem" role="alert">@Problem</p>
+        <Problem Reasons="[Problem]" />
     }
-</HeaderMenu>
+
+    <button type="button" class="button @(Goal.Books is null ? "button--primary" : null)"
+            @onclick="() => ChooseNowAsync(Goal.Books is null ? GoalPace.FirstGoal(Goal.Finished) : null)">
+        @(Goal.Books is null ? "Set a goal" : "No goal this year")
+    </button>
+</Popup>
 
 @code {
     /// <summary>The goal as the reader has it on the screen: what they just chose, saved yet or not.</summary>
@@ -84,7 +78,7 @@
     [Parameter, EditorRequired]
     public EventCallback OnClose { get; set; }
 
-    private HeaderMenu? _menu;
+    private Popup? _menu;
 
     /// <summary>What is being typed in the box, which may be no goal at all. Null when nothing is.</summary>
     private string? _draft;

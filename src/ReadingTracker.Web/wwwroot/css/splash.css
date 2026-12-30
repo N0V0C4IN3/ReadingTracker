@@ -1,0 +1,213 @@
+/*
+    The logo, the loading screen, and the opening it becomes (js/opening.js).
+
+    The loading screen is what is on screen while the WebAssembly runtime downloads, before there is an
+    application to render anything: the logo, in the middle, with its marker blinking like a cursor.
+    index.html draws it for the first wait, where js/opening.js plays it, and
+    Components/Settling.razor for every one after.
+*/
+
+:root {
+    /* Its other two are the header's: --header-read and --header-left (css/app.css). */
+    --marker: #f6f3ea;
+}
+
+/* The logo ---------------------------------------------------------------- */
+
+/* Its outlines are in index.html (#wm-reading, #wm-tracker). The box is a little taller than the letters: the marker is. */
+.wordmark {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+.wordmark__read { fill: var(--header-read); }
+.wordmark__left { fill: var(--header-left); }
+.wordmark__marker { fill: var(--marker); }
+
+/* Not here yet, and the light that goes through it (js/opening.js, fromTheMiddle). */
+.wordmark__dim { fill: #284a3c; }
+.wordmark__glow { fill: #4e7c67; }
+/* A shared book's name is not green, and may be in no colour yet. */
+.splash--shared .wordmark__dim { fill: color-mix(in srgb, var(--header-left) 45%, transparent); }
+.splash--shared .wordmark__glow { fill: color-mix(in srgb, var(--header-left) 80%, transparent); }
+
+/* The loading screen ------------------------------------------------------ */
+
+.splash {
+    /* In vw, which a scrollbar turning up halfway does not change: in % the name would step aside. */
+    --name-w: min(460px, 78vw);
+    --name-h: calc(var(--name-w) * 158 / 1311);
+    --middle: 50vh;
+
+    position: relative;
+    min-height: 100vh;
+}
+
+@supports (height: 100dvh) {
+    .splash {
+        --middle: 50dvh;
+    }
+}
+
+.splash__name {
+    position: absolute;
+    top: calc(var(--middle) - var(--name-h) / 2);
+    left: calc(50vw - var(--name-w) / 2);
+    width: var(--name-w);
+    height: var(--name-h);
+}
+
+/* KEEP IN STEP with js/opening.js, which blinks its own. */
+.splash .wordmark__marker {
+    animation: marker-blink 0.9s 0.3s infinite;
+}
+
+/* Come, and only fading away: the welcome page keeps it, unseen. */
+.splash--settling:not([data-waiting]) .wordmark__marker {
+    animation: none;
+}
+
+@keyframes marker-blink {
+    0%, 49.9%  { opacity: 1; }
+    50%, 100%  { opacity: 0.12; }
+}
+
+/*
+    A wait inside the app (Components/Settling.razor), laid over a page that already exists, so it
+    fills the window. Its canvas is the body's own, mesh and all (app.css): a flat fill would be a slab
+    of bare colour down the middle of a book's page while its jacket's colours glide in either side.
+*/
+.splash--settling {
+    position: absolute;
+    inset: 0;
+    /* Over the header, which is the only other thing with a z-index this high: a loading screen
+       with a bar across its top is two screens, and the bar's Sign in button on a page in the
+       middle of signing in is worse than that. */
+    z-index: 25;
+}
+
+/* The opening ------------------------------------------------------------- */
+
+/* The first loading screen, lifted out of #app and laid over it until the name has landed. */
+#opening {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* The page's canvas (app.css). Not quite solid: a browser does not draw a page that is wholly covered,
+   and would draw all of it at once as the name takes off. */
+.opening__ground {
+    position: absolute;
+    inset: 0;
+    opacity: .996;
+}
+
+/* Under it, the page's own logo waits for the one on its way, and the welcome page's curtain is not wanted. Nor
+   is any other wait: a screen reader would hear of the same loading twice. */
+#opening ~ #app .wordmark {
+    opacity: 0;
+}
+
+/* Back in the very frame the opening goes. With reduced motion everything has a transition, if a short one
+   (app.css), and that alone would leave the first picture without a logo. So not visibility either: each of
+   its letters would have a transition of its own. */
+.wordmark {
+    transition: none;
+}
+
+#opening ~ #app :is(.splash, .welcome__curtain) {
+    display: none;
+}
+
+/*
+    The name in pieces, so that it can move (js/opening.js). Measured in the outlines' own units, 100 to
+    the em. The stage stands at the marker; what is left of it is cut off there, and so is what is right,
+    but for .stage__whole.
+*/
+#opening .splash__name {
+    font-size: calc(var(--name-w) / 13.11);
+    line-height: 1;
+}
+
+.stage,
+.stage__lens {
+    position: absolute;
+    inset: 0;
+}
+
+/* Of no size: its letters are placed from where it is moved to. */
+.stage__row {
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+.stage__letters {
+    position: absolute;
+    top: .6em;
+    left: 0;
+    width: 13.11em;
+    height: 1.58em;
+}
+
+.stage__letters svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.stage__left,
+.stage__right,
+.stage__whole {
+    position: absolute;
+    top: -.6em;
+    height: 2.8em;
+}
+
+.stage__left,
+.stage__right {
+    overflow: hidden;
+}
+
+.stage__left {
+    left: -30em;
+    width: 30em;
+}
+
+.stage__right {
+    left: 0;
+    width: 40em;
+}
+
+.stage__left :is(.stage__left, .stage__right),
+.stage__right :is(.stage__left, .stage__right) {
+    top: 0;
+}
+
+/* What is cut on its right is still placed from the cut. */
+.stage__edge {
+    position: absolute;
+    top: 0;
+    left: 30em;
+    height: 100%;
+}
+
+.stage__mark {
+    position: absolute;
+    top: .08em;
+    left: -.045em;
+    width: .09em;
+    height: 1.36em;
+}
+
+.stage__bar {
+    height: 100%;
+    border-radius: .045em;
+    background: var(--marker);
+}

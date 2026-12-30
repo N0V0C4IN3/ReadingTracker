@@ -97,4 +97,12 @@ public class SessionDaysTests
         Assert.Equal(2, SessionDays.Shown(three, all: false, atFirst: 2).Count);
         Assert.False(SessionDays.Folded(four, atFirst: 4));
     }
+
+    [Fact]
+    public void Says_what_a_day_came_to_and_both_units_when_they_cannot_be_added()
+    {
+        Assert.Equal("1 page", SessionDays.Of([Session(0, 1)], Utc)[0].Total);
+        Assert.Equal("12 pages", SessionDays.Of([Session(0, 5), Session(0, 7)], Utc)[0].Total);
+        Assert.Equal("5 pages + 3%", SessionDays.Of([Session(0, 5), Session(0, 3, "Percentage")], Utc)[0].Total);
+    }
 }

@@ -84,8 +84,8 @@ What each source is for, so the next origin goes in the right place:
 - `script-src 'self' 'wasm-unsafe-eval' <hashes>` — the app's own scripts, the .NET runtime
   (WebAssembly needs `wasm-unsafe-eval`), and the page's inline scripts by hash. No
   `unsafe-inline`, no other origin.
-- `style-src 'self' 'unsafe-inline'` — components set `style` attributes (arrival delays, the
-  loading bar), which counts as inline style. Blocking that would need every one rewritten as a
+- `style-src 'self' 'unsafe-inline'` — components set `style` attributes (arrival delays, a
+  progress bar's width), which counts as inline style. Blocking that would need every one rewritten as a
   class; inline *style* is a far smaller risk than inline script, so it is allowed.
 - `img-src 'self'` and the hosts jackets come from: Google Books, Open Library, and the Internet
   Archive, where Open Library sends a browser on to. No other: whoever runs a picture's server sees

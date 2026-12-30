@@ -45,7 +45,7 @@
         <section class="book">
             <BookBack />
             <p class="notice">Sign in to see this book. You will be brought back here.</p>
-            <button type="button" class="button--primary" @onclick="SignIn">Sign in</button>
+            <button type="button" class="button button--primary" @onclick="SignIn">Sign in</button>
         </section>
     </NotAuthorized>
     <Authorized>
@@ -55,7 +55,7 @@
 
             @if (_entry is { } entry)
             {
-                <BookShare BookId="entry.BookId" Title="@entry.Book?.Title" />
+                <BookShare BookId="entry.BookId" Title="@entry.Book?.Title" Cover="@entry.Book?.CoverUrl" />
 
                 @*
                     The reading half draws the head, so the status can stand at its right end,
@@ -78,7 +78,7 @@
             }
             else if (_problem is LibraryUnavailable.NotSignedIn)
             {
-                <p class="notice">Your session has ended. <a href="authentication/login">Sign in again</a> to see this book.</p>
+                <p class="notice">Your session has ended. <SignInLink>Sign in again</SignInLink> to see this book.</p>
             }
             else if (_problem is LibraryUnavailable.GatewayUnreachable)
             {
@@ -100,9 +100,9 @@
                     drawn on top of that is a second, louder answer to a question already
                     answered — and a worse one, because it is the same shape for every book.
 
-                    The Settling above is a different case and stays: it covers the handover
-                    from the runtime's own boot screen, where there is no page yet to speak for
-                    itself, and taking it out would put a blank frame in the middle of that.
+                    The Settling above is a different case and stays: there is no page yet
+                    to speak for itself, and on a first load it is what holds the opening over the
+                    page (js/opening.js) until there is.
 
                     None of the mesh reaches a screen reader, so the wait is still said here.
                 *@

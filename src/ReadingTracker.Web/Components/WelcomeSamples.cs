@@ -22,12 +22,12 @@ public static class WelcomeSamples
         FinishedOn = status == "Finished" ? DateOnly.FromDateTime(DateTime.Today) : null,
     };
 
-    /// <summary>A book being read: how long it is, how far its reader had got, and how much more the slider stands at.</summary>
+    /// <summary>A book being read: how long it is, how far its reader had got, and where the slider stands.</summary>
     public static class Logging
     {
         public const string Title = "Pachinko";
         public const int Pages = 490;
-        public const decimal ReadToday = 34;
+        public const int StoppedAt = 186;
 
         public static AmountRead Read { get; } = AmountRead.Of(new Progress(152, "Pages", 31));
     }

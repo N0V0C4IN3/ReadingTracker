@@ -147,7 +147,7 @@ function attach(sheet, scrim, dotnet) {
     }
 
     // Heard here first, so that it moves with the tap; Blazor hears it too, and finds it on its way.
-    on(sheet, 'click', e => active && e.target.closest('.preview__close') && win.close());
+    on(sheet, 'click', e => active && e.target.closest('.round--x') && win.close());
 
     // With the focus in it, Blazor hears Escape, and puts down a note being written first. Asked before
     // Blazor hears it: the note's box goes at once, and the focus with it.
