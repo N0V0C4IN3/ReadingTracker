@@ -1,0 +1,36 @@
+@using System.Globalization
+@using ReadingTracker.Web.Services
+
+@*
+    A book standing on its card, to be looked at: its jacket on the front, a spine, the edges of
+    its pages, and as thick as it has pages (css/story-book.css). As wide as --jacket says.
+*@
+<div class="tome" aria-hidden="true" style="--thick: @Thick">
+    <span class="tome__shadow"></span>
+    <div class="tome__book">
+        <span class="tome__back"></span>
+        <span class="tome__spine" style="@(Cover is { } cover ? $"--art: {CoverCss.Url(cover)}" : null)"></span>
+        <span class="tome__edge"></span>
+        <span class="tome__front">
+            <StoryJacket Title="@Title" Cover="@Cover" Width="@Width" />
+        </span>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public string? Title { get; set; }
+
+    [Parameter]
+    public string? Cover { get; set; }
+
+    [Parameter]
+    public int? Width { get; set; }
+
+    /// <summary>How long the book is; null, or none, for one of a usual thickness.</summary>
+    [Parameter]
+    public int? Pages { get; set; }
+
+    /// <summary>Against the width of the cover: a novella is thin and a doorstop thick, within what still looks like a book.</summary>
+    private string Thick => Math.Clamp((Pages is > 0 and var pages ? pages : 320) / 2200.0, 0.08, 0.34).ToString("0.###", CultureInfo.InvariantCulture);
+}

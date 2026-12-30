@@ -60,7 +60,8 @@ public sealed record BookDetails(
     IReadOnlyList<string> Authors,
     string? Isbn,
     string? CoverUrl,
-    int? TotalPages);
+    int? TotalPages,
+    IReadOnlyList<string>? Categories = null);
 
 /// <summary>
 /// How much of a book the reader has read, added up from their sessions. <paramref name="AmountRead"/>

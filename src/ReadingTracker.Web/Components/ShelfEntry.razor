@@ -16,12 +16,19 @@
 @*
     A book on hold or dropped is set aside, and looks it: the card goes to black and white — the
     jacket desaturated, the accent turned to grey — so on a shelf of everything the books actually
-    in hand are the ones in colour.
+    in hand are the ones in colour. Those warm as they go on, from the shelf's green to the amber of
+    a finished book (Warmth).
+
+    The first book in hand at the top of a wide shelf is Big: the same card, drawn large (big-card.css),
+    with what BigCard adds.
+
+    A Sample is the same card on the welcome page, with no reader behind it: its status can be picked
+    and Start reading picks one, and everything that would leave the page or ask Library is out of reach.
 *@
-<article class="entry @(Working ? "entry--working" : null) @(Parked ? "entry--parked" : null) @(Finished ? "entry--finished" : null) @(NotBegun ? "entry--unstarted" : null)" style="@CoverVar">
+<article class="entry @(Working ? "entry--working" : null) @(Parked ? "entry--parked" : null) @(Finished ? "entry--finished" : null) @(NotBegun ? "entry--unstarted" : null) @(InHand ? "entry--inhand" : null)" style="@Style">
     @* The cover and the title are the way to the book's own page; the rest of the card stays
        what it was, controls and all, so the link never gets in the way of a tap on them. *@
-    <a class="entry__cover" href="@PageHref" tabindex="-1" aria-hidden="true">
+    <a class="entry__cover" href="@PageHref" inert="@IsSample" tabindex="-1" aria-hidden="true">
         @* Not an error: Catalog simply has no cover for some books, and a broken image icon would
            read as one. Under a jacket the initial is drawn too: it shimmers while the jacket is on
            its way, and is what shows if it never comes (css/covers.css, js/coverArrival.js). *@
@@ -29,6 +36,10 @@
         @if (Entry.Book?.CoverUrl is { } cover)
         {
             <img src="@cover" alt="" loading="lazy" />
+            @if (Big)
+            {
+                <LargerCover Cover="@cover" Width="400" />
+            }
         }
     </a>
 
@@ -44,7 +55,7 @@
     *@
     <div class="entry__body">
         <div class="entry__head">
-            <h3 class="entry__title"><a href="@PageHref">@(Entry.Book?.Title ?? "(catalog unreachable)")</a></h3>
+            <h3 class="entry__title"><a href="@PageHref" inert="@IsSample">@(Entry.Book?.Title ?? "(catalog unreachable)")</a></h3>
 
             @if (Entry.Book is { Authors.Count: > 0 } book)
             {
@@ -70,6 +81,11 @@
                          FinishedOn="Entry.FinishedOn" />
         }
 
+        @if (Big)
+        {
+            <BigCard Entry="Entry" />
+        }
+
         <StatusSelect Entry="Entry" Disabled="Working" OnPick="ChangeStatusAsync" />
 
         <div class="entry__actions">
@@ -78,17 +94,21 @@
                 <LogButton Open="_panel == Panel.Log"
                            Starting="NotBegun"
                            Disabled="Working"
-                           OnClick="() => Toggle(Panel.Log)" />
+                           Inert="IsSample && !NotBegun"
+                           OnClick="LogAsked" />
             }
-            <button type="button" class="link-button" @onclick="ToggleHistoryAsync" disabled="@Working">
+            <button type="button" class="link-button" @onclick="ToggleHistoryAsync" inert="@IsSample" disabled="@Working">
                 History
             </button>
-            <button type="button" class="link-button" @onclick="() => Toggle(Panel.Settings)" disabled="@Working">
+            <button type="button" class="link-button" @onclick="() => Toggle(Panel.Settings)" inert="@IsSample" disabled="@Working">
                 Settings
             </button>
-            <button type="button" class="link-button link-button--danger" @onclick="() => Toggle(Panel.Remove)" disabled="@Working">
-                Remove
-            </button>
+            @if (!IsSample)
+            {
+                <button type="button" class="link-button link-button--danger" @onclick="() => Toggle(Panel.Remove)" disabled="@Working">
+                    Remove
+                </button>
+            }
         </div>
 
         @* Settings says them itself: on a phone its sheet covers this card, and a reason said
@@ -138,6 +158,7 @@
         @if (_panel == Panel.Settings)
         {
             <EntrySettings Entry="Entry"
+                           OnCard
                            Disabled="Working"
                            Reasons="Reasons"
                            OnTrackingMethod="ChangeTrackingMethodAsync"
@@ -181,12 +202,13 @@
             ? Task.CompletedTask
             : base.SetParametersAsync(parameters);
 
-    private static bool NothingNew(ParameterView parameters, LibraryEntry current)
+    private bool NothingNew(ParameterView parameters, LibraryEntry current)
     {
         foreach (var parameter in parameters)
         {
             var same = parameter.Name == nameof(Entry)
                 ? ReferenceEquals(parameter.Value, current)
+                : parameter.Name == nameof(Big) ? parameter.Value is bool big && big == Big
                 : parameter.Value is EventCallback or EventCallback<LibraryEntry>;
 
             if (!same)
@@ -198,10 +220,20 @@
         return true;
     }
 
+    /// <summary>The first book in hand on a wide shelf (<see cref="ShelfView.Large"/>), drawn large across its top.</summary>
+    [Parameter]
+    public bool Big { get; set; }
+
     private Panel _panel = Panel.None;
 
-    /// <summary>The jacket's address as a custom property, for the band a phone draws across the card's top.</summary>
-    private string? CoverVar => Entry.Book?.CoverUrl is { } cover ? $"--cover: {CoverCss.Url(cover)}" : null;
+    private bool InHand => Entry.Status == "Reading";
+
+    /// <summary>The jacket's address, for the band a phone draws across the card's top, and the colour a book in hand has got to.</summary>
+    private string Style => string.Join("; ", new[]
+    {
+        Entry.Book?.CoverUrl is { } cover ? $"--cover: {CoverCss.Url(cover)}" : null,
+        InHand ? $"--warmth: {Warmth.Of(Entry.AmountRead.PercentComplete)}" : null,
+    }.OfType<string>());
 
     /// <summary>Whether a correction form is open in the history, which then shows the reasons itself.</summary>
     private bool _correcting;
@@ -227,6 +259,18 @@
     private string Initial => (Entry.Book?.Title ?? "?").Trim() is { Length: > 0 } title
         ? title[..1].ToUpperInvariant()
         : "?";
+
+    /// <summary>Opens the log form, or closes it. A sample has nobody to log for: Start reading only says the book is being read.</summary>
+    private Task LogAsked()
+    {
+        if (IsSample)
+        {
+            return ChangeStatusAsync("Reading");
+        }
+
+        Toggle(Panel.Log);
+        return Task.CompletedTask;
+    }
 
     private void Toggle(Panel panel)
     {

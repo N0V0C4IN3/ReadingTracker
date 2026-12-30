@@ -1,5 +1,4 @@
 using System.Net.Http.Json;
-using System.Text.Json;
 using Microsoft.JSInterop;
 
 namespace ReadingTracker.Web.Services;
@@ -109,34 +108,8 @@ public sealed class DevSignInSession(HttpClient httpClient, IJSRuntime jsRuntime
     private void Hold(string? token) =>
         ReaderId = ReaderIdOf(token);
 
-    /// <summary>
-    /// The reader id inside a token, read straight out of the payload without verifying anything.
-    /// That is not a shortcut: the Gateway verifies the token on every single request, and this
-    /// value is only ever used to put a name on the screen.
-    /// </summary>
-    private static string? ReaderIdOf(string? token)
-    {
-        if (token?.Split('.') is not { Length: 3 } parts)
-        {
-            return null;
-        }
-
-        var payload = parts[1].Replace('-', '+').Replace('_', '/');
-        payload = payload.PadRight(payload.Length + ((4 - (payload.Length % 4)) % 4), '=');
-
-        try
-        {
-            using var document = JsonDocument.Parse(Convert.FromBase64String(payload));
-
-            return document.RootElement.TryGetProperty("sub", out var subject)
-                ? subject.GetString()
-                : null;
-        }
-        catch (Exception exception) when (exception is FormatException or JsonException)
-        {
-            return null;
-        }
-    }
+    private static string? ReaderIdOf(string? token) =>
+        TokenClaims.Of(token) is { } claims && claims.TryGetProperty("sub", out var subject) ? subject.GetString() : null;
 
     private sealed record MintedToken(string? IdToken);
 }

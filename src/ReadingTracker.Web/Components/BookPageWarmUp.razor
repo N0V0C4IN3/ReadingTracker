@@ -90,7 +90,7 @@
         // The Book page's heavy pieces, one per step. A new one on the page belongs here too.
         RenderFragment[] pieces =
         [
-            @<text><StatusSelect Entry="entry" /><PaceStripe Entry="entry" Sessions="sessions" /></text>,
+            @<text><StatusSelect Entry="entry" /><PaceStripe Entry="entry" Sessions="sessions" /><BookFigures Entry="entry" Sessions="sessions" /></text>,
             @<PagesChart Sessions="sessions" />,
             @<SessionHistory Sessions="sessions" Unit="Pages" OnCorrectDay="(_, _) => Task.FromResult(false)" OnDeleteDay="_ => Task.CompletedTask" />,
             @<BookAbout Book="book" Facts="Book.EditionFacts(entry).ToList()" Foldable />,

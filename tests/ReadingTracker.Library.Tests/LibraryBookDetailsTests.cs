@@ -22,6 +22,7 @@ public sealed class LibraryBookDetailsTests(LibraryApiFixture fixture)
         Assert.Equal(["Ursula K. Le Guin"], entry.Book.Authors);
         Assert.Equal("https://example.test/cover.jpg", entry.Book.CoverUrl);
         Assert.Equal(304, entry.Book.TotalPages);
+        Assert.Equal(["Fiction", "Science Fiction"], entry.Book.Categories);
     }
 
     [Fact]
@@ -163,11 +164,12 @@ public sealed class LibraryBookDetailsTests(LibraryApiFixture fixture)
           "authors": ["Ursula K. Le Guin"],
           "isbn": "9780380014422",
           "coverUrl": "https://example.test/cover.jpg",
-          "totalPages": 304
+          "totalPages": 304,
+          "categories": ["Fiction", "Science Fiction"]
         }
         """;
 
     private sealed record Entry(Guid Id, Guid BookId, string Status, BookDetails? Book);
 
-    private sealed record BookDetails(string Title, IReadOnlyList<string> Authors, string? CoverUrl, int? TotalPages);
+    private sealed record BookDetails(string Title, IReadOnlyList<string> Authors, string? CoverUrl, int? TotalPages, IReadOnlyList<string> Categories);
 }

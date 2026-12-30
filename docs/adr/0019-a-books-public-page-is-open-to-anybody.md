@@ -16,9 +16,10 @@ nothing of any shelf can reach it.
   and the cover endpoint. Searching, listing Books, adding one, and all of Library still need a
   sign-in.
 - **The jacket comes through the cover endpoint**, which fetches only from the two hosts covers
-  come from. A Book entered by hand stores whatever cover address its Reader typed, and loaded
-  from there it would tell that server of everybody the link is sent to. The page's colours are
-  read from the same bytes, which the browser has kept.
+  come from, and Open Library's own collections on the Internet Archive when it is sent on
+  there, and hands on only plain pictures. Loaded from there by
+  the browser itself, it would tell those hosts of everybody the link is sent to. The page's colours
+  are read from the same bytes, which the browser has kept.
 - **The page asks with no token**, even when somebody is signed in: a stale one would be refused,
   and a page anybody may see should not tell a reader their session has ended.
 - **A wrong token is still refused.** A caller who sends none may read these; one whose token does
@@ -49,7 +50,9 @@ cap), and pacing by address bounds what anybody can do with it.
   UUIDv7: 74 random bits, after the time the Book was first stored, which they do give away).
 - What they open is what the provider published, except for a Book entered by hand: its title,
   authors and description are what its Reader typed, shown on this app's address to whoever they
-  send it to. Its cover, if it is not from a cover host, is not shown.
+  send it to. Its cover can only be from a cover host. It could once be from anywhere, and a
+  signed-in reader's browser loaded it from there, which told that server who was looking: now
+  Catalog refuses any other, and the site's Content-Security-Policy loads none.
 - The first visit to a Book whose longer details were never asked for makes Catalog ask the
   provider for them, on a visitor's request. Each Book is asked for once, then kept.
 - The cover endpoint fetches for anybody, up to 60 covers of at most 2 MB a minute per address.

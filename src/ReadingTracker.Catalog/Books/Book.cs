@@ -87,7 +87,8 @@ public sealed record ListedBook(
     int? TotalPages,
     BookSource Source,
     string? ExternalId,
-    DateTimeOffset? DetailsLookedAt)
+    DateTimeOffset? DetailsLookedAt,
+    List<string> Categories)
 {
     /// <inheritdoc cref="Book.AwaitsDetails"/>
     public bool AwaitsDetails => Book.Awaits(DetailsLookedAt, Source, ExternalId);

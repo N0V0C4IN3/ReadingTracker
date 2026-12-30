@@ -94,5 +94,7 @@ public class SessionDaysTests
         Assert.Equal(4, SessionDays.Shown(four, all: true).Count);
         Assert.False(SessionDays.Folded(three));
         Assert.Equal(3, SessionDays.Shown(three, all: false).Count);
+        Assert.Equal(2, SessionDays.Shown(three, all: false, atFirst: 2).Count);
+        Assert.False(SessionDays.Folded(four, atFirst: 4));
     }
 }

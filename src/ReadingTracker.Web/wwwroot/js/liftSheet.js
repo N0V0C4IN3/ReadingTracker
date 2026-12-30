@@ -2,8 +2,8 @@
 // the keyboard. On iOS the keyboard comes up over the layout viewport without shrinking it, so a
 // sheet pinned to its foot is pinned under the keyboard, minutes box and all; the sheet is lifted
 // by however much of the layout viewport lies below the part that can be seen. On Android the page
-// asks the keyboard to shrink the viewport instead (interactive-widget in index.html), and the
-// lift comes out as nothing. The search dock does the same for itself: see sheet.js.
+// asks the keyboard to shrink the viewport instead (interactive-widget in index.html, which asks iOS not to), and the
+// lift comes out as nothing. The sheets that are dragged do the same for themselves: see sheet.js.
 //
 // Worked out a frame after the event that asked, when the window and the visual viewport have
 // both settled: measured between the two, the lift is a keyboard's worth of nothing.

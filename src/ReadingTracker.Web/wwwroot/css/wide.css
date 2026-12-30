@@ -1,0 +1,405 @@
+/*
+    A wide window, 1200px and up: the one breakpoint the shelf, a book, Devices, Your stats and the
+    import widen at. Services/WideScreen.cs asks the same, for what a stylesheet cannot do alone. Below
+    it every page is as it is in app.css. Each page's width is set here, once, for all of them.
+
+    The big card is big-card.css, and a book's page book-wide.css.
+*/
+@media (min-width: 1200px) {
+    header {
+        padding: 16px max(48px, (100% - 1640px) / 2);
+    }
+
+    .account__monogram {
+        width: 36px;
+        height: 36px;
+    }
+
+    .goal__track {
+        height: 6px;
+    }
+
+    main:has(> .shelf-kept:not([hidden]) .shelf, .book--wide, .devices, .stats, .import) {
+        max-width: calc(1640px + 96px);
+        padding: 34px 48px 70px;
+    }
+
+    /* The shelf: the tabs and the year's goal in a rail, the books beside it. */
+
+    /* Room for the rail is the whole page's to keep, search results and all: kept by the shelf alone, it
+       stood as a gap between a search that finds nothing there and the library's results. */
+    .shelf-kept:has(> .shelf) {
+        min-height: 35rem;
+    }
+
+    .shelf {
+        position: relative;
+        padding-left: 276px;
+    }
+
+    .shelf-kept:has(> .shelf) > .search {
+        margin-top: 32px;
+        margin-left: 276px;
+    }
+
+    .shelf-kept:has(> .search) > .shelf > .empty {
+        margin-bottom: 0;
+    }
+
+    .shelf__heading:has(> .filters, > .goal--ring) {
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 2;
+        width: 236px;
+        gap: 22px;
+        margin: 0;
+    }
+
+    .shelf .shelf__heading h1 {
+        font-size: 38px;
+        line-height: 1.05;
+    }
+
+    .shelf .filters {
+        flex-direction: column;
+        gap: 3px;
+    }
+
+    .shelf .chip {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 14px;
+        border-radius: 10px;
+        font-size: 15.5px;
+        font-weight: 600;
+        color: var(--ink);
+        background: none;
+    }
+
+    .shelf .chip:hover:not(:disabled) {
+        background: var(--fill);
+    }
+
+    .chip__count {
+        font-weight: 500;
+        color: var(--ink-soft);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .shelf .chip--on,
+    .shelf .chip--on:hover:not(:disabled) {
+        background: var(--amber);
+        color: var(--amber-ink);
+    }
+
+    .shelf .chip--on .chip__count {
+        color: inherit;
+    }
+
+    /* The rail's ring says the goal here. */
+    body:has(.shelf-kept:not([hidden]) .goal--ring) header .goal {
+        display: none;
+    }
+
+    .goal--ring {
+        margin: 0;
+    }
+
+    .goal--ring .goal__badge {
+        width: 100%;
+        gap: 16px;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--card-shelf);
+        text-align: left;
+    }
+
+    .goal--ring .goal__badge:is(:hover:not(:disabled), [aria-expanded="true"]) {
+        border-color: var(--line-strong);
+        background: var(--card);
+    }
+
+    .goal--ring .goal__badge > svg {
+        flex: none;
+        width: 74px;
+    }
+
+    .goal--ring .goal__badge circle {
+        fill: none;
+        stroke: rgb(255 255 255 / 15%);
+        stroke-width: 8;
+    }
+
+    .goal--ring .goal__badge .goal__done {
+        stroke: var(--amber);
+        stroke-linecap: round;
+        transform: rotate(-90deg);
+        transform-origin: 50% 50%;
+    }
+
+    .goal--ring .goal__badge text {
+        fill: #fff;
+        font: 900 24px var(--serif);
+    }
+
+    .goal__words {
+        display: grid;
+        gap: 3px;
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 1.35;
+        color: var(--ink-soft);
+    }
+
+    .goal__words b {
+        font-size: 15.5px;
+        font-weight: 700;
+        color: var(--ink);
+    }
+
+    .goal--ring .header-menu {
+        left: 0;
+        right: auto;
+        width: 340px;
+    }
+
+    .shelf .search-row {
+        margin: 0 0 20px;
+    }
+
+    .shelf .search__field input {
+        min-height: 44px;
+    }
+
+    .shelf .hint-line {
+        margin-top: -8px;
+    }
+
+    .shelf .entries {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(470px, 100%), 1fr));
+        gap: 14px;
+    }
+
+    .shelf .entries > .group--shelf {
+        grid-column: 1 / -1;
+        margin-top: 12px;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: .06em;
+        color: var(--ink);
+    }
+
+    .shelf .entries > .group--shelf:first-child {
+        margin-top: 0;
+    }
+
+    .shelf .entry-slot:not(.entry-slot--big) .entry__actions {
+        gap: 0;
+        flex-wrap: nowrap;
+    }
+
+    .shelf .entry-slot:not(.entry-slot--big) .entry__actions > * {
+        padding-inline: 8px;
+        white-space: nowrap;
+    }
+
+    /* A card with something open in it grows alone, not with its neighbour. */
+    .shelf .entries:has(> .entry-slot:not(.entry-slot--big) > .entry > .entry__body > :is(.panel, .history-sheet, .entry__reasons)) {
+        align-items: start;
+    }
+
+    /* Every small card is as tall as one whose title takes two lines, so that none changes its height when a
+       neighbour's title wraps or something opens; the room goes over the figure, and a row's bars line up. */
+    .shelf .entry-slot:not(.entry-slot--big) > .entry {
+        min-height: 198px;
+    }
+
+    .shelf .entry-slot:not(.entry-slot--big) > .entry > .entry__body {
+        grid-template-rows: 1fr;
+    }
+
+    /* What opens in a small card runs across its foot, under the jacket, as on the big one: the body has no
+       box then, and its margins are the padding it had. */
+    .shelf .entry-slot:not(.entry-slot--big) > .entry:has(> .entry__body > :is(.panel, .history-sheet, .entry__reasons)) {
+        display: grid;
+        grid-template-columns: 8.25rem minmax(0, 1fr) auto;
+        grid-template-rows: 1fr;
+        align-items: start;
+
+        > .entry__cover {
+            grid-column: 1;
+            grid-row: 1 / span 5;
+            align-self: stretch;
+            min-height: 196px;
+            border-bottom-right-radius: var(--radius-sm);
+            border-bottom-left-radius: 0;
+        }
+
+        > .entry__body {
+            display: contents;
+        }
+
+        > .entry__body > * {
+            grid-column: 2 / -1;
+        }
+
+        .entry__head {
+            grid-column: 2;
+            grid-row: 1;
+            margin: 1.1rem 0 0 1.3rem;
+        }
+
+        .entry__status {
+            grid-column: 3;
+            grid-row: 1;
+            margin: 1.1rem 1.3rem 0 1rem;
+        }
+
+        .progress__figure {
+            grid-column: 2 / -1;
+            grid-row: 2;
+            margin: .55rem 1.3rem 0;
+        }
+
+        .progress__track {
+            grid-column: 2 / -1;
+            grid-row: 3;
+            margin: .55rem 1.3rem 0;
+        }
+
+        .progress__device {
+            grid-column: 2 / -1;
+            grid-row: 4;
+            margin: .55rem 1.3rem 0;
+        }
+
+        .entry__actions {
+            grid-row: 5;
+            margin: .65rem 1.3rem 1.1rem .7rem;
+        }
+
+        > .entry__body > :is(.panel, .history-sheet, .entry__reasons) {
+            grid-column: 1 / -1;
+            margin: 14px;
+        }
+
+        .history-sheet {
+            padding: 14px 16px;
+            border-radius: var(--radius-sm);
+            background: rgb(0 0 0 / 18%);
+        }
+    }
+
+    .shelf .settings__grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .shelf .settings__label {
+        font-size: 13.5px;
+        letter-spacing: 0;
+        text-transform: none;
+        color: var(--ink-soft);
+    }
+
+    .shelf .settings__item .hint {
+        font-size: 13px;
+    }
+
+    .shelf .settings__pages {
+        gap: 6px;
+    }
+
+    .shelf .settings__pages > button {
+        height: 36px;
+        padding-block: 0;
+    }
+
+    .shelf .settings__pages input {
+        width: 3.9rem;
+        height: 36px;
+        padding: 0 4px;
+    }
+
+    .shelf .settings__item > :is(.settings__find, .tracking),
+    .shelf .settings__item .status__trigger,
+    .shelf .settings__pages > * {
+        min-height: 36px;
+        box-sizing: border-box;
+    }
+
+    .shelf .entry-slot--big .settings__item .hint {
+        color: #c6d0ca;
+    }
+
+    /* While it loads: the big card's outline, then ordinary ones. */
+    .shelf .entries--pending > .entry--pending:first-child {
+        grid-column: 1 / -1;
+        min-height: 300px;
+    }
+
+    .shelf .entries--pending > .entry--pending:first-child .entry__cover {
+        width: 200px;
+    }
+
+    /* A row of figures, each a number over its label, on the big card and on the Book page. The label
+       holds the width, so a number that comes late moves nothing: until then it is there and not seen. */
+    .figures {
+        display: flex;
+        margin: 0;
+    }
+
+    .figures div {
+        display: flex;
+        flex-direction: column-reverse;
+    }
+
+    .figures :is(dt, dd) {
+        margin: 0;
+        white-space: nowrap;
+    }
+
+    .figures dt {
+        font-size: 14px;
+        font-weight: 500;
+        color: #dfe7e2;
+    }
+
+    .figures dd {
+        font-size: 21px;
+        font-weight: 700;
+        line-height: 1.35;
+        font-variant-numeric: tabular-nums;
+        transition: color 240ms var(--ease);
+    }
+
+    .figures .is-coming dd {
+        color: transparent;
+    }
+
+    /* Devices: the form at the left, the devices at the right. */
+    .devices {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+        grid-template-rows: repeat(5, auto) 1fr;
+        column-gap: 56px;
+        align-items: start;
+    }
+
+    .devices > * {
+        grid-column: 1;
+    }
+
+    main:has(> .devices) > :not(.devices) {
+        max-width: calc((100% - 56px) / 2.15);
+    }
+
+    .devices > :is(.entries, .empty) {
+        grid-column: 2;
+        grid-row: 1 / span 6;
+    }
+}

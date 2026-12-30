@@ -15,6 +15,16 @@ export function canShare() {
     return phone() && typeof navigator.share === 'function';
 }
 
+/** Whether the share menu takes this picture (js/poster.js): on a phone, and in a browser that shares files. */
+export function canSharePicture(file) {
+    return canShare() && !!navigator.canShare?.({ files: [file] });
+}
+
+/** Opens the share menu with a picture: as share does with a link. */
+export function sharePicture(file) {
+    return offer({ files: [file] });
+}
+
 /** Copies the link, then opens the share menu where there is one: { copied, shared }. */
 export async function send(url, title) {
     const copied = await copy(url);
@@ -22,9 +32,13 @@ export async function send(url, title) {
 }
 
 /** Opens the share menu: "shared", "cancelled", or "blocked" when it was not straight after a tap. */
-export async function share(url, title) {
+export function share(url, title) {
+    return offer({ url, title });
+}
+
+async function offer(what) {
     try {
-        await navigator.share({ url, title });
+        await navigator.share(what);
         return 'shared';
     } catch (error) {
         return error?.name === 'AbortError' ? 'cancelled' : 'blocked';
