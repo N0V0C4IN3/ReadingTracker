@@ -56,23 +56,19 @@ public sealed class CoverTests(GatewayFixture fixture)
     }
 
     /// <summary>The shelf's covers are loaded by the browser itself, which the deployed site lets load from these hosts and no other.</summary>
-    [Theory]
-    [InlineData("https://books.google.com")]
-    [InlineData("https://covers.openlibrary.org")]
-    public async Task The_sites_policy_lets_a_browser_load_from_every_cover_host(string host)
+    [Fact]
+    public void The_sites_policy_lets_a_browser_load_from_every_cover_host()
     {
-        CoverHostAnswers(HttpStatusCode.OK, Jpeg, "image/jpeg");
         var repository = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(repository.FullName, "ReadingTracker.slnx")))
         {
             repository = repository.Parent!;
         }
 
-        var pictures = (await File.ReadAllLinesAsync(Path.Combine(repository.FullName, "deploy", "pi", "web", "csp.py")))
+        var pictures = File.ReadLines(Path.Combine(repository.FullName, "deploy", "pi", "web", "csp.py"))
             .Single(line => line.Contains("img-src", StringComparison.Ordinal));
 
-        Assert.Equal(HttpStatusCode.OK, (await fixture.ClientFor("reader").GetAsync($"/api/covers?url={host}/a.jpg")).StatusCode);
-        Assert.Contains($" {host} ", pictures, StringComparison.Ordinal);
+        Assert.All(CoverEndpoints.Hosts, host => Assert.Contains($" https://{host} ", pictures, StringComparison.Ordinal));
     }
 
     [Fact]

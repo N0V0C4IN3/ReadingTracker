@@ -32,7 +32,7 @@ public static partial class CoverEndpoints
     /// Where covers come from. The same hosts are in Catalog's CoverAddress, for one typed in by hand,
     /// and in the site's <c>img-src</c> (deploy/pi/web/csp.py).
     /// </summary>
-    private static readonly HashSet<string> Hosts = new(StringComparer.OrdinalIgnoreCase)
+    public static readonly IReadOnlySet<string> Hosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         "books.google.com",
         "covers.openlibrary.org",
