@@ -54,4 +54,26 @@ public class ShelfViewTests
         Assert.Empty(ShelfView.OnTab(null, null));
         Assert.Empty(ShelfView.Matching(null, "dune"));
     }
+
+    [Fact]
+    public void The_large_card_is_the_first_book_in_hand_and_none_in_a_search()
+    {
+        var first = Entry("Dune");
+        var inOrder = ShelfView.OnTab([Entry("Piranesi", "WantToRead"), first, Entry("Emma")], null);
+
+        Assert.Equal(first, ShelfView.Large(inOrder, searching: false));
+        Assert.Null(ShelfView.Large(inOrder, searching: true));
+        Assert.Null(ShelfView.Large(ShelfView.OnTab(inOrder, "WantToRead"), searching: false));
+    }
+
+    [Fact]
+    public void A_tab_counts_what_is_under_it()
+    {
+        LibraryEntry[] shelf = [Entry("Dune"), Entry("Emma"), Entry("Piranesi", "WantToRead")];
+
+        Assert.Equal(3, ShelfView.CountOn(shelf, null));
+        Assert.Equal(2, ShelfView.CountOn(shelf, "Reading"));
+        Assert.Equal(0, ShelfView.CountOn(shelf, "Dropped"));
+        Assert.Equal(0, ShelfView.CountOn(null, null));
+    }
 }

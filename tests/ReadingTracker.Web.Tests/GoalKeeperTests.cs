@@ -38,23 +38,28 @@ public sealed class GoalKeeperTests
     }
 
     private readonly Library _library = new();
+    private readonly ShelfChanges _shelf = new();
     private readonly List<TaskCompletionSource> _waits = [];
 
     /// <summary>A keeper that has been told of a goal of 24, and whose waits end only when the test says so.</summary>
     private async Task<GoalKeeper> KeeperAsync(int? books = 24)
     {
-        var http = new HttpClient(_library) { BaseAddress = new Uri("https://gateway.test/") };
-        var keeper = new GoalKeeper(new GatewayLibraryClient(http, new ShelfChanges(), TimeProvider.System), () =>
-        {
-            _waits.Add(new TaskCompletionSource());
-            return _waits[^1].Task;
-        });
-
+        var keeper = Keeper();
         var loading = keeper.LoadAsync();
         await _library.AnswerAsync(0, books);
         await loading;
         _library.Asked.Clear();
         return keeper;
+    }
+
+    private GoalKeeper Keeper()
+    {
+        var http = new HttpClient(_library) { BaseAddress = new Uri("https://gateway.test/") };
+        return new GoalKeeper(new GatewayLibraryClient(http, _shelf, TimeProvider.System), _shelf, () =>
+        {
+            _waits.Add(new TaskCompletionSource());
+            return _waits[^1].Task;
+        });
     }
 
     [Fact]
@@ -201,6 +206,40 @@ public sealed class GoalKeeperTests
     }
 
     [Fact]
+    public async Task A_count_that_came_during_a_clear_stays_when_none_follows_it()
+    {
+        var keeper = await KeeperAsync();
+
+        var clearing = keeper.ChooseNowAsync(null);
+        var counting = keeper.LoadAsync();
+        await _library.AnswerAsync(1, 24, finished: 15);
+        await counting;
+        await _library.AnswerAsync(0, HttpStatusCode.NoContent);
+        await _library.AnswerAsync(2, HttpStatusCode.ServiceUnavailable);
+        await clearing;
+
+        Assert.Equal((null, 15), (keeper.Shown!.Books, keeper.Shown.Finished));
+    }
+
+    [Fact]
+    public async Task A_save_of_the_last_readers_does_not_land_on_the_next()
+    {
+        var keeper = Keeper();
+        var first = keeper.StartAsync("a");
+        await _library.AnswerAsync(0, 24);
+        await first;
+
+        var saving = keeper.ChooseNowAsync(30);
+        var second = keeper.StartAsync("b");
+        await _library.AnswerAsync(2, 12, finished: 2);
+        await second;
+        await _library.AnswerAsync(1, 30);
+        await saving;
+
+        Assert.Equal((12, 2), (keeper.Shown!.Books, keeper.Shown.Finished));
+    }
+
+    [Fact]
     public async Task An_older_answer_never_lands_over_a_newer_one()
     {
         var keeper = await KeeperAsync();
@@ -211,5 +250,61 @@ public sealed class GoalKeeperTests
         await Task.WhenAll(loads);
 
         Assert.Equal(16, keeper.Shown!.Finished);
+    }
+
+    [Fact]
+    public async Task Two_who_show_it_ask_once_and_both_hear_the_answer()
+    {
+        var keeper = Keeper();
+        var heard = 0;
+        keeper.Changed += () => heard++;
+
+        Task[] starts = [keeper.StartAsync("a"), keeper.StartAsync("a")];
+        await _library.AnswerAsync(0, 24);
+        await Task.WhenAll(starts);
+
+        Assert.Single(_library.Asked);
+        Assert.Equal((24, 1), (keeper.Shown!.Books, heard));
+    }
+
+    [Fact]
+    public async Task Started_it_asks_again_when_the_shelf_changes_until_it_is_put_away()
+    {
+        var keeper = Keeper();
+        var starting = keeper.StartAsync("a");
+        await _library.AnswerAsync(0, 24, finished: 14);
+        await starting;
+
+        var heard = new TaskCompletionSource();
+        keeper.Changed += heard.SetResult;
+        _shelf.Announce();
+        await _library.AnswerAsync(1, 24, finished: 15);
+        await heard.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(15, keeper.Shown!.Finished);
+
+        keeper.Dispose();
+        _shelf.Announce();
+        Assert.Equal(2, _library.Asked.Count);
+    }
+
+    [Fact]
+    public async Task Another_reader_signed_in_starts_from_nothing_of_the_last_ones()
+    {
+        var keeper = Keeper();
+        var first = keeper.StartAsync("a");
+        await _library.AnswerAsync(0, 24, finished: 14);
+        await first;
+        var choice = keeper.ChooseAsync(30);
+
+        var second = keeper.StartAsync("b");
+        Assert.Null(keeper.Shown);
+
+        _waits[0].SetResult();
+        await choice;
+        Assert.Empty(_library.Changes);
+
+        await _library.AnswerAsync(1, 12, finished: 2);
+        await second;
+        Assert.Equal((12, 2), (keeper.Shown!.Books, keeper.Shown.Finished));
     }
 }

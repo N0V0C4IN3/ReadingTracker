@@ -5,9 +5,9 @@
 
 @*
     A book's Quotes: the passages the reader sent from their device (ADR-0017), opened from the
-    Book page. It is the search result's sheet (.preview) — from the right on a wide screen, up
-    from the foot on a phone, dragged between a peek, the half and nearly all of it (js/sheet.js)
-    — so it arrives, layers and leaves the way that one does. What is inside is css/quotes.css.
+    Book page. On a wide screen it is the search result's sheet (.preview), from the right. On a
+    phone it is a window like the search's, of one size, slid up over the page and followed by the
+    finger (js/quotesWindow.js), whose classes are the script's to give. What is inside is css/quotes.css.
 
     A map of the book heads it: a pin where each Quote falls and a faint mark at the Bookmark. It
     stands above the list rather than in its scroll, so the list never runs under it. Under it
@@ -20,17 +20,18 @@
     once, as a day of History is.
 *@
 
-<button type="button" class="preview__scrim" tabindex="-1" aria-hidden="true" @onclick="CloseAsync"></button>
-<aside class="preview preview--half preview--quotes" role="dialog" aria-modal="true" aria-labelledby="@_titleId" @onkeydown="CloseOnEscape" @ref="_sheetEl">
-    <button type="button" class="search__grip" aria-label="Resize the quotes"></button>
+<button type="button" class="preview__scrim" tabindex="-1" aria-hidden="true" @onclick="CloseAsync" @ref="_scrim"></button>
+<aside class="preview preview--quotes" role="dialog" aria-modal="true" aria-labelledby="@_titleId" @onkeydown="CloseOnEscape" @ref="_sheetEl">
+    <canvas class="sliding__tint" width="60" height="120" aria-hidden="true"></canvas>
+    <i class="sliding__grip" aria-hidden="true"></i>
     <div class="preview__bar">
-        @* On a phone the title drags the sheet with the grip (js/sheet.js): it is what a thumb takes hold of. *@
-        <div class="quotes__title" data-sheet-handle>
+        <div class="quotes__title">
             <h2 class="group" id="@_titleId">Quotes <span>@Quotes.Count</span></h2>
             <span class="quotes__caption">Where they fall in @(Entry.Book?.Title ?? "the book")</span>
         </div>
         <button type="button" class="preview__close" aria-label="Close" @ref="_close" @onclick="CloseAsync">
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+            <svg class="quotes__down" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" /></svg>
+            <svg class="quotes__cross" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
         </button>
     </div>
 
@@ -167,6 +168,8 @@
 
     private ElementReference _close;
     private ElementReference _sheetEl;
+    private ElementReference _scrim;
+    private DotNetObjectReference<QuoteSheet>? _self;
     private ElementReference _noteBox;
     private IJSObjectReference? _sheet;
     private IJSObjectReference? _reveal;
@@ -182,15 +185,24 @@
     }
 
     /// <summary>
-    /// Focus goes to Close when the sheet opens, as the search result's does, and on a phone the
-    /// sheet is made draggable, opening at the half. A Quote just opened is brought into view, and
-    /// a note box just opened takes the cursor.
+    /// Focus goes to Close when the sheet opens, as the search result's does. A Quote just opened is
+    /// brought into view, and a note box just opened takes the cursor.
     /// </summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
-            await _close.FocusAsync();
+            // First, with nothing waited for: it is placed and moving before it is seen.
+            _self = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("readingTracker.quotes.attach", _sheetEl, _scrim, _self);
+
+            if (_opened is { } on && _rows.TryGetValue(on.Quote, out var first)
+                && await JS.InvokeAsync<bool>("readingTracker.quotes.reveal", first.Element, true))
+            {
+                _after = After.Nothing;
+            }
+
+            await _close.FocusAsync(preventScroll: true);
             var sheet = await JS.InvokeAsync<IJSObjectReference>("import", "./js/sheet.js");
             var reveal = await JS.InvokeAsync<IJSObjectReference>("import", "./js/reveal.js");
 
@@ -202,7 +214,6 @@
             }
 
             (_sheet, _reveal) = (sheet, reveal);
-            await _sheet.InvokeVoidAsync("attach", _sheetEl, "default");
         }
 
         var after = _after;
@@ -210,11 +221,14 @@
 
         if (after is After.FocusNote)
         {
-            await _noteBox.FocusAsync();
+            await _noteBox.FocusAsync(preventScroll: true);
         }
         else if (after is After.Reveal && _opened is { } opened && _rows.TryGetValue(opened.Quote, out var row) && _reveal is not null)
         {
-            await _reveal.InvokeVoidAsync("reveal", row.Element);
+            if (!await JS.InvokeAsync<bool>("readingTracker.quotes.reveal", row.Element, false))
+            {
+                await _reveal.InvokeVoidAsync("reveal", row.Element);
+            }
         }
     }
 
@@ -375,6 +389,17 @@
     /// <summary>Closed by the reader: focus goes back to what opened the sheet, as the edition search's does.</summary>
     private async Task CloseAsync()
     {
+        // On a phone it slides out first, and says when it has (Dismissed).
+        if (!await JS.InvokeAsync<bool>("readingTracker.quotes.close"))
+        {
+            await Dismissed();
+        }
+    }
+
+    /// <summary>The phone's window has slid out.</summary>
+    [JSInvokable]
+    public async Task Dismissed()
+    {
         if (_sheet is not null)
         {
             await _sheet.InvokeVoidAsync("focusOpener", OpenerId);
@@ -406,9 +431,11 @@
 
         try
         {
+            await JS.InvokeVoidAsync("readingTracker.quotes.detach");
+            _self?.Dispose();
+
             if (_sheet is not null)
             {
-                await _sheet.InvokeVoidAsync("detach", _sheetEl, true);
                 await _sheet.DisposeAsync();
             }
 

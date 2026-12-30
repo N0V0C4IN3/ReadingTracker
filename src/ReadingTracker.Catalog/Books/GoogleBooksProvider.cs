@@ -109,7 +109,7 @@ public sealed class GoogleBooksProvider(HttpClient httpClient, IOptions<GoogleBo
             Title: info?.Title ?? string.Empty,
             Authors: info?.Authors ?? [],
             Isbn: PreferredIsbn(info?.IndustryIdentifiers) ?? searchedIsbn,
-            CoverUrl: info?.ImageLinks?.Thumbnail ?? info?.ImageLinks?.SmallThumbnail,
+            CoverUrl: CoverAddress.Plain(info?.ImageLinks?.Thumbnail ?? info?.ImageLinks?.SmallThumbnail),
             // Google says 0 when it does not know; that is no page count, not a short book.
             TotalPages: info?.PageCount is > 0 and var pages ? pages : null,
             Source: BookSource.GoogleBooks,

@@ -47,17 +47,17 @@ public static class SessionDays
             .ToList();
 
     /// <summary>
-    /// The days to show: all of them when asked, otherwise the latest <see cref="ShownAtFirst"/>.
+    /// The days to show: all of them when asked, otherwise the latest <paramref name="atFirst"/>.
     /// Whether there is anything to ask for is whether there are more days than that.
     /// </summary>
-    public static IReadOnlyList<SessionDay> Shown(IReadOnlyList<SessionDay> days, bool all) =>
-        all || !Folded(days) ? days : days.Take(ShownAtFirst).ToList();
+    public static IReadOnlyList<SessionDay> Shown(IReadOnlyList<SessionDay> days, bool all, int atFirst = ShownAtFirst) =>
+        all || !Folded(days, atFirst) ? days : days.Take(atFirst).ToList();
 
     /// <summary>The days read: how many of the reader's days have at least one of these sessions.</summary>
     public static int Count(IEnumerable<ReadingSessionView> sessions, TimeZoneInfo zone) =>
         sessions.Select(session => ReaderDays.Of(session.OccurredAt, zone)).Distinct().Count();
 
-    public static bool Folded(IReadOnlyList<SessionDay> days) => days.Count > ShownAtFirst;
+    public static bool Folded(IReadOnlyList<SessionDay> days, int atFirst = ShownAtFirst) => days.Count > atFirst;
 
     private static SessionDay Summed(DateOnly day, IReadOnlyList<ReadingSessionView> sessions)
     {

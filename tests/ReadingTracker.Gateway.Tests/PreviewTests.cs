@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using ReadingTracker.Gateway.Previews;
 using SkiaSharp;
 
 namespace ReadingTracker.Gateway.Tests;
@@ -104,7 +105,7 @@ public sealed class PreviewTests(GatewayFixture fixture)
         var page = await fixture.CreateClient().GetStringAsync($"/api/previews/books/{bookId}");
 
         Assert.Equal("ReadingTracker", Tag(page, "og:title"));
-        Assert.Equal($"{GatewayFixture.PublicOrigin}/api/previews/card", Tag(page, "og:image"));
+        Assert.Equal($"{GatewayFixture.PublicOrigin}/api/previews/card?v={PreviewCard.Design}", Tag(page, "og:image"));
     }
 
     [Fact]

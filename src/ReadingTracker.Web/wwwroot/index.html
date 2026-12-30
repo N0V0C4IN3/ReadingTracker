@@ -62,7 +62,6 @@
     <link rel="prefetch" href="covers/8362947-M.jpg" />
     <link rel="prefetch" href="covers/12818862-M.jpg" />
     <link rel="prefetch" href="covers/15268930-M.jpg" />
-    <link rel="prefetch" href="covers/13116014-M.jpg" />
     <link rel="prefetch" href="covers/12840573-M.jpg" />
     <link rel="prefetch" href="covers/12065783-M.jpg" />
     <link rel="prefetch" href="covers/8750241-M.jpg" />
@@ -77,7 +76,12 @@
     <link rel="prefetch" href="covers/7098465-M.jpg" />
     <link rel="prefetch" href="covers/181493-M.jpg" />
     <link rel="preload" id="webassembly" />
+    <!-- The headings' font, asked for before the stylesheet that names it is read. Nothing waits for it. -->
+    <link rel="preload" href="fonts/besley-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="css/type.css" />
     <link rel="stylesheet" href="css/app.css" />
+    <!-- Before the two that are one of these. -->
+    <link rel="stylesheet" href="css/sliding-window.css" />
     <link rel="stylesheet" href="css/quotes.css" />
     <link rel="stylesheet" href="css/covers.css" />
     <link rel="stylesheet" href="css/flight.css" />
@@ -93,6 +97,11 @@
     <link rel="stylesheet" href="css/story-genres.css" />
     <link rel="stylesheet" href="css/story-share.css" />
     <link rel="stylesheet" href="css/stats.css" />
+    <link rel="stylesheet" href="css/welcome.css" />
+    <!-- After the pages they widen. -->
+    <link rel="stylesheet" href="css/wide.css" />
+    <link rel="stylesheet" href="css/big-card.css" />
+    <link rel="stylesheet" href="css/book-wide.css" />
     <!-- The serif R. The SVG is the icon, sharp at any size; the PNG is there for a browser that
          takes no SVG icon, and is drawn from the same outline of Georgia Bold's R. It is not
          called favicon.png: that name held the template's icon, and a phone keeps an icon cached
@@ -153,6 +162,13 @@
     <script>
         window.readingTracker = {
             prefersStillness: () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+
+            // Whether the window is wide enough for the wide layouts, for WideScreen.cs. wide.css asks the same.
+            watchWide: dotnet => {
+                const wide = window.matchMedia("(min-width: 1200px)");
+                wide.addEventListener("change", () => dotnet.invokeMethodAsync("Became", wide.matches));
+                return wide.matches;
+            },
 
             // Whether this is a phone held on its side, where the shelf is a cover flow (Home.razor):
             // a short landscape screen whose main pointer is a finger, and the device itself on its
@@ -315,17 +331,20 @@
     <!-- Menus, sheets and panels come and go smoothly (js/motion.js). -->
     <script type="module" src="js/motion#[.{fingerprint}].js"></script>
 
+    <!-- Here from the start, not imported when wanted: a book's Quotes are moving in the frame they are first seen in. -->
+    <script type="module" src="js/quotesWindow#[.{fingerprint}].js"></script>
+
     <!-- On a phone the header goes away while the reader scrolls down (js/headerAway.js). -->
     <script type="module" src="js/headerAway#[.{fingerprint}].js"></script>
 
     <!-- The browser's back button, heard before Blazor hears it: a window's listeners are called in
          the order they were added, and Blazor adds its own as it starts. js/coverFlight.js fills
-         in what to do (onBack), so a book's cover can fly home before the page changes. js/findWindow.js
-         is asked first (onFindBack): a step back inside the phone's search window changes no page, and
-         Blazor is not told of it. -->
+         in what to do (onBack), so a book's cover can fly home before the page changes. The phone's two
+         windows are asked first, js/quotesWindow.js (onQuotesBack) and js/findWindow.js (onFindBack): a
+         step back out of one, or inside the search, changes no page, and Blazor is not told of it. -->
     <script>
         window.addEventListener("popstate", e => {
-            if (window.readingTracker.onFindBack?.(e)) {
+            if (window.readingTracker.onQuotesBack?.(e) || window.readingTracker.onFindBack?.(e)) {
                 e.stopImmediatePropagation();
                 return;
             }

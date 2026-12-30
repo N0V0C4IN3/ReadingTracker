@@ -20,6 +20,12 @@ public static class PreviewCard
     public const int Width = 1200;
     public const int Height = 630;
 
+    /// <summary>
+    /// Raised with any change to how the card is drawn. It is part of a card's address
+    /// (PreviewEndpoints), so one kept by a messenger in the old look is not shown for the new.
+    /// </summary>
+    public const int Design = 2;
+
     /// <summary>What ReadingTracker says of itself, on its own card and wherever a book says nothing.</summary>
     public const string Tagline = "Keep track of the books you read, and share the ones you love.";
 
@@ -102,7 +108,7 @@ public static class PreviewCard
     /// <summary>The page behind: its ground, the washes in the places app.css puts them, and the jacket blurred into it.</summary>
     private static void Mesh(SKCanvas canvas, JacketPalette palette, SKBitmap? cover)
     {
-        canvas.Clear(DarkTheme.Page);
+        canvas.Clear(palette.Ground);
 
         if (cover is not null)
         {
@@ -113,18 +119,18 @@ public static class PreviewCard
             canvas.DrawImage(image, new SKRect(560, -120, 1320, 760), new SKSamplingOptions(SKFilterMode.Linear), paint);
         }
 
-        (float X, float Y, float R, int Wash)[] fields =
+        (float X, float Y, float R, SKColor Wash)[] fields =
         [
-            (0.12f * Width, 0.10f * Height, 760, 0),
-            (0.88f * Width, 0.03f * Height, 700, 1),
-            (0.76f * Width, 0.96f * Height, 760, 2),
-            (0.14f * Width, 1.00f * Height, 640, 0),
+            (0.12f * Width, 0.10f * Height, 760, palette.Washes[0]),
+            (0.88f * Width, 0.03f * Height, 700, palette.Washes[1]),
+            (0.76f * Width, 0.96f * Height, 760, DarkTheme.WashFoot),
+            (0.14f * Width, 1.00f * Height, 640, palette.Washes[2]),
         ];
 
         foreach (var (x, y, r, wash) in fields)
         {
             // Stronger than on the page: a preview is seen small, beside a chat's other colours.
-            var colour = palette.Washes[wash].WithAlpha((byte)Math.Min(255, palette.Washes[wash].Alpha * 2.2));
+            var colour = wash.WithAlpha((byte)Math.Min(255, wash.Alpha * 1.3));
             using var shader = SKShader.CreateRadialGradient(new SKPoint(x, y), r, [colour, colour.WithAlpha(0)], [0, 0.66f], SKShaderTileMode.Clamp);
             using var paint = new SKPaint { Shader = shader, IsAntialias = true };
             canvas.DrawRect(0, 0, Width, Height, paint);

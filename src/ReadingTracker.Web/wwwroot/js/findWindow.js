@@ -1,42 +1,16 @@
-// The phone's search window (Components/FindBook.razor): how it opens, closes, is dragged, and turns
-// to a book's page and back. Blazor owns what is in it; everything that moves is moved here, because
-// a phone raises its keyboard only for a focus() made inside the tap, and because a movement that
-// waits on .NET is a movement seen starting late.
-//
-// Only transform and opacity ever animate, which the browser does without laying the page out
-// again. The window has one size: the keyboard and Safari's bar cover its foot, and never change it.
-//
-// It is part of the page and not position: fixed. Safari on an iPhone cuts what is fixed off at the
-// top of its address bar and shows the page itself under the bar. So the window is laid at the
-// reader's place in the page as it opens (place), long enough to run under the bar, and the page is
-// held still while it is open (hold).
+// The phone's search window (Components/FindBook.razor): what it does besides open, close and be
+// dragged, which js/slidingWindow.js does for it. It paints its glass, glides its rows, turns to a
+// book's page and back, and is a step or two in the browser's history. Blazor owns what is in it;
+// everything that moves is moved here, because a phone raises its keyboard only for a focus() made
+// inside the tap, and because a movement that waits on .NET is a movement seen starting late.
 
-import { keepTab } from './dismissSheet.js';
+import { slidingWindow, listener, ABOVE, EASE, LATE_MS, TURN_MS } from './slidingWindow.js';
 
-const EASE = 'cubic-bezier(.32, .72, 0, 1)';
 const GLIDE = 'cubic-bezier(.22, 1, .36, 1)';
-// Leaving, it gathers speed first: the keyboard goes at the same moment, and a frame lost to that is not a leap.
-const LEAVE = 'cubic-bezier(.4, .08, .2, 1)';
-const OPEN_MS = 420, CLOSE_MS = 320, TURN_MS = 380, BACK_MS = 340, ROWS_MS = 280;
-
-// How dark the page behind goes.
-const DIM = 0.45;
-
-// The scrim starts this far above the screen, where there is page above it: Safari shows the page
-// behind the phone's clock as well.
-const ABOVE = 112;
+const BACK_MS = 340, ROWS_MS = 280;
 
 // How long a finger rests on a row before it shows as pressed, and its book's page is drawn ahead of the tap.
 const PRESS_MS = 70;
-
-// How long after a slide should have ended it is taken to have.
-const LATE_MS = 200;
-
-// How long a swipe can run on after the finger has left it.
-const GLIDES_ON_MS = 3000;
-
-// A drag closes the window past this share of the way down, or let go of at this speed (px/ms).
-const ENOUGH = 0.33, FLICK = 0.45;
 
 const isShelf = () => location.pathname === new URL(document.baseURI).pathname;
 
@@ -50,196 +24,105 @@ export function attach(root, opener, dotnet) {
     const [scrim, stage, box, tint, listPane, bookPane, list, field] =
         ['scrim', 'stage', 'window', 'tint', 'list-pane', 'book-pane', 'list', 'field'].map(part);
     const life = new AbortController();
-    const on = (target, names, heard, options) => {
-        for (const name of names.split(' ')) {
-            target?.addEventListener(name, heard, { signal: life.signal, ...options });
-        }
-    };
-    const still = () => window.readingTracker.prefersStillness();
+    const on = listener(life.signal);
     const shown = () => stage.getClientRects().length > 0;
-
-    let open = false;
-    let reading = false;
-    let y = 0;
-    let moving = [];
-    let turning = [];
-    let pageAt = 0;
-
-    /* Where it is ------------------------------------------------------------- */
-
-    const far = () => stage.offsetHeight - box.offsetTop + 12;
-    const dimAt = v => DIM * Math.max(0, 1 - Math.max(0, v) / far());
-    const nowAt = () => new DOMMatrixReadOnly(getComputedStyle(box).transform).m42;
     const shift = v => `translate3d(0, ${v}px, 0)`;
 
-    function put(v) {
-        y = v;
-        box.style.transform = shift(v);
-        scrim.style.opacity = dimAt(v);
-    }
+    let reading = false;
+    let turning = [];
 
-    /** Lays the window at the part of the page being read. */
-    function place() {
-        pageAt = window.scrollY;
-        stage.style.top = pageAt + 'px';
-        scrim.style.top = Math.max(0, pageAt - ABOVE) + 'px';
-    }
+    const win = slidingWindow({
+        box, scrim, signal: life.signal,
+        // The stage as well: one cut short cuts the window short, and is where a closing one stops.
+        sized: [stage, scrim, box],
+        lay(at) {
+            stage.style.top = at + 'px';
+            scrim.style.top = Math.max(0, at - ABOVE) + 'px';
+        },
+        far: () => stage.offsetHeight - box.offsetTop + 12,
+        showing: shown,
+        handle: target => target.closest('button') ? null : target.closest('.find__head'),
+        scroller: '.find__scroll',
+        leaving: unpress,
+        closed,
+        fingers: { down: press, moves, up: mode => unpress(mode ? 0 : 140) },
+    });
+    const still = win.still;
 
     /** Closed, it waits below the part being read, already drawn, and never past the page's end. */
     function wait() {
-        if (open || moving.length) {
+        if (win.isOpen || win.isMoving) {
             return;
         }
         const top = Math.max(0, Math.min(window.scrollY, document.body.offsetHeight - window.innerHeight));
         stage.style.top = scrim.style.top = top + 'px';
     }
 
-    // Sized once, from the screen with no keyboard up: on Android the keyboard shortens the page,
-    // and the stylesheet's own heights with it (interactive-widget in index.html). The stage and the
-    // scrim as well: a stage cut short cuts the window short, and is where a closing one stops.
-    let width = 0, height = 0;
-
-    function fit() {
-        width = window.innerWidth;
-        height = window.innerHeight;
-        for (const part of [stage, scrim, box]) {
-            part.style.height = '';
-            part.style.height = part.offsetHeight + 'px';
-        }
-    }
-
     let resting = 0;
     on(window, 'scroll', () => {
         clearTimeout(resting);
-        if (!open) {
+        if (!win.isOpen) {
             resting = setTimeout(wait, 140);
         }
     }, { passive: true });
 
     /* Opening and closing ------------------------------------------------------ */
 
-    /** Lets go of a movement where it is, so the next starts from what is on screen. */
-    function catchIt() {
-        const from = moving.length ? nowAt() : y;
-        moving.forEach(a => a.cancel());
-        moving = [];
-        put(from);
-        return from;
-    }
-
-    function slide(to, ms, easing, done) {
-        const from = catchIt();
-        put(to);
-        if (still() || !ms) {
-            done?.();
-            return;
-        }
-        const options = { duration: ms, easing };
-        const slid = box.animate([{ transform: shift(from) }, { transform: shift(to) }], options);
-        const mine = moving = [slid, scrim.animate([{ opacity: dimAt(from) }, { opacity: dimAt(to) }], options)];
-        // Once, and whatever becomes of the animation: a browser that has set the page aside for a
-        // moment may never say it has finished, and a window left part of the way is over everything.
-        const finish = () => {
-            if (moving === mine) {
-                mine.forEach(a => a.cancel());
-                moving = [];
-                done?.();
-            }
-        };
-        slid.onfinish = finish;
-        setTimeout(finish, ms + LATE_MS);
-    }
-
     function show() {
-        if (open) {
+        if (win.isOpen) {
             return;
         }
-        // Tapped again while it was still closing, it comes back from where it is, as it was.
-        const fresh = !moving.length;
-        open = true;
         root.classList.add('is-open');
         box.inert = false;
-        if (fresh) {
-            if (performance.now() - paintedAt > 1000) {
-                paintGlass();
+        if (!win.isMoving && performance.now() - paintedAt > 1000) {
+            paintGlass();
+        }
+        // Inside the tap: iOS raises the keyboard for nothing else.
+        win.show(() => {
+            // Closed from a book's page, it opens at the list, and is a step back in the history too.
+            turn(false, 0);
+            unwind(level - 1);
+            field.focus({ preventScroll: true });
+            if (!level) {
+                push();
             }
-            fit();
-            place();
-            // Inside the tap, and with the field where it will end up: iOS raises the keyboard only
-            // for the first, and moves the page to a field it finds off the screen. So the slide
-            // starts after the focus, not before.
-            put(0);
-            box.getBoundingClientRect();
-        }
-        // Closed from a book's page, it opens at the list, and is a step back in the history too.
-        turn(false, 0);
-        unwind(level - 1);
-        field.focus({ preventScroll: true });
-        if (fresh) {
-            y = far();
-        }
-        if (!level) {
-            push();
-        }
-        slide(0, OPEN_MS, EASE);
+        });
         dotnet.invokeMethodAsync('Opened');
     }
 
-    function close(speed = 0, instant = false) {
-        if (!open) {
-            return;
-        }
-        open = false;
-        clearTimeout(finger?.timer);
-        finger?.row?.classList.remove('is-pressed');
-        drag = head = finger = null;
-        letGo();
-        const flicked = speed > 0.3;
-        const ms = instant ? 0 : flicked ? Math.min(300, Math.max(160, (far() - y) / speed * 1.6)) : CLOSE_MS;
-        slide(far(), ms, flicked ? 'cubic-bezier(.2, .6, .35, 1)' : LEAVE, () => {
-            root.classList.remove('is-open');
-            stage.style.height = scrim.style.height = '';
-            box.inert = true;
-            turn(false, 0);
-            // Not before: a step back in the history can hold the page still while it is taken.
-            unwind(level);
-            list.scrollTop = kept.list = 0;
-            wait();
-            opener.focus({ preventScroll: true });
-            dotnet.invokeMethodAsync('Closed');
-        });
-    }
-
-    /** The keyboard goes with the focus. */
-    function letGo() {
-        if (box.contains(document.activeElement)) {
-            document.activeElement.blur();
-        }
+    function closed() {
+        root.classList.remove('is-open');
+        stage.style.height = scrim.style.height = '';
+        box.inert = true;
+        turn(false, 0);
+        // Not before: a step back in the history can hold the page still while it is taken.
+        unwind(level);
+        list.scrollTop = kept.list = 0;
+        wait();
+        opener.focus({ preventScroll: true });
+        dotnet.invokeMethodAsync('Closed');
     }
 
     on(opener, 'click', show);
     // As the finger lands, so that the tap itself has only the slide to start.
     on(opener, 'pointerdown', () => {
-        if (!open && !moving.length) {
+        if (!win.isOpen && !win.isMoving) {
             paintGlass();
         }
     });
-    on(scrim, 'click', () => close());
     on(box, 'click', e => {
         openedFrom = e.target.closest('.find__open')?.closest('.find__row') ?? openedFrom;
         if (e.target.closest('[data-find="close"]')) {
-            close();
+            win.close();
         } else if (e.target.closest('[data-find="back"]')) {
             back();
         }
     });
     on(document, 'keydown', e => {
-        if (e.key === 'Escape' && open && shown()) {
-            reading ? back() : close();
+        if (e.key === 'Escape' && win.isOpen && shown()) {
+            reading ? back() : win.close();
         }
     });
-    on(scrim, 'wheel', e => e.preventDefault(), { passive: false });
-    keepTab(box);
 
     /* The glass: the covers behind, drawn into a few pixels and stretched back out, which is a blur
        painted once, before the window moves. A live one is worked out again on every frame of it. */
@@ -273,153 +156,45 @@ export function attach(root, opener, dotnet) {
         }
     }
 
-    /* A drag: by a head, or by pulling a list down past its top ------------------ */
+    /* A finger on a row ---------------------------------------------------------- */
 
-    let drag = null, frame = 0;
+    let pressed = null, pressing = 0;
 
-    function grab(at) {
-        const from = catchIt();
-        drag = { at, from, want: from, points: [[performance.now(), at]] };
-    }
-
-    function pull(at) {
-        const to = drag.from + at - drag.at;
-        // Up past open it gives a little, and no more.
-        drag.want = to < 0 ? -14 * (1 - Math.exp(to / 60)) : to;
-        drag.points.push([performance.now(), at]);
-        if (drag.points.length > 6) {
-            drag.points.shift();
-        }
-        frame ||= requestAnimationFrame(() => {
-            frame = 0;
-            if (drag) {
-                put(drag.want);
-            }
-        });
-    }
-
-    function drop(cancelled) {
-        if (!drag) {
-            return;
-        }
-        cancelAnimationFrame(frame);
-        frame = 0;
-        put(drag.want);
-        const [first, last] = [drag.points[0], drag.points.at(-1)];
-        const took = last[0] - first[0];
-        const speed = performance.now() - last[0] > 80 || took < 8 ? 0 : (last[1] - first[1]) / took;
-        drag = null;
-        if (!cancelled && (speed > FLICK || (y > far() * ENOUGH && speed > -0.2))) {
-            close(speed);
-        } else if (Math.abs(y) > 0.5) {
-            slide(0, TURN_MS, EASE);
-        }
-    }
-
-    // A window on its way out is not to be caught: it was, and stayed where it was let go of.
-    let head = null;
-    on(box, 'pointerdown', e => {
-        if (!open) {
-            return;
-        }
-        const held = e.target.closest('.find__head');
-        if (held && e.isPrimary && !e.button && !e.target.closest('button')) {
-            head = { id: e.pointerId, at: e.clientY, held };
-        }
-    });
-    on(window, 'pointermove', e => {
-        if (!head || e.pointerId !== head.id) {
-            return;
-        }
-        if (!drag) {
-            if (Math.abs(e.clientY - head.at) < 6) {
-                return;
-            }
-            head.held.setPointerCapture(head.id);
-            grab(e.clientY);
-        }
-        pull(e.clientY);
-    });
-    on(window, 'pointerup pointercancel', e => {
-        if (head && e.pointerId === head.id) {
-            head = null;
-            drop(e.type === 'pointercancel');
-        }
-    });
-
-    let finger = null;
-    // The list or page last swiped, and when (hold).
-    let swiped = null;
-    on(box, 'touchstart', e => {
-        clearTimeout(finger?.timer);
-        // A second finger ends a drag, and the window goes back up.
-        if (finger?.mode === 'drag') {
-            drop(true);
-        }
-        finger = null;
-        const scroller = open && e.touches.length === 1 && e.target.closest('.find__scroll');
-        if (!scroller) {
-            return;
-        }
-        const touch = e.touches[0];
+    function press(e) {
         const row = e.target.closest('.find__open')?.closest('.find__row');
-        swiped = null;
-        finger = { scroller, x: touch.clientX, y: touch.clientY, atTop: scroller.scrollTop <= 0, row, mode: null };
-        if (row) {
-            finger.timer = setTimeout(() => {
-                row.classList.add('is-pressed');
-                // A book on the shelf is a link, to a page of its own.
-                if (!reading && !turning.length && row.querySelector('button.find__open')) {
-                    dotnet.invokeMethodAsync('Prepare', row.dataset.book);
-                }
-            }, PRESS_MS);
-        }
-    }, { passive: true });
-    on(box, 'touchmove', e => {
-        // Where nothing scrolls, a swipe would otherwise scroll the page the window lies in. A slider's is its own.
-        if (!finger) {
-            if (e.cancelable && !e.target.closest('.find__scroll, input')) {
-                e.preventDefault();
-            }
+        if (!row) {
             return;
         }
-        const { clientX, clientY } = e.touches[0];
-        const [dx, dy] = [clientX - finger.x, clientY - finger.y];
-        if (!finger.mode && Math.hypot(dx, dy) > 7) {
-            clearTimeout(finger.timer);
-            finger.row?.classList.remove('is-pressed');
-            finger.mode = finger.atTop && dy > Math.abs(dx) && e.cancelable ? 'drag' : 'scroll';
-            if (finger.mode === 'drag') {
-                grab(clientY);
-            } else if (document.activeElement === field) {
-                // A scroll puts the keyboard away, as in the phone's own apps, and the cursor with it.
-                field.blur();
-                window.getSelection()?.removeAllRanges();
+        pressed = row;
+        pressing = setTimeout(() => {
+            row.classList.add('is-pressed');
+            // A book on the shelf is a link, to a page of its own.
+            if (!reading && !turning.length && row.querySelector('button.find__open')) {
+                dotnet.invokeMethodAsync('Prepare', row.dataset.book);
             }
+        }, PRESS_MS);
+    }
+
+    /** After a tap, the row shows as pressed a moment longer. */
+    function unpress(after = 0) {
+        clearTimeout(pressing);
+        const row = pressed;
+        pressed = null;
+        if (after) {
+            setTimeout(() => row?.classList.remove('is-pressed'), after);
+        } else {
+            row?.classList.remove('is-pressed');
         }
-        if (finger.mode === 'scroll') {
-            swiped = { scroller: finger.scroller, at: performance.now() };
+    }
+
+    function moves(mode) {
+        unpress();
+        if (mode === 'scroll' && document.activeElement === field) {
+            // A scroll puts the keyboard away, as in the phone's own apps, and the cursor with it.
+            field.blur();
+            window.getSelection()?.removeAllRanges();
         }
-        if (finger.mode === 'drag') {
-            if (e.cancelable) {
-                e.preventDefault();
-            }
-            pull(clientY);
-        }
-    }, { passive: false });
-    on(box, 'touchend touchcancel', e => {
-        if (!finger) {
-            return;
-        }
-        const { row, mode, timer } = finger;
-        clearTimeout(timer);
-        finger = null;
-        setTimeout(() => row?.classList.remove('is-pressed'), mode ? 0 : 140);
-        if (mode === 'drag') {
-            drop(e.type === 'touchcancel');
-        }
-    });
-    on(scrim, 'touchmove', e => e.cancelable && e.preventDefault(), { passive: false });
+    }
 
     /* Scrolled away from its top, a page's head has a line under it. The places are kept for coming
        back from another page: the shelf is hidden meanwhile, and what is not drawn is not scrolled. */
@@ -543,7 +318,7 @@ export function attach(root, opener, dotnet) {
     // Until it has turned, both pages are there to be tapped, and neither is meant; nor is anything in a
     // window on its way out. Heard on the window, before the document hears of a book to fly to (coverFlight.js).
     on(window, 'click', e => {
-        if (box.contains(e.target) && (!open || (turning.length && !e.target.closest('[data-find="close"], [data-find="back"]')))) {
+        if (box.contains(e.target) && (!win.isOpen || (turning.length && !e.target.closest('[data-find="close"], [data-find="back"]')))) {
             e.preventDefault();
             e.stopImmediatePropagation();
         }
@@ -556,7 +331,7 @@ export function attach(root, opener, dotnet) {
         if (!reading) {
             return;
         }
-        letGo();
+        win.letGo();
         turn(false, instant ? 0 : BACK_MS, () => {
             // Its button is a link by now if the book was added.
             openedFrom?.querySelector('.find__open').focus({ preventScroll: true });
@@ -632,7 +407,7 @@ export function attach(root, opener, dotnet) {
         // open belongs to the visit that was left.
         if (indexOf(e.state) !== index) {
             level = 0;
-            close(0, true);
+            win.close(0, true);
             leaveStale();
             return false;
         }
@@ -651,7 +426,7 @@ export function attach(root, opener, dotnet) {
             if (to) {
                 back(e.hasUAVisualTransition);
             } else {
-                close(0, e.hasUAVisualTransition);
+                win.close(0, e.hasUAVisualTransition);
             }
         } else if (to > level) {
             // Forward, to a window since closed: there is nothing to go forward to.
@@ -664,19 +439,9 @@ export function attach(root, opener, dotnet) {
     // A reload keeps the entry but not the window it was for.
     leaveStale();
 
-    /* The keyboard. Nothing moves for it: it only makes room under the last row, and lifts a book's
-       foot over itself. If Safari moves the page for it, the page is put back. */
+    /* The keyboard ------------------------------------------------------------- */
+
     const view = window.visualViewport;
-    const room = () => {
-        if (window.innerWidth !== width || window.innerHeight > height) {
-            if (open && shown()) {
-                fit();
-                place();
-            }
-        }
-        box.style.setProperty('--find-covered', Math.max(0, Math.round(height - (view?.height ?? height))) + 'px');
-        box.style.setProperty('--find-lift', Math.max(0, Math.round(window.innerHeight - (view?.height ?? window.innerHeight))) + 'px');
-    };
     // A box of a form in the list (a book added by hand) is brought up from under the keyboard. The
     // browser would move the page for it, which is held.
     const seen = () => {
@@ -687,22 +452,8 @@ export function attach(root, opener, dotnet) {
             scroller.scrollTop += under;
         }
     };
-    const hold = () => {
-        const by = window.scrollY - pageAt;
-        if (open && shown() && Math.max(view?.offsetTop ?? 0, Math.abs(by)) > 1) {
-            // Safari has given a swipe on the list to the page behind. It was meant for the list, which
-            // has it instead, for as long as the swipe runs on.
-            if (swiped && performance.now() - swiped.at < GLIDES_ON_MS) {
-                swiped.scroller.scrollTop += by;
-            }
-            window.scrollTo({ top: pageAt, behavior: 'instant' });
-        }
-    };
-    on(view, 'resize', () => { room(); seen(); });
-    on(window, 'resize', room);
+    on(view, 'resize', seen);
     on(box, 'focusin', () => requestAnimationFrame(seen));
-    on(view, 'scroll', hold);
-    on(window, 'scroll', hold, { passive: true });
 
     /* Its rows are drawn once the shelf has settled, so the first tap finds them there; and then a
        book's page, out of sight, so that the first one opened is not the first time its code runs. */
@@ -713,7 +464,7 @@ export function attach(root, opener, dotnet) {
         await dotnet.invokeMethodAsync('Build');
         settling = setTimeout(() => {
             const first = list.querySelector('.find__row')?.dataset.book;
-            if (first && !open && shown()) {
+            if (first && !win.isOpen && shown()) {
                 dotnet.invokeMethodAsync('Prepare', first);
             }
         }, 600);
@@ -726,10 +477,10 @@ export function attach(root, opener, dotnet) {
 
         /** The book's page is drawn: turns to it. */
         turnToBook() {
-            if (!open || reading) {
+            if (!win.isOpen || reading) {
                 return;
             }
-            letGo();
+            win.letGo();
             // Another book is another page (FindPage), at its top; the same one is put back there.
             if (kept.book) {
                 bookPane.querySelector('.find__scroll').scrollTop = kept.book = 0;
@@ -757,13 +508,12 @@ export function attach(root, opener, dotnet) {
                 { duration: 360, delay: at * 28, easing: GLIDE, fill: 'backwards' }));
         },
 
-        close: () => close(),
+        close: () => win.close(),
 
         /** The phone has been turned. */
         turned() {
-            if (open && shown()) {
-                fit();
-                place();
+            if (win.isOpen && shown()) {
+                win.settle();
             }
         },
 
@@ -773,7 +523,7 @@ export function attach(root, opener, dotnet) {
          * by a link and not by going back.
          */
         cameBack() {
-            if (!open) {
+            if (!win.isOpen) {
                 leaveStale();
                 wait();
                 return;
@@ -793,9 +543,9 @@ export function attach(root, opener, dotnet) {
             }
             requestAnimationFrame(() => {
                 // The phone may have been turned on the other page.
-                room();
-                if (open && shown()) {
-                    place();
+                win.room();
+                if (win.isOpen && shown()) {
+                    win.settle();
                     // From the heading of the shelf behind, where a page come to puts it (App.razor).
                     (reading ? bookPane.querySelector('.find__page') : openedFrom?.querySelector('.find__open'))?.focus({ preventScroll: true });
                 }

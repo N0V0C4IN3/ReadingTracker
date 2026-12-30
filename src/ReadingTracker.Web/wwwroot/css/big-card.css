@@ -1,0 +1,164 @@
+/*
+    The big card: the first book in hand, across the top of a wide shelf (ShelfView.Large). It is an
+    ordinary card (ShelfEntry) told so, wearing its own jacket's colours and nobody else's: the script
+    puts them on it as --jacket-* (js/coverPalette.js, wear), and until it has, or for a book with no
+    cover, it is the shelf's green.
+*/
+@media (min-width: 1200px) {
+    /* The big card. Its body has no box, so what opens in it can run across its whole foot. */
+    .entry-slot--big > .entry {
+        --accent: var(--jacket-accent, #8ec5a4);
+        --accent-hover: var(--jacket-accent-hover, #a6d3b8);
+        --accent-soft: var(--jacket-accent-soft, rgb(142 197 164 / 16%));
+        --accent-ink: var(--jacket-accent-ink, #0f2318);
+        --one: var(--jacket-wash-accent, 47 122 84);
+        --two: var(--jacket-wash-warm, 76 109 34);
+        --three: var(--jacket-wash-cool, 29 88 63);
+        --ink-soft: #dfe7e2;
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template: "cover head status" auto "cover amount amount" 1fr "cover track track" auto "cover actions actions" auto / 200px minmax(0, 1fr) auto;
+        border-color: rgb(var(--one) / 26%);
+        border-radius: 18px;
+        background:
+            radial-gradient(70% 130% at 16% 0%, rgb(var(--one) / 36%), transparent 72%),
+            radial-gradient(60% 130% at 100% 100%, rgb(var(--two) / 30%), transparent 72%),
+            radial-gradient(40% 90% at 78% -10%, rgb(var(--three) / 22%), transparent 70%),
+            var(--jacket-ground, var(--page));
+    }
+
+    .entry-slot--big .entry__body {
+        display: contents;
+    }
+
+    .entry-slot--big .entry__cover {
+        grid-area: cover;
+        width: auto;
+        min-height: 300px;
+        border-radius: 17px 0 0 17px;
+    }
+
+    .entry-slot--big .entry__cover-placeholder {
+        font: 900 71px var(--serif);
+    }
+
+    .entry-slot--big .entry__head {
+        grid-area: head;
+        margin: 22px 20px 0 30px;
+    }
+
+    .entry-slot--big .entry__title {
+        font: 700 27px/1.15 var(--serif);
+        letter-spacing: -.025em;
+        text-wrap: balance;
+    }
+
+    .entry-slot--big .entry__authors {
+        margin-top: 5px;
+        font-size: 16px;
+        font-weight: 500;
+    }
+
+    .entry-slot--big .entry__status {
+        grid-area: status;
+        margin: 22px 28px 0 0;
+    }
+
+    .entry-slot--big .status__trigger {
+        padding: 8px 12px;
+        background: rgb(0 0 0 / 30%);
+        font-size: 14px;
+    }
+
+    .entry-slot--big .progress__figure {
+        grid-area: amount;
+        align-self: end;
+        margin: 18px 28px 0 30px;
+    }
+
+    .entry-slot--big .progress__figure strong {
+        font: 900 71px/.84 var(--serif);
+        letter-spacing: -.05em;
+    }
+
+    .entry-slot--big .progress__figure:not(.progress__figure--none):has(strong + span) span {
+        display: none;
+    }
+
+    .entry-slot--big .progress__track {
+        grid-area: track;
+        height: 11px;
+        margin: 22px 28px 0 30px;
+        background: rgb(255 255 255 / 17%);
+    }
+
+    .entry-slot--big :is(.progress__device, .progress__bookmark) {
+        display: none;
+    }
+
+    .big {
+        display: contents;
+    }
+
+    .big__figures {
+        grid-area: amount;
+        align-self: end;
+        justify-self: end;
+        gap: 30px;
+        margin: 0 28px 0 0;
+    }
+
+    .big__from {
+        grid-area: actions;
+        align-self: center;
+        justify-self: end;
+        margin: 20px 28px 22px 0;
+        font-size: 15px;
+        font-weight: 500;
+        color: var(--ink-soft);
+    }
+
+    .entry-slot--big .entry__actions {
+        grid-area: actions;
+        align-items: center;
+        gap: 8px;
+        margin: 20px 28px 22px 30px;
+    }
+
+    .entry-slot--big .entry__actions .button--log {
+        margin-right: 6px;
+        padding: 12px 22px;
+        border-radius: 11px;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+    .entry-slot--big .entry__actions .button--log:hover:not(:disabled) {
+        background: var(--accent-hover);
+    }
+
+    .entry-slot--big .entry__actions .button--log--open,
+    .entry-slot--big .entry__actions .button--log--open:hover:not(:disabled) {
+        background: rgb(255 255 255 / 14%);
+        color: var(--ink);
+    }
+
+    .entry-slot--big .entry__actions .link-button {
+        font-size: 15px;
+        font-weight: 600;
+        color: #eef3f0;
+    }
+
+    .entry-slot--big .entry__body > :is(.panel, .history-sheet, .entry__reasons) {
+        grid-column: 1 / -1;
+        margin: 14px;
+    }
+
+    .entry-slot--big .history-sheet {
+        padding: 14px 16px;
+        border-radius: var(--radius-sm);
+        background: rgb(0 0 0 / 18%);
+    }
+}
