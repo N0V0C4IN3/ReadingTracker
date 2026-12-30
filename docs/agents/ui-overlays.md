@@ -6,18 +6,18 @@ Every surface that opens over the page (a menu, a sheet, a panel, a dialog) is t
 | --- | --- |
 | Dropdown menu | `.status__menu`, `.header-menu` |
 | Bottom sheet | `.sheet` (log reading, history, settings), `.header-menu` on a phone (`css/menu.css`: one height, dragged down to close) |
-| Side sheet | `.preview` (a search result opened, on a wide screen) |
-| The search window | `.find` in `css/find.css` (a phone's search), a kind of its own: see below |
+| Side sheet | `.preview` (a search result opened, or a book's Quotes, on a wide screen) |
+| Sliding window | `.sliding` in `css/sliding-window.css` (a phone's search, and a book's Quotes there), a kind of its own: see below |
 
 All the values below are tokens that already exist on `:root`. Never hard-code a colour, blur, radius, shadow or curve that a token already names. The app has one theme, and it is dark.
 
 ## Surface
 
-- **Glass.** Set `background-color: var(--card-frosted)` with `backdrop-filter: var(--blur-soft)` (and `-webkit-backdrop-filter`) inside `@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))`. Outside it, fall back to `var(--card-raised)`. The page behind should show through as soft shapes, not as flat paint.
+- **Glass.** Set `background-color: var(--card-frosted)` with `backdrop-filter: var(--blur-soft)` (and `-webkit-backdrop-filter`) inside `@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))`. Outside it, fall back to `var(--card-raised)`. The page behind should show through as soft shapes, not as flat paint. A panel that covers much of a jacket's page takes the page's hue, `var(--bar)`, as the Quotes do.
 - **Edge.** Use `1px solid var(--line-strong)` on the side facing the page, with `box-shadow: var(--shadow-lifted)`.
 - **Corners.**
   - Menus: `var(--radius-sm)`. The header's, which hold panels, use `var(--radius)`.
-  - Phone bottom sheets: `22px 22px 0 0` (the search window and the result sheet). The older sheets use `18px`.
+  - Phone bottom sheets: `22px 22px 0 0` (the sliding windows and the result sheet). The older sheets use `18px`.
   - Menu rows: `8px`.
 
 ## Scrim and layering
@@ -37,7 +37,7 @@ All the values below are tokens that already exist on `:root`. Never hard-code a
 
 ## Phone: a sheet from the foot
 
-- **Breakpoint.** At `@media (max-width: 560px)` a surface becomes a bottom sheet, pinned `left/right/bottom: 0`, with `env(safe-area-inset-bottom)` in its bottom padding. The search window is the exception: once open it stays open however the phone is turned.
+- **Breakpoint.** At `@media (max-width: 560px)` a surface becomes a bottom sheet, pinned `left/right/bottom: 0`, with `env(safe-area-inset-bottom)` in its bottom padding. The search window is the exception: once open it stays open however the phone is turned. The Quotes, turned on their side, are the side sheet.
 - **Resizable.** A sheet that holds more than a short list is resizable:
   - Put a `<button type="button" class="search__grip" aria-label="…">` first inside it.
   - Call `js/sheet.js`: `attach(el, "default")` after the first render, and `detach(el, true)` on dispose. A sheet whose content is a long read opens nearly full, `attach(el, "full")`, as a book's details do.
@@ -45,18 +45,18 @@ All the values below are tokens that already exist on `:root`. Never hard-code a
   - Hide what a peek would cut off, for example `[data-sheet="peek"] … { visibility: hidden; }`.
 - **Grip.** A short list, like the status menu, stays a fixed sheet with a grip pill drawn by `::before`: `2.25rem × 4px`, `var(--line-strong)`. The header's menus are short too but are dragged down to close (`js/dismissSheet.js`), so their pill is the draggable sheets' `2.5rem`.
 
-## Phone: the search window
+## Phone: a sliding window
 
-`FindBook.razor`, `js/findWindow.js` and `css/find.css`. It is opened with a keyboard, over a shelf of blurred jackets, so it is built to move without the page being laid out or blurred again. Keep to this when changing it, and take it as the pattern for another window that opens on a text field:
+The search (`FindBook.razor`, `js/findWindow.js`, `css/find.css`) and a book's Quotes (`QuoteSheet.razor`, `js/quotesWindow.js`, `css/quotes.css`) are both one: `slidingWindow` in `js/slidingWindow.js` moves it and `css/sliding-window.css` paints it. It opens over a page of blurred jackets, so it is built to move without the page being laid out or blurred again. Use it for another window that is long, or opens on a text field, and change the two through it rather than one at a time:
 
 - **Only `transform` and `opacity` animate**, through the Web Animations API. Never its height.
-- **One size.** Its foot runs under the keyboard and Safari's address bar. The keyboard only adds room under the last row (`--find-covered`) and lifts a book's foot (`--find-lift`).
+- **One size.** Its foot runs under the keyboard and Safari's address bar. The keyboard only adds room under the last row (`--covered`) and lifts a foot (`--lift`).
 - **In the page, not `position: fixed`.** Safari on an iPhone cuts fixed content off at the top of its address bar and shows the page under it. The script lays the window at the reader's scroll position as it opens and holds the page there.
-- **Painted glass.** No `backdrop-filter`: the jackets behind are drawn small into a canvas and stretched, once.
-- **The script opens it, inside the tap**, and focuses the field before the slide starts. .NET is told afterwards.
-- **One window.** A book the reader does not have takes the list's place in it; one on their shelf goes to its own page. Going back from either finds the list as it was. Nothing opens over it.
-- **Where it differs from a sheet**, on purpose: its scrim is 45%, drawn by the script as the window moves; it closes by a `2.9rem` chevron pointing down, not a `×`; and the focus goes to the field, not to that button.
-- **The phone's back** steps back through it: each step is a history entry at the shelf's own address (`find` in its state), which `index.html` keeps from Blazor.
+- **Painted glass.** No `backdrop-filter`: the jackets behind (the search) or the book's own (the Quotes) are drawn small into a canvas (`.sliding__tint`) and stretched, once.
+- **It moves in the frame it is asked for in.** The search is drawn ahead, and its script opens it inside the tap and focuses the field before the slide starts; .NET is told afterwards. The Quotes are drawn by Blazor when opened, and their script, loaded with the page, is called without waiting on an import.
+- **One search window.** A book the reader does not have takes the list's place in it; one on their shelf goes to its own page. Going back from either finds the list as it was. Nothing opens over it.
+- **Where it differs from a sheet**, on purpose: its scrim is 45%, drawn by the script as the window moves; it closes by a `2.9rem` chevron pointing down, not a `×`; and the search's focus goes to the field, not to that button.
+- **The phone's back** closes it, and steps back through the search: each step is a history entry at the page's own address (`find` or `quotes` in its state), which `index.html` keeps from Blazor.
 
 ## Motion
 
@@ -78,11 +78,12 @@ All the values below are tokens that already exist on `:root`. Never hard-code a
 
 ## Type and colour
 
-- Use the system sans (`system-ui, -apple-system, "Segoe UI", sans-serif`) for everything a reader operates. Georgia is only for prose, such as a book's description (`.book__about`).
+- Use the system sans (`system-ui, -apple-system, "Segoe UI", sans-serif`) for everything a reader operates. A surface's title may be in the headings' font (`var(--serif)`, Besley), as the header's menus are. Georgia is only for prose, such as a book's description (`.book__about`) and a Quote.
 - Ink:
   - `var(--ink)` for content.
   - `var(--ink-soft)` for secondary text.
   - `var(--ink-faint)` for tertiary text and labels.
+  - On glass the two quiet inks are lighter (the rule under `.status__row` in `app.css`): add a new surface to it.
 - The one action is `.button--primary` (`var(--accent)` / `var(--accent-ink)`). The rest are the default soft-fill button, or `.link-button`.
 - **Menu rows.**
   - Base: `.status__row` — transparent, `var(--fill)` on hover and focus, `0.92rem`, weight 500.

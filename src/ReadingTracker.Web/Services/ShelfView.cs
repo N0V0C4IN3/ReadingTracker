@@ -14,6 +14,17 @@ public static class ShelfView
     public static IReadOnlyList<LibraryEntry> OnTab(IReadOnlyList<LibraryEntry>? shelf, string? status) =>
         shelf is null ? [] : ShelfOrder.ByStatus(status is null ? shelf : [.. shelf.Where(entry => entry.Status == status)]);
 
+    /// <summary>How many books are under a status tab (null for All).</summary>
+    public static int CountOn(IReadOnlyList<LibraryEntry>? shelf, string? status) =>
+        shelf?.Count(entry => status is null || entry.Status == status) ?? 0;
+
+    /// <summary>
+    /// The one book a wide shelf shows large: the first in hand, in shelf order. None while
+    /// searching, where every book found stands the same.
+    /// </summary>
+    public static LibraryEntry? Large(IReadOnlyList<LibraryEntry> inOrder, bool searching) =>
+        searching ? null : inOrder.FirstOrDefault(entry => entry.Status == "Reading");
+
     /// <summary>
     /// Every book whose title, author or ISBN contains <paramref name="query"/> (trimmed, not
     /// empty), across every status.

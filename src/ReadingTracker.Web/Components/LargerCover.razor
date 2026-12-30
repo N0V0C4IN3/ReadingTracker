@@ -1,0 +1,28 @@
+@using ReadingTracker.Web.Services
+
+@*
+    A cover's larger picture, over the shelf's own, where a jacket is drawn wider than a thumbnail is
+    (the shelf's big card, the wide Book page). It fades in once it has come; where there is none, or
+    it fails, the picture under it is what shows, so there is no wait and no gap. Lies over whatever
+    positioned box it is put in (.larger-cover, css/covers.css).
+*@
+
+@if (LargeCover.Of(Cover, Width) is { } large && _failed != large)
+{
+    <span class="larger-cover @(_arrived == large ? "larger-cover--here" : null)" aria-hidden="true">
+        <img src="@large" alt="" @onload="() => _arrived = large" @onerror="() => _failed = large" />
+    </span>
+}
+
+@code {
+    /// <summary>The cover's address, as the shelf has it.</summary>
+    [Parameter, EditorRequired]
+    public required string Cover { get; set; }
+
+    /// <summary>How many pixels wide to ask for: twice what it is drawn at, for a sharp screen.</summary>
+    [Parameter, EditorRequired]
+    public required int Width { get; set; }
+
+    private string? _arrived;
+    private string? _failed;
+}

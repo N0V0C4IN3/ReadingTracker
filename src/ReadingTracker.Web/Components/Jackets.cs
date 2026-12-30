@@ -55,7 +55,6 @@ public static class Jackets
         ("Where the Crawdads Sing", "Delia Owens", 8362947),
         ("Wuthering Heights", "Emily Brontë", 12818862),
         ("Piranesi", "Susanna Clarke", 15268930),
-        ("Crime and Punishment", "F. Dostoevsky", 13116014),
         ("Life of Pi", "Yann Martel", 12840573),
         ("A Little Life", "Hanya Yanagihara", 12065783),
         ("The Awakening", "Kate Chopin", 8750241),
