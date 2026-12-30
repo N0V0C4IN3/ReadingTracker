@@ -63,3 +63,23 @@
         opacity: 0;
     }
 }
+
+/* A cover's larger picture, over the shelf's own where a jacket is drawn wider than that is
+   (LargerCover.razor): it fades in once it has come. */
+.larger-cover {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 240ms var(--ease);
+}
+
+.larger-cover--here {
+    opacity: 1;
+}
+
+.larger-cover > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}

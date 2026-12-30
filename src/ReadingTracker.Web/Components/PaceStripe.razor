@@ -23,7 +23,7 @@
         <dl class="stripe">
             @ReadFigure(pace, finished)
 
-            @Figure("pages a day", pace.PagesADay is { } rate ? Rate(rate) : null)
+            @Figure("pages a day", pace.PagesADay is { } rate ? Figures.Rate(rate) : null)
             @Figure(pace.DaysRead == 1 ? "day read" : "days read", pace.DaysRead?.ToString())
 
             @FinishFigure(pace, finished)
@@ -90,17 +90,5 @@
         : pace.FinishOn is { } finishOn ? Figure("finish at this pace", Day(finishOn))
         : Figure("finish date", null);
 
-    /// <summary>A rate under ten keeps a decimal — 3.5 a day is a real difference from 3 — and past it rounds.</summary>
-    private static string Rate(decimal pagesADay) =>
-        pagesADay < 10 ? pagesADay.ToString("0.#") : Math.Round(pagesADay).ToString("0");
-
-    /// <summary>Today by name, this year's days without the year, and the year only when it is another one.</summary>
-    private static string Day(DateOnly day)
-    {
-        var today = DateOnly.FromDateTime(DateTime.Now);
-
-        return day == today
-            ? "Today"
-            : day.Year == today.Year ? day.ToString("d MMM") : day.ToString("d MMM yyyy");
-    }
+    private static string Day(DateOnly day) => Figures.Day(day, DateOnly.FromDateTime(DateTime.Now));
 }

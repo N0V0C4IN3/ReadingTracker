@@ -65,6 +65,7 @@
 
 .header-menu__title strong {
     display: block;
+    font-family: var(--serif);
     font-size: 0.92rem;
     font-weight: 650;
     color: var(--ink);
@@ -275,19 +276,12 @@
         color: var(--ink-faint);
     }
 
-    /* A thumb's room around the switch, which is drawn smaller than one. */
-    .header-menu__control .switch::after {
-        content: "";
-        position: absolute;
-        inset: -0.65rem -0.5rem;
-    }
-
     .header-menu__version {
         padding: 0.75rem 0 0;
         text-align: center;
     }
 
-    /* Nothing behind the sheet moves, and the search's + does not glow through it. */
+    /* Nothing behind the sheet moves, and the search button does not glow through it. */
     html:has(.header-menu:not(.is-leaving)) {
         overflow: hidden;
     }

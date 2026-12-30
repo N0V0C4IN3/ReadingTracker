@@ -34,6 +34,9 @@ const LEAVES = [
     '.quotes__row',
     '.share__panel',
     '.share__scrim',
+    '.story',
+    '.story-share',
+    '.story-share__scrim',
 ].join(',');
 
 const GROWS = '.panel, .sheet, .day--more';
@@ -109,42 +112,6 @@ new MutationObserver(records => {
         }
     }
 }).observe(document.body, { childList: true, subtree: true });
-
-/**
- * For something that closes by changing a class rather than by leaving the page (the phone's
- * search dock): plays its exit and resolves when it is done, so the change can come after.
- * .is-leaving stays on until then — taken off first, the element would be back at full for a
- * frame — and goes with the render that closes it, which writes the class attribute afresh.
- */
-export function playOut(el) {
-    return new Promise(resolve => {
-        if (!el || !el.isConnected) {
-            resolve();
-            return;
-        }
-
-        el.style.animation = '';
-        el.classList.add('is-leaving');
-        const animation = getComputedStyle(el).animationName;
-        if (!animation || animation === 'none') {
-            el.classList.remove('is-leaving');
-            resolve();
-            return;
-        }
-
-        let timer = 0;
-        const done = e => {
-            if (e && e.target !== el) {
-                return;
-            }
-            clearTimeout(timer);
-            el.removeEventListener('animationend', done);
-            resolve();
-        };
-        el.addEventListener('animationend', done);
-        timer = setTimeout(done, FALLBACK_MS);
-    });
-}
 
 // A shelf card rises in once. The shelf is kept, hidden, while another page shows (MainLayout),
 // and an element shown again starts its animations over: every card on screen would rise again,

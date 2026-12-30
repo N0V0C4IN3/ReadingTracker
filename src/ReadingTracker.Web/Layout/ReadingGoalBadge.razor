@@ -1,7 +1,6 @@
 @using ReadingTracker.Web.Services
 @implements IDisposable
-@inject GatewayLibraryClient Library
-@inject ShelfChanges Shelf
+@inject GoalKeeper Keeper
 
 @*
     The year's goal, in the header on every page: "14 / 24" and a short bar, like a step count on
@@ -9,23 +8,27 @@
     to change, which GoalKeeper saves as they change it. With no goal set it says how many were
     finished this year and offers to set one; the count is worth seeing either way.
 
-    Fetched once when the header appears and again whenever the shelf says something changed
-    (a status that took, an entry removed — the Library client says so, an import's books
-    included), so the number never lags what the reader just did. Nothing is shown until the
+    On a wide shelf it stands under the tabs instead, as a ring (Ring), and the header goes without
+    (css/wide.css). Both show the one GoalKeeper, so a goal changed in either is changed in the other,
+    and it is the keeper that asks Library and hears the shelf change. Nothing is shown until the
     first answer: a header that says "0 / 0" for a beat is wrong for that beat.
 *@
 
 <AuthorizeView>
     <Authorized>
-        @if (_keeper.Shown is { } goal)
+        @if (Keeper.Shown is { } goal)
         {
-            <div class="goal">
+            <div class="goal @(Ring ? "goal--ring" : null)">
                 <button type="button" class="goal__badge"
                         aria-haspopup="dialog" aria-expanded="@(_open ? "true" : "false")"
                         aria-label="@Said(goal)"
                         title="@Said(goal)"
                         @onclick="Toggle" @ref="_badge">
-                    @if (goal.Books is { } books)
+                    @if (Ring)
+                    {
+                        <GoalRing Goal="goal" />
+                    }
+                    else if (goal.Books is { } books)
                     {
                         <span class="goal__figure">@goal.Finished <span class="goal__of">/ @books</span></span>
                         <span class="goal__track" aria-hidden="true"><span class="goal__fill" style="width: @GoalPace.Percent(goal.Finished, books)%"></span></span>
@@ -38,8 +41,8 @@
 
                 @if (_open)
                 {
-                    <GoalMenu Goal="goal" Today="Today" Problem="@_keeper.Problem"
-                              OnChoose="_keeper.ChooseAsync" OnChooseNow="_keeper.ChooseNowAsync" OnClose="CloseAsync" />
+                    <GoalMenu Goal="goal" Today="Today" Problem="@Keeper.Problem"
+                              OnChoose="Keeper.ChooseAsync" OnChooseNow="Keeper.ChooseNowAsync" OnClose="CloseAsync" />
                 }
             </div>
         }
@@ -47,9 +50,11 @@
 </AuthorizeView>
 
 @code {
-    private GoalKeeper _keeper = null!;
+    /// <summary>The wide shelf's ring rather than the header's short bar.</summary>
+    [Parameter]
+    public bool Ring { get; set; }
+
     private bool _open;
-    private bool _asked;
     private ElementReference _badge;
 
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
@@ -57,30 +62,18 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
 
-    protected override void OnInitialized()
-    {
-        _keeper = new GoalKeeper(Library);
-        Shelf.Changed += Refresh;
-    }
+    protected override void OnInitialized() => Keeper.Changed += Redraw;
 
     /// <summary>Asked for once somebody is signed in; before that the answer would be a 401.</summary>
     protected override async Task OnParametersSetAsync()
     {
-        if (_asked || AuthState is not { } pending || (await pending).User.Identity?.IsAuthenticated is not true)
+        if (AuthState is { } pending && (await pending).User is { Identity.IsAuthenticated: true } user)
         {
-            return;
+            await Keeper.StartAsync(Readers.IdOf(user));
         }
-
-        _asked = true;
-        await _keeper.LoadAsync();
     }
 
-    /// <summary>The shelf said something changed (a status took, an entry went): the figure may have moved.</summary>
-    private void Refresh() => _ = InvokeAsync(async () =>
-    {
-        await _keeper.LoadAsync();
-        StateHasChanged();
-    });
+    private void Redraw() => _ = InvokeAsync(StateHasChanged);
 
     private Task Toggle()
     {
@@ -98,9 +91,9 @@
     private async Task CloseAsync()
     {
         _open = false;
-        _keeper.PutProblemAway();
+        Keeper.PutProblemAway();
         await _badge.FocusAsync(preventScroll: true);
-        await _keeper.SaveAsync();
+        await Keeper.SaveAsync();
     }
 
     private static string Said(ReadingGoal goal) =>
@@ -108,5 +101,5 @@
             ? $"{goal.Finished} of {books} books finished in {goal.Year} — {GoalPace.Of(goal.Finished, books, Today).Label}. Change the goal."
             : $"{goal.Finished} books finished in {goal.Year}. Set a goal.";
 
-    public void Dispose() => Shelf.Changed -= Refresh;
+    public void Dispose() => Keeper.Changed -= Redraw;
 }

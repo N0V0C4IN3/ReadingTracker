@@ -40,6 +40,7 @@ if (devSignIn.Enabled)
     // Its own client, with no authorization handler on it: this is the call that goes and fetches
     // the token, so it cannot be a call that expects to already hold one.
     builder.Services.AddHttpClient<DevSignInSession>(client => client.BaseAddress = gateway.BaseAddress);
+    builder.Services.AddScoped(services => new ReaderToken(services.GetRequiredService<DevSignInSession>().GetTokenAsync, services.GetRequiredService<TimeProvider>()));
 }
 else
 {
@@ -74,6 +75,7 @@ else
     });
 
     builder.Services.AddScoped<IdTokenProvider>();
+    builder.Services.AddScoped(services => new ReaderToken(services.GetRequiredService<IdTokenProvider>().GetTokenAsync, services.GetRequiredService<TimeProvider>()));
     builder.Services.AddTransient<GatewayAuthorizationHandler>();
 }
 
@@ -82,6 +84,8 @@ else
 builder.Services.AddScoped<ShelfChanges>();
 builder.Services.AddScoped<ShelfMemory>();
 builder.Services.AddScoped<Orientation>();
+builder.Services.AddScoped<WideScreen>();
+builder.Services.AddScoped<GoalKeeper>();
 builder.Services.AddScoped<ImportJob>();
 
 // Now, and the Reader's zone: in WebAssembly the system clock is the browser's, so its local

@@ -4,9 +4,9 @@ namespace ReadingTracker.Web.Pages;
 public sealed record Saying(string Text, string Author);
 
 /// <summary>
-/// What the welcome screen says under the way in: not what the app does — the card above
-/// already says that in a line — but something a reader would want to have read. One each
-/// visit, at random, so the page is never quite the same twice.
+/// What the welcome screen ends on, at 100%: not what the app does, which the page above has
+/// said, but something a reader would want to have read. One each visit, at random, so the page
+/// is never quite the same twice.
 /// </summary>
 public static class Sayings
 {

@@ -1,0 +1,145 @@
+@using ReadingTracker.Web.Services
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject GatewayCatalogClient Catalog
+@inject GatewayLibraryClient Library
+
+@*
+    What the big card, the first book in hand at the top of a wide shelf, has that the others do not:
+    the pages left and the pace, where the page count and the e-reader's place were said, and its own
+    jacket's colours. The rest of it is a ShelfEntry, which draws this inside itself when it is Big.
+
+    The pace is the Book page's own (ReadingPace), worked out from the book's sessions, and those and
+    the jacket are asked for once the card is drawn: nothing here holds it up. A figure still to come
+    has its label already, which is the wider of the two, so nothing moves when it arrives.
+*@
+
+<div class="big" @ref="_big">
+    @if (Entry.AmountRead is not (AmountRead.NotStarted or AmountRead.NeedsPageCount) && Entry.EffectivePageCount is { } count)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        var pace = _sessions is null ? null : ReadingPace.Of(Entry, _sessions, today, TimeZoneInfo.Local);
+
+        <dl class="figures big__figures">
+            @if (Entry.AmountRead.PagesOf(count) is { } read)
+            {
+                <Figure Label="pages left" Value="@Math.Ceiling(Math.Max(0, count - read)).ToString("0")" />
+            }
+            <Figure Label="pages a day" Value="@(pace?.PagesADay is { } rate ? Figures.Rate(rate) : null)" Coming="Coming" />
+            <Figure Label="done at this pace" Value="@(pace?.FinishOn is { } on ? Figures.Day(on, today) : null)" Coming="Coming" />
+        </dl>
+    }
+
+    @if (Figures.ReadSoFar(Entry, DateTimeOffset.Now) is { } soFar)
+    {
+        <p class="big__from">@soFar</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public required LibraryEntry Entry { get; set; }
+
+    private ElementReference _big;
+    private IReadOnlyList<ReadingSessionView>? _sessions;
+
+    /// <summary>The entry the sessions were asked for: a changed entry is a new object, and may have new ones.</summary>
+    private LibraryEntry? _asked;
+
+    /// <summary>The cover whose colours the card has, or is getting.</summary>
+    private string? _worn;
+
+    /// <summary>The entry whose colours are on the card.</summary>
+    private LibraryEntry? _dressed;
+
+    /// <summary>Whether the sessions were asked for and did not come.</summary>
+    private bool _missed;
+
+    private Task<IJSObjectReference>? _palette;
+    private bool _gone;
+
+    /// <summary>A figure that needs the sessions, while they are on their way.</summary>
+    private bool Coming => _sessions is null && !_missed;
+
+    protected override Task OnAfterRenderAsync(bool firstRender) => Task.WhenAll(PaceAsync(), DressAsync());
+
+    private async Task PaceAsync()
+    {
+        if (ReferenceEquals(_asked, Entry))
+        {
+            return;
+        }
+
+        var asked = _asked = Entry;
+        var sessions = await SessionsAsync(asked.Id);
+
+        if (!_gone && ReferenceEquals(asked, _asked))
+        {
+            _missed = sessions is null;
+            _sessions = sessions ?? _sessions;
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>Null when they did not come, an error of Library's own included: two figures are not worth more than a dash.</summary>
+    private async Task<IReadOnlyList<ReadingSessionView>?> SessionsAsync(Guid entryId)
+    {
+        try
+        {
+            return await Library.GetSessionsAsync(entryId, CancellationToken.None) is { Ok: true, Value: { } sessions } ? sessions : null;
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The jacket's colours on this card alone: what was read of it before at once, then the cover's own.
+    /// They stand in the card's style beside its warmth (ShelfEntry), which Blazor writes anew, without
+    /// them, when the book goes on to its next colour: so a changed entry puts them on again.
+    /// </summary>
+    private async Task DressAsync()
+    {
+        if (Entry.Book?.CoverUrl is not { Length: > 0 } cover || ReferenceEquals(_dressed, Entry))
+        {
+            return;
+        }
+
+        var read = cover == _worn;
+        (_worn, _dressed) = (cover, Entry);
+        var key = Entry.Id;
+        var palette = await (_palette ??= JS.InvokeAsync<IJSObjectReference>("import", "./js/coverPalette.js").AsTask());
+        await WearAsync(null);
+
+        if (!read && await Catalog.GetCoverAsync(cover, CancellationToken.None) is { } bytes)
+        {
+            await WearAsync(bytes);
+        }
+
+        async Task WearAsync(byte[]? bytes)
+        {
+            if (!_gone && cover == _worn)
+            {
+                await palette.InvokeVoidAsync("wear", _big, key, bytes);
+            }
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _gone = true;
+
+        if (_palette is not null)
+        {
+            try
+            {
+                await (await _palette).DisposeAsync();
+            }
+            catch (JSException)
+            {
+                // It never came, or the page is gone and the module with it.
+            }
+        }
+    }
+}

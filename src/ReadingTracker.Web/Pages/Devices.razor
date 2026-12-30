@@ -34,7 +34,7 @@
             @* One row, like the search box: a name and the one thing to do with it. *@
             <div class="devices__mint">
                 <label class="visually-hidden" for="device-name">Name</label>
-                <input id="device-name" type="text" maxlength="100" placeholder="Name a device, e.g. Kindle" @bind="_name" @bind:event="oninput" @onkeydown="MintOnEnterAsync" />
+                <input id="device-name" type="text" maxlength="100" placeholder="Name, e.g. my e-reader" @bind="_name" @bind:event="oninput" @onkeydown="MintOnEnterAsync" />
                 <button type="button" class="button--primary" @onclick="MintAsync" disabled="@(_working || string.IsNullOrWhiteSpace(_name))">Create a token</button>
             </div>
 
@@ -61,45 +61,29 @@
             }
             else if (_devices.Count == 0)
             {
-                <p class="empty">No devices yet. Create a token above to connect one.</p>
+                <p class="empty">No devices yet. Create a token to connect one.</p>
             }
             else
             {
-                @*
-                    A device is a card like a book on the shelf: a glyph where the cover sits, the name
-                    as the title, the dates beneath — and its state as a pill, because "is my Kindle
-                    still talking to this?" is what the page is opened to find out, and a date makes
-                    the reader do the sum.
-                *@
                 <ul class="entries">
                     @foreach (var device in _devices)
                     {
-                        var state = DeviceState.Of(device, DateTimeOffset.Now);
                         <li class="entry device">
-                            <span class="device__glyph" aria-hidden="true">
-                                <svg viewBox="0 0 22 30" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="20" height="28" rx="3" /><rect x="4" y="4" width="14" height="18" rx="1" /></svg>
-                            </span>
-                            <p class="device__name">@device.Name</p>
-                            <p class="device__when">@When(device)</p>
-                            <div class="device__state">
-                                <span class="pill pill--@state.Kind.ToString().ToLowerInvariant()">
-                                    @if (state.Kind != DeviceStateKind.NeverUsed)
+                            <DeviceRow Device="device">
+                                <Actions>
+                                    <button type="button" class="link-button link-button--danger" @onclick="() => _revoking = device.Id" disabled="@(_working || _revoking == device.Id)">Revoke</button>
+                                </Actions>
+                                <ChildContent>
+                                    @if (_revoking == device.Id)
                                     {
-                                        <i aria-hidden="true"></i>
+                                        <div class="panel panel--danger device__question">
+                                            <p>Revoke <strong>@device.Name</strong>? Anything holding its token stops working at once.</p>
+                                            <button type="button" class="danger" @onclick="() => RevokeAsync(device.Id)" disabled="@_working">Revoke it</button>
+                                            <button type="button" class="link-button" @onclick="() => _revoking = null" disabled="@_working">Keep it</button>
+                                        </div>
                                     }
-                                    @state.Label
-                                </span>
-                                <button type="button" class="link-button link-button--danger" @onclick="() => _revoking = device.Id" disabled="@(_working || _revoking == device.Id)">Revoke</button>
-                            </div>
-
-                            @if (_revoking == device.Id)
-                            {
-                                <div class="panel panel--danger device__question">
-                                    <p>Revoke <strong>@device.Name</strong>? Anything holding its token stops working at once.</p>
-                                    <button type="button" class="danger" @onclick="() => RevokeAsync(device.Id)" disabled="@_working">Revoke it</button>
-                                    <button type="button" class="link-button" @onclick="() => _revoking = null" disabled="@_working">Keep it</button>
-                                </div>
-                            }
+                                </ChildContent>
+                            </DeviceRow>
                         </li>
                     }
                 </ul>
@@ -205,25 +189,5 @@
         }
 
         _working = false;
-    }
-
-    /// <summary>
-    /// The dates, in the reader's own time: "Last used today at 20:51 · added 20 Sep 2026". Today
-    /// gets the hour, because that is the difference between a device that just reported and one
-    /// that reported this morning; any other day, the day is enough.
-    /// </summary>
-    private static string When(Device device)
-    {
-        var added = $"added {device.CreatedAt.LocalDateTime:d MMM yyyy}";
-
-        if (device.LastUsedAt is not { } used)
-        {
-            return $"Added {device.CreatedAt.LocalDateTime:d MMM yyyy}";
-        }
-
-        var local = used.LocalDateTime;
-        return local.Date == DateTime.Today
-            ? $"Last used today at {local:HH:mm} · {added}"
-            : $"Last used {local:d MMM yyyy} · {added}";
     }
 }

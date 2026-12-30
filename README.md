@@ -22,38 +22,42 @@ On the shelf, each book carries its reading status, a progress bar derived from 
 
 ## What it looks like
 
-The shelf, grouped by status with what is being read at the top, and the year's goal in the header. A book read on an e-reader also shows where the device last reported it:
+The shelf, grouped by status, with the book being read large at the top in its own jacket's colours, and the tabs and the year's goal beside it. A book read on an e-reader also shows where the device last reported it:
 
-![The shelf on the All tab: each book a card with its cover, a status pill and a progress bar, the books being read at the top and then the ones wanted, each group under its own heading; one card also says how far through the book the e-reader is; the header shows the books finished against the year's goal](docs/screenshots/shelf.png)
+![The shelf on the All tab: at the left the status tabs with a count each and a ring for the year's goal; beside them a search field, a large card for the first book being read, with its percentage, pages left, pages a day and when it will be done, then a smaller card for each of the others; one also says how far through the book the e-reader is](docs/screenshots/shelf.png)
 
 Logging a session is one form on the card: say where you stopped.
 
-![A shelf card with the Log reading form open: the page reached on a slider with buttons either side, logged for today, with a link to change the day or add the time it took](docs/screenshots/log-reading.png)
+![A shelf card with the Log reading form open across its foot: the page reached on a slider with buttons either side, logged for today, with a link to change the day or add the time it took](docs/screenshots/log-reading.png)
 
 Each book has a page of its own: the description, the pace and when it will be done at it, the last three weeks of reading, its Quotes, and the sessions behind its progress, each to correct or delete.
 
-![A book's page: cover, author, publisher and genres, the description, then how far through, pages a day, days read and the day it will be finished at this pace, a bar chart of pages a day, the first Quotes, and the history of sessions](docs/screenshots/book.png)
+![A book's page in its jacket's colours: the cover and Log reading at the left; beside them the title, author, publisher and genres, how far through, pages a day, days read and the day it will be finished at this pace, then the description and a bar chart of pages a day in one column, the first Quotes and the history of sessions in the other](docs/screenshots/book.png)
 
-A Quote is a passage highlighted on the e-reader and sent from KOReader's highlight menu with **Save to ReadingTracker**. A book's Quotes open in a sheet, in book order, under a line marking where each falls and where the reader is now. An opened Quote shows its note, chapter and day, with Copy, Edit note and Delete:
+A Quote is a passage highlighted on the e-reader and sent from KOReader's highlight menu with **Save to ReadingTracker**. A book's Quotes open over its page, in book order, under a line marking where each falls and where the reader is now. An opened Quote shows its note, chapter and day, with Copy, Edit note and Delete:
 
 <p>
   <img src="docs/screenshots/quotes.png" width="520" alt="The Quotes side sheet over a book's page on a wide screen: a line from Start to End with a mark where each Quote falls, then the passages with how far into the book each is" />
-  <img src="docs/screenshots/quotes-phone.png" width="300" alt="The same Quotes as a sheet from the foot of a phone, one Quote opened: its passage, the reader's note under it, its chapter and the day it was saved, and Copy, Edit note and Delete" />
+  <img src="docs/screenshots/quotes-phone.png" width="300" alt="The same Quotes on a phone, in a window slid up over the page, one Quote opened: its passage, its chapter and the day it was saved, and Copy, Add note and Delete" />
 </p>
 
-The year of reading, a square a day, with the runs and the reader's day of the week:
+The year of reading at a glance, a tile for each answer:
 
-![Your stats: a year of squares, greener for more pages; a picked day with the books read on it; which day of the week the reader reads most; the current run, the longest run, how many days had any reading, and the biggest day](docs/screenshots/reading.png)
+![Your stats: a yellow banner to play the year as a story, and under it tiles for the longest streak, pages by month, the days read, the days of the week read most, the most read book, the genres, the books finished and the kind of reader, each with a small picture](docs/screenshots/reading.png)
 
-Finished books say when, and sit in that order; the year's goal opens from the header:
+The same year plays as a story, a card at a time over the whole window, and its last three cards can be shared as pictures:
+
+![A card of the story: "This year you are a Weekender", with three reasons, a ray for every day of the year, and Share at the foot](docs/screenshots/story.png)
+
+Finished books say when, and sit in that order; the year's goal opens from the ring beside the shelf, and from the header everywhere else:
 
 ![The Finished tab: cards each saying Read, with the day it was finished, newest first](docs/screenshots/finished.png)
 
-![The reading goal menu: a ring filled by the books finished, the pace and what is left beside it, and the goal between a minus and a plus](docs/screenshots/goal.png)
+![The reading goal menu, open under the shelf's ring: a ring filled by the books finished, the pace and what is left beside it, and the goal between a minus and a plus](docs/screenshots/goal.png)
 
 A device token puts an e-reader on the shelf without a Google sign-in:
 
-![Your devices: a freshly minted token for a Kindle Paperwhite, shown once, and the device listed below with Never used](docs/screenshots/devices.png)
+![Your devices: a freshly minted token for My e-reader, shown once, and the device listed beside it with Never used](docs/screenshots/devices.png)
 
 An export from Hardcover, Goodreads or StoryGraph lands in one go, and the shelf goes back out as one CSV all three take in:
 
@@ -63,16 +67,16 @@ The shelf on a phone, and the account menu:
 
 <p>
   <img src="docs/screenshots/phone.png" width="300" alt="The shelf on a phone, on the Reading tab: the same cards in one column, each with a wide Log reading button, and a round add button in the corner" />
-  <img src="docs/screenshots/account-menu.png" width="420" alt="The account menu: who is signed in, then Your shelf, Your stats, Devices and Import and export in one panel, a Dark mode switch and Sign out in another, each with an icon" />
+  <img src="docs/screenshots/account-menu.png" width="420" alt="The account menu: who is signed in, then Your shelf, Your stats, Devices and Import and export in one panel and Sign out in another, each with an icon" />
 </p>
 
 Turned on its side, a phone shows the shelf as a row of covers to swipe through, the one in front named below:
 
 ![The shelf on a phone held sideways: the covers of the books being read and wanted in a curved row with their reflections, one in front and its title and author under it](docs/screenshots/phone-landscape.png)
 
-Signed out, the welcome page keeps a reader company with a saying about reading:
+Signed out, the welcome page is a book read from 0% to 100%: a line runs down it as the reader scrolls, past the app's own cards, to a saying about reading at the end:
 
-![The welcome page: a greeting, the dev sign-in, a fan of classic book covers with one in front and named, and a saying about books](docs/screenshots/welcome.png)
+![The top of the welcome page: "From the first page to the last" in gold, the dev sign-in, a fan of book covers with one in front and named, and the line starting down the page, past Put it on the shelf at 0% and Say where you stopped at 31%, each beside a card from the app](docs/screenshots/welcome.png)
 
 The pictures are of a local run with the dev sign-in and a made-up shelf; the token shown was revoked as soon as the picture was taken.
 
@@ -106,10 +110,10 @@ This still starts Postgres — `--profile services` adds the four .NET services 
 
 ### Signing in locally, without a Google account
 
-Run either way above and Web greets you with a **reader id box and a "Sign in (dev)" button**, not
-Google. Type any reader id — `ada`, `dev-reader`, anything — and you are that reader: your own
-shelf, your own entries, invisible to every other reader. Sign out and back in as someone else to
-watch that hold. Nobody needs a Google account, and nothing touches a real one.
+Run either way above and Web greets you with a **"Sign in (dev)" button**, not Google, which signs
+you in as `dev-reader`. To be someone else, open `/authentication/login` and type any reader id —
+`ada`, anything: your own shelf, your own entries, invisible to every other reader. Sign out and
+back in as another to watch that hold. Nobody needs a Google account, and nothing touches a real one.
 
 This is on because both halves opt in, and both are local-only. The Gateway mints these tokens only
 when it is in the Development environment *and* `DevSignIn:Enabled` is set (ADR-0008) — `dotnet run`
@@ -135,7 +139,7 @@ Two things follow from tokens being minted per Gateway process:
 `src/ReadingTracker.Web/wwwroot/appsettings.Development.json`. The two are alternatives — with dev
 sign-in on, Google's OIDC stack is not registered at all, which is the point of it being a switch.
 
-The OAuth client is in Google's *Testing* status, so only accounts added as test users can sign in, and Google shows an "unverified app" warning first. Both are expected. Publishing needs a public home page, privacy policy and terms of service on a verified domain, which is deployment-time work.
+Anybody with a Google account can sign in. The OAuth client is in Google's *Testing* status, which lets in only the test users listed there, but [not when an app asks for no more than a name, an email address and a profile](https://support.google.com/cloud/answer/15549945), as this one does: then anybody may, and with no warning. Nothing here keeps a list either. Each reader has a shelf of their own, so a stranger who signs in sees only an empty one. Asking Google for any more than those three scopes would bring the list back.
 
 With the Gateway up, one address reaches everything: `/api/books/…` goes to Catalog and `/api/library/…` to Library — but only with a token it has verified, so `curl` alone gets you a `401`. Sign in through Web, or mint a dev token as above, to see it work.
 
@@ -147,7 +151,7 @@ The two services can still be called directly on their own ports, which is how y
 
 Each service exposes `/health`, and each answers `{"status":"Healthy","version":"1.2.0+2a90984"}` (its build, docs/releasing.md) only when it can actually reach its own database. Catalog, Library and the Gateway share one Postgres instance but own separate schemas and never read each other's tables; the Gateway's holds DeviceTokens and WidgetTokens and nothing else (ADR-0014, ADR-0018).
 
-> **Ports.** Postgres is on **55432**, deliberately off the default port so it doesn't collide with anything already installed locally.
+> **Ports.** Postgres is on **55432**, deliberately off the default port so it doesn't collide with anything already installed locally. Every port in `docker-compose.yml` answers this machine only, since anybody who can reach them can be any reader; another device needs something in between, such as `tailscale serve`.
 
 ### The Google Books API key
 

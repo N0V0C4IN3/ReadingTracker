@@ -9,22 +9,14 @@ const enough = 0.3;
 const flickDistance = 32;
 const flick = 0.5;
 
-/** What can take focus in it, in order; what the stylesheet hides cannot. */
-const stops = el => [...el.querySelectorAll('a[href], button, input')].filter(s => !s.disabled && s.getClientRects().length);
+/** What can take focus in it, in order; what is hidden or inert cannot. */
+const stops = el => [...el.querySelectorAll('a[href], button, input')].filter(s => !s.disabled && s.getClientRects().length && !s.closest('[inert]'));
 
 /** Pinned to the screen, as the stylesheet pins a sheet; a dropdown hangs from its button. */
 const isSheet = el => getComputedStyle(el).position === 'fixed';
 
-/**
- * Makes an open sheet draggable by its head. Dragged far enough it presses the scrim, so Blazor
- * closes it as it does for a tap there, and js/motion.js plays it out from where the finger left
- * it. The listeners go with the element.
- */
-export function attach(sheet, head, scrim) {
-    if (!sheet || !head || !scrim) {
-        return;
-    }
-
+/** Keeps Tab inside an open sheet: from its last stop round to its first, and back. */
+export function keepTab(sheet) {
     sheet.addEventListener('keydown', e => {
         if (e.key !== 'Tab') {
             return;
@@ -37,6 +29,19 @@ export function attach(sheet, head, scrim) {
             all.at(e.shiftKey ? -1 : 0).focus();
         }
     });
+}
+
+/**
+ * Makes an open sheet draggable by its head. Dragged far enough it presses the scrim, so Blazor
+ * closes it as it does for a tap there, and js/motion.js plays it out from where the finger left
+ * it. The listeners go with the element.
+ */
+export function attach(sheet, head, scrim) {
+    if (!sheet || !head || !scrim) {
+        return;
+    }
+
+    keepTab(sheet);
 
     let from = null, began = 0, travelled = 0, frame = 0;
 
