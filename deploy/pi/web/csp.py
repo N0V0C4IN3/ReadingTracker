@@ -30,7 +30,7 @@ policy = "; ".join([
     "object-src 'none'",
     f"script-src 'self' 'wasm-unsafe-eval' {hashes}",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' https:",
+    "img-src 'self' https://books.google.com https://covers.openlibrary.org https://archive.org https://*.us.archive.org https://*.ca.archive.org",
     "connect-src 'self' https://accounts.google.com https://www.googleapis.com",
     "frame-src 'self' https://accounts.google.com",
     "upgrade-insecure-requests",
