@@ -16,7 +16,7 @@ public sealed class ManualBookEntryTests(CatalogApiFixture fixture)
             title = "An Unpublished Manuscript",
             authors = new[] { "A. Writer" },
             isbn = "9781111111117",
-            coverUrl = "https://example.test/cover.jpg",
+            coverUrl = "https://covers.openlibrary.org/b/id/890630-L.jpg",
             totalPages = 210,
         });
 
@@ -30,6 +30,7 @@ public sealed class ManualBookEntryTests(CatalogApiFixture fixture)
         Assert.Equal("An Unpublished Manuscript", fetched.Title);
         Assert.Equal(["A. Writer"], fetched.Authors);
         Assert.Equal(210, fetched.TotalPages);
+        Assert.Equal("https://covers.openlibrary.org/b/id/890630-L.jpg", fetched.CoverUrl);
     }
 
     [Fact]
@@ -81,9 +82,10 @@ public sealed class ManualBookEntryTests(CatalogApiFixture fixture)
         { "Authors", new { title = "Long Author", authors = new[] { new string('a', 201) } } },
         { "Authors", new { title = "Too Many Authors", authors = Enumerable.Range(1, 11).Select(n => $"Author {n}").ToArray() } },
         { "Isbn", new { title = "Not An ISBN", authors = new[] { "A. Writer" }, isbn = "12345" } },
-        { "CoverUrl", new { title = "Plain HTTP Cover", authors = new[] { "A. Writer" }, coverUrl = "http://example.test/cover.jpg" } },
+        { "CoverUrl", new { title = "Plain HTTP Cover", authors = new[] { "A. Writer" }, coverUrl = "http://covers.openlibrary.org/b/id/890630-L.jpg" } },
         { "CoverUrl", new { title = "Relative Cover", authors = new[] { "A. Writer" }, coverUrl = "/covers/cover.jpg" } },
-        { "CoverUrl", new { title = "Endless Cover", authors = new[] { "A. Writer" }, coverUrl = "https://example.test/" + new string('c', 2000) } },
+        { "CoverUrl", new { title = "Endless Cover", authors = new[] { "A. Writer" }, coverUrl = "https://books.google.com/books/" + new string('c', 2000) } },
+        { "CoverUrl", new { title = "Cover From Elsewhere", authors = new[] { "A. Writer" }, coverUrl = "https://example.test/cover.jpg" } },
         { "TotalPages", new { title = "Absurdly Long", authors = new[] { "A. Writer" }, totalPages = 20_001 } },
     };
 
@@ -95,7 +97,7 @@ public sealed class ManualBookEntryTests(CatalogApiFixture fixture)
             title = new string('t', 200),
             authors = Enumerable.Range(1, 10).Select(n => new string((char)('a' + n), 200)).ToArray(),
             isbn = "978-3-16-148410-0",
-            coverUrl = "https://example.test/" + new string('c', 2000 - "https://example.test/".Length),
+            coverUrl = "https://books.google.com/books/" + new string('c', 2000 - "https://books.google.com/books/".Length),
             totalPages = 20_000,
         });
 
